@@ -41,7 +41,7 @@
     <link rel="preload" href="../assets/fonts/cairo/cairo-arabic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preconnect" href="https://accounts.google.com" crossorigin>
     <!-- الصورة المحلية لمدخل المدرسة هي المصدر الأول، وGoogle Drive بديل عند تعذرها -->
-    <link rel="preload" as="image" href="../assets/school.jpg" imagesrcset="../assets/388x464.webp 388w, ../assets/617x739.webp 617w" imagesizes="(max-width: 456px) calc(100vw - 1.6rem), 388px" fetchpriority="high">
+    <link rel="preload" as="image" href="../assets/school.jpg" imagesrcset="../assets/388x464.webp 388w, ../assets/617x739.webp 617w" imagesizes="(max-width: 456px) calc(100vw - 1.6rem), 480px" fetchpriority="high">
     <title>بوابة إدارة الموقع | مدرسة عمر بن الخطاب ث بنين</title>
     <!-- Tailwind CSS v4 - Locally compiled stylesheet -->
     <link rel="stylesheet" href="../assets/tailwind.css">
@@ -586,7 +586,7 @@ body.adminD-login-pending #adminLoginSubmit{height:48px;border-radius:12px}
         <section id="content-home" class="tab-content block space-y-6">
             <style>
                 .home-hero {
-                    display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(250px, .82fr);
+                    display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(300px, 1fr);
                     gap: 0; overflow: hidden; border-radius: 1.5rem; color: #fff;
                     background: radial-gradient(circle at 92% 8%, #174b91 0, transparent 32%), linear-gradient(125deg,#071b43 0%,#0b2d66 58%,#123f80 100%);
                     border: 1px solid rgba(148,197,255,.5); box-shadow: 0 18px 42px rgba(5,20,50,.22);
@@ -605,7 +605,7 @@ body.adminD-login-pending #adminLoginSubmit{height:48px;border-radius:12px}
                 .home-hero-photo { min-height:0; padding:.65rem; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; gap:.65rem; position:relative; }
                 .home-hero-photo[hidden] { display:none !important; }
                 .home-hero.image-unavailable { grid-template-columns:minmax(0,1fr); }
-                .home-hero-image-stage { position:relative; width:min(100%,430px); aspect-ratio:5 / 6; overflow:hidden; border-radius:1.1rem; background:#071b43; box-shadow:0 8px 24px #0005; }
+                .home-hero-image-stage { position:relative; width:min(100%,480px); aspect-ratio:5 / 6; overflow:hidden; border-radius:1.1rem; background:#071b43; box-shadow:0 8px 24px #0005; }
                 .home-hero-image-stage > img { display:block; width:100%; height:100%; object-fit:contain; object-position:center; border:0; border-radius:0; transform:none; filter:none; }
                 .home-feature-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1.15rem; }
                 .home-feature-card {
@@ -716,7 +716,7 @@ body.adminD-login-pending #adminLoginSubmit{height:48px;border-radius:12px}
                 </div>
                 <div class="home-hero-photo">
                     <div id="schoolEntranceStage" class="home-hero-image-stage">
-                        <img id="schoolEntranceImage" src="../assets/school.jpg" srcset="../assets/388x464.webp 388w, ../assets/617x739.webp 617w" sizes="(max-width: 456px) calc(100vw - 1.6rem), 388px" alt="مدخل مدرسة عمر بن الخطاب ث بنين" loading="eager" fetchpriority="high" width="1296" height="1553">
+                        <img id="schoolEntranceImage" src="../assets/school.jpg" srcset="../assets/388x464.webp 388w, ../assets/617x739.webp 617w" sizes="(max-width: 456px) calc(100vw - 1.6rem), 480px" alt="مدخل مدرسة عمر بن الخطاب ث بنين" loading="eager" fetchpriority="high" width="1296" height="1553">
                     </div>
 
                 </div>
