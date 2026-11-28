@@ -4688,6 +4688,76 @@ async function replaceScheduleImage(className, triggerButton) {
     picker.click();
 }
 
+function submitScheduleDeleteRequest(action, fields) {
+    return new Promise((resolve, reject) => {
+        const nonce = (window.crypto && crypto.randomUUID)
+            ? crypto.randomUUID()
+            : 'schedule-delete-' + Date.now() + '-' + Math.random().toString(36).slice(2);
+        const frame = document.createElement('iframe');
+        const frameName = 'scheduleDeleteFrame_' + nonce.replace(/[^a-zA-Z0-9_]/g, '');
+        frame.name = frameName;
+        frame.style.display = 'none';
+
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = GOOGLE_SCRIPT_URL;
+        form.target = frameName;
+        form.style.display = 'none';
+
+        const payload = Object.assign({}, fields || {}, {
+            action: action,
+            origin: window.location.origin,
+            nonce: nonce
+        });
+        Object.entries(payload).forEach(([name, value]) => {
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = name;
+            input.value = String(value == null ? '' : value);
+            form.appendChild(input);
+        });
+
+        let settled = false;
+        const cleanup = () => {
+            window.removeEventListener('message', onMessage);
+            clearTimeout(timeout);
+            form.remove();
+            frame.remove();
+        };
+        const finish = (callback, value) => {
+            if (settled) return;
+            settled = true;
+            cleanup();
+            callback(value);
+        };
+        const onMessage = event => {
+            if (!isTrustedAppsScriptMessage(event, frame.contentWindow)) return;
+            const message = event.data;
+            if (!message || message.type !== 'scheduleUploadResult' ||
+                message.nonce !== nonce) return;
+            if (message.result && message.result.success === true) {
+                finish(resolve, message.result);
+            } else {
+                finish(reject, new Error(
+                    (message.result && message.result.message) ||
+                    'رفضت خدمة قوائم الفصول تنفيذ طلب الحذف.'
+                ));
+            }
+        };
+        const timeout = setTimeout(() => {
+            finish(reject, new Error(
+                'لم يصل رد تأكيد مباشر من Apps Script لطلب الحذف. لم يتم اعتبار العملية ناجحة؛ حدّث قوائم الفصول وافحص حالة الملف في Drive قبل إعادة المحاولة.'
+            ));
+        }, 30000);
+
+        window.addEventListener('message', onMessage);
+        document.body.appendChild(frame);
+        document.body.appendChild(form);
+        form.submit();
+        form.remove();
+    });
+}
+
 async function deleteScheduleImage(cls) {
     if (!hasAdminSessionAuthorization()) {
         alert('يجب تسجيل الدخول بكلمة مرور المسؤول أولاً.');
@@ -4696,66 +4766,40 @@ async function deleteScheduleImage(cls) {
     const item = driveSchedules[cls];
     if (!item || !item.id) { alert('لم يتم العثور على صورة هذا الفصل.'); return; }
     if (!confirm('هل أنت متأكد من حذف قائمة فصل ' + cls + ' نهائياً؟')) return;
+    if (!googleUploadToken) {
+        alert('سجّل الدخول بحساب Google المصرح به أولاً قبل حذف قوائم الفصول.');
+        return;
+    }
 
     const operationKey = 'schedule-management';
     if (!beginImageOperation(operationKey)) return;
-    let frame = null;
-    let form = null;
+    const status = document.getElementById('scheduleOperationStatus');
     try {
-        frame = document.createElement('iframe');
-        const target = 'scheduleDeleteFrame_' + Date.now() + '_' + Math.random().toString(36).slice(2);
-        frame.name = target;
-        frame.style.display = 'none';
-        form = document.createElement('form');
-        form.method = 'POST';
-        form.action = GOOGLE_SCRIPT_URL;
-        form.target = target;
-        form.style.display = 'none';
-
-        if (!googleUploadToken) {
-            throw new Error('سجّل الدخول بحساب Google المصرح به أولاً قبل حذف قوائم الفصول.');
-        }
-
-        const fields = {
-            action: 'deleteSchedule',
+        if (status) status.textContent = 'جارٍ إرسال طلب حذف قائمة الفصل إلى الخادم...';
+        await submitScheduleDeleteRequest('deleteSchedule', {
             token: googleUploadToken,
             adminSessionToken: window.adminSessionToken,
-            origin: window.location.origin,
-            nonce: 'scheduleDelete_' + Date.now() + '_' + Math.random().toString(36).slice(2),
             fileId: item.id,
             className: cls
-        };
-        Object.entries(fields).forEach(([name, value]) => {
-            const field = document.createElement('input');
-            field.type = 'hidden'; field.name = name; field.value = String(value == null ? '' : value);
-            form.appendChild(field);
         });
-        document.body.appendChild(frame);
-        document.body.appendChild(form);
-        form.submit();
-        form.remove();
-        form = null;
 
-        const status = document.getElementById('scheduleOperationStatus');
-        if (status) status.textContent = 'جارٍ حذف قائمة الفصل والتحقق من اختفائها...';
+        if (status) status.textContent = 'أكد الخادم تنفيذ الحذف؛ جارٍ التحقق من اختفاء القائمة...';
         await waitForConfirmedImageState(
             fetchSchedulesSnapshot,
             schedules => !schedules[cls] || String(schedules[cls].id || '') !== String(item.id),
-            'حذف قائمة فصل ' + cls
+            'اختفاء قائمة فصل ' + cls + ' بعد تأكيد الخادم',
+            20000,
+            1500
         );
         await loadSchedulesFromDrive();
-        if (status) status.textContent = 'تم حذف قائمة فصل ' + cls + ' والتأكد من اختفائها.';
+        if (status) status.textContent = 'تم حذف قائمة فصل ' + cls + ' وأكد الخادم اختفاءها.';
     } catch (error) {
-        const status = document.getElementById('scheduleOperationStatus');
-        if (status) status.textContent = error.message;
-        else alert(error.message);
+        if (status) status.textContent = 'تعذر حذف قائمة فصل ' + cls + ': ' + (error.message || 'خطأ غير معروف');
+        else alert(error.message || 'تعذر حذف قائمة الفصل.');
     } finally {
-        if (form) form.remove();
-        if (frame) frame.remove();
         endImageOperation(operationKey);
     }
 }
-
 
         // تحديد وحذف قوائم الفصول جماعيًا فقط؛ لا يوجد ترتيب للقوائم.
         const scheduleBulkSelection = new Set();
@@ -4813,69 +4857,43 @@ async function deleteScheduleImage(cls) {
             const summary = selections.map(item => 'فصل ' + item.className).join('، ');
             if (!confirm('سيتم نقل ' + selections.length + ' قائمة محددة (' + summary +
                 ') إلى سلة مهملات Google Drive. ويمكن استعادتها من درايف. هل تريد المتابعة؟')) return;
+            if (!googleUploadToken) {
+                alert('سجّل الدخول بحساب Google المصرح به أولاً قبل حذف قوائم الفصول.');
+                return;
+            }
 
             const operationKey = 'schedule-management';
             if (!beginImageOperation(operationKey)) return;
-            let frame = null;
-            let form = null;
+            const status = document.getElementById('scheduleOperationStatus');
             try {
-                const status = document.getElementById('scheduleOperationStatus');
-                if (status) status.textContent = 'جارٍ حذف قوائم الفصول المحددة والتحقق من الحذف...';
-
-                frame = document.createElement('iframe');
-                const target = 'scheduleBulkDeleteFrame_' + Date.now() + '_' + Math.random().toString(36).slice(2);
-                frame.name = target;
-                frame.style.display = 'none';
-                form = document.createElement('form');
-                form.method = 'POST';
-                form.action = GOOGLE_SCRIPT_URL;
-                form.target = target;
-                form.style.display = 'none';
-
-                if (!googleUploadToken) {
-                    throw new Error('سجّل الدخول بحساب Google المصرح به أولاً قبل حذف قوائم الفصول.');
-                }
-
-                const fields = {
-                    action: 'bulkDeleteSchedules',
+                if (status) status.textContent = 'جارٍ إرسال طلب الحذف الجماعي إلى الخادم...';
+                const result = await submitScheduleDeleteRequest('bulkDeleteSchedules', {
                     token: googleUploadToken,
                     adminSessionToken: window.adminSessionToken,
-                    origin: window.location.origin,
-                    nonce: 'scheduleBulkDelete_' + Date.now() + '_' + Math.random().toString(36).slice(2),
                     selections: JSON.stringify(selections)
-                };
-                Object.entries(fields).forEach(([name, value]) => {
-                    const input = document.createElement('input');
-                    input.type = 'hidden';
-                    input.name = name;
-                    input.value = String(value == null ? '' : value);
-                    form.appendChild(input);
                 });
-                document.body.appendChild(frame);
-                document.body.appendChild(form);
-                form.submit();
-                form.remove();
-                form = null;
 
+                if (status) status.textContent = 'أكد الخادم حذف ' +
+                    Number(result.deletedCount || 0) + ' قائمة؛ جارٍ التحقق من اختفائها...';
                 await waitForConfirmedImageState(
                     fetchSchedulesSnapshot,
                     schedules => selections.every(item =>
                         !schedules[item.className] ||
                         String(schedules[item.className].id || '') !== item.fileId
                     ),
-                    'حذف قوائم الفصول المحددة'
+                    'اختفاء قوائم الفصول بعد تأكيد الخادم',
+                    20000,
+                    1500
                 );
                 scheduleBulkSelection.clear();
                 await loadSchedulesFromDrive();
-                if (status) status.textContent = 'تم حذف ' + selections.length +
-                    ' قائمة فصل ونقلها إلى سلة مهملات Google Drive.';
+                if (status) status.textContent = 'تم حذف ' + Number(result.deletedCount || selections.length) +
+                    ' قائمة فصل وأكد الخادم نقلها إلى سلة مهملات Google Drive.';
             } catch (error) {
-                const status = document.getElementById('scheduleOperationStatus');
-                if (status) status.textContent = 'تعذر تأكيد الحذف الجماعي: ' + error.message;
-                else alert(error.message);
+                if (status) status.textContent = 'تعذر تنفيذ الحذف الجماعي: ' +
+                    (error.message || 'خطأ غير معروف');
+                else alert(error.message || 'تعذر تنفيذ الحذف الجماعي.');
             } finally {
-                if (form) form.remove();
-                if (frame) frame.remove();
                 endImageOperation(operationKey);
                 updateScheduleBulkSelectionStatus();
             }
