@@ -4712,9 +4712,13 @@ async function deleteScheduleImage(cls) {
         form.target = target;
         form.style.display = 'none';
 
+        if (!googleUploadToken) {
+            throw new Error('سجّل الدخول بحساب Google المصرح به أولاً قبل حذف قوائم الفصول.');
+        }
+
         const fields = {
             action: 'deleteSchedule',
-
+            token: googleUploadToken,
             adminSessionToken: window.adminSessionToken,
             fileId: item.id,
             className: cls
@@ -4826,9 +4830,13 @@ async function deleteScheduleImage(cls) {
                 form.target = target;
                 form.style.display = 'none';
 
+                if (!googleUploadToken) {
+                    throw new Error('سجّل الدخول بحساب Google المصرح به أولاً قبل حذف قوائم الفصول.');
+                }
+
                 const fields = {
                     action: 'bulkDeleteSchedules',
-
+                    token: googleUploadToken,
                     adminSessionToken: window.adminSessionToken,
                     selections: JSON.stringify(selections)
                 };
