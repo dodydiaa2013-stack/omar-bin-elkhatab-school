@@ -4720,6 +4720,8 @@ async function deleteScheduleImage(cls) {
             action: 'deleteSchedule',
             token: googleUploadToken,
             adminSessionToken: window.adminSessionToken,
+            origin: window.location.origin,
+            nonce: 'scheduleDelete_' + Date.now() + '_' + Math.random().toString(36).slice(2),
             fileId: item.id,
             className: cls
         };
@@ -4838,6 +4840,8 @@ async function deleteScheduleImage(cls) {
                     action: 'bulkDeleteSchedules',
                     token: googleUploadToken,
                     adminSessionToken: window.adminSessionToken,
+                    origin: window.location.origin,
+                    nonce: 'scheduleBulkDelete_' + Date.now() + '_' + Math.random().toString(36).slice(2),
                     selections: JSON.stringify(selections)
                 };
                 Object.entries(fields).forEach(([name, value]) => {
