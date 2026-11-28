@@ -4113,37 +4113,8 @@ function initGooglePhotoLogin(clientId) {
     });
 }
 
-function loadIsolatedGoogleConfig() {
-    const button = document.getElementById('googleSignInButton');
-    if (!button) return;
-    const callbackName = '__isolatedGoogleConfig_' +
-        Date.now().toString(36) + Math.random().toString(36).slice(2);
-    const script = document.createElement('script');
-    const status = document.getElementById('googleSignInStatus');
-    window[callbackName] = function(config) {
-        try {
-            if (config && config.success && config.clientId) {
-                initGooglePhotoLogin(config.clientId);
-            } else if (status) {
-                status.textContent = (config && config.message) ||
-                    'إعدادات حساب Google للمعاينة غير مكتملة.';
-            }
-        } finally {
-            delete window[callbackName];
-            script.remove();
-        }
-    };
-    script.onerror = function() {
-        delete window[callbackName];
-        script.remove();
-        if (status) status.textContent = 'تعذر تحميل إعدادات تسجيل Google للمعاينة.';
-    };
-    script.src = GOOGLE_SCRIPT_URL + '?action=isolatedGoogleConfig&origin=' +
-        encodeURIComponent(location.origin) + '&callback=' +
-        encodeURIComponent(callbackName) + '&_=' + Date.now();
-    document.head.appendChild(script);
-}
-window.addEventListener('load', loadIsolatedGoogleConfig);
+// استخدم معرّف Google المعتمد نفسه المستخدم في الموقع الأصلي.
+window.addEventListener('load', () => initGooglePhotoLogin('889693944069-h03fc0msck71367f96gqb9nh5stgvqk0.apps.googleusercontent.com'));
 
 const CLASSES = ["1/1", "1/2", "1/3", "1/4", "1/5", "1/6", "1/7", "1/8"];
 let driveSchedules = {};
