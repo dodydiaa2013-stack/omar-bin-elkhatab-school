@@ -2737,8 +2737,7 @@ window.addEventListener('message', function(event) {
                 }
             });
         }
-        // حدّث الكاش الكامل من الصفحة بعد تأكيد الحفظ؛ لقطة الإرسال أصبحت جزئية.
-        cacheCurrentPageChanges();
+        // يظل كاش النصوص المنشورة منفصلًا؛ تعديلات المعاينة محفوظة في GitHub.
         pendingPageChangesSnapshot = null;
 
         if (isLiveEditing) toggleLiveEditing();
@@ -2807,6 +2806,23 @@ function validatePageChangesForClient(changes) {
             !expectedIds.has(item.id) || seen.has(item.id)) return false;
         seen.add(item.id); return true;
     }) && seen.size === expectedIds.size;
+}
+
+function validatePreviewPageChangesForClient(changes) {
+    if (!Array.isArray(changes) || window.__pageEditIdsReady !== true) return false;
+    const pageElements = Array.from(document.querySelectorAll('[data-page-edit-id]'));
+    const expectedIds = new Set(pageElements.map(element => (element.getAttribute('data-page-edit-id') || '').trim()));
+    if (expectedIds.size !== pageElements.length || expectedIds.has('')) return false;
+    const seen = new Set();
+    return changes.every(item => {
+        if (!item || typeof item.id !== 'string' || typeof item.text !== 'string' ||
+            !item.id.trim() || item.id.length > 200 || item.text.length > 10000 ||
+            !expectedIds.has(item.id) || seen.has(item.id)) return false;
+        const found = document.querySelectorAll('[data-page-edit-id="' + CSS.escape(item.id) + '"]');
+        if (found.length !== 1) return false;
+        seen.add(item.id);
+        return true;
+    });
 }
 
 // الكاش نسخة عرض احتياطية فقط؛ لا يسمح بالحفظ منها قبل تأكيد الخادم.
@@ -3042,7 +3058,7 @@ function loadPreviewPageChangesOverlay_() {
         try {
             if (!data || data.success !== true ||
                 data.environment !== 'PREVIEW' ||
-                !validatePageChangesForClient(data.changes)) {
+                !validatePreviewPageChangesForClient(data.changes)) {
                 console.info('[PageChanges] لا توجد طبقة نصوص معاينة مؤكدة؛ استمر عرض نصوص الإنتاج.');
                 return;
             }
@@ -3056,7 +3072,7 @@ function loadPreviewPageChangesOverlay_() {
                 return;
             }
 
-            cacheCurrentPageChanges(normalized);
+            // لا تكتب طبقة المعاينة فوق كاش نصوص الإنتاج المشترك بين الصفحة العامة والإدارة.
             window.__pagePreviewOverlayReady = true;
             console.info('[PageChanges] تم تطبيق طبقة نصوص المعاينة فوق النصوص المنشورة.', {
                 received: data.changes.length,
