@@ -422,8 +422,10 @@ body.adminD-login-pending #adminModal>[role="dialog"]{
  width:min(100%,440px)!important;max-width:440px!important;padding:30px!important;
  border:1px solid #ffffff80!important;border-radius:24px!important;box-shadow:0 24px 70px #02061755!important
 }
-.adminD-login-mark{width:100%;height:150px;margin:0 auto 16px;border-radius:16px;background:#fff;border:1px solid #dbe3ef;overflow:hidden}
-.adminD-login-mark img{width:100%;height:100%;object-fit:cover;object-position:center}
+.adminD-login-mark{width:148px;height:148px;aspect-ratio:1;margin:0 auto 16px;border-radius:18px;background:#fff;border:1px solid #dbe3ef;overflow:hidden;display:grid;place-items:center}
+.adminD-login-mark img{display:block;width:100%;height:100%;object-fit:contain;object-position:center}
+#googleSignInButton{display:flex;justify-content:center;align-items:center;width:100%;max-width:100%;margin:.5rem auto}
+#googleSignInButton iframe{max-width:100%}
 html.adminD-boot body #adminModalTitle,
 body.adminD-login-pending #adminModalTitle{font-size:22px;line-height:1.6}
 html.adminD-boot body #adminModal button[aria-label="إغلاق نافذة تسجيل الدخول"],
@@ -435,7 +437,7 @@ body.adminD-login-pending #adminLoginSubmit{height:48px;border-radius:12px}
 @media(max-width:520px){
  html.adminD-boot body,body.adminD-login-pending{padding:14px!important}
  html.adminD-boot body #adminModal>[role="dialog"],body.adminD-login-pending #adminModal>[role="dialog"]{padding:24px!important}
- .adminD-login-mark{height:130px}
+ .adminD-login-mark{width:128px;height:128px}
 }
 </style>
 </head>
@@ -4193,7 +4195,7 @@ function initGooglePhotoLogin(clientId) {
         callback: handleGoogleCredentialResponse
     });
     window.google.accounts.id.renderButton(button, {
-        theme: 'outline', size: 'large', text: 'signin_with',
+        theme: 'outline', size: 'medium', width: 220, text: 'signin_with',
         shape: 'rectangular', locale: 'ar'
     });
 }
