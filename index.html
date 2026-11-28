@@ -2564,16 +2564,33 @@ function normalizeFixedPageChanges(changes) {
 function validatePageChangesForClient(changes) {
     if (!Array.isArray(changes) || window.__pageEditIdsReady !== true) return false;
     const pageElements = Array.from(document.querySelectorAll('[data-page-edit-id]'));
-    if (changes.length !== pageElements.length) return false;
     const expectedIds = new Set(pageElements.map(element => (element.getAttribute('data-page-edit-id') || '').trim()));
     if (expectedIds.size !== pageElements.length || expectedIds.has('')) return false;
+
+    // الإنتاج يحتوي على معرّف زر خروج إداري غير موجود في صفحة الزوار.
+    // نسمح بهذا المعرّف المعروف فقط، مع اشتراط وجود كل معرّفات محتوى الزوار.
+    const allowedAdminOnlyIds = new Set(['auto-2c7b684d604fca95']);
     const seen = new Set();
+    if (changes.length < expectedIds.size || changes.length > expectedIds.size + allowedAdminOnlyIds.size) return false;
+
     return changes.every(item => {
         if (!item || typeof item.id !== 'string' || typeof item.text !== 'string' ||
             !item.id.trim() || item.id.length > 200 || item.text.length > 10000 ||
-            !expectedIds.has(item.id) || seen.has(item.id)) return false;
-        seen.add(item.id); return true;
-    }) && seen.size === expectedIds.size;
+            (!expectedIds.has(item.id) && !allowedAdminOnlyIds.has(item.id)) ||
+            seen.has(item.id)) return false;
+        seen.add(item.id);
+        return true;
+    }) && Array.from(expectedIds).every(id => seen.has(id));
+}
+
+function filterPageChangesForCurrentDom_(changes) {
+    const pageIds = new Set(
+        Array.from(document.querySelectorAll('[data-page-edit-id]'))
+            .map(element => (element.getAttribute('data-page-edit-id') || '').trim())
+    );
+    return (Array.isArray(changes) ? changes : []).filter(item =>
+        item && typeof item.id === 'string' && pageIds.has(item.id)
+    );
 }
 
 // الكاش نسخة عرض احتياطية فقط؛ لا يسمح بالحفظ منها قبل تأكيد الخادم.
@@ -2588,7 +2605,8 @@ function applyCachedPageChangesFallback(reason) {
         if (!raw) return false;
         const cached = JSON.parse(raw);
         if (!cached || !validatePageChangesForClient(cached.changes) || !cached.changes.length) return false;
-        const stats = applyPageChangesList(cached.changes);
+        const applicableChanges = filterPageChangesForCurrentDom_(cached.changes);
+        const stats = applyPageChangesList(applicableChanges);
         if (stats.matched === 0 || stats.missing > 0 || stats.invalid > 0 || stats.skippedEditing > 0) {
             console.warn('[PageChanges] النسخة المحلية لا تطابق الصفحة بالكامل؛ لم يتم اعتمادها.', stats);
             return false;
@@ -2762,7 +2780,8 @@ function receivePageChanges(data) {
         return false;
     }
     const normalized = normalizeFixedPageChanges(data.changes);
-    const stats = applyPageChangesList(normalized);
+    const applicableChanges = filterPageChangesForCurrentDom_(normalized);
+    const stats = applyPageChangesList(applicableChanges);
     console.info('[PageChanges] نتيجة استرجاع التعديلات:', {
         serverReceived: data.changes.length, matched: stats.matched, applied: stats.applied,
         unchanged: stats.unchanged, skippedEditing: stats.skippedEditing,
