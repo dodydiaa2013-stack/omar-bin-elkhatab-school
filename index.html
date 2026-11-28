@@ -274,7 +274,7 @@
 </script>
 <script>
     // تعريف رابط خادم الإنتاج قبل سكربت التحميل المبكر لتجنب ReferenceError.
-        const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzrTk0km_VUQvfzsHfZGXm-yHlb8muchjMSbV9450dKThQQIt0nXh0mMWoRqe1DNfIF/exec";
+        const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwE-mDS3J7B5Tt3S4CBo8i4o65q19VtzAALjNCFSDJnskIIQHuCPbco5Kk0nea537Bt/exec";
 </script>
 <script>
     // ابدأ طلب تعديلات النصوص أثناء قراءة الصفحة بدل انتظار DOMContentLoaded.
@@ -298,7 +298,7 @@
         const request = document.createElement("script");
         request.async = true;
         request.src = endpoint +
-            "?action=pageChanges&environment=PRODUCTION&callback=receivePageChangesEarly&_=" +
+            "?action=pageChanges&environment=ISOLATED_PREVIEW&callback=receivePageChangesEarly&_=" +
             Date.now();
 
         const earlyRequestTimeout = setTimeout(() => {
@@ -1855,7 +1855,7 @@ window.addEventListener('DOMContentLoaded', () => {
             try {
                 const requestForm = document.createElement('form');
                 requestForm.method = 'POST';
-                requestForm.action = 'https://script.google.com/macros/s/AKfycbzrTk0km_VUQvfzsHfZGXm-yHlb8muchjMSbV9450dKThQQIt0nXh0mMWoRqe1DNfIF/exec';
+                requestForm.action = 'https://script.google.com/macros/s/AKfycbwE-mDS3J7B5Tt3S4CBo8i4o65q19VtzAALjNCFSDJnskIIQHuCPbco5Kk0nea537Bt/exec';
                 requestForm.target = 'adminLoginFrame';
                 requestForm.style.display = 'none';
 
@@ -2460,7 +2460,7 @@ async function saveAllPageChanges() {
     form.action = GOOGLE_SCRIPT_URL;
     form.target = 'pageChangesUploadFrame';
     form.style.display = 'none';
-    const fields = { action:'savePageChanges', environment:'PRODUCTION', googleUploadToken:googleUploadToken, adminSessionToken:window.adminSessionToken, nonce:nonce, origin:location.origin, changes:payload };
+    const fields = { action:'savePageChanges', environment:'ISOLATED_PREVIEW', googleUploadToken:googleUploadToken, adminSessionToken:window.adminSessionToken, nonce:nonce, origin:location.origin, changes:payload };
     Object.entries(fields).forEach(([name,value]) => {
         const input=document.createElement('input'); input.type='hidden'; input.name=name; input.value=value; form.appendChild(input);
     });
@@ -2495,7 +2495,7 @@ window.addEventListener('message', function(event) {
 
     const result = data.result || {};
     if (
-        result.environment === 'PRODUCTION' &&
+        result.environment === 'ISOLATED_PREVIEW' &&
         result.success === true &&
         result.githubSaved === true &&
         result.githubVerified === true
@@ -2737,7 +2737,7 @@ function cacheCurrentPageChanges(changesSnapshot) {
 
 function loadSavedPageChanges() {
     if (pageChangesRequestInFlight) return;
-    const endpoint = "https://script.google.com/macros/s/AKfycbzrTk0km_VUQvfzsHfZGXm-yHlb8muchjMSbV9450dKThQQIt0nXh0mMWoRqe1DNfIF/exec";
+    const endpoint = "https://script.google.com/macros/s/AKfycbwE-mDS3J7B5Tt3S4CBo8i4o65q19VtzAALjNCFSDJnskIIQHuCPbco5Kk0nea537Bt/exec";
     const script = document.createElement("script");
     pageChangesRequestInFlight = true;
     pageChangesResponseReceived = false;
@@ -2749,7 +2749,7 @@ function loadSavedPageChanges() {
         if (pageChangesRequestTimeout) { clearTimeout(pageChangesRequestTimeout); pageChangesRequestTimeout = null; }
         script.remove();
     };
-    script.src = endpoint + "?action=pageChanges&environment=PRODUCTION&callback=receivePageChanges&_=" + Date.now();
+    script.src = endpoint + "?action=pageChanges&environment=ISOLATED_PREVIEW&callback=receivePageChanges&_=" + Date.now();
     script.onerror = () => {
         console.error('[PageChanges] تعذر الاتصال بخادم النصوص؛ ستُستخدم النسخة المحلية للعرض إن كانت صالحة.');
         applyCachedPageChangesFallback('script-error');
@@ -2775,7 +2775,7 @@ function loadSavedPageChanges() {
 
 function receivePageChanges(data) {
     pageChangesResponseReceived = true;
-    if (!data || data.success !== true || data.environment !== 'PRODUCTION' || !validatePageChangesForClient(data.changes)) {
+    if (!data || data.success !== true || data.environment !== 'ISOLATED_PREVIEW' || !validatePageChangesForClient(data.changes)) {
         window.__productionPageChangesBackendReady = false;
         const message = data && (data.message || data.error) ? (data.message || data.error) : 'استجابة الخادم لا تحتوي على قائمة تعديلات صحيحة.';
         console.error('[PageChanges] تعذر استرجاع تعديلات نصوص الموقع:', message);
