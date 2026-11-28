@@ -4469,6 +4469,7 @@ function uploadOneScheduleFile(file, className, index, preparedData) {
             action: 'uploadSchedule',
             nonce: nonce,
 
+            token: googleUploadToken,
             adminSessionToken: window.adminSessionToken || '',
             origin: window.location.origin,
             className: className,
