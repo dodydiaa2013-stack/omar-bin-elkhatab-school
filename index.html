@@ -453,7 +453,7 @@
         </div>
         <div class="flex items-center gap-3">
             <span id="adminBadge" class="hidden bg-emerald-600 text-white px-2 py-0.5 rounded-full text-xs font-bold animate-pulse">
-                <i class="fa-solid fa-user-shield ml-1"></i><span id="adminBadgeText"></span>
+                <i class="fa-solid fa-user-shield ml-1"></i>وضع المعلم (مفعّل)
             </span>
             <button onclick="toggleAdminModal()" id="loginBtn" class="bg-gold hover:bg-gold-hover text-navy font-bold px-3 py-1 rounded transition text-xs flex items-center gap-1 shadow">
                 <i class="fa-solid fa-key"></i>
@@ -2343,11 +2343,7 @@ window.addEventListener('DOMContentLoaded', () => {
             const canManage = hasDualAdminAuthorization();
 
             const adminBadge = document.getElementById('adminBadge');
-            const adminBadgeText = document.getElementById('adminBadgeText');
             if (adminBadge) adminBadge.classList.toggle('hidden', !canManage);
-            if (adminBadgeText) {
-                adminBadgeText.textContent = canManage ? 'وضع المعلم (مفعّل)' : '';
-            }
 
             const teacherUpload = document.getElementById('tabletTeacherUpload');
             if (teacherUpload) teacherUpload.classList.toggle('hidden', !canManage);
