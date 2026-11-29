@@ -2035,6 +2035,12 @@ window.addEventListener('DOMContentLoaded', () => {
                     if (googleStep) googleStep.classList.remove('hidden');
                     const googleStatus = document.getElementById('googleSignInStatus');
                     if (googleStatus) googleStatus.textContent = 'تم التحقق من كلمة المرور. أكمل الآن التحقق بحساب Google المصرح به.';
+                    // ارسم زر Google بعد إظهار الخطوة والنافذة، لا أثناء وجودهما داخل عناصر مخفية.
+                    requestAnimationFrame(() => {
+                        if (!initGooglePhotoLogin() && googleStatus) {
+                            googleStatus.textContent = 'جارٍ تحميل خدمة تسجيل الدخول بحساب Google...';
+                        }
+                    });
                     updateTeacherUI();
                     updateDeveloperUI();
                     renderSchedules();
@@ -3942,6 +3948,7 @@ async function replaceDriveTabletImage(fileId, imageName, triggerButton) {
 }
 
 let googleUploadToken = null;
+let googleIdentityInitialized = false;
 
 
 function handleGoogleCredentialResponse(response) {
@@ -4054,27 +4061,53 @@ function handleGoogleCredentialResponse(response) {
 
 function initGooglePhotoLogin() {
     const button = document.getElementById('googleSignInButton');
+    const googleStep = document.getElementById('adminGoogleStep');
 
-    if (!button || !window.google ||
-        !window.google.accounts || !window.google.accounts.id) {
-        return;
+    // لا تحاول إنشاء الزر داخل نافذة/خطوة مخفية؛ أعد المحاولة عند إظهارها.
+    if (!button || !googleStep || googleStep.classList.contains('hidden') ||
+        !window.google || !window.google.accounts || !window.google.accounts.id) {
+        return false;
     }
 
-    window.google.accounts.id.initialize({
-        client_id: '889693944069-h03fc0msck71367f96gqb9nh5stgvqk0.apps.googleusercontent.com',
-        callback: handleGoogleCredentialResponse
-    });
+    if (button.dataset.googleButtonRendered === 'true') return true;
 
-    window.google.accounts.id.renderButton(button, {
-        theme: 'outline',
-        size: 'large',
-        text: 'signin_with',
-        shape: 'rectangular',
-        locale: 'ar'
-    });
+    try {
+        if (!googleIdentityInitialized) {
+            window.google.accounts.id.initialize({
+                client_id: '889693944069-h03fc0msck71367f96gqb9nh5stgvqk0.apps.googleusercontent.com',
+                callback: handleGoogleCredentialResponse
+            });
+            googleIdentityInitialized = true;
+        }
+
+        button.replaceChildren();
+        window.google.accounts.id.renderButton(button, {
+            theme: 'outline',
+            size: 'large',
+            text: 'signin_with',
+            shape: 'rectangular',
+            locale: 'ar'
+        });
+        button.dataset.googleButtonRendered = 'true';
+        return true;
+    } catch (error) {
+        button.replaceChildren();
+        button.dataset.googleButtonRendered = 'false';
+        const status = document.getElementById('googleSignInStatus');
+        if (status) status.textContent = 'تعذر تجهيز زر Google. حدّث الصفحة وحاول مرة أخرى.';
+        return false;
+    }
 }
 
-window.addEventListener('load', initGooglePhotoLogin);
+// إذا اكتمل تحميل مكتبة Google بعد فتح خطوة التحقق، جهّز الزر فورًا.
+// وإذا كانت قد حُمّلت مسبقًا، فسيتم تجهيز الزر عند نجاح كلمة المرور.
+const googleIdentityScript = document.querySelector('script[src="https://accounts.google.com/gsi/client"]');
+if (googleIdentityScript) {
+    googleIdentityScript.addEventListener('load', initGooglePhotoLogin);
+}
+if (window.google && window.google.accounts && window.google.accounts.id) {
+    initGooglePhotoLogin();
+}
 
 
         const CLASSES = ["1/1", "1/2", "1/3", "1/4", "1/5", "1/6", "1/7", "1/8"];
