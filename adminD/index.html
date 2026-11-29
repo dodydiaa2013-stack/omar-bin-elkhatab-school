@@ -439,6 +439,37 @@ body.adminD-login-pending #adminLoginSubmit{height:48px;border-radius:12px}
  html.adminD-boot body #adminModal>[role="dialog"],body.adminD-login-pending #adminModal>[role="dialog"]{padding:24px!important}
  .adminD-login-mark{width:128px;height:128px}
 }
+
+/* ضمان ظهور نافذة الدخول فوق الخلفية على الشاشات الصغيرة حتى مع تعارض hidden */
+html.adminD-boot body #adminModal,
+body.adminD-login-pending #adminModal {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 2147483000 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+    box-sizing: border-box !important;
+    padding: 14px !important;
+}
+html.adminD-boot body #adminModal > [role="dialog"],
+body.adminD-login-pending #adminModal > [role="dialog"] {
+    display: block !important;
+    position: relative !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    flex: 0 1 440px !important;
+    width: min(100%, 440px) !important;
+    max-height: calc(100vh - 28px) !important;
+    overflow-y: auto !important;
+    margin: auto !important;
+    box-sizing: border-box !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+}
 </style>
 </head>
 <body class="bg-slate-50 text-slate-800 flex flex-col min-h-screen">
