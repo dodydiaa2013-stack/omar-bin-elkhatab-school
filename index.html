@@ -282,7 +282,7 @@
     // ابدأ طلب تعديلات النصوص أثناء قراءة الصفحة بدل انتظار DOMContentLoaded.
     // إذا وصلت الاستجابة قبل تجهيز عناصر الصفحة، احتفظ بها حتى تصبح جاهزة.
     (() => {
-        const endpoint = GOOGLE_SCRIPT_URL;
+        const endpoint = GOOGLE_SCRIPT_READ_URL;
         window.__pageChangesDomReady = false;
         window.__earlyPageChangesReceived = false;
 
@@ -300,7 +300,7 @@
         const request = document.createElement("script");
         request.async = true;
         request.src = endpoint +
-            "?action=pageChanges&environment=ISOLATED_PREVIEW&callback=receivePageChangesEarly&_=" +
+            "?action=pageChanges&environment=PRODUCTION&callback=receivePageChangesEarly&_=" +
             Date.now();
 
         const earlyRequestTimeout = setTimeout(() => {
@@ -2739,7 +2739,7 @@ function cacheCurrentPageChanges(changesSnapshot) {
 
 function loadSavedPageChanges() {
     if (pageChangesRequestInFlight) return;
-    const endpoint = "https://script.google.com/macros/s/AKfycbwE-mDS3J7B5Tt3S4CBo8i4o65q19VtzAALjNCFSDJnskIIQHuCPbco5Kk0nea537Bt/exec";
+    const endpoint = GOOGLE_SCRIPT_READ_URL;
     const script = document.createElement("script");
     pageChangesRequestInFlight = true;
     pageChangesResponseReceived = false;
@@ -2751,7 +2751,7 @@ function loadSavedPageChanges() {
         if (pageChangesRequestTimeout) { clearTimeout(pageChangesRequestTimeout); pageChangesRequestTimeout = null; }
         script.remove();
     };
-    script.src = endpoint + "?action=pageChanges&environment=ISOLATED_PREVIEW&callback=receivePageChanges&_=" + Date.now();
+    script.src = endpoint + "?action=pageChanges&environment=PRODUCTION&callback=receivePageChanges&_=" + Date.now();
     script.onerror = () => {
         console.error('[PageChanges] تعذر الاتصال بخادم النصوص؛ ستُستخدم النسخة المحلية للعرض إن كانت صالحة.');
         applyCachedPageChangesFallback('script-error');
@@ -2777,7 +2777,7 @@ function loadSavedPageChanges() {
 
 function receivePageChanges(data) {
     pageChangesResponseReceived = true;
-    if (!data || data.success !== true || data.environment !== 'ISOLATED_PREVIEW' || !validatePageChangesForClient(data.changes)) {
+    if (!data || data.success !== true || data.environment !== 'PRODUCTION' || !validatePageChangesForClient(data.changes)) {
         window.__productionPageChangesBackendReady = false;
         const message = data && (data.message || data.error) ? (data.message || data.error) : 'استجابة الخادم لا تحتوي على قائمة تعديلات صحيحة.';
         console.error('[PageChanges] تعذر استرجاع تعديلات نصوص الموقع:', message);
