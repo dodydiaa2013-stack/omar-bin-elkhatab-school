@@ -273,6 +273,23 @@
     })();
 </script>
 <script>
+    // مدخل الإدارة الخاص يُقرأ من معامل مستقل حتى لا يتعارض مع hash تبويبات الموقع.
+    (() => {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('adminD') === '1') document.documentElement.setAttribute('data-admin-entry', 'true');
+    })();
+</script>
+<style>
+    /* زر الدخول العام غير ظاهر للزوار؛ الوصول الإداري يتم بالرابط الخاص فقط. */
+    #loginBtn { display: none !important; }
+
+    /* لا تسمح بإغلاق خطوة التحقق الخاصة قبل اكتمال التحققين؛
+       لا يوجد زر دخول عام يمكن استخدامه لإعادة فتح النافذة. */
+    html[data-admin-entry="true"] #adminModal > [role="dialog"] > button[aria-label="إغلاق نافذة تسجيل الدخول"] {
+        display: none !important;
+    }
+</style>
+<script>
     // تعريف رابط خادم الإنتاج قبل سكربت التحميل المبكر لتجنب ReferenceError.
         const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzrTk0km_VUQvfzsHfZGXm-yHlb8muchjMSbV9450dKThQQIt0nXh0mMWoRqe1DNfIF/exec";
 </script>
@@ -412,7 +429,7 @@
         </main>
     </noscript>
 
-    <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:right-3 focus:z-[200] focus:rounded-lg focus:bg-white focus:px-4 focus:py-3 focus:font-bold focus:text-navy focus:shadow-xl" data-page-edit-id="auto-1c24b8a796d6a493">تخطي إلى المحتوى</a>
+    
 
     <!-- Developer Live Control Bar (يظهر فقط عند تفعيل وضع المعلم) -->
     <div id="devControlBar" class="hidden bg-amber-500 text-navy px-4 py-2 flex flex-wrap justify-between items-center text-xs font-bold shadow-md sticky top-0 z-50" style="display: none;">
@@ -883,8 +900,6 @@
 
                 <div id="tabletTeacherUpload" class="hidden bg-slate-50 p-4 rounded-xl border border-slate-300 space-y-2">
                     <label for="tabletImgInput" class="block text-xs font-bold text-navy">إضافة صورة جديدة لنشرة التطوير (خاص بالمعلم):</label>
-                    <div id="googleSignInButton" class="my-2"></div>
-<p id="googleSignInStatus" class="text-xs text-slate-600">سجّل الدخول بحساب Google المصرح له برفع الصور.</p>
                     <div id="tabletImageUploadControls" class="hidden gap-2">
                         <input type="file" id="tabletImgInput" accept="image/jpeg,image/png,image/webp,image/gif" multiple class="block w-full text-xs text-slate-500 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-navy file:text-white" aria-label="اختيار عدة صور لنشرات التطوير والتابلت">
                         <button type="button" onclick="uploadTabletImage()" class="bg-navy hover:bg-navy-light text-gold font-bold px-4 py-2 rounded-lg text-xs shrink-0">
@@ -1145,11 +1160,11 @@
                 <i class="fa-solid fa-xmark text-xl"></i>
             </button>
             <div class="text-center space-y-2">
-                <div class="w-12 h-12 bg-amber-100 text-gold rounded-full flex items-center justify-center mx-auto text-2xl">
-                    <i class="fa-solid fa-lock"></i>
-                </div>
-                <h3 id="adminModalTitle" class="text-xl font-extrabold text-navy">تسجيل دخول المعلم / المطور</h3>
-                <p class="text-xs text-slate-500">أدخل الرقم السري لتفعيل لوحة التعديل ورفع النتائج</p>
+                <img src="./assets/school.jpg" alt="شعار مدرسة عمر بن الخطاب ث بنين"
+                     class="w-20 h-20 object-cover rounded-xl border-2 border-gold shadow-sm mx-auto">
+                <h3 id="adminModalTitle" class="text-xl font-extrabold text-navy">بوابة إدارة موقع المدرسة</h3>
+                <p class="text-sm font-bold text-navy">مدرسة عمر بن الخطاب ث بنين</p>
+                <p class="text-xs text-slate-500">تسجيل دخول المسؤول لإدارة الموقع وخدماته</p>
             </div>
             <form id="adminLoginForm" class="space-y-3" onsubmit="event.preventDefault(); verifyAdminPassword();">
                 <input type="password" id="adminPasswordInput" aria-label="كلمة مرور المسؤول" autocomplete="current-password" placeholder="أدخل الرقم السري هنا..."
@@ -1159,6 +1174,11 @@
                     تأكيد الدخول
                 </button>
             </form>
+            <div id="adminGoogleStep" class="hidden border-t border-slate-200 pt-4 space-y-2">
+                <p class="text-sm font-bold text-navy text-center">الخطوة الثانية: التحقق من حساب Google المصرح به</p>
+                <div id="googleSignInButton" class="my-2 flex justify-center"></div>
+                <p id="googleSignInStatus" class="text-xs text-slate-600 text-center" aria-live="polite">أكمل التحقق بحساب Google المعتمد.</p>
+            </div>
             <div class="text-center">
                 <button type="button" onclick="showPasswordRecovery()" class="text-sm text-blue-700 hover:text-blue-900 font-bold underline">
                     نسيت كلمة المرور؟
@@ -1603,6 +1623,10 @@ window.addEventListener('DOMContentLoaded', () => {
     }
     document.documentElement.removeAttribute("data-page-edits-pending");
     updateTeacherUI();
+    if (document.documentElement.getAttribute('data-admin-entry') === 'true') {
+        const modal = document.getElementById('adminModal');
+        if (modal) openAccessibleModal(modal, '#adminPasswordInput', toggleAdminModal);
+    }
 });
 
 
@@ -1947,6 +1971,21 @@ window.addEventListener('DOMContentLoaded', () => {
         function toggleAdminModal() {
             const modal = document.getElementById('adminModal');
             if (!modal) return;
+
+            // في مدخل الإدارة الخاص، أبقِ نافذة التحقق مفتوحة حتى يكتمل
+            // التحقق المزدوج؛ وإلا فلن يوجد زر دخول عام لإعادة فتحها.
+            const isPrivateAdminEntry =
+                document.documentElement.getAttribute('data-admin-entry') === 'true';
+            if (isPrivateAdminEntry && !hasDualAdminAuthorization()) {
+                const status = document.getElementById('googleSignInStatus');
+                if (status) {
+                    status.textContent = isAdminLoggedIn
+                        ? 'أكمل التحقق بحساب Google المعتمد لإتمام الدخول.'
+                        : 'أكمل تسجيل الدخول من هذه النافذة.';
+                }
+                return;
+            }
+
             if (modal.classList.contains('hidden')) {
                 openAccessibleModal(modal, '#adminPasswordInput', toggleAdminModal);
             } else {
@@ -2013,13 +2052,21 @@ window.addEventListener('DOMContentLoaded', () => {
                     input.value = '';
 
                     error.classList.add('hidden');
-                    closeAccessibleModal(document.getElementById('adminModal'));
+                    const googleStep = document.getElementById('adminGoogleStep');
+                    if (googleStep) googleStep.classList.remove('hidden');
+                    const googleStatus = document.getElementById('googleSignInStatus');
+                    if (googleStatus) googleStatus.textContent = 'تم التحقق من كلمة المرور. أكمل الآن التحقق بحساب Google المصرح به.';
+                    // ارسم زر Google بعد إظهار الخطوة والنافذة، لا أثناء وجودهما داخل عناصر مخفية.
+                    requestAnimationFrame(() => {
+                        if (!initGooglePhotoLogin() && googleStatus) {
+                            googleStatus.textContent = 'جارٍ تحميل خدمة تسجيل الدخول بحساب Google...';
+                        }
+                    });
                     updateTeacherUI();
+                    updateDeveloperUI();
                     renderSchedules();
                     renderTabletGallery();
                     refreshPhotoAlbumAuthorizationUI_();
-
-                    alert('تم تسجيل الدخول بنجاح.');
                 } else {
                     error.textContent =
                         (data.result && data.result.message) || 'كلمة المرور غير صحيحة.';
@@ -2329,6 +2376,30 @@ window.addEventListener('DOMContentLoaded', () => {
                 );
                 if (currentAlbum) renderPhotoAlbumImages(currentAlbum);
             }
+
+            // في رابط الإدارة الخاص، أعد المستخدم مباشرة إلى خطوة كلمة المرور
+            // بعد إلغاء الجلسة بدل إظهار واجهة المدرسة خلف نافذة الدخول.
+            if (document.documentElement.getAttribute('data-admin-entry') === 'true') {
+                const adminModal = document.getElementById('adminModal');
+                const passwordInput = document.getElementById('adminPasswordInput');
+                const passwordError = document.getElementById('adminErrorMsg');
+                const googleStep = document.getElementById('adminGoogleStep');
+                const googleStatus = document.getElementById('googleSignInStatus');
+                const recoveryPanel = document.getElementById('passwordRecoveryPanel');
+
+                if (passwordInput) passwordInput.value = '';
+                if (passwordError) {
+                    passwordError.textContent = 'كلمة المرور غير صحيحة.';
+                    passwordError.classList.add('hidden');
+                }
+                if (googleStep) googleStep.classList.add('hidden');
+                if (recoveryPanel) recoveryPanel.classList.add('hidden');
+                if (googleStatus) googleStatus.textContent = 'تم تسجيل الخروج. أدخل كلمة المرور للبدء من جديد.';
+
+                if (adminModal) {
+                    openAccessibleModal(adminModal, '#adminPasswordInput', toggleAdminModal);
+                }
+            }
         }
 
         function logoutAdmin() {
@@ -2457,17 +2528,13 @@ window.addEventListener('DOMContentLoaded', () => {
                     : 'fa-solid fa-key';
             }
 
+            const canManage = hasDualAdminAuthorization();
+
             const adminBadge = document.getElementById('adminBadge');
-            if (adminBadge) {
-                adminBadge.classList.toggle('hidden', !isAdminLoggedIn);
-            }
+            if (adminBadge) adminBadge.classList.toggle('hidden', !canManage);
 
             const teacherUpload = document.getElementById('tabletTeacherUpload');
-            if (teacherUpload) {
-                teacherUpload.classList.toggle('hidden', !isAdminLoggedIn);
-            }
-
-            const canManage = hasDualAdminAuthorization();
+            if (teacherUpload) teacherUpload.classList.toggle('hidden', !canManage);
 
             const logoutButton = document.getElementById('adminLogoutBtn');
             if (logoutButton) {
@@ -2514,7 +2581,7 @@ window.addEventListener('DOMContentLoaded', () => {
 
         function updateDeveloperUI() {
             const bar = document.getElementById('devControlBar');
-            const googleVerified = isDeveloperLoggedIn === true && Boolean(googleUploadToken);
+            const googleVerified = hasDualAdminAuthorization();
             if (bar) {
                 bar.style.display = googleVerified ? 'flex' : 'none';
                 bar.classList.toggle('hidden', !googleVerified);
@@ -3926,6 +3993,7 @@ async function replaceDriveTabletImage(fileId, imageName, triggerButton) {
 }
 
 let googleUploadToken = null;
+let googleIdentityInitialized = false;
 
 
 function handleGoogleCredentialResponse(response) {
@@ -3947,8 +4015,6 @@ function handleGoogleCredentialResponse(response) {
     updateTeacherUI();
     refreshPhotoAlbumAuthorizationUI_();
 
-    const uploadControls = document.getElementById('tabletImageUploadControls');
-    if (uploadControls) { uploadControls.classList.remove('hidden'); uploadControls.classList.add('flex'); }
     if (status) status.textContent = 'تم تسجيل الدخول بحساب Google. جارٍ التحقق من صلاحية أدوات المطور...';
 
     const nonce = (window.crypto && crypto.randomUUID)
@@ -3976,7 +4042,7 @@ function handleGoogleCredentialResponse(response) {
             data.result.email === 'dodydiaa2013@gmail.com') {
             isDeveloperLoggedIn = true;
             updateDeveloperUI();
-            if (status) status.textContent = 'تم التحقق من الحساب المصرح به. أدوات المطور أصبحت متاحة.';
+            if (status) status.textContent = 'تم التحقق من حساب Google المصرح به. جارٍ استكمال التحقق الإداري.';
         } else {
             googleUploadToken = null;
             isDeveloperLoggedIn = false;
@@ -3986,9 +4052,14 @@ function handleGoogleCredentialResponse(response) {
         }
 
         updateTeacherUI();
+        updateDeveloperUI();
         renderTabletGallery();
         renderSchedules();
         refreshPhotoAlbumAuthorizationUI_();
+        if (hasDualAdminAuthorization()) {
+            closeAccessibleModal(document.getElementById('adminModal'));
+            alert('تم التحقق من كلمة المرور وحساب Google بنجاح.');
+        }
     };
 
     window.addEventListener('message', onMessage);
@@ -4035,27 +4106,55 @@ function handleGoogleCredentialResponse(response) {
 
 function initGooglePhotoLogin() {
     const button = document.getElementById('googleSignInButton');
+    const googleStep = document.getElementById('adminGoogleStep');
 
-    if (!button || !window.google ||
-        !window.google.accounts || !window.google.accounts.id) {
-        return;
+    // لا تحاول إنشاء الزر داخل نافذة/خطوة مخفية؛ أعد المحاولة عند إظهارها.
+    if (!button || !googleStep || googleStep.classList.contains('hidden') ||
+        !window.google || !window.google.accounts || !window.google.accounts.id) {
+        return false;
     }
 
-    window.google.accounts.id.initialize({
-        client_id: '889693944069-h03fc0msck71367f96gqb9nh5stgvqk0.apps.googleusercontent.com',
-        callback: handleGoogleCredentialResponse
-    });
+    if (button.dataset.googleButtonRendered === 'true') return true;
 
-    window.google.accounts.id.renderButton(button, {
-        theme: 'outline',
-        size: 'large',
-        text: 'signin_with',
-        shape: 'rectangular',
-        locale: 'ar'
-    });
+    try {
+        if (!googleIdentityInitialized) {
+            window.google.accounts.id.initialize({
+                client_id: '889693944069-h03fc0msck71367f96gqb9nh5stgvqk0.apps.googleusercontent.com',
+                callback: handleGoogleCredentialResponse
+            });
+            googleIdentityInitialized = true;
+        }
+
+        button.replaceChildren();
+        window.google.accounts.id.renderButton(button, {
+            theme: 'outline',
+            size: 'large',
+            text: 'signin_with',
+            shape: 'rectangular',
+            locale: 'ar'
+        });
+        button.dataset.googleButtonRendered = 'true';
+        const status = document.getElementById('googleSignInStatus');
+        if (status) status.textContent = 'تم التحقق من كلمة المرور. أكمل الآن التحقق بحساب Google المصرح به.';
+        return true;
+    } catch (error) {
+        button.replaceChildren();
+        button.dataset.googleButtonRendered = 'false';
+        const status = document.getElementById('googleSignInStatus');
+        if (status) status.textContent = 'تعذر تجهيز زر Google. حدّث الصفحة وحاول مرة أخرى.';
+        return false;
+    }
 }
 
-window.addEventListener('load', initGooglePhotoLogin);
+// إذا اكتمل تحميل مكتبة Google بعد فتح خطوة التحقق، جهّز الزر فورًا.
+// وإذا كانت قد حُمّلت مسبقًا، فسيتم تجهيز الزر عند نجاح كلمة المرور.
+const googleIdentityScript = document.querySelector('script[src="https://accounts.google.com/gsi/client"]');
+if (googleIdentityScript) {
+    googleIdentityScript.addEventListener('load', initGooglePhotoLogin);
+}
+if (window.google && window.google.accounts && window.google.accounts.id) {
+    initGooglePhotoLogin();
+}
 
 
         const CLASSES = ["1/1", "1/2", "1/3", "1/4", "1/5", "1/6", "1/7", "1/8"];
