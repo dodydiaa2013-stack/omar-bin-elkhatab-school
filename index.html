@@ -2376,6 +2376,30 @@ window.addEventListener('DOMContentLoaded', () => {
                 );
                 if (currentAlbum) renderPhotoAlbumImages(currentAlbum);
             }
+
+            // في رابط الإدارة الخاص، أعد المستخدم مباشرة إلى خطوة كلمة المرور
+            // بعد إلغاء الجلسة بدل إظهار واجهة المدرسة خلف نافذة الدخول.
+            if (document.documentElement.getAttribute('data-admin-entry') === 'true') {
+                const adminModal = document.getElementById('adminModal');
+                const passwordInput = document.getElementById('adminPasswordInput');
+                const passwordError = document.getElementById('adminErrorMsg');
+                const googleStep = document.getElementById('adminGoogleStep');
+                const googleStatus = document.getElementById('googleSignInStatus');
+                const recoveryPanel = document.getElementById('passwordRecoveryPanel');
+
+                if (passwordInput) passwordInput.value = '';
+                if (passwordError) {
+                    passwordError.textContent = 'كلمة المرور غير صحيحة.';
+                    passwordError.classList.add('hidden');
+                }
+                if (googleStep) googleStep.classList.add('hidden');
+                if (recoveryPanel) recoveryPanel.classList.add('hidden');
+                if (googleStatus) googleStatus.textContent = 'تم تسجيل الخروج. أدخل كلمة المرور للبدء من جديد.';
+
+                if (adminModal) {
+                    openAccessibleModal(adminModal, '#adminPasswordInput', toggleAdminModal);
+                }
+            }
         }
 
         function logoutAdmin() {
