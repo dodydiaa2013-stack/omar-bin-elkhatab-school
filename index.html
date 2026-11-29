@@ -3963,8 +3963,6 @@ function handleGoogleCredentialResponse(response) {
     updateTeacherUI();
     refreshPhotoAlbumAuthorizationUI_();
 
-    const uploadControls = document.getElementById('tabletImageUploadControls');
-    if (uploadControls) { uploadControls.classList.remove('hidden'); uploadControls.classList.add('flex'); }
     if (status) status.textContent = 'تم تسجيل الدخول بحساب Google. جارٍ التحقق من صلاحية أدوات المطور...';
 
     const nonce = (window.crypto && crypto.randomUUID)
