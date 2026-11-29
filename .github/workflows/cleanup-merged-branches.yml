@@ -50,6 +50,7 @@ jobs:
             local branch="$1"
             [[ "$branch" == "main" ||
                "$branch" == automation/* ||
+               "$branch" == cleanup/* ||
                "$branch" == rollback/* ||
                "$branch" == staging/* ||
                "$branch" == backup/* ]]
