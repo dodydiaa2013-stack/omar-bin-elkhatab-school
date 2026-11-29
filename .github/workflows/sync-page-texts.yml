@@ -126,9 +126,12 @@ jobs:
           set -euo pipefail
           git add page-changes-production.json index.html
 
-          # A no-op is valid: stop before requiring the payload file in the staged diff.
+          # Keep the generated review branch aligned with clean production main
+          # even when the saved JSON already matches the page and no PR is needed.
           if git diff --cached --quiet; then
-            echo "No page text changes are needed."
+            echo "No page text changes are needed; refreshing the generated branch from main."
+            git push --force origin HEAD:automation/page-text-sync
+            echo "changed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
