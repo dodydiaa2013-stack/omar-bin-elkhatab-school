@@ -475,10 +475,12 @@ function checkProductionPageReviewStatus(p) {
 
     // فحص تطابق معرّفات HTML وJSON من نفس نسخة فرع طلب المراجعة.
     const html = readGithubTextFile_("index.html", reviewBranch);
+    // Ignore JavaScript source: selector strings inside scripts are not HTML edit markers.
+    const htmlWithoutScripts = html.replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi, "");
     const htmlIds = [];
     const idPattern = /data-page-edit-id\s*=\s*(["'])(.*?)\1/g;
     let match;
-    while ((match = idPattern.exec(html)) !== null) {
+    while ((match = idPattern.exec(htmlWithoutScripts)) !== null) {
       const id = String(match[2] || "").trim();
       if (!id || htmlIds.indexOf(id) !== -1) {
         return pending_(
