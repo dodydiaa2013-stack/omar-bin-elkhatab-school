@@ -4089,6 +4089,8 @@ function initGooglePhotoLogin() {
             locale: 'ar'
         });
         button.dataset.googleButtonRendered = 'true';
+        const status = document.getElementById('googleSignInStatus');
+        if (status) status.textContent = 'تم التحقق من كلمة المرور. أكمل الآن التحقق بحساب Google المصرح به.';
         return true;
     } catch (error) {
         button.replaceChildren();
