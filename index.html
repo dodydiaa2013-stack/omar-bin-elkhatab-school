@@ -282,6 +282,12 @@
 <style>
     /* زر الدخول العام غير ظاهر للزوار؛ الوصول الإداري يتم بالرابط الخاص فقط. */
     #loginBtn { display: none !important; }
+
+    /* لا تسمح بإغلاق خطوة التحقق الخاصة قبل اكتمال التحققين؛
+       لا يوجد زر دخول عام يمكن استخدامه لإعادة فتح النافذة. */
+    html[data-admin-entry="true"] #adminModal > [role="dialog"] > button[aria-label="إغلاق نافذة تسجيل الدخول"] {
+        display: none !important;
+    }
 </style>
 <script>
     // تعريف رابط خادم الإنتاج قبل سكربت التحميل المبكر لتجنب ReferenceError.
@@ -1965,6 +1971,21 @@ window.addEventListener('DOMContentLoaded', () => {
         function toggleAdminModal() {
             const modal = document.getElementById('adminModal');
             if (!modal) return;
+
+            // في مدخل الإدارة الخاص، أبقِ نافذة التحقق مفتوحة حتى يكتمل
+            // التحقق المزدوج؛ وإلا فلن يوجد زر دخول عام لإعادة فتحها.
+            const isPrivateAdminEntry =
+                document.documentElement.getAttribute('data-admin-entry') === 'true';
+            if (isPrivateAdminEntry && !hasDualAdminAuthorization()) {
+                const status = document.getElementById('googleSignInStatus');
+                if (status) {
+                    status.textContent = isAdminLoggedIn
+                        ? 'أكمل التحقق بحساب Google المعتمد لإتمام الدخول.'
+                        : 'أكمل تسجيل الدخول من هذه النافذة.';
+                }
+                return;
+            }
+
             if (modal.classList.contains('hidden')) {
                 openAccessibleModal(modal, '#adminPasswordInput', toggleAdminModal);
             } else {
