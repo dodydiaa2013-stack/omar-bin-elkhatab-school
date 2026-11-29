@@ -470,6 +470,102 @@ body.adminD-login-pending #adminModal > [role="dialog"] {
     background: #ffffff !important;
     color: #0f172a !important;
 }
+
+/* Mobile-first sizing for the admin login card */
+html.adminD-boot body #adminModal,
+body.adminD-login-pending #adminModal {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 100% !important;
+    padding: max(10px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom)) !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    z-index: 2147483000 !important;
+    box-sizing: border-box !important;
+}
+html.adminD-boot body #adminModal > [role="dialog"],
+body.adminD-login-pending #adminModal > [role="dialog"] {
+    display: block !important;
+    flex: 0 1 480px !important;
+    width: min(100%, 480px) !important;
+    max-width: 480px !important;
+    min-width: 0 !important;
+    max-height: calc(100vh - 20px) !important;
+    max-height: calc(100dvh - 20px) !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    margin: auto !important;
+    padding: clamp(18px, 4vw, 28px) !important;
+    box-sizing: border-box !important;
+    border-radius: 22px !important;
+    background: #fff !important;
+    color: #0f172a !important;
+}
+html.adminD-boot body #adminModal .adminD-login-mark,
+body.adminD-login-pending #adminModal .adminD-login-mark {
+    width: 96px !important;
+    height: 96px !important;
+    margin: 0 auto 12px !important;
+}
+html.adminD-boot body #adminModal #adminModalTitle,
+body.adminD-login-pending #adminModal #adminModalTitle {
+    font-size: clamp(20px, 5vw, 24px) !important;
+    line-height: 1.5 !important;
+}
+html.adminD-boot body #adminModal #adminPasswordInput,
+body.adminD-login-pending #adminModal #adminPasswordInput {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 54px !important;
+    font-size: 16px !important;
+    box-sizing: border-box !important;
+}
+html.adminD-boot body #adminModal #adminLoginSubmit,
+body.adminD-login-pending #adminModal #adminLoginSubmit {
+    display: block !important;
+    width: 100% !important;
+    min-height: 54px !important;
+    font-size: 17px !important;
+}
+@media (max-width: 520px) {
+    html.adminD-boot body #adminModal,
+    body.adminD-login-pending #adminModal {
+        align-items: center !important;
+        padding-left: 10px !important;
+        padding-right: 10px !important;
+    }
+    html.adminD-boot body #adminModal > [role="dialog"],
+    body.adminD-login-pending #adminModal > [role="dialog"] {
+        width: 100% !important;
+        max-width: 480px !important;
+        padding: 18px 16px !important;
+        border-radius: 18px !important;
+    }
+    html.adminD-boot body #adminModal .adminD-login-mark,
+    body.adminD-login-pending #adminModal .adminD-login-mark {
+        width: 84px !important;
+        height: 84px !important;
+    }
+}
+@media (max-height: 620px) {
+    html.adminD-boot body #adminModal,
+    body.adminD-login-pending #adminModal {
+        align-items: flex-start !important;
+    }
+    html.adminD-boot body #adminModal .adminD-login-mark,
+    body.adminD-login-pending #adminModal .adminD-login-mark {
+        width: 68px !important;
+        height: 68px !important;
+        margin-bottom: 8px !important;
+    }
+}
+
 </style>
 </head>
 <body class="bg-slate-50 text-slate-800 flex flex-col min-h-screen">
