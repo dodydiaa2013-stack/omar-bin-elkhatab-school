@@ -275,6 +275,8 @@
 <script>
     // تعريف رابط خادم الإنتاج قبل سكربت التحميل المبكر لتجنب ReferenceError.
         const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzrTk0km_VUQvfzsHfZGXm-yHlb8muchjMSbV9450dKThQQIt0nXh0mMWoRqe1DNfIF/exec";
+    // تعديلات المعاينة تُقرأ من Apps Script المعزول فقط، ولا تغيّر مصدر الإنتاج.
+    const PAGE_CHANGES_PREVIEW_READ_URL = "https://script.google.com/macros/s/AKfycbwE-mDS3J7B5Tt3S4CBo8i4o65q19VtzAALjNCFSDJnskIIQHuCPbco5Kk0nea537Bt/exec";
 </script>
 <script>
     // ابدأ طلب تعديلات النصوص أثناء قراءة الصفحة بدل انتظار DOMContentLoaded.
@@ -2800,10 +2802,94 @@ function receivePageChanges(data) {
     window.__pageChangesFallbackPending = '';
     // Merge the server snapshot with any local edits still awaiting confirmation.
     cacheCurrentPageChanges(normalized);
+    // بعد تحميل النصوص المنشورة، أضف تعديلات المعاينة المحفوظة في Drive فوقها.
+    loadPreviewPageChangesOverlay_();
     document.querySelectorAll('#tickerText .ticker-message').forEach((message,index) =>
         message.classList.toggle('active', index === currentNewsIndex)
     );
     return true;
+}
+
+
+function validatePreviewPageChangesForCurrentPage_(changes) {
+    if (!Array.isArray(changes) || changes.length > 500 || window.__pageEditIdsReady !== true) return false;
+    const pageElements = Array.from(document.querySelectorAll('[data-page-edit-id]'));
+    const pageIds = new Set(pageElements.map(element => (element.getAttribute('data-page-edit-id') || '').trim()));
+    if (pageIds.size !== pageElements.length || pageIds.has('')) return false;
+
+    // قد يحتوي مخزن المعاينة على نص زر الخروج الإداري، وهو غير موجود في صفحة الزوار.
+    const adminOnlyIds = new Set(['auto-2c7b684d604fca95']);
+    const seen = new Set();
+    return changes.every(item => {
+        if (!item || typeof item.id !== 'string' || typeof item.text !== 'string' ||
+            !item.id.trim() || item.id.length > 200 || item.text.length > 10000 ||
+            (!pageIds.has(item.id) && !adminOnlyIds.has(item.id)) || seen.has(item.id)) return false;
+        seen.add(item.id);
+        return true;
+    });
+}
+
+function loadPreviewPageChangesOverlay_() {
+    if (window.__pagePreviewOverlayRequested) return;
+    window.__pagePreviewOverlayRequested = true;
+
+    const callbackName = '__pagePreviewOverlay_' +
+        Date.now().toString(36) + Math.random().toString(36).slice(2);
+    const script = document.createElement('script');
+    let settled = false;
+    const finish = () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timeout);
+        delete window[callbackName];
+        script.remove();
+    };
+
+    window[callbackName] = function(data) {
+        try {
+            if (!data || data.success !== true || data.environment !== 'PREVIEW' ||
+                !validatePreviewPageChangesForCurrentPage_(data.changes)) {
+                console.info('[PageChanges] لا توجد تعديلات معاينة صالحة؛ استمر عرض النصوص المنشورة.');
+                return;
+            }
+
+            const applicableChanges = filterPageChangesForCurrentDom_(data.changes);
+            const stats = applyPageChangesList(applicableChanges);
+            if (stats.missing > 0 || stats.invalid > 0) {
+                console.warn('[PageChanges] لم تُطبق تعديلات المعاينة لوجود معرّفات غير صالحة.', stats);
+                return;
+            }
+
+            window.__pagePreviewOverlayReady = true;
+            console.info('[PageChanges] تم تطبيق تعديلات المعاينة المحفوظة في Drive.', {
+                received: data.changes.length,
+                applied: stats.applied,
+                unchanged: stats.unchanged
+            });
+            document.querySelectorAll('#tickerText .ticker-message').forEach((message, index) =>
+                message.classList.toggle('active', index === currentNewsIndex)
+            );
+        } catch (error) {
+            console.warn('[PageChanges] تعذر تطبيق تعديلات المعاينة؛ بقيت النصوص المنشورة كما هي.', error);
+        } finally {
+            finish();
+        }
+    };
+
+    script.onerror = () => {
+        console.info('[PageChanges] مخزن نصوص المعاينة غير متاح؛ استمر عرض النصوص المنشورة.');
+        finish();
+    };
+
+    const timeout = setTimeout(() => {
+        console.info('[PageChanges] انتهت مهلة قراءة تعديلات المعاينة؛ استمر عرض النصوص المنشورة.');
+        finish();
+    }, 12000);
+
+    script.src = PAGE_CHANGES_PREVIEW_READ_URL +
+        '?action=pageChanges&callback=' + encodeURIComponent(callbackName) +
+        '&_=' + Date.now();
+    document.head.appendChild(script);
 }
 
 function exportUpdatedHTML() {
