@@ -829,7 +829,41 @@ body.adminD-login-pending #adminModal #adminLoginSubmit {
                     .home-hero-actions { display:grid; grid-template-columns:1fr; }
                     .home-hero-actions button { width:100%; justify-content:center; }
                 }
-            </style>
+            
+/* Make the complete admin login frame fill the mobile viewport */
+@media (max-width: 600px) {
+    html.adminD-boot body #adminModal,
+    body.adminD-login-pending #adminModal {
+        inset: 0 !important;
+        width: 100vw !important;
+        min-height: 100vh !important;
+        min-height: 100dvh !important;
+        padding: max(6px, env(safe-area-inset-top)) 6px max(6px, env(safe-area-inset-bottom)) !important;
+        align-items: stretch !important;
+        justify-content: stretch !important;
+        overflow-y: auto !important;
+        box-sizing: border-box !important;
+    }
+    html.adminD-boot body #adminModal > [role="dialog"],
+    body.adminD-login-pending #adminModal > [role="dialog"] {
+        flex: 1 0 auto !important;
+        width: 100% !important;
+        max-width: none !important;
+        min-width: 0 !important;
+        min-height: calc(100vh - 12px) !important;
+        min-height: calc(100dvh - 12px) !important;
+        max-height: none !important;
+        margin: 0 !important;
+        padding: 28px 20px !important;
+        border-radius: 16px !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: center !important;
+        box-sizing: border-box !important;
+    }
+}
+
+</style>
             <div class="home-hero">
                 <div class="home-hero-copy">
                     <span class="home-hero-kicker"><i class="fa-solid fa-graduation-cap ml-2"></i><span data-page-edit-id="auto-33c0ebb08968ec66">مرحباً بكم في صرح العلم</span></span>
