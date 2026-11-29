@@ -5268,7 +5268,10 @@ async function refreshPhotoAlbums(button) {
             document.getElementById('photoAlbumsGrid').classList.add('hidden');
             document.getElementById('photoAlbumsStatus').classList.add('hidden');
             const canManageCurrentAlbum = hasDualAdminAuthorization() && !isProductionPhotoAlbum_(album);
-            document.getElementById('photoAlbumActions').classList.toggle('hidden', !canManageCurrentAlbum);
+            const photoAlbumActions = document.getElementById('photoAlbumActions');
+            if (photoAlbumActions) {
+                photoAlbumActions.classList.toggle('hidden', !canManageCurrentAlbum);
+            }
             const imageManagement = document.getElementById('albumImagesManagement');
             if (imageManagement) imageManagement.classList.toggle('hidden', !canManageCurrentAlbum);
 
