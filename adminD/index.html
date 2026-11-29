@@ -2747,8 +2747,8 @@ window.addEventListener('message', function(event) {
     if (
         result.environment === 'PREVIEW' &&
         result.success === true &&
-        result.githubSaved === true &&
-        result.githubVerified === true
+        result.driveSaved === true &&
+        result.driveVerified === true
     ) {
         if (pendingPageChangesSnapshot) {
             pendingPageChangesSnapshot.forEach(item => {
@@ -2757,14 +2757,14 @@ window.addEventListener('message', function(event) {
                 }
             });
         }
-        // يظل كاش النصوص المنشورة منفصلًا؛ تعديلات المعاينة محفوظة في GitHub.
+        // تظل النصوص المنشورة منفصلة؛ تعديلات المعاينة محفوظة في Google Drive.
         pendingPageChangesSnapshot = null;
 
         if (isLiveEditing) toggleLiveEditing();
 
-        // Update the visible status only after Apps Script confirms GitHub save and verification.
-        setPageChangesSaveStatus('تم تأكيد الحفظ والتحقق من التعديلات بنجاح.', 'success');
-        alert('تم الحفظ بنجاح في مستودع المعاينة المعزول على GitHub، وتم التحقق من التعديلات.');
+        // لا نؤكد الحفظ إلا بعد إعادة قراءة ملف Drive ومطابقة بصمته.
+        setPageChangesSaveStatus('تم حفظ التعديلات والتحقق من ثباتها في Google Drive.', 'success');
+        alert('تم الحفظ بنجاح في مخزن المعاينة المعزول على Google Drive، وتم التحقق من النصوص.');
 
         return;
     }
@@ -2773,7 +2773,7 @@ window.addEventListener('message', function(event) {
     const message =
         result.message ||
         result.error ||
-        'لم يتم تأكيد حفظ التعديلات في GitHub.';
+        'لم يتم تأكيد حفظ التعديلات في Google Drive.';
 
     setPageChangesSaveStatus('لم يتم تأكيد الحفظ: ' + message, 'error');
     alert('لم يتم تأكيد حفظ التعديلات: ' + message);
