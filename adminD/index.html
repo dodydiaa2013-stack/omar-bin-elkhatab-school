@@ -274,6 +274,8 @@
 <script>
     // تعريف رابط خادم الإنتاج قبل سكربت التحميل المبكر لتجنب ReferenceError.
         const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwE-mDS3J7B5Tt3S4CBo8i4o65q19VtzAALjNCFSDJnskIIQHuCPbco5Kk0nea537Bt/exec";
+        // القراءة من بيانات الإنتاج للأقسام القديمة، والكتابة تظل على خدمة المعاينة المعزولة.
+        const GOOGLE_SCRIPT_READ_URL = "https://script.google.com/macros/s/AKfycbzrTk0km_VUQvfzsHfZGXm-yHlb8muchjMSbV9450dKThQQIt0nXh0mMWoRqe1DNfIF/exec";
         // الإنتاج: القراءة والحفظ من خدمة GitHub الإنتاجية نفسها، دون طبقة معاينة منفصلة.
         const PAGE_CHANGES_READ_URL = GOOGLE_SCRIPT_URL;
 </script>
@@ -3220,7 +3222,7 @@ function fetchSchedulesSnapshot() {
             else reject(new Error((result && result.message) || 'تعذر قراءة قوائم الفصول للتحقق.'));
         };
         script.onerror = () => { cleanup(); reject(new Error('تعذر الاتصال بقوائم الفصول للتحقق.')); };
-        script.src = GOOGLE_SCRIPT_URL + '?action=schedules&callback=' + encodeURIComponent(callbackName) + '&_=' + Date.now();
+        script.src = GOOGLE_SCRIPT_READ_URL + '?action=schedules&callback=' + encodeURIComponent(callbackName) + '&_=' + Date.now();
         document.body.appendChild(script);
     });
 }
@@ -3324,7 +3326,7 @@ function fetchPhotoAlbumsSnapshot() {
 
 // طلب واحد مشترك يمنع تكرار استدعاء Apps Script عند تزامن تحديثات المعرض.
 function requestTabletGalleryImagesAttempt_(attemptNumber) {
-    const scriptUrl = GOOGLE_SCRIPT_URL;
+    const scriptUrl = GOOGLE_SCRIPT_READ_URL;
     const callbackName = 'schoolGalleryFetch_' + Date.now() + '_' +
         Math.random().toString(36).slice(2).replace(/[^a-zA-Z0-9_]/g, '');
 
