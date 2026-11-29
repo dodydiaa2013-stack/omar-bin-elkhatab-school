@@ -1,16 +1,20 @@
-name: Safe cleanup of merged branches
+name: Safe cleanup of merged PR branches
 
 on:
   workflow_dispatch:
     inputs:
       execute_delete:
-        description: "Actually delete the allowlisted branches (choose yes only after reviewing the dry run)"
+        description: "no = dry run only; yes = delete eligible merged PR branches"
         required: true
         type: choice
         options:
           - "no"
           - "yes"
         default: "no"
+      confirmation:
+        description: 'For deletion, enter exactly DELETE-MERGED-PR-BRANCHES'
+        required: false
+        type: string
 
 permissions:
   contents: write
@@ -20,79 +24,99 @@ jobs:
   cleanup:
     runs-on: ubuntu-latest
     steps:
-      - name: Preview or delete reviewed branches
+      - name: Preview or delete only verified merged PR branches
         env:
           GH_TOKEN: ${{ github.token }}
-          EXECUTE_DELETE: ${{ inputs.execute_delete }}
           REPOSITORY: ${{ github.repository }}
+          EXECUTE_DELETE: ${{ inputs.execute_delete }}
+          CONFIRMATION: ${{ inputs.confirmation }}
         shell: bash
         run: |
           set -euo pipefail
 
-          # Strict allowlist: branches individually reviewed as safe to delete.
-          # Includes merged PR branches and three closed, obsolete/unneeded branches.
-          # main, automation, backups, and unresolved feature/transfer branches are excluded.
-          branches=(
-            "chore/refresh-code-gs-reference-4216"
-            "chore/update-code-gs-reference-2026-11-25"
-            "cleanup/remove-legacy-hero-editor-reference"
-            "cleanup/remove-obsolete-hero-image-editor"
-            "fix/accessibility-modal-dialogs"
-            "fix/index-html-async-state-races"
-            "fix/fontawesome-font-path-2026-11-24"
-            "fix/google-search-console-verification-2026-11-24"
-            "fix/page-text-save-payload-normalization"
-            "fix/page-text-save-timeout-status"
-            "fix/page-text-sync-noop-check"
-            "fix/remove-obsolete-page-review-poll"
-            "fix/restore-page-changes-input-parser"
-            "fix/restore-tab-style-tag-2026-11-24"
-            "fix/schedule-upload-confirmation-locks"
-            "fix/skip-tailwind-for-page-text-sync"
-            "fix/unify-cairo-default-font-2026-11-24"
-            "replace/complete-user-codegs-4060"
-            "replace/reference-codegs-sanitized"
-            "revert/font-display-optional-2026-11-24"
-            "revert/pr-333-cairo-default-font"
-            "test/cairo-font-flash-guard-2026-11-24"
-            "test/font-display-block-2026-11-24"
-            "test/font-display-block-latin-adjust-2026-11-24"
-            "test/font-display-optional-2026-11-24"
-            "test/fontawesome-inline-2026-11-24"
-            "review/remove-confirmed-unused-assets"
-            "fix/gallery-upload-status-auth-album-locks"
-            "fix/cache-admin-id-token-verification"
-            "dodydiaa2013-stack-patch-1"
+          expected_repository="dodydiaa2013-stack/omar-bin-elkhatab-school"
+          if [[ "$REPOSITORY" != "$expected_repository" ]]; then
+            echo "::error::Unexpected repository: $REPOSITORY"
+            exit 1
+          fi
+
+          if [[ "$EXECUTE_DELETE" == "yes" && "$CONFIRMATION" != "DELETE-MERGED-PR-BRANCHES" ]]; then
+            echo "::error::Deletion confirmation phrase is missing or incorrect. Nothing was deleted."
+            exit 1
+          fi
+
+          # Keep production, text-sync automation, and recovery/staging refs.
+          is_protected() {
+            local branch="$1"
+            [[ "$branch" == "main" ||
+               "$branch" == automation/* ||
+               "$branch" == rollback/* ||
+               "$branch" == staging/* ||
+               "$branch" == backup/* ]]
+          }
+
+          # --slurp makes paginated responses one valid JSON value.
+          open_prs="$(gh api --paginate --slurp "repos/${REPOSITORY}/pulls?state=open&per_page=100")"
+          merged_prs="$(gh api --paginate --slurp "repos/${REPOSITORY}/pulls?state=closed&base=main&per_page=100")"
+
+          mapfile -t candidates < <(
+            jq -r --arg repo "$REPOSITORY" '
+              .[][] |
+              select(.merged_at != null and .base.ref == "main" and .head.repo.full_name? == $repo) |
+              [.head.ref, .head.sha, (.number | tostring)] | @tsv
+            ' <<<"$merged_prs" | sort -u
           )
 
-          echo "Mode: ${EXECUTE_DELETE}"
-          echo "Repository: ${REPOSITORY}"
+          echo "Repository: $REPOSITORY"
+          echo "Mode: $EXECUTE_DELETE"
+          echo "Merged PR branch candidates: ${#candidates[@]}"
 
-          open_prs="$(gh api --paginate "repos/${REPOSITORY}/pulls?state=open&per_page=100")"
+          deleted=0
+          skipped=0
 
-          for branch in "${branches[@]}"; do
-            if [[ "$branch" == "main" ]]; then
-              echo "SKIP protected branch: main"
+          for item in "${candidates[@]}"; do
+            IFS=$'\t' read -r branch expected_sha pr_number <<<"$item"
+
+            if is_protected "$branch"; then
+              echo "SKIP protected branch: $branch"
+              skipped=$((skipped + 1))
               continue
             fi
 
             encoded_branch="${branch//\//%2F}"
-            if ! gh api "repos/${REPOSITORY}/branches/${encoded_branch}" >/dev/null 2>&1; then
-              echo "SKIP missing branch: ${branch}"
+            current_sha="$(gh api "repos/${REPOSITORY}/branches/${encoded_branch}" --jq '.commit.sha' 2>/dev/null || true)"
+            if [[ -z "$current_sha" ]]; then
+              echo "SKIP missing branch: $branch"
+              skipped=$((skipped + 1))
               continue
             fi
 
-            if jq -e --arg branch "$branch" --arg repo "$REPOSITORY" \
-              'any(.[]; .head.ref == $branch and .head.repo.full_name == $repo)' \
-              <<<"$open_prs" >/dev/null; then
-              echo "SKIP branch with an open PR: ${branch}"
+            if [[ "$current_sha" != "$expected_sha" ]]; then
+              echo "SKIP branch changed since merged PR #$pr_number: $branch"
+              skipped=$((skipped + 1))
+              continue
+            fi
+
+            if jq -e --arg branch "$branch" --arg repo "$REPOSITORY" '
+              any(.[][]; .head.ref == $branch and .head.repo.full_name? == $repo)
+            ' <<<"$open_prs" >/dev/null; then
+              echo "SKIP branch with an open PR: $branch"
+              skipped=$((skipped + 1))
               continue
             fi
 
             if [[ "$EXECUTE_DELETE" != "yes" ]]; then
-              echo "DRY RUN - would delete: ${branch}"
+              echo "DRY RUN - eligible merged PR #$pr_number: $branch"
             else
               gh api --method DELETE "repos/${REPOSITORY}/git/refs/heads/${encoded_branch}"
-              echo "DELETED: ${branch}"
+              echo "DELETED merged PR #$pr_number branch: $branch"
+              deleted=$((deleted + 1))
             fi
           done
+
+          if [[ "$EXECUTE_DELETE" == "yes" ]]; then
+            echo "Finished. Deleted: $deleted. Skipped: $skipped."
+          else
+            echo "Dry run finished. No branches were deleted. Skipped: $skipped."
+            echo "To execute, rerun with execute_delete=yes and the exact confirmation phrase."
+          fi
