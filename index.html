@@ -182,6 +182,12 @@
             font-family: 'Cairo', Tahoma, Arial, sans-serif;
             background-color: #f8fafc;
         }
+        /* تثبيت التفاف عنوان المدرسة بجوار الأيقونة على الشاشات الصغيرة فقط. */
+        @media (max-width: 767px) {
+            .school-header-title { letter-spacing: normal; }
+            .school-header-title [data-page-edit-id="school-title"] { display: block; }
+            .school-header-title-last-word { display: block; }
+        }
         /* Custom Ticker Animation */
         .ticker-container {
             overflow: hidden;
@@ -474,7 +480,7 @@
                     <i class="fa-solid fa-graduation-cap"></i>
                 </button>
                 <div>
-                    <h1 class="text-2xl md:text-3xl font-extrabold text-white tracking-wide"><span data-page-edit-id="school-title">مدرسة عمر بن الخطاب ث بنين</span></h1>
+                    <h1 class="school-header-title text-2xl md:text-3xl font-extrabold text-white tracking-wide"><span data-page-edit-id="school-title">مدرسة عمر بن الخطاب ث <span class="school-header-title-last-word">بنين</span></span></h1>
                     <p class="text-xs md:text-sm text-slate-300 font-semibold flex items-center gap-2">
                         <span data-page-edit-id="school-administration">إدارة المستقبل التعليمية - محافظة القاهرة</span>
                         <span class="text-gold" data-page-edit-id="auto-fd67476f559ba83f">•</span>
