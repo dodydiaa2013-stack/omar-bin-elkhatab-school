@@ -273,9 +273,15 @@
 </script>
 <script>
     // مدخل الإدارة الخاص يُقرأ من معامل مستقل حتى لا يتعارض مع hash تبويبات الموقع.
+    // أي قيمة غير 1، أو تكرار للمعامل، تُعامل كرابط إداري غير صالح.
     (() => {
         const params = new URLSearchParams(window.location.search);
-        if (params.get('adminD') === '1') document.documentElement.setAttribute('data-admin-entry', 'true');
+        const adminEntries = params.getAll('adminD');
+        if (adminEntries.length === 1 && adminEntries[0] === '1') {
+            document.documentElement.setAttribute('data-admin-entry', 'true');
+        } else if (adminEntries.length > 0) {
+            document.documentElement.setAttribute('data-invalid-admin-entry', 'true');
+        }
     })();
 </script>
 <style>
@@ -1650,6 +1656,9 @@ window.addEventListener('DOMContentLoaded', () => {
     }
     document.documentElement.removeAttribute("data-page-edits-pending");
     updateTeacherUI();
+    if (document.documentElement.getAttribute('data-invalid-admin-entry') === 'true') {
+        window.alert('رابط الدخول إلى لوحة الإدارة غير صحيح أو غير صالح');
+    }
     if (document.documentElement.getAttribute('data-admin-entry') === 'true') {
         const modal = document.getElementById('adminModal');
         if (modal) openAccessibleModal(modal, '#adminPasswordInput', toggleAdminModal);
