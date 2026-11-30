@@ -41,7 +41,6 @@
     <link rel="preload" href="./assets/fonts/fontawesome/fa-solid-900.woff2" as="font" type="font/woff2" crossorigin>
     <!-- تحميل Cairo محليًا: تحميل المجموعة العربية مبكرًا لتقليل وميض الخط -->
     <link rel="preload" href="./assets/fonts/cairo/cairo-arabic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="preconnect" href="https://accounts.google.com" crossorigin>
     <!-- الصورة المحلية لمدخل المدرسة هي المصدر الأول، وGoogle Drive بديل عند تعذرها -->
     <link rel="preload" as="image" href="./assets/school.jpg" imagesrcset="./assets/388x464.webp 388w, ./assets/617x739.webp 617w" imagesizes="(max-width: 456px) calc(100vw - 1.6rem), 388px" fetchpriority="high">
     <title>مدرسة عمر بن الخطاب ث بنين - إدارة المستقبل التعليمية</title>
@@ -344,7 +343,7 @@
         document.head.appendChild(request);
     })();
 </script>
-<script src="https://accounts.google.com/gsi/client" async defer></script>
+
 
     <noscript>
         <style>
@@ -1906,11 +1905,23 @@ window.addEventListener('DOMContentLoaded', () => {
                     if (googleStep) googleStep.classList.remove('hidden');
                     const googleStatus = document.getElementById('googleSignInStatus');
                     if (googleStatus) googleStatus.textContent = 'تم التحقق من كلمة المرور. أكمل الآن التحقق بحساب Google المصرح به.';
-                    // ارسم زر Google بعد إظهار الخطوة والنافذة، لا أثناء وجودهما داخل عناصر مخفية.
+                    // لا تحمّل مكتبة Google للزوار؛ حمّلها فقط بعد نجاح كلمة مرور الإدارة.
                     requestAnimationFrame(() => {
-                        if (!initGooglePhotoLogin() && googleStatus) {
-                            googleStatus.textContent = 'جارٍ تحميل خدمة تسجيل الدخول بحساب Google...';
+                        if (googleStatus) {
+                            googleStatus.textContent = 'جارٍ تحميل خدمة التحقق بحساب Google...';
                         }
+                        loadGoogleIdentityScript()
+                            .then(() => {
+                                if (!initGooglePhotoLogin() && googleStatus) {
+                                    googleStatus.textContent = 'تعذر تجهيز التحقق بحساب Google. حدّث الصفحة وحاول مرة أخرى.';
+                                }
+                            })
+                            .catch((loadError) => {
+                                console.warn('تعذر تحميل مكتبة Google Identity:', loadError);
+                                if (googleStatus) {
+                                    googleStatus.textContent = 'تعذر تحميل خدمة Google. حدّث الصفحة وحاول مرة أخرى.';
+                                }
+                            });
                     });
                     updateTeacherUI();
                     updateDeveloperUI();
@@ -3838,6 +3849,7 @@ async function replaceDriveTabletImage(fileId, imageName, triggerButton) {
 
 let googleUploadToken = null;
 let googleIdentityInitialized = false;
+let googleIdentityLoadPromise = null;
 
 
 function handleGoogleCredentialResponse(response) {
@@ -3990,14 +4002,42 @@ function initGooglePhotoLogin() {
     }
 }
 
-// إذا اكتمل تحميل مكتبة Google بعد فتح خطوة التحقق، جهّز الزر فورًا.
-// وإذا كانت قد حُمّلت مسبقًا، فسيتم تجهيز الزر عند نجاح كلمة المرور.
-const googleIdentityScript = document.querySelector('script[src="https://accounts.google.com/gsi/client"]');
-if (googleIdentityScript) {
-    googleIdentityScript.addEventListener('load', initGooglePhotoLogin);
-}
-if (window.google && window.google.accounts && window.google.accounts.id) {
-    initGooglePhotoLogin();
+// حمّل مكتبة Google Identity عند الحاجة فقط، بعد نجاح كلمة مرور الإدارة.
+function loadGoogleIdentityScript() {
+    if (window.google && window.google.accounts && window.google.accounts.id) {
+        return Promise.resolve();
+    }
+
+    if (googleIdentityLoadPromise) return googleIdentityLoadPromise;
+
+    googleIdentityLoadPromise = new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.id = 'google-identity-client-script';
+        script.src = 'https://accounts.google.com/gsi/client';
+        script.async = true;
+
+        script.onload = () => {
+            if (window.google && window.google.accounts && window.google.accounts.id) {
+                resolve();
+            } else {
+                script.remove();
+                reject(new Error('لم تتوفر واجهة Google Identity بعد تحميل الملف.'));
+            }
+        };
+
+        script.onerror = () => {
+            script.remove();
+            reject(new Error('فشل تحميل مكتبة Google Identity.'));
+        };
+
+        document.head.appendChild(script);
+    }).catch((error) => {
+        // اسمح بمحاولة جديدة إذا فشل التحميل بدل الاحتفاظ بوعد مرفوض.
+        googleIdentityLoadPromise = null;
+        throw error;
+    });
+
+    return googleIdentityLoadPromise;
 }
 
 
