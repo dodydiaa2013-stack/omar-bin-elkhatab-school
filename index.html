@@ -1694,7 +1694,7 @@ window.addEventListener('DOMContentLoaded', () => {
             };
 
             const requested = decodeRequestedTab();
-            switchTab(VALID_TAB_IDS.includes(requested) ? requested : 'home', { updateHistory: false, focus: false });
+            switchTab(VALID_TAB_IDS.includes(requested) ? requested : 'home', { updateHistory: false, focus: false, scroll: false });
             window.addEventListener('popstate', () => {
                 const tabId = decodeRequestedTab();
                 switchTab(VALID_TAB_IDS.includes(tabId) ? tabId : 'home', { updateHistory: false, focus: false });
@@ -1724,7 +1724,9 @@ window.addEventListener('DOMContentLoaded', () => {
             if (tabId === 'alerts') loadPhotoAlbums(false);
 
 
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+            if (options.scroll !== false) {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
             if (options.focus !== false) {
                 const target = document.getElementById('content-' + tabId);
                 if (target) { target.setAttribute('tabindex', '-1'); target.focus({ preventScroll: true }); }
