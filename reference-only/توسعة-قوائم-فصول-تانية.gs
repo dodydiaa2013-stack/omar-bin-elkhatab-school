@@ -66,7 +66,7 @@ function getSecondGradeSchedules() {
     }
 
     const description = file.getDescription() || "";
-    const match = description.match(/^SECOND_GRADE_CLASS:(1\/[1-8])$/);
+    const match = description.match(/^SECOND_GRADE_CLASS:(2\/[1-6])$/);
 
     if (!match) {
       continue;
