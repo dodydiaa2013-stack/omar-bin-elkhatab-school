@@ -1686,6 +1686,7 @@ window.addEventListener('DOMContentLoaded', () => {
     renderSchedules();
     loadSchedulesFromDrive();
     renderSecondGradeSchedules();
+    renderSecondGradeScheduleClassFileInputs();
     loadSecondGradeSchedulesFromDrive();
     renderTabletGallery();
     assignPageEditIds();
@@ -4870,6 +4871,18 @@ function renderSecondGradeSchedules() {
     const grid = document.getElementById('secondGradeSchedulesGrid');
     if (!grid) return;
 
+    // احتفظ بالنصوص التي سبق تحميلها أو عدّلها المسؤول قبل إعادة بناء البطاقات.
+    const preservedTexts = new Map();
+    grid.querySelectorAll('[data-page-edit-id]').forEach(element => {
+        const id = element.getAttribute('data-page-edit-id');
+        if (id) preservedTexts.set(id, element.textContent.trim());
+    });
+    if (typeof unsavedPageTextChanges !== 'undefined') {
+        unsavedPageTextChanges.forEach((value, id) => {
+            if (id.startsWith('second-grade-')) preservedTexts.set(id, value);
+        });
+    }
+
     const schedules = driveSecondGradeSchedules || {};
     const activeScheduleIds = new Set(SECOND_GRADE_CLASSES
         .map(cls => schedules[cls] && schedules[cls].id ? String(schedules[cls].id) : '')
@@ -4885,12 +4898,12 @@ function renderSecondGradeSchedules() {
         const item = schedules[cls];
         const imgUrl = item && item.url ? getSafeHttpsUrl(item.url) : '';
         const fileId = item && item.id ? item.id : '';
+        const editIds = SECOND_GRADE_PAGE_EDIT_IDS[cls];
 
         const card = document.createElement('div');
         card.className = "bg-slate-50 border border-slate-200 rounded-xl overflow-hidden shadow-sm hover:shadow-md transition";
 
         let imageContent = '';
-
         if (imgUrl) {
             imageContent = `
                 <button type="button" class="second-grade-schedule-image-preview block w-full cursor-zoom-in" aria-label="عرض قائمة فصل ${cls} داخل الموقع">
@@ -4903,14 +4916,14 @@ function renderSecondGradeSchedules() {
             imageContent = `
                 <div class="w-full h-52 bg-slate-200 flex flex-col items-center justify-center text-slate-400 rounded-lg border border-dashed border-slate-300">
                     <i class="fa-solid fa-image text-3xl mb-1"></i>
-                    <span class="text-xs">لم يتم رفع قائمة لهذا الفصل بعد</span>
+                    <span class="text-xs" data-page-edit-id="${editIds.empty}">لم يتم رفع قائمة لهذا الفصل بعد</span>
                 </div>`;
         }
 
         card.innerHTML = `
             <div class="bg-navy text-white px-4 py-2.5 font-bold flex justify-between items-center text-sm">
-                <span>فصل ${cls}</span>
-                <span class="text-xs text-gold">2026/2027</span>
+                <span data-page-edit-id="${editIds.class}">فصل ${cls}</span>
+                <span class="text-xs text-gold" data-page-edit-id="${editIds.year}">2026/2027</span>
             </div>
 
             <div class="p-3">
@@ -4918,50 +4931,49 @@ function renderSecondGradeSchedules() {
             </div>
 
             <div class="px-4 pb-3 flex justify-between items-center text-xs">
-                <span class="text-slate-500 font-semibold">مدرسة عمر بن الخطاب</span>
+                <span class="text-slate-500 font-semibold" data-page-edit-id="${editIds.school}">مدرسة عمر بن الخطاب</span>
 
                 <div class="flex items-center gap-2">
-                    ${imgUrl && hasDualAdminAuthorization()
-                        ? `<button type="button" onclick="replaceSecondGradeScheduleImage('${cls}', this)"
-                            class="text-amber-600 hover:underline font-bold flex items-center gap-1">
-                            <i class="fa-solid fa-arrows-rotate"></i> استبدال
-                           </button>`
-                        : ''}
+                    <button type="button" onclick="replaceSecondGradeScheduleImage('${cls}', this)"
+                        class="text-amber-600 hover:underline font-bold flex items-center gap-1"
+                        ${imgUrl && hasDualAdminAuthorization() ? '' : 'hidden'}>
+                        <i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i>
+                        <span data-page-edit-id="${editIds.replace}">استبدال</span>
+                    </button>
 
-                    ${imgUrl && isAdminLoggedIn && isDeveloperLoggedIn && googleUploadToken && window.adminSessionToken
-                        ? `<button onclick="deleteSecondGradeScheduleImage('${cls}')"
-                            class="text-red-600 hover:underline font-bold flex items-center gap-1">
-                            <i class="fa-solid fa-trash"></i> مسح
-                           </button>`
-                        : ''}
+                    <button type="button" onclick="deleteSecondGradeScheduleImage('${cls}')"
+                        class="text-red-600 hover:underline font-bold flex items-center gap-1"
+                        ${imgUrl && isAdminLoggedIn && isDeveloperLoggedIn && googleUploadToken && window.adminSessionToken ? '' : 'hidden'}>
+                        <i class="fa-solid fa-trash" aria-hidden="true"></i>
+                        <span data-page-edit-id="${editIds.delete}">مسح</span>
+                    </button>
 
-                    ${imgUrl
-                        ? `<a href="${fileId ? 'https://drive.google.com/uc?export=download&id=' + encodeURIComponent(fileId) : imgUrl}"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            class="text-navy font-bold hover:underline flex items-center gap-1">
-                            <i class="fa-solid fa-download"></i> تحميل
-                           </a>`
-                        : ''}
+                    <a href="${fileId ? 'https://drive.google.com/uc?export=download&id=' + encodeURIComponent(fileId) : '#'}"
+                        target="_blank" rel="noopener noreferrer"
+                        class="text-navy font-bold hover:underline flex items-center gap-1"
+                        ${imgUrl ? '' : 'hidden'}>
+                        <i class="fa-solid fa-download" aria-hidden="true"></i>
+                        <span data-page-edit-id="${editIds.download}">تحميل</span>
+                    </a>
                 </div>
             </div>
         `;
 
-        if (fileId && hasDualAdminAuthorization()) {
-            const selectionRow = document.createElement('div');
-            selectionRow.className = 'flex items-center gap-2 border-t border-slate-200 bg-white px-4 py-3';
-            const checkbox = document.createElement('input');
-            checkbox.type = 'checkbox';
-            checkbox.className = 'h-4 w-4 accent-blue-700';
-            checkbox.checked = secondGradeScheduleBulkSelection.has(String(fileId));
-            checkbox.setAttribute('aria-label', 'تحديد قائمة فصل ' + cls);
-            checkbox.addEventListener('change', () => toggleSecondGradeScheduleBulkSelection(fileId, checkbox.checked));
-            const label = document.createElement('span');
-            label.className = 'text-xs text-slate-600';
-            label.textContent = 'تحديد للحذف الجماعي';
-            selectionRow.append(checkbox, label);
-            card.appendChild(selectionRow);
-        }
+        const selectionRow = document.createElement('div');
+        selectionRow.className = 'flex items-center gap-2 border-t border-slate-200 bg-white px-4 py-3';
+        selectionRow.hidden = !(fileId && hasDualAdminAuthorization());
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.className = 'h-4 w-4 accent-blue-700';
+        checkbox.checked = secondGradeScheduleBulkSelection.has(String(fileId));
+        checkbox.setAttribute('aria-label', 'تحديد قائمة فصل ' + cls);
+        checkbox.addEventListener('change', () => toggleSecondGradeScheduleBulkSelection(fileId, checkbox.checked));
+        const label = document.createElement('span');
+        label.className = 'text-xs text-slate-600';
+        label.setAttribute('data-page-edit-id', editIds.select);
+        label.textContent = 'تحديد للحذف الجماعي';
+        selectionRow.append(checkbox, label);
+        card.appendChild(selectionRow);
 
         grid.appendChild(card);
         const previewButton = card.querySelector('.second-grade-schedule-image-preview');
@@ -4969,8 +4981,91 @@ function renderSecondGradeSchedules() {
             previewButton.addEventListener('click', () => openSchoolImageViewer(imgUrl, 'قائمة فصل ' + cls));
         }
     });
+
+    // استرجع القيم بعد إعادة الإنشاء، ثم أعد تهيئة التحرير الحي عند الحاجة.
+    grid.querySelectorAll('[data-page-edit-id]').forEach(element => {
+        const id = element.getAttribute('data-page-edit-id');
+        if (preservedTexts.has(id)) element.textContent = preservedTexts.get(id);
+        if (isLiveEditing && hasDualAdminAuthorization()) {
+            element.setAttribute('contenteditable', 'true');
+            element.setAttribute('inputmode', 'text');
+            element.setAttribute('tabindex', '0');
+            element.setAttribute('autocapitalize', 'off');
+            element.classList.add('outline-dashed', 'outline-2', 'outline-navy', 'p-0.5');
+        }
+    });
+
     updateSecondGradeScheduleBulkSelectionStatus();
 }
+
+const SECOND_GRADE_PAGE_EDIT_IDS = {
+    "2/1": {
+        "class": "auto-2a00000000000000",
+        "year": "auto-2a00000000000001",
+        "empty": "auto-2a00000000000002",
+        "school": "auto-2a00000000000003",
+        "replace": "auto-2a00000000000004",
+        "delete": "auto-2a00000000000005",
+        "download": "auto-2a00000000000006",
+        "select": "auto-2a00000000000007",
+        "modal": "auto-2a00000000000008"
+    },
+    "2/2": {
+        "class": "auto-2a00000000000009",
+        "year": "auto-2a0000000000000a",
+        "empty": "auto-2a0000000000000b",
+        "school": "auto-2a0000000000000c",
+        "replace": "auto-2a0000000000000d",
+        "delete": "auto-2a0000000000000e",
+        "download": "auto-2a0000000000000f",
+        "select": "auto-2a00000000000010",
+        "modal": "auto-2a00000000000011"
+    },
+    "2/3": {
+        "class": "auto-2a00000000000012",
+        "year": "auto-2a00000000000013",
+        "empty": "auto-2a00000000000014",
+        "school": "auto-2a00000000000015",
+        "replace": "auto-2a00000000000016",
+        "delete": "auto-2a00000000000017",
+        "download": "auto-2a00000000000018",
+        "select": "auto-2a00000000000019",
+        "modal": "auto-2a0000000000001a"
+    },
+    "2/4": {
+        "class": "auto-2a0000000000001b",
+        "year": "auto-2a0000000000001c",
+        "empty": "auto-2a0000000000001d",
+        "school": "auto-2a0000000000001e",
+        "replace": "auto-2a0000000000001f",
+        "delete": "auto-2a00000000000020",
+        "download": "auto-2a00000000000021",
+        "select": "auto-2a00000000000022",
+        "modal": "auto-2a00000000000023"
+    },
+    "2/5": {
+        "class": "auto-2a00000000000024",
+        "year": "auto-2a00000000000025",
+        "empty": "auto-2a00000000000026",
+        "school": "auto-2a00000000000027",
+        "replace": "auto-2a00000000000028",
+        "delete": "auto-2a00000000000029",
+        "download": "auto-2a0000000000002a",
+        "select": "auto-2a0000000000002b",
+        "modal": "auto-2a0000000000002c"
+    },
+    "2/6": {
+        "class": "auto-2a0000000000002d",
+        "year": "auto-2a0000000000002e",
+        "empty": "auto-2a0000000000002f",
+        "school": "auto-2a00000000000030",
+        "replace": "auto-2a00000000000031",
+        "delete": "auto-2a00000000000032",
+        "download": "auto-2a00000000000033",
+        "select": "auto-2a00000000000034",
+        "modal": "auto-2a00000000000035"
+    }
+};
 
 function toggleSecondGradeScheduleUploadModal() {
             if (isAdminLoggedIn !== true || isDeveloperLoggedIn !== true ||
@@ -5000,6 +5095,7 @@ function renderSecondGradeScheduleClassFileInputs() {
         label.className = 'font-bold text-navy';
         label.htmlFor = 'secondGradeScheduleClassFile_' + cls.replace('/', '_');
         label.textContent = 'فصل ' + cls;
+        label.setAttribute('data-page-edit-id', SECOND_GRADE_PAGE_EDIT_IDS[cls].modal);
 
         const input = document.createElement('input');
         input.type = 'file';
