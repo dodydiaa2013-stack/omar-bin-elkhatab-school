@@ -5214,7 +5214,7 @@ async function saveSecondGradeScheduleImage() {
                 await uploadOneSecondGradeScheduleFile(job.file, job.className, i, preparedImage);
                 succeeded++;
                 try {
-                    const refreshedSchedules = await fetchSchedulesSnapshot();
+                    const refreshedSchedules = await fetchSecondGradeSchedulesSnapshot();
                     secondGradeDriveSchedules = refreshedSchedules;
                     renderSecondGradeSchedules();
                 } catch (refreshError) {
@@ -5233,7 +5233,7 @@ async function saveSecondGradeScheduleImage() {
                 (failures.length ? ' راجع حالة الفصول قبل إعادة محاولة أي رفع غير مؤكد.' : '');
         }
         try {
-            await loadSchedulesFromDrive();
+            await loadSecondGradeSchedulesFromDrive();
         } catch (refreshError) {
             console.warn('انتهى رفع قوائم الفصول، لكن تعذر تحديث العرض النهائي:', refreshError);
             if (status) status.textContent += ' تعذر تحديث العرض تلقائيًا؛ استخدم زر تحديث القوائم.';
@@ -5366,11 +5366,11 @@ async function deleteSecondGradeScheduleImage(cls) {
         const status = document.getElementById('secondGradeScheduleOperationStatus');
         if (status) status.textContent = 'جارٍ حذف قائمة الفصل والتحقق من اختفائها...';
         await waitForConfirmedImageState(
-            fetchSchedulesSnapshot,
+            fetchSecondGradeSchedulesSnapshot,
             schedules => !schedules[cls] || String(schedules[cls].id || '') !== String(item.id),
             'حذف قائمة فصل ' + cls
         );
-        await loadSchedulesFromDrive();
+        await loadSecondGradeSchedulesFromDrive();
         if (status) status.textContent = 'تم حذف قائمة فصل ' + cls + ' والتأكد من اختفائها.';
     } catch (error) {
         const status = document.getElementById('secondGradeScheduleOperationStatus');
@@ -5480,7 +5480,7 @@ async function deleteSecondGradeScheduleImage(cls) {
                 form = null;
 
                 await waitForConfirmedImageState(
-                    fetchSchedulesSnapshot,
+                    fetchSecondGradeSchedulesSnapshot,
                     schedules => selections.every(item =>
                         !schedules[item.className] ||
                         String(schedules[item.className].id || '') !== item.fileId
@@ -5488,7 +5488,7 @@ async function deleteSecondGradeScheduleImage(cls) {
                     'حذف قوائم الفصول المحددة'
                 );
                 secondGradeScheduleBulkSelection.clear();
-                await loadSchedulesFromDrive();
+                await loadSecondGradeSchedulesFromDrive();
                 if (status) status.textContent = 'تم حذف ' + selections.length +
                     ' قائمة فصل ونقلها إلى سلة مهملات Google Drive.';
             } catch (error) {
