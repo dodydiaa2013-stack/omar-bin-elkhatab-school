@@ -4852,7 +4852,7 @@ function fetchSecondGradeSchedulesSnapshot() {
 
 
 
-async async function loadSecondGradeSchedulesFromDrive() {
+async function loadSecondGradeSchedulesFromDrive() {
     try {
         const schedules = await fetchSecondGradeSchedulesSnapshot();
         driveSecondGradeSchedules = schedules;
