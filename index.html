@@ -780,16 +780,8 @@
                     <p class="mx-auto max-w-2xl text-sm leading-7 text-slate-100">يمكنك عرض موقع المدرسة على الخريطة التفاعلية أو فتح الاتجاهات إليها على Google Maps.</p>
                 </div>
                 <div class="px-3 pb-3 sm:px-5 sm:pb-5">
-                    <div id="schoolMapMount" class="mx-auto mt-1 w-full overflow-hidden rounded-xl border border-white/20 bg-slate-900/70" style="height:clamp(280px,45vw,480px);" aria-label="خريطة موقع مدرسة عمر بن الخطاب ث بنين">
-                        <iframe
-                            src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d13842.142457393675!2d31.389656161247782!3d29.848823411633038!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x1458316adc556015%3A0x38421e54acbb9556!2z2YXYr9ix2LPYqSDYudmF2LEg2KjZhiDYp9mE2K7Yt9in2Kgg2KfZhNir2KfZhtmI2YrZhg!5e0!3m2!1sar!2sus!4v1796123613251!5m2!1sar!2sus"
-                            title="خريطة موقع مدرسة عمر بن الخطاب ث بنين"
-                            width="800"
-                            height="600"
-                            loading="lazy"
-                            allowfullscreen
-                            referrerpolicy="strict-origin-when-cross-origin"
-                            style="display:block;width:100%;height:100%;border:0;"></iframe>
+                    <div id="schoolMapMount" class="relative mx-auto mt-1 flex w-full items-center justify-center overflow-hidden rounded-xl border border-white/20 bg-slate-900/70" style="height:clamp(280px,45vw,480px);" aria-label="خريطة موقع مدرسة عمر بن الخطاب ث بنين" role="region">
+                        <p class="px-4 text-center text-sm leading-7 text-slate-200">سيتم تحميل الخريطة عند الاقتراب من هذا القسم.</p>
                     </div>
                     <div class="mt-3 flex justify-center">
                         <a href="https://maps.app.goo.gl/VciujSCvtoMWdJGTA?g_st=ac" target="_blank" rel="noopener noreferrer"
@@ -5708,7 +5700,7 @@ function loadSchoolMap() {
     frame.allowFullscreen = true;
     frame.referrerPolicy = 'strict-origin-when-cross-origin';
     frame.setAttribute('allow', 'fullscreen');
-    frame.className = 'absolute inset-0 h-full w-full border-0';
+    frame.className = 'block h-full w-full border-0';
     mount.dataset.mapLoaded = 'true';
     mount.replaceChildren(frame);
 }
@@ -5733,6 +5725,21 @@ async function deleteCurrentPhotoAlbum() {
     } finally {
         endImageOperation(operationKey);
     }
+}
+
+// Defer Google Maps until the visitor is close to its section.
+const schoolMapMount = document.getElementById('schoolMapMount');
+if (schoolMapMount && 'IntersectionObserver' in window) {
+    const schoolMapObserver = new IntersectionObserver((entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+            loadSchoolMap();
+            schoolMapObserver.disconnect();
+        }
+    }, { rootMargin: '300px 0px' });
+    schoolMapObserver.observe(schoolMapMount);
+} else if (schoolMapMount) {
+    // Compatibility fallback for browsers without IntersectionObserver.
+    loadSchoolMap();
 }
 
     </script>
