@@ -2260,13 +2260,16 @@ window.addEventListener('DOMContentLoaded', () => {
             imageContentSelections.albums.clear();
             imageContentSelections.albumImages.clear();
             scheduleBulkSelection.clear();
+            secondGradeScheduleBulkSelection.clear();
 
             // أغلق نافذة رفع قوائم الفصول وألغِ أي ملفات اختيرت ولم تُرفع بعد.
             const scheduleModal = document.getElementById('scheduleModal');
             if (scheduleModal) closeAccessibleModal(scheduleModal);
+            const secondGradeScheduleModal = document.getElementById('secondGradeScheduleModal');
+            if (secondGradeScheduleModal) closeAccessibleModal(secondGradeScheduleModal);
 
             document.querySelectorAll(
-                '#scheduleClassFiles input[type="file"], #tabletImgInput'
+                '#scheduleClassFiles input[type="file"], #secondGradeScheduleClassFiles input[type="file"], #tabletImgInput'
             ).forEach(input => {
                 input.value = '';
                 input.disabled = false;
@@ -2276,6 +2279,7 @@ window.addEventListener('DOMContentLoaded', () => {
             updateTeacherUI();
             renderTabletGallery();
             renderSchedules();
+            renderSecondGradeSchedules();
 
             const albumEditor = document.getElementById('photoAlbumEditor');
             if (albumEditor) {
@@ -2497,6 +2501,13 @@ window.addEventListener('DOMContentLoaded', () => {
                 scheduleControl.classList.toggle('hidden', !canManage);
                 scheduleControl.hidden = !canManage;
                 scheduleControl.style.display = canManage ? '' : 'none';
+            }
+
+            const secondGradeScheduleControl = document.getElementById('secondGradeScheduleTeacherControl');
+            if (secondGradeScheduleControl) {
+                secondGradeScheduleControl.classList.toggle('hidden', !canManage);
+                secondGradeScheduleControl.hidden = !canManage;
+                secondGradeScheduleControl.style.display = canManage ? '' : 'none';
             }
 
 
@@ -4841,7 +4852,7 @@ function fetchSecondGradeSchedulesSnapshot() {
 
 let photoAlbumsSnapshotPromise = null;
 
-async function loadSecondGradeSchedulesFromDrive() {
+async async function loadSecondGradeSchedulesFromDrive() {
     try {
         const schedules = await fetchSecondGradeSchedulesSnapshot();
         driveSecondGradeSchedules = schedules;
