@@ -3033,6 +3033,13 @@ async function refreshSchedules(button) {
     finally { if (button) { button.disabled = false; button.innerHTML = oldHtml; } }
 }
 
+async function refreshSecondGradeSchedules(button) {
+    const oldHtml = button ? button.innerHTML : '';
+    if (button) { button.disabled = true; button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جارٍ التحديث...'; }
+    try { await loadSecondGradeSchedulesFromDrive(); }
+    finally { if (button) { button.disabled = false; button.innerHTML = oldHtml; } }
+}
+
 const activeImageOperations = new Set();
 
 function beginImageOperation(key) {
@@ -4974,7 +4981,7 @@ function renderSecondGradeSchedules() {
             if (!modal) return;
             if (modal.classList.contains('hidden')) {
                 renderSecondGradeScheduleClassFileInputs();
-                openAccessibleModal(modal, '#secondGradeScheduleClassFile_1_1', toggleSecondGradeScheduleUploadModal);
+                openAccessibleModal(modal, '#secondGradeScheduleClassFile_2_1', toggleSecondGradeScheduleUploadModal);
             } else {
                 closeAccessibleModal(modal);
             }
