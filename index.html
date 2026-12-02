@@ -4903,22 +4903,19 @@ function renderSecondGradeSchedules() {
         const card = document.createElement('div');
         card.className = "bg-slate-50 border border-slate-200 rounded-xl overflow-hidden shadow-sm hover:shadow-md transition";
 
-        let imageContent = '';
-        if (imgUrl) {
-            imageContent = `
-                <button type="button" class="second-grade-schedule-image-preview block w-full cursor-zoom-in" aria-label="عرض قائمة فصل ${cls} داخل الموقع">
-                    <img decoding="async" src="${imgUrl}"
-                         alt="قائمة فصل ${cls}"
-                         loading="lazy"
-                         class="w-full h-52 object-cover rounded-lg border border-slate-200">
-                </button>`;
-        } else {
-            imageContent = `
-                <div class="w-full h-52 bg-slate-200 flex flex-col items-center justify-center text-slate-400 rounded-lg border border-dashed border-slate-300">
-                    <i class="fa-solid fa-image text-3xl mb-1"></i>
-                    <span class="text-xs" data-page-edit-id="${editIds.empty}">لم يتم رفع قائمة لهذا الفصل بعد</span>
-                </div>`;
-        }
+        const imageContent = `
+            <button type="button" class="second-grade-schedule-image-preview block w-full cursor-zoom-in"
+                aria-label="عرض قائمة فصل ${cls} داخل الموقع" ${imgUrl ? '' : 'hidden'}>
+                <img decoding="async" src="${imgUrl || ''}"
+                     alt="قائمة فصل ${cls}"
+                     loading="lazy"
+                     class="w-full h-52 object-cover rounded-lg border border-slate-200">
+            </button>
+            <div class="w-full h-52 bg-slate-200 flex flex-col items-center justify-center text-slate-400 rounded-lg border border-dashed border-slate-300"
+                ${imgUrl ? 'hidden' : ''}>
+                <i class="fa-solid fa-image text-3xl mb-1"></i>
+                <span class="text-xs" data-page-edit-id="${editIds.empty}">لم يتم رفع قائمة لهذا الفصل بعد</span>
+            </div>`;
 
         card.innerHTML = `
             <div class="bg-navy text-white px-4 py-2.5 font-bold flex justify-between items-center text-sm">
