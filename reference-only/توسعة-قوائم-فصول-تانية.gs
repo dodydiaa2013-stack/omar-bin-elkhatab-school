@@ -24,6 +24,13 @@ function getSecondGradeScheduleFolder() {
 
   return folder;
 }
+function assertSecondGradeScheduleOrigin_(p) {
+  const origin = String((p && p.origin) || "");
+  if (!ALLOWED_PAGE_ORIGINS.includes(origin)) {
+    throw new Error("مصدر الطلب غير مسموح");
+  }
+}
+
 function isAllowedSecondGradeClass(className) {
   return SECOND_GRADE_CLASSES.indexOf(String(className || "").trim()) !== -1;
 }
@@ -125,6 +132,7 @@ function uploadSecondGradeScheduleImage(p) {
   let uploadCompleted = false;
 
   try {
+    assertSecondGradeScheduleOrigin_(p);
     if (!validNonce) throw new Error("رقم طلب رفع القائمة غير صالح");
 
     let t = Date.now();
@@ -275,6 +283,7 @@ function deleteSecondGradeScheduleImage(p) {
   let lockAcquired = false;
 
   try {
+    assertSecondGradeScheduleOrigin_(p);
     verifyAdminToken(p.token || "");
     verifyAdminSession(p.adminSessionToken || "");
 
@@ -328,6 +337,7 @@ function bulkDeleteSecondGradeSchedules(p) {
   let lockAcquired = false;
 
   try {
+    assertSecondGradeScheduleOrigin_(p);
     // التحقق من حساب المسؤول وجلسة المسؤول.
     verifyAdminToken(p.token || "");
     verifyAdminSession(p.adminSessionToken || "");
@@ -583,6 +593,9 @@ function getSecondGradeScheduleUploadStatus(p) {
  * if (action === "uploadSecondGradeSchedule") return uploadSecondGradeScheduleImage(p);
  * if (action === "deleteSecondGradeSchedule") return deleteSecondGradeScheduleImage(p);
  * if (action === "bulkDeleteSecondGradeSchedules") return bulkDeleteSecondGradeSchedules(p);
+ *
+ * أضف في catch الخاص بـ doPost توجيه خطأ الرفع:
+ * if (action === "uploadSecondGradeSchedule") return secondGradeScheduleUploadPostMessage(p, { success: false, message: message });
  *
  * قبل النشر: راجع اختبارًا يدويًا للقراءة والرفع والاستبدال والحذف الفردي والجماعي،
  * وتأكد من رفض 1/1 و2/7 وأي معرّف ملف خارج مجلد الصف الثاني.
