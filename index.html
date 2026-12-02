@@ -1002,34 +1002,34 @@
 <section id="content-second-grade-schedules" class="tab-content hidden space-y-6">
             <div class="flex justify-start mb-3">
                 <button type="button" onclick="switchTab('home')" class="inline-flex items-center gap-2 bg-navy hover:bg-navy-light text-white font-bold text-sm px-4 py-2 rounded-lg shadow-sm transition focus:outline-none focus:ring-2 focus:ring-gold">
-                    <i class="fa-solid fa-house"></i><span>الرئيسية</span></button>
+                    <i class="fa-solid fa-house"></i><span data-page-edit-id="auto-2a6b4d91c803e7f1">الرئيسية</span></button>
             </div>
             
             <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-6">
                 <div class="flex flex-wrap justify-between items-center gap-4 border-b border-slate-100 pb-4">
                     <div>
                         <h2 class="text-2xl font-bold text-navy flex items-center gap-2">
-                            <i class="fa-solid fa-calendar-days text-gold"></i> <span>قوائم فصول تانية</span>
+                            <i class="fa-solid fa-calendar-days text-gold"></i> <span data-page-edit-id="auto-2a6b4d91c803e7f2">قوائم فصول تانية</span>
                         </h2>
-                        <p class="text-xs text-slate-500 mt-1"><span>قوائم فصول الصف الثاني (2/1 إلى 2/6)</span></p>
+                        <p class="text-xs text-slate-500 mt-1"><span data-page-edit-id="auto-2a6b4d91c803e7f3">قوائم فصول الصف الثاني (2/1 إلى 2/6)</span></p>
                         <p id="secondGradeScheduleOperationStatus" class="text-xs text-slate-600 mt-2" role="status" aria-live="polite">حالة عمليات قوائم فصول تانية ستظهر هنا.</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
                         <button type="button" onclick="refreshSecondGradeSchedules(this)" class="bg-white border border-slate-300 text-navy font-bold px-3 py-2 rounded-xl text-xs flex items-center gap-2 hover:bg-slate-50">
-                            <i class="fa-solid fa-rotate"></i><span>تحديث قوائم الصف الثاني</span></button>
+                            <i class="fa-solid fa-rotate"></i><span data-page-edit-id="auto-2a6b4d91c803e7f4">تحديث قوائم الصف الثاني</span></button>
                         <div id="secondGradeScheduleTeacherControl" class="hidden">
                             <button onclick="toggleSecondGradeScheduleUploadModal()" class="bg-emerald-600 text-white font-bold px-4 py-2 rounded-xl text-xs flex items-center gap-2 shadow hover:bg-emerald-700">
-                                <i class="fa-solid fa-upload"></i> تعديل/رفع قائمة فصل
+                                <i class="fa-solid fa-upload"></i> <span data-page-edit-id="auto-2a6b4d91c803e7f5">تعديل/رفع قائمة فصل</span>
                             </button>
                         </div>
                     </div>
                 </div>
 
                 <div id="secondGradeScheduleBulkManagement" class="hidden flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
-                    <span class="text-xs font-bold text-navy">حذف قوائم فصول تانية:</span>
-                    <button type="button" onclick="selectAllSecondGradeSchedulesForBulkDelete()" class="rounded-lg bg-white border px-3 py-2 text-xs font-bold">تحديد الكل</button>
-                    <button type="button" onclick="clearSecondGradeScheduleBulkSelection()" class="rounded-lg bg-white border px-3 py-2 text-xs font-bold">إلغاء التحديد</button>
-                    <button type="button" onclick="bulkDeleteSelectedSecondGradeSchedules()" class="rounded-lg bg-red-600 text-white px-3 py-2 text-xs font-bold">حذف القوائم المحددة</button>
+                    <span class="text-xs font-bold text-navy" data-page-edit-id="auto-2a6b4d91c803e7f6">حذف قوائم فصول تانية:</span>
+                    <button type="button" onclick="selectAllSecondGradeSchedulesForBulkDelete()" class="rounded-lg bg-white border px-3 py-2 text-xs font-bold"><span data-page-edit-id="auto-2a6b4d91c803e7f7">تحديد الكل</span></button>
+                    <button type="button" onclick="clearSecondGradeScheduleBulkSelection()" class="rounded-lg bg-white border px-3 py-2 text-xs font-bold"><span data-page-edit-id="auto-2a6b4d91c803e7f8">إلغاء التحديد</span></button>
+                    <button type="button" onclick="bulkDeleteSelectedSecondGradeSchedules()" class="rounded-lg bg-red-600 text-white px-3 py-2 text-xs font-bold"><span data-page-edit-id="auto-2a6b4d91c803e7f9">حذف القوائم المحددة</span></button>
                     <span id="secondGradeScheduleBulkSelectionStatus" class="text-xs text-slate-500" aria-live="polite">لم يتم تحديد قوائم.</span>
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="secondGradeSchedulesGrid"></div>
