@@ -5142,7 +5142,7 @@ function uploadOneSecondGradeScheduleFile(file, className, index, preparedData) 
         const timeout = setTimeout(async () => {
             if (settled) return;
             try {
-                const result = await confirmScheduleUploadAfterTimeout(nonce);
+                const result = await confirmSecondGradeScheduleUploadAfterTimeout(nonce);
                 finish(resolve, result);
             } catch (error) {
                 finish(reject, error);
