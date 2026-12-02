@@ -14,7 +14,7 @@
 
 ## 1) إضافة مسارات GET
 
-داخل `doGet(e))، بعد قراءة `action` وبجوار مسارات القوائم الحالية، أضف:
+داخل `doGet(e)`، بعد قراءة `action` وبجوار مسارات القوائم الحالية، أضف:
 
 ```javascript
 if (action === "secondGradeScheduleUploadStatus") {
