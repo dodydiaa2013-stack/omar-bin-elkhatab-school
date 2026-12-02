@@ -255,13 +255,14 @@
     html[data-current-tab="leaders"] #content-leaders,
     html[data-current-tab="tablet"] #content-tablet,
     html[data-current-tab="schedules"] #content-schedules,
+    html[data-current-tab="second-grade-schedules"] #content-second-grade-schedules,
     html[data-current-tab="alerts"] #content-alerts,
     html[data-current-tab="student-queries"] #content-student-queries { display: block !important; }
 
 </style>
 <script>
     (() => {
-        const validTabs = ['home', 'results', 'leaders', 'tablet', 'schedules', 'alerts', 'student-queries'];
+        const validTabs = ['home', 'results', 'leaders', 'tablet', 'schedules', 'second-grade-schedules', 'alerts', 'student-queries'];
         let tabId = 'home';
         try {
             // احتفظ بالقسم الموجود في رابط الصفحة، حتى عند تحديث الصفحة (Refresh).
@@ -547,6 +548,7 @@
                     <i class="fa-solid fa-tablet-screen-button"></i><span data-page-edit-id="auto-21be9ba56301b173">التطوير التكنولوجي والتابلت</span></button>
                 <button onclick="switchTab('schedules')" id="tab-schedules" class="tab-btn px-5 py-3 font-bold text-sm border-b-4 border-transparent text-slate-300 hover:text-white flex items-center gap-2 whitespace-nowrap transition">
                     <i class="fa-solid fa-calendar-days"></i><span data-page-edit-id="auto-539f0a245831829a">قوائم فصول اولى</span></button>
+<button onclick="switchTab('second-grade-schedules')" id="tab-second-grade-schedules" class="tab-btn px-5 py-3 font-bold text-sm border-b-4 border-transparent text-slate-300 hover:text-white flex items-center gap-2 whitespace-nowrap transition"><i class="fa-solid fa-calendar-check"></i><span>قوائم فصول تانية</span></button>
                 <button onclick="switchTab('alerts')" id="tab-alerts" class="tab-btn px-5 py-3 font-bold text-sm border-b-4 border-transparent text-slate-300 hover:text-white flex items-center gap-2 whitespace-nowrap transition">
                     <i class="fa-solid fa-images"></i><span data-page-edit-id="auto-6b994fdf8db2b321">معرض الصور والأنشطة</span></button>
                 <button onclick="switchTab('student-queries')" id="tab-student-queries" class="tab-btn px-5 py-3 font-bold text-sm border-b-4 border-transparent text-slate-300 hover:text-white flex items-center gap-2 whitespace-nowrap transition">
@@ -996,6 +998,44 @@
             </div>
         </section>
 
+<!-- TAB: SECOND-GRADE CLASS LISTS -->
+<section id="content-second-grade-schedules" class="tab-content hidden space-y-6">
+            <div class="flex justify-start mb-3">
+                <button type="button" onclick="switchTab('home')" class="inline-flex items-center gap-2 bg-navy hover:bg-navy-light text-white font-bold text-sm px-4 py-2 rounded-lg shadow-sm transition focus:outline-none focus:ring-2 focus:ring-gold">
+                    <i class="fa-solid fa-house"></i><span>الرئيسية</span></button>
+            </div>
+            
+            <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-6">
+                <div class="flex flex-wrap justify-between items-center gap-4 border-b border-slate-100 pb-4">
+                    <div>
+                        <h2 class="text-2xl font-bold text-navy flex items-center gap-2">
+                            <i class="fa-solid fa-calendar-days text-gold"></i> <span>قوائم فصول تانية</span>
+                        </h2>
+                        <p class="text-xs text-slate-500 mt-1"><span>قوائم فصول الصف الثاني (2/1 إلى 2/6)</span></p>
+                        <p id="secondGradeScheduleOperationStatus" class="text-xs text-slate-600 mt-2" role="status" aria-live="polite">حالة عمليات قوائم فصول تانية ستظهر هنا.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="refreshSecondGradeSchedules(this)" class="bg-white border border-slate-300 text-navy font-bold px-3 py-2 rounded-xl text-xs flex items-center gap-2 hover:bg-slate-50">
+                            <i class="fa-solid fa-rotate"></i><span>تحديث قوائم الصف الثاني</span></button>
+                        <div id="secondGradeScheduleTeacherControl" class="hidden">
+                            <button onclick="toggleSecondGradeScheduleUploadModal()" class="bg-emerald-600 text-white font-bold px-4 py-2 rounded-xl text-xs flex items-center gap-2 shadow hover:bg-emerald-700">
+                                <i class="fa-solid fa-upload"></i> تعديل/رفع قائمة فصل
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="secondGradeScheduleBulkManagement" class="hidden flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
+                    <span class="text-xs font-bold text-navy">حذف قوائم فصول تانية:</span>
+                    <button type="button" onclick="selectAllSecondGradeSchedulesForBulkDelete()" class="rounded-lg bg-white border px-3 py-2 text-xs font-bold">تحديد الكل</button>
+                    <button type="button" onclick="clearSecondGradeScheduleBulkSelection()" class="rounded-lg bg-white border px-3 py-2 text-xs font-bold">إلغاء التحديد</button>
+                    <button type="button" onclick="bulkDeleteSelectedSecondGradeSchedules()" class="rounded-lg bg-red-600 text-white px-3 py-2 text-xs font-bold">حذف القوائم المحددة</button>
+                    <span id="secondGradeScheduleBulkSelectionStatus" class="text-xs text-slate-500" aria-live="polite">لم يتم تحديد قوائم.</span>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="secondGradeSchedulesGrid"></div>
+            </div>
+        </section>
+
         <!-- TAB: STUDENT QUERIES -->
         <section id="content-student-queries" class="tab-content hidden space-y-6">
             <div class="flex justify-start mb-3">
@@ -1279,6 +1319,23 @@
                 </div>
                 <button id="scheduleUploadButton" onclick="saveScheduleImage()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed">
                     <i class="fa-solid fa-floppy-disk ml-1"></i> حفظ كل قوائم الفصول مرة واحدة
+                </button>
+            </div>
+
+        </div>
+    </div>
+<!-- SECOND-GRADE SCHEDULE MODAL -->
+<div id="secondGradeScheduleModal" class="fixed inset-0 bg-navy/80 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4" aria-hidden="true">
+        <div role="dialog" aria-modal="true" aria-labelledby="secondGradeScheduleModalTitle" tabindex="-1" class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4 relative">
+            <button type="button" aria-label="إغلاق نافذة قوائم فصول تانية" onclick="toggleSecondGradeScheduleUploadModal()" class="absolute left-4 top-4 text-slate-400 hover:text-slate-600">
+                <i class="fa-solid fa-xmark text-xl"></i>
+            </button>
+            <h3 id="secondGradeScheduleModalTitle" class="text-lg font-bold text-navy">تعديل أو رفع قائمة فصل</h3>
+            <div class="space-y-3 text-xs">
+                <p class="text-xs text-slate-600">اختر صورة مستقلة أمام كل فصل. يمكنك تجهيز الفصول كلها ثم الضغط على زر الحفظ مرة واحدة.</p>
+                <div id="secondGradeScheduleClassFiles" class="space-y-2 max-h-64 overflow-y-auto"></div>
+                <button id="secondGradeScheduleUploadButton" onclick="saveSecondGradeScheduleImage()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed">
+                    <i class="fa-solid fa-floppy-disk ml-1"></i> حفظ كل قوائم فصول تانية مرة واحدة
                 </button>
             </div>
 
@@ -1628,6 +1685,8 @@ window.addEventListener('DOMContentLoaded', () => {
     // Photo albums are loaded independently after page initialization.
     renderSchedules();
     loadSchedulesFromDrive();
+    renderSecondGradeSchedules();
+    loadSecondGradeSchedulesFromDrive();
     renderTabletGallery();
     assignPageEditIds();
     // لا نطبّق كاش النصوص القديم؛ نسخة الخادم هي المرجع الوحيد.
@@ -1681,7 +1740,7 @@ window.addEventListener('DOMContentLoaded', () => {
             }
         }
 
-        const VALID_TAB_IDS = ['home', 'results', 'leaders', 'tablet', 'schedules', 'alerts', 'student-queries'];
+        const VALID_TAB_IDS = ['home', 'results', 'leaders', 'tablet', 'schedules', 'second-grade-schedules', 'alerts', 'student-queries'];
 
         function initializeTabNavigation() {
             const decodeRequestedTab = () => {
@@ -2201,13 +2260,16 @@ window.addEventListener('DOMContentLoaded', () => {
             imageContentSelections.albums.clear();
             imageContentSelections.albumImages.clear();
             scheduleBulkSelection.clear();
+            secondGradeScheduleBulkSelection.clear();
 
             // أغلق نافذة رفع قوائم الفصول وألغِ أي ملفات اختيرت ولم تُرفع بعد.
             const scheduleModal = document.getElementById('scheduleModal');
             if (scheduleModal) closeAccessibleModal(scheduleModal);
+            const secondGradeScheduleModal = document.getElementById('secondGradeScheduleModal');
+            if (secondGradeScheduleModal) closeAccessibleModal(secondGradeScheduleModal);
 
             document.querySelectorAll(
-                '#scheduleClassFiles input[type="file"], #tabletImgInput'
+                '#scheduleClassFiles input[type="file"], #secondGradeScheduleClassFiles input[type="file"], #tabletImgInput'
             ).forEach(input => {
                 input.value = '';
                 input.disabled = false;
@@ -2217,6 +2279,7 @@ window.addEventListener('DOMContentLoaded', () => {
             updateTeacherUI();
             renderTabletGallery();
             renderSchedules();
+            renderSecondGradeSchedules();
 
             const albumEditor = document.getElementById('photoAlbumEditor');
             if (albumEditor) {
@@ -2438,6 +2501,13 @@ window.addEventListener('DOMContentLoaded', () => {
                 scheduleControl.classList.toggle('hidden', !canManage);
                 scheduleControl.hidden = !canManage;
                 scheduleControl.style.display = canManage ? '' : 'none';
+            }
+
+            const secondGradeScheduleControl = document.getElementById('secondGradeScheduleTeacherControl');
+            if (secondGradeScheduleControl) {
+                secondGradeScheduleControl.classList.toggle('hidden', !canManage);
+                secondGradeScheduleControl.hidden = !canManage;
+                secondGradeScheduleControl.style.display = canManage ? '' : 'none';
             }
 
 
@@ -4535,6 +4605,7 @@ async function deleteScheduleImage(cls) {
             action: 'deleteSchedule',
             token: googleUploadToken,
             adminSessionToken: window.adminSessionToken,
+            origin: window.location.origin,
             fileId: item.id,
             className: cls
         };
@@ -4649,6 +4720,7 @@ async function deleteScheduleImage(cls) {
                     action: 'bulkDeleteSchedules',
                     token: googleUploadToken,
                     adminSessionToken: window.adminSessionToken,
+                    origin: window.location.origin,
                     selections: JSON.stringify(selections)
                 };
                 Object.entries(fields).forEach(([name, value]) => {
@@ -4688,7 +4760,694 @@ async function deleteScheduleImage(cls) {
             }
         }
 
-        // Photo albums module: deliberately isolated from the existing development/tablet gallery.
+        // Separate second-grade schedule module.
+const SECOND_GRADE_CLASSES = ["2/1","2/2","2/3","2/4","2/5","2/6"];
+let driveSecondGradeSchedules = {};
+function fetchSecondGradeScheduleUploadStatus(nonce) {
+    const callbackName = 'secondGradeScheduleUploadStatus_' + Date.now() + '_' +
+        Math.random().toString(36).slice(2).replace(/[^a-zA-Z0-9_]/g, '');
+    return new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        let settled = false;
+        const cleanup = () => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            script.remove();
+            delete window[callbackName];
+        };
+        const timer = setTimeout(() => {
+            cleanup();
+            reject(new Error('انتهت مهلة الاستعلام عن نتيجة رفع قائمة فصل الصف الثاني.'));
+        }, 10000);
+        window[callbackName] = response => {
+            cleanup();
+            if (!response || response.success !== true) {
+                reject(new Error((response && response.message) || 'تعذر الاستعلام عن نتيجة الرفع.'));
+                return;
+            }
+            resolve(response);
+        };
+        script.onerror = () => {
+            cleanup();
+            reject(new Error('تعذر الاتصال بخدمة التحقق من رفع قائمة فصل الصف الثاني.'));
+        };
+        const params = [
+            'action=secondGradeScheduleUploadStatus',
+            'nonce=' + encodeURIComponent(nonce),
+            'origin=' + encodeURIComponent(window.location.origin),
+            'token=' + encodeURIComponent(googleUploadToken || ''),
+            'adminSessionToken=' + encodeURIComponent(window.adminSessionToken || ''),
+            'callback=' + encodeURIComponent(callbackName),
+            '_=' + Date.now()
+        ].join('&');
+        script.src = GOOGLE_SCRIPT_URL + '?' + params;
+        document.body.appendChild(script);
+    });
+}
+
+async function confirmSecondGradeScheduleUploadAfterTimeout(nonce) {
+    let lastError = null;
+    for (let attempt = 0; attempt < 8; attempt++) {
+        try {
+            const response = await fetchSecondGradeScheduleUploadStatus(nonce);
+            if (response.found === true) {
+                if (response.result && response.result.success === true) return response.result;
+                throw new Error((response.result && response.result.message) || 'أكد الخادم فشل رفع القائمة.');
+            }
+        } catch (error) {
+            lastError = error;
+            if (error && /أكد الخادم فشل/.test(error.message || '')) throw error;
+        }
+        await new Promise(resolve => setTimeout(resolve, 1200));
+    }
+    throw new Error(
+        'لم يصل تأكيد الرفع ولم تظهر نتيجة محفوظة بعد. لا تعِد رفع الصورة الآن؛ حدّث قوائم فصول تانية أولًا للتحقق من حالتها.' +
+        (lastError && lastError.message ? ' (' + lastError.message + ')' : '')
+    );
+}
+
+function fetchSecondGradeSchedulesSnapshot() {
+    const callbackName = 'secondGradeSchedulesVerify_' + Date.now() + '_' +
+        Math.random().toString(36).slice(2).replace(/[^a-zA-Z0-9_]/g, '');
+    return new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        let settled = false;
+        const cleanup = () => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            script.remove();
+            delete window[callbackName];
+        };
+        const timer = setTimeout(() => { cleanup(); reject(new Error('انتهت مهلة قراءة قوائم فصول تانية للتحقق.')); }, 15000);
+        window[callbackName] = result => {
+            cleanup();
+            if (result && result.success && result.schedules) resolve(result.schedules);
+            else reject(new Error((result && result.message) || 'تعذر قراءة قوائم فصول تانية للتحقق.'));
+        };
+        script.onerror = () => { cleanup(); reject(new Error('تعذر الاتصال بقوائم فصول تانية للتحقق.')); };
+        script.src = GOOGLE_SCRIPT_URL + '?action=secondGradeSchedules&callback=' + encodeURIComponent(callbackName) + '&_=' + Date.now();
+        document.body.appendChild(script);
+    });
+}
+
+
+
+async function loadSecondGradeSchedulesFromDrive() {
+    try {
+        const schedules = await fetchSecondGradeSchedulesSnapshot();
+        driveSecondGradeSchedules = schedules;
+        renderSecondGradeSchedules();
+        return schedules;
+    } catch (error) {
+        console.error('Schedules loading error:', error);
+        console.error('تعذر تحميل قوائم فصول تانية من Google Drive.');
+    }
+}
+
+function renderSecondGradeSchedules() {
+    const grid = document.getElementById('secondGradeSchedulesGrid');
+    if (!grid) return;
+
+    const schedules = driveSecondGradeSchedules || {};
+    const activeScheduleIds = new Set(SECOND_GRADE_CLASSES
+        .map(cls => schedules[cls] && schedules[cls].id ? String(schedules[cls].id) : '')
+        .filter(Boolean));
+    Array.from(secondGradeScheduleBulkSelection).forEach(id => {
+        if (!activeScheduleIds.has(String(id))) secondGradeScheduleBulkSelection.delete(String(id));
+    });
+    const management = document.getElementById('secondGradeScheduleBulkManagement');
+    if (management) management.classList.toggle('hidden', !hasDualAdminAuthorization());
+    grid.innerHTML = '';
+
+    SECOND_GRADE_CLASSES.forEach(cls => {
+        const item = schedules[cls];
+        const imgUrl = item && item.url ? getSafeHttpsUrl(item.url) : '';
+        const fileId = item && item.id ? item.id : '';
+
+        const card = document.createElement('div');
+        card.className = "bg-slate-50 border border-slate-200 rounded-xl overflow-hidden shadow-sm hover:shadow-md transition";
+
+        let imageContent = '';
+
+        if (imgUrl) {
+            imageContent = `
+                <button type="button" class="second-grade-schedule-image-preview block w-full cursor-zoom-in" aria-label="عرض قائمة فصل ${cls} داخل الموقع">
+                    <img decoding="async" src="${imgUrl}"
+                         alt="قائمة فصل ${cls}"
+                         loading="lazy"
+                         class="w-full h-52 object-cover rounded-lg border border-slate-200">
+                </button>`;
+        } else {
+            imageContent = `
+                <div class="w-full h-52 bg-slate-200 flex flex-col items-center justify-center text-slate-400 rounded-lg border border-dashed border-slate-300">
+                    <i class="fa-solid fa-image text-3xl mb-1"></i>
+                    <span class="text-xs">لم يتم رفع قائمة لهذا الفصل بعد</span>
+                </div>`;
+        }
+
+        card.innerHTML = `
+            <div class="bg-navy text-white px-4 py-2.5 font-bold flex justify-between items-center text-sm">
+                <span>فصل ${cls}</span>
+                <span class="text-xs text-gold">2026/2027</span>
+            </div>
+
+            <div class="p-3">
+                ${imageContent}
+            </div>
+
+            <div class="px-4 pb-3 flex justify-between items-center text-xs">
+                <span class="text-slate-500 font-semibold">مدرسة عمر بن الخطاب</span>
+
+                <div class="flex items-center gap-2">
+                    ${imgUrl && hasDualAdminAuthorization()
+                        ? `<button type="button" onclick="replaceSecondGradeScheduleImage('${cls}', this)"
+                            class="text-amber-600 hover:underline font-bold flex items-center gap-1">
+                            <i class="fa-solid fa-arrows-rotate"></i> استبدال
+                           </button>`
+                        : ''}
+
+                    ${imgUrl && isAdminLoggedIn && isDeveloperLoggedIn && googleUploadToken && window.adminSessionToken
+                        ? `<button onclick="deleteSecondGradeScheduleImage('${cls}')"
+                            class="text-red-600 hover:underline font-bold flex items-center gap-1">
+                            <i class="fa-solid fa-trash"></i> مسح
+                           </button>`
+                        : ''}
+
+                    ${imgUrl
+                        ? `<a href="${fileId ? 'https://drive.google.com/uc?export=download&id=' + encodeURIComponent(fileId) : imgUrl}"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="text-navy font-bold hover:underline flex items-center gap-1">
+                            <i class="fa-solid fa-download"></i> تحميل
+                           </a>`
+                        : ''}
+                </div>
+            </div>
+        `;
+
+        if (fileId && hasDualAdminAuthorization()) {
+            const selectionRow = document.createElement('div');
+            selectionRow.className = 'flex items-center gap-2 border-t border-slate-200 bg-white px-4 py-3';
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.className = 'h-4 w-4 accent-blue-700';
+            checkbox.checked = secondGradeScheduleBulkSelection.has(String(fileId));
+            checkbox.setAttribute('aria-label', 'تحديد قائمة فصل ' + cls);
+            checkbox.addEventListener('change', () => toggleSecondGradeScheduleBulkSelection(fileId, checkbox.checked));
+            const label = document.createElement('span');
+            label.className = 'text-xs text-slate-600';
+            label.textContent = 'تحديد للحذف الجماعي';
+            selectionRow.append(checkbox, label);
+            card.appendChild(selectionRow);
+        }
+
+        grid.appendChild(card);
+        const previewButton = card.querySelector('.second-grade-schedule-image-preview');
+        if (previewButton && imgUrl) {
+            previewButton.addEventListener('click', () => openSchoolImageViewer(imgUrl, 'قائمة فصل ' + cls));
+        }
+    });
+    updateSecondGradeScheduleBulkSelectionStatus();
+}
+
+function toggleSecondGradeScheduleUploadModal() {
+            if (isAdminLoggedIn !== true || isDeveloperLoggedIn !== true ||
+                !googleUploadToken || !window.adminSessionToken) {
+                alert('يجب تسجيل الدخول بحساب Google المصرح به وكلمة مرور المسؤول أولاً.');
+                return;
+            }
+            const modal = document.getElementById('secondGradeScheduleModal');
+            if (!modal) return;
+            if (modal.classList.contains('hidden')) {
+                renderSecondGradeScheduleClassFileInputs();
+                openAccessibleModal(modal, '#secondGradeScheduleClassFile_2_1', toggleSecondGradeScheduleUploadModal);
+            } else {
+                closeAccessibleModal(modal);
+            }
+        }
+
+function renderSecondGradeScheduleClassFileInputs() {
+    const container = document.getElementById('secondGradeScheduleClassFiles');
+    if (!container || container.children.length) return;
+
+    SECOND_GRADE_CLASSES.forEach(cls => {
+        const row = document.createElement('div');
+        row.className = 'grid grid-cols-1 sm:grid-cols-[76px_1fr] gap-2 items-center border border-slate-200 rounded-lg p-2 bg-white';
+
+        const label = document.createElement('label');
+        label.className = 'font-bold text-navy';
+        label.htmlFor = 'secondGradeScheduleClassFile_' + cls.replace('/', '_');
+        label.textContent = 'فصل ' + cls;
+
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.id = 'secondGradeScheduleClassFile_' + cls.replace('/', '_');
+        input.accept = 'image/jpeg,image/png,image/webp,image/gif';
+        input.className = 'w-full min-w-0 text-xs p-1.5 border rounded-lg bg-slate-50';
+        input.dataset.className = cls;
+        input.setAttribute('aria-label', 'صورة قائمة فصل ' + cls);
+
+        row.appendChild(label);
+        row.appendChild(input);
+        container.appendChild(row);
+    });
+}
+
+function uploadOneSecondGradeScheduleFile(file, className, index, preparedData) {
+    const dataPromise = preparedData ? Promise.resolve(preparedData) : readScheduleFileAsBase64(file);
+    return dataPromise.then(data => new Promise((resolve, reject) => {
+        const nonce = (window.crypto && crypto.randomUUID)
+            ? crypto.randomUUID()
+            : 'second-grade-schedule-' + Date.now() + '-' + index + '-' + Math.random().toString(36).slice(2);
+
+        const frame = document.createElement('iframe');
+        const frameName = 'secondGradeScheduleUploadFrame_' + nonce.replace(/[^a-zA-Z0-9_]/g, '');
+        frame.name = frameName;
+        frame.style.display = 'none';
+
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = GOOGLE_SCRIPT_URL;
+        form.target = frameName;
+        form.style.display = 'none';
+
+        const fields = {
+            action: 'uploadSecondGradeSchedule',
+            nonce: nonce,
+            token: googleUploadToken,
+            adminSessionToken: window.adminSessionToken || '',
+            origin: window.location.origin,
+            className: className,
+            fileName: file.name,
+            mimeType: file.type,
+            data: data
+        };
+        Object.entries(fields).forEach(([name, value]) => {
+            const field = document.createElement('input');
+            field.type = 'hidden';
+            field.name = name;
+            field.value = String(value);
+            form.appendChild(field);
+        });
+
+        let settled = false;
+        const cleanup = () => {
+            window.removeEventListener('message', onMessage);
+            clearTimeout(timeout);
+            form.remove();
+            frame.remove();
+        };
+        const finish = (callback, value) => {
+            if (settled) return;
+            settled = true;
+            cleanup();
+            callback(value);
+        };
+        const onMessage = event => {
+            if (!isTrustedAppsScriptMessage(event)) return;
+            const message = event.data;
+            if (!message || message.type !== 'secondGradeScheduleUploadResult' || message.nonce !== nonce) return;
+            if (message.result && message.result.success) {
+                finish(resolve, message.result);
+            } else {
+                finish(reject, new Error((message.result && message.result.message) || 'فشل رفع الصورة.'));
+            }
+        };
+        const timeout = setTimeout(async () => {
+            if (settled) return;
+            try {
+                const result = await confirmSecondGradeScheduleUploadAfterTimeout(nonce);
+                finish(resolve, result);
+            } catch (error) {
+                finish(reject, error);
+            }
+        }, 90000);
+
+        window.addEventListener('message', onMessage);
+        document.body.appendChild(frame);
+        document.body.appendChild(form);
+        form.submit();
+    }));
+}
+
+async function saveSecondGradeScheduleImage() {
+    const status = document.getElementById('secondGradeScheduleOperationStatus');
+    const button = document.getElementById('secondGradeScheduleUploadButton');
+    const fileInputs = Array.from(document.querySelectorAll('#secondGradeScheduleClassFiles input[type="file"]'));
+
+    if (!hasDualAdminAuthorization() || !googleUploadToken || !window.adminSessionToken) {
+        alert('يجب تسجيل الدخول بحساب Google المصرح به وكلمة مرور المسؤول أولاً.');
+        return;
+    }
+
+    const jobs = fileInputs.filter(input => input.files && input.files[0]).map(input => ({
+        file: input.files[0],
+        className: input.dataset.className,
+        input: input
+    }));
+    if (!jobs.length) {
+        alert('اختر صورة لفصل واحد على الأقل.');
+        return;
+    }
+
+    for (const job of jobs) {
+        if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(job.file.type)) {
+            alert('نوع الصورة غير مسموح في فصل ' + job.className + '. استخدم JPG أو PNG أو WEBP أو GIF.');
+            return;
+        }
+        if (job.file.size > 4 * 1024 * 1024) {
+            alert('حجم صورة فصل ' + job.className + ' أكبر من 4 ميجابايت.');
+            return;
+        }
+    }
+
+    const summary = jobs.map(job => 'فصل ' + job.className + ': ' + job.file.name).join('\n');
+    if (!confirm('سيتم حفظ ' + jobs.length + ' قائمة للفصول المحددة، كل صورة في فصلها، بضغطة واحدة.\n\n' + summary + '\n\nهل تريد المتابعة؟')) return;
+
+    const operationKey = 'second-grade-schedule-management';
+    if (!beginImageOperation(operationKey)) {
+        if (status) status.textContent = 'توجد عملية أخرى لقوائم فصول تانية قيد التنفيذ. انتظر اكتمالها.';
+        return;
+    }
+
+    button.disabled = true;
+    fileInputs.forEach(input => input.disabled = true);
+    if (status) status.textContent = 'جارٍ رفع قوائم فصول تانية...';
+    closeAccessibleModal(document.getElementById('secondGradeScheduleModal'));
+
+    let succeeded = 0;
+    const failures = [];
+    try {
+        for (let i = 0; i < jobs.length; i++) {
+            const job = jobs[i];
+            if (status) status.textContent = 'جارٍ حفظ قائمة فصل ' + job.className + ' (' + (i + 1) + ' من ' + jobs.length + ')';
+            let preparedImage = null;
+            try {
+                preparedImage = await prepareImageUploadData(job.file, readScheduleFileAsBase64);
+                await uploadOneSecondGradeScheduleFile(job.file, job.className, i, preparedImage);
+                succeeded++;
+                try {
+                    const refreshedSchedules = await fetchSecondGradeSchedulesSnapshot();
+                    driveSecondGradeSchedules = refreshedSchedules;
+                    renderSecondGradeSchedules();
+                } catch (refreshError) {
+                    console.warn('تم حفظ قائمة فصل الصف الثاني لكن تعذر تحديث العرض تلقائيًا:', refreshError);
+                }
+            } catch (error) {
+                failures.push(job.className);
+                console.error('تعذر حفظ قائمة فصل ' + job.className + ':', error);
+            } finally {
+                preparedImage = null;
+            }
+        }
+
+        if (status) {
+            status.textContent = 'اكتمل الحفظ: ' + succeeded + ' ناجح، ' + failures.length + ' فشل.' +
+                (failures.length ? ' راجع حالة الفصول قبل إعادة محاولة أي رفع غير مؤكد.' : '');
+        }
+        try {
+            await loadSecondGradeSchedulesFromDrive();
+        } catch (refreshError) {
+            console.warn('انتهى رفع قوائم فصول تانية، لكن تعذر تحديث العرض النهائي:', refreshError);
+            if (status) status.textContent += ' تعذر تحديث العرض تلقائيًا؛ استخدم زر تحديث القوائم.';
+        }
+        if (!failures.length) fileInputs.forEach(input => { input.value = ''; });
+    } finally {
+        fileInputs.forEach(input => input.disabled = false);
+        button.disabled = false;
+        endImageOperation(operationKey);
+    }
+}
+
+async function replaceSecondGradeScheduleImage(className, triggerButton) {
+    if (!hasDualAdminAuthorization()) {
+        alert('يلزم تسجيل الدخول بكلمة مرور المسؤول وحساب Google المصرح به معًا.');
+        return;
+    }
+    if (!SECOND_GRADE_CLASSES.includes(className)) {
+        alert('الفصل المحدد غير صحيح.');
+        return;
+    }
+
+    const picker = document.createElement('input');
+    picker.type = 'file';
+    picker.accept = 'image/jpeg,image/png,image/webp,image/gif';
+
+    picker.onchange = async () => {
+        const file = picker.files && picker.files[0];
+        if (!file) return;
+
+        if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.type)) {
+            alert('نوع الصورة غير مسموح. استخدم JPG أو PNG أو WEBP أو GIF.');
+            return;
+        }
+        if (file.size > 4 * 1024 * 1024) {
+            alert('حجم الصورة يجب ألا يتجاوز 4 ميجابايت.');
+            return;
+        }
+        if (!confirm('سيتم استبدال قائمة فصل ' + className + ' بالصورة الجديدة، ونقل القائمة القديمة إلى سلة مهملات Google Drive. هل تريد المتابعة؟')) {
+            return;
+        }
+
+        const operationKey = 'second-grade-schedule-management';
+        if (!beginImageOperation(operationKey)) return;
+
+        const status = document.getElementById('secondGradeScheduleOperationStatus');
+        if (triggerButton) triggerButton.disabled = true;
+        if (status) status.textContent = 'جارٍ تجهيز قائمة فصل ' + className + ' للاستبدال...';
+
+        try {
+            const preparedData = await prepareImageUploadData(file, readScheduleFileAsBase64);
+            if (status) status.textContent = 'جارٍ استبدال قائمة فصل ' + className + ' والتحقق من الحفظ...';
+
+            // uploadSecondGradeScheduleImage يستبدل القائمة الحالية للفصل بعد حفظ الصورة الجديدة.
+            const replacementResult = await uploadOneSecondGradeScheduleFile(file, className, Date.now(), preparedData);
+
+            // لا نعتبر تعذر تحديث الواجهة فشلًا في الاستبدال بعد تأكيد الخادم.
+            let schedulesRefreshed = false;
+            try {
+                const refreshedSchedules = await fetchSecondGradeSchedulesSnapshot();
+                driveSecondGradeSchedules = refreshedSchedules;
+                renderSecondGradeSchedules();
+                schedulesRefreshed = true;
+            } catch (refreshError) {
+                console.warn('تم تأكيد استبدال القائمة لكن تعذر تحديث العرض تلقائيًا:', refreshError);
+            }
+
+            if (status) {
+                status.textContent = (replacementResult.message || ('تم استبدال قائمة فصل ' + className + ' بنجاح.')) +
+                    (schedulesRefreshed ? '' : ' حدّث قوائم فصول تانية لرؤية الصورة الجديدة.');
+            }
+        } catch (error) {
+            if (status) status.textContent = 'تعذر استبدال قائمة فصل ' + className + ': ' + (error.message || 'حدث خطأ غير معروف.');
+            alert(error.message || 'تعذر استبدال قائمة فصل الصف الثاني.');
+        } finally {
+            if (triggerButton) triggerButton.disabled = false;
+            endImageOperation(operationKey);
+            picker.value = '';
+        }
+    };
+
+    picker.click();
+}
+
+async function deleteSecondGradeScheduleImage(cls) {
+    if (isAdminLoggedIn !== true || isDeveloperLoggedIn !== true ||
+        !googleUploadToken || !window.adminSessionToken) {
+        alert('يجب تسجيل الدخول بحساب Google المصرح به وكلمة مرور المسؤول أولاً.');
+        return;
+    }
+    const item = driveSecondGradeSchedules[cls];
+    if (!item || !item.id) { alert('لم يتم العثور على صورة هذا الفصل.'); return; }
+    if (!confirm('هل أنت متأكد من حذف قائمة فصل ' + cls + ' نهائياً؟')) return;
+
+    const operationKey = 'second-grade-schedule-management';
+    if (!beginImageOperation(operationKey)) return;
+    let frame = null;
+    let form = null;
+    try {
+        frame = document.createElement('iframe');
+        const target = 'secondGradeScheduleDeleteFrame_' + Date.now() + '_' + Math.random().toString(36).slice(2);
+        frame.name = target;
+        frame.style.display = 'none';
+        form = document.createElement('form');
+        form.method = 'POST';
+        form.action = GOOGLE_SCRIPT_URL;
+        form.target = target;
+        form.style.display = 'none';
+
+        const fields = {
+            action: 'deleteSecondGradeSchedule',
+            token: googleUploadToken,
+            adminSessionToken: window.adminSessionToken,
+            origin: window.location.origin,
+            fileId: item.id,
+            className: cls
+        };
+        Object.entries(fields).forEach(([name, value]) => {
+            const field = document.createElement('input');
+            field.type = 'hidden'; field.name = name; field.value = String(value == null ? '' : value);
+            form.appendChild(field);
+        });
+        document.body.appendChild(frame);
+        document.body.appendChild(form);
+        form.submit();
+        form.remove();
+        form = null;
+
+        const status = document.getElementById('secondGradeScheduleOperationStatus');
+        if (status) status.textContent = 'جارٍ حذف قائمة فصل الصف الثاني والتحقق من اختفائها...';
+        await waitForConfirmedImageState(
+            fetchSecondGradeSchedulesSnapshot,
+            schedules => !schedules[cls] || String(schedules[cls].id || '') !== String(item.id),
+            'حذف قائمة فصل ' + cls
+        );
+        await loadSecondGradeSchedulesFromDrive();
+        if (status) status.textContent = 'تم حذف قائمة فصل ' + cls + ' والتأكد من اختفائها.';
+    } catch (error) {
+        const status = document.getElementById('secondGradeScheduleOperationStatus');
+        if (status) status.textContent = error.message;
+        else alert(error.message);
+    } finally {
+        if (form) form.remove();
+        if (frame) frame.remove();
+        endImageOperation(operationKey);
+    }
+}
+
+
+        // تحديد وحذف قوائم فصول تانية جماعيًا فقط؛ لا يوجد ترتيب للقوائم.
+        // Selection state is declared in the bulk-management block below.
+
+
+const secondGradeScheduleBulkSelection = new Set();
+
+        function getSelectedSecondGradeScheduleEntries() {
+            const selected = [];
+            SECOND_GRADE_CLASSES.forEach(className => {
+                const item = driveSecondGradeSchedules && driveSecondGradeSchedules[className];
+                if (item && item.id && secondGradeScheduleBulkSelection.has(String(item.id))) {
+                    selected.push({ className: className, fileId: String(item.id) });
+                }
+            });
+            return selected;
+        }
+
+        function updateSecondGradeScheduleBulkSelectionStatus() {
+            const status = document.getElementById('secondGradeScheduleBulkSelectionStatus');
+            if (status) status.textContent = 'تم تحديد ' + secondGradeScheduleBulkSelection.size + ' من ' +
+                SECOND_GRADE_CLASSES.filter(cls => driveSecondGradeSchedules && driveSecondGradeSchedules[cls] && driveSecondGradeSchedules[cls].id).length + ' قائمة';
+        }
+
+        function toggleSecondGradeScheduleBulkSelection(fileId, checked) {
+            const id = String(fileId || '');
+            if (!id) return;
+            if (checked) secondGradeScheduleBulkSelection.add(id);
+            else secondGradeScheduleBulkSelection.delete(id);
+            updateSecondGradeScheduleBulkSelectionStatus();
+        }
+
+        function selectAllSecondGradeSchedulesForBulkDelete() {
+            if (!hasDualAdminAuthorization()) return;
+            secondGradeScheduleBulkSelection.clear();
+            SECOND_GRADE_CLASSES.forEach(cls => {
+                const item = driveSecondGradeSchedules && driveSecondGradeSchedules[cls];
+                if (item && item.id) secondGradeScheduleBulkSelection.add(String(item.id));
+            });
+            renderSecondGradeSchedules();
+        }
+
+        function clearSecondGradeScheduleBulkSelection() {
+            secondGradeScheduleBulkSelection.clear();
+            renderSecondGradeSchedules();
+        }
+
+        async function bulkDeleteSelectedSecondGradeSchedules() {
+            if (!hasDualAdminAuthorization()) {
+                alert('يجب تسجيل الدخول بحساب Google المصرح به وكلمة مرور المسؤول أولاً.');
+                return;
+            }
+            const selections = getSelectedSecondGradeScheduleEntries();
+            if (!selections.length) {
+                alert('حدد قائمة فصل واحدة على الأقل أولًا.');
+                return;
+            }
+            const summary = selections.map(item => 'فصل ' + item.className).join('، ');
+            if (!confirm('سيتم نقل ' + selections.length + ' قائمة محددة (' + summary +
+                ') إلى سلة مهملات Google Drive. ويمكن استعادتها من درايف. هل تريد المتابعة؟')) return;
+
+            const operationKey = 'second-grade-schedule-management';
+            if (!beginImageOperation(operationKey)) return;
+            let frame = null;
+            let form = null;
+            try {
+                const status = document.getElementById('secondGradeScheduleOperationStatus');
+                if (status) status.textContent = 'جارٍ حذف قوائم فصول تانية المحددة والتحقق من الحذف...';
+
+                frame = document.createElement('iframe');
+                const target = 'secondGradeScheduleBulkDeleteFrame_' + Date.now() + '_' + Math.random().toString(36).slice(2);
+                frame.name = target;
+                frame.style.display = 'none';
+                form = document.createElement('form');
+                form.method = 'POST';
+                form.action = GOOGLE_SCRIPT_URL;
+                form.target = target;
+                form.style.display = 'none';
+
+                const fields = {
+                    action: 'bulkDeleteSecondGradeSchedules',
+                    token: googleUploadToken,
+                    adminSessionToken: window.adminSessionToken,
+                    origin: window.location.origin,
+                    selections: JSON.stringify(selections)
+                };
+                Object.entries(fields).forEach(([name, value]) => {
+                    const input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = name;
+                    input.value = String(value == null ? '' : value);
+                    form.appendChild(input);
+                });
+                document.body.appendChild(frame);
+                document.body.appendChild(form);
+                form.submit();
+                form.remove();
+                form = null;
+
+                await waitForConfirmedImageState(
+                    fetchSecondGradeSchedulesSnapshot,
+                    schedules => selections.every(item =>
+                        !schedules[item.className] ||
+                        String(schedules[item.className].id || '') !== item.fileId
+                    ),
+                    'حذف قوائم فصول تانية المحددة'
+                );
+                secondGradeScheduleBulkSelection.clear();
+                await loadSecondGradeSchedulesFromDrive();
+                if (status) status.textContent = 'تم حذف ' + selections.length +
+                    ' قائمة فصل ونقلها إلى سلة مهملات Google Drive.';
+            } catch (error) {
+                const status = document.getElementById('secondGradeScheduleOperationStatus');
+                if (status) status.textContent = 'تعذر تأكيد الحذف الجماعي: ' + error.message;
+                else alert(error.message);
+            } finally {
+                if (form) form.remove();
+                if (frame) frame.remove();
+                endImageOperation(operationKey);
+                updateSecondGradeScheduleBulkSelectionStatus();
+            }
+        }
+
+async function refreshSecondGradeSchedules(button) {
+    const oldHtml = button ? button.innerHTML : '';
+    if (button) { button.disabled = true; button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جارٍ التحديث...'; }
+    try { await loadSecondGradeSchedulesFromDrive(); }
+    finally { if (button) { button.disabled = false; button.innerHTML = oldHtml; } }
+}
+
+// Photo albums module: deliberately isolated from the existing development/tablet gallery.
         const PHOTO_ALBUMS_SCRIPT_URL = GOOGLE_SCRIPT_URL;
         let photoAlbumsCache = [];
         let photoAlbumsLoadedOnce = false;
