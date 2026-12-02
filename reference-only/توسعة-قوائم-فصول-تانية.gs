@@ -6,12 +6,23 @@
  * أضف الثوابت والدوال إلى مشروع Apps Script، ثم أضف مسارات doGet/doPost
  * الواردة في آخر الملف. لا تستبدل الدوال الأصلية لقوائم الصف الأول.
  */
-const SECOND_GRADE_SCHEDULE_FOLDER_NAME = "قوائم فصول تانية مدرسة عمر بن الخطاب ث بنين";
+const SECOND_GRADE_SCHEDULE_FOLDER_NAME = "قوائم فصول تانية";
 const SECOND_GRADE_CLASSES = ["2/1", "2/2", "2/3", "2/4", "2/5", "2/6"];
 
 function getSecondGradeScheduleFolder() {
   const folders = DriveApp.getFoldersByName(SECOND_GRADE_SCHEDULE_FOLDER_NAME);
-  return folders.hasNext() ? folders.next() : DriveApp.createFolder(SECOND_GRADE_SCHEDULE_FOLDER_NAME);
+
+  if (!folders.hasNext()) {
+    throw new Error("مجلد قوائم فصول تانية غير موجود في Google Drive");
+  }
+
+  const folder = folders.next();
+
+  if (folders.hasNext()) {
+    throw new Error("يوجد أكثر من مجلد باسم قوائم فصول تانية؛ أوقفنا العملية لتجنب استخدام مجلد غير مقصود");
+  }
+
+  return folder;
 }
 function isAllowedSecondGradeClass(className) {
   return SECOND_GRADE_CLASSES.indexOf(String(className || "").trim()) !== -1;
@@ -78,12 +89,19 @@ function getSecondGradeSchedules() {
       continue;
     }
 
-    schedules[className] = {
-      className: className,
-      id: file.getId(),
-      name: file.getName(),
-      url: getImageUrl(file.getId())
-    };
+    const updatedAt = file.getLastUpdated().getTime();
+    const current = schedules[className];
+
+    // عند وجود أكثر من صورة للفصل، اعرض الأحدث بدل الاعتماد على ترتيب Drive.
+    if (!current || updatedAt > current.updatedAt) {
+      schedules[className] = {
+        className: className,
+        id: file.getId(),
+        name: file.getName(),
+        url: getImageUrl(file.getId()),
+        updatedAt: updatedAt
+      };
+    }
   }
 
   return schedules;
