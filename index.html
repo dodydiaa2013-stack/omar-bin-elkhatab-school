@@ -5282,6 +5282,7 @@ async function deleteSecondGradeScheduleImage(cls) {
             action: 'deleteSecondGradeSchedule',
             token: googleUploadToken,
             adminSessionToken: window.adminSessionToken,
+            origin: window.location.origin,
             fileId: item.id,
             className: cls
         };
@@ -5399,6 +5400,7 @@ const secondGradeScheduleBulkSelection = new Set();
                     action: 'bulkDeleteSecondGradeSchedules',
                     token: googleUploadToken,
                     adminSessionToken: window.adminSessionToken,
+                    origin: window.location.origin,
                     selections: JSON.stringify(selections)
                 };
                 Object.entries(fields).forEach(([name, value]) => {
