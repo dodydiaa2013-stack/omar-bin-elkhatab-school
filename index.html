@@ -5294,7 +5294,7 @@ async function replaceSecondGradeScheduleImage(className, triggerButton) {
             // لا نعتبر تعذر تحديث الواجهة فشلًا في الاستبدال بعد تأكيد الخادم.
             let schedulesRefreshed = false;
             try {
-                const refreshedSchedules = await fetchSchedulesSnapshot();
+                const refreshedSchedules = await fetchSecondGradeSchedulesSnapshot();
                 secondGradeDriveSchedules = refreshedSchedules;
                 renderSecondGradeSchedules();
                 schedulesRefreshed = true;
