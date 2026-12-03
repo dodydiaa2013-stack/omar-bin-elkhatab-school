@@ -2778,7 +2778,10 @@ function getProductionPageChangesAllowedIds_() {
     "tablet-support-tip-2", "tablet-support-tip-3",
     "tablet-support-tip-4", "ticker-message-1",
     "ticker-message-2", "ticker-message-3", "ticker-message-4",
-    "footer-copyright"
+    "footer-copyright",
+    "second-grade-secondGradeSchedules-title",
+    "second-grade-secondGradeSchedules-description",
+    "second-grade-auto-781d435c1dcdeb16"
   ];
 }
 
