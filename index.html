@@ -1102,7 +1102,11 @@
                     </div>
                 </div>
                 <p id="photoAlbumsStatus" class="text-xs text-slate-500 text-center py-2" role="status" aria-live="polite">جارٍ تحميل ألبومات الصور...</p>
-                <div id="photoAlbumCategoriesPanel" class="space-y-3"><div class="flex flex-wrap items-center justify-between gap-2"><h3 class="font-extrabold text-navy">تصنيفات المعرض</h3><p class="text-xs text-slate-500">اختر تصنيفًا لعرض الألبومات التابعة له</p></div><div id="photoAlbumCategoriesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div></div>
+                <div id="photoAlbumCategoriesPanel" class="space-y-3"><div class="flex flex-wrap items-center justify-between gap-2"><h3 class="font-extrabold text-navy">تصنيفات المعرض</h3><p class="text-xs text-slate-500">اختر تصنيفًا لعرض الألبومات التابعة له</p></div><div id="photoAlbumCategoriesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" aria-live="polite">
+                        <div class="rounded-2xl border border-slate-200 bg-slate-50 p-5 animate-pulse"><div class="h-5 w-2/5 rounded bg-slate-200"></div><div class="mt-3 h-3 w-4/5 rounded bg-slate-200"></div><div class="mt-5 h-3 w-1/4 rounded bg-slate-200"></div></div>
+                        <div class="rounded-2xl border border-slate-200 bg-slate-50 p-5 animate-pulse"><div class="h-5 w-2/5 rounded bg-slate-200"></div><div class="mt-3 h-3 w-4/5 rounded bg-slate-200"></div><div class="mt-5 h-3 w-1/4 rounded bg-slate-200"></div></div>
+                        <div class="rounded-2xl border border-slate-200 bg-slate-50 p-5 animate-pulse"><div class="h-5 w-2/5 rounded bg-slate-200"></div><div class="mt-3 h-3 w-4/5 rounded bg-slate-200"></div><div class="mt-5 h-3 w-1/4 rounded bg-slate-200"></div></div>
+                    </div></div>
                 <div id="photoAlbumsNavigation" class="hidden flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3"><div class="flex items-center gap-3"><button type="button" onclick="showPhotoAlbumCategories()" class="rounded-lg bg-white border px-3 py-2 text-xs font-bold text-navy">التصنيفات</button><h3 id="photoAlbumCurrentCategoryTitle" class="font-extrabold text-navy"></h3></div><button id="photoAlbumCreateInCategoryButton" type="button" onclick="openPhotoAlbumCreate()" class="hidden rounded-lg bg-navy text-gold px-3 py-2 text-xs font-bold">إضافة ألبوم لهذا التصنيف</button></div>
                 <div id="photoAlbumsManagement" class="hidden flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
                     <span class="text-xs font-bold text-navy">ترتيب وإدارة الألبومات:</span>
@@ -5523,6 +5527,7 @@ async function deleteSecondGradeScheduleImage(cls) {
         let photoAlbumsFreshFetched = false;
         let photoAlbumsLoadPromise = null;
         const PHOTO_ALBUMS_CACHE_KEY = 'obk_photo_albums_cache_v1';
+        const PHOTO_ALBUM_CATEGORIES_CACHE_KEY = 'obk_photo_album_categories_cache_v1';
         let currentPhotoAlbumId = null;
         let photoAlbumOpenRequestId = 0;
         let photoAlbumEditId = null;
@@ -5963,9 +5968,59 @@ async function deleteSecondGradeScheduleImage(cls) {
             }
         }
 
+        function readPhotoAlbumCategoriesLocalCache() {
+            try {
+                const categories = JSON.parse(localStorage.getItem(PHOTO_ALBUM_CATEGORIES_CACHE_KEY) || 'null');
+                return Array.isArray(categories) ? categories.filter(item => item && item.id != null) : [];
+            } catch (error) {
+                console.warn('تعذر قراءة نسخة التصنيفات المحلية:', error);
+                return [];
+            }
+        }
+
+        function savePhotoAlbumCategoriesLocalCache(categories) {
+            try {
+                const compact = (Array.isArray(categories) ? categories : []).map(category => ({
+                    id: String(category.id),
+                    title: String(category.title || ''),
+                    description: String(category.description || ''),
+                    legacy: Boolean(category.legacy)
+                }));
+                localStorage.setItem(PHOTO_ALBUM_CATEGORIES_CACHE_KEY, JSON.stringify(compact));
+            } catch (error) {
+                console.warn('تعذر حفظ نسخة التصنيفات المحلية:', error);
+            }
+        }
+
+        function applyPhotoAlbumCategories(categories) {
+            photoAlbumCategoriesCache = Array.isArray(categories) ? categories.slice() : [];
+            const ids = new Set(photoAlbumCategoriesCache.map(item => String(item.id)));
+            photoAlbumsCache.forEach(album => {
+                const id = String(album.categoryId || 'legacy');
+                album.categoryId = id;
+                if (id !== 'legacy' && !ids.has(id)) {
+                    photoAlbumCategoriesCache.push({
+                        id,
+                        title: album.categoryTitle || 'تصنيف',
+                        description: ''
+                    });
+                    ids.add(id);
+                }
+            });
+            if ((photoAlbumsCache.some(album => String(album.categoryId) === 'legacy') ||
+                !photoAlbumCategoriesCache.length) && !ids.has('legacy')) {
+                photoAlbumCategoriesCache.unshift({
+                    id: 'legacy',
+                    title: 'ألبومات سابقة',
+                    description: 'الألبومات الموجودة قبل إنشاء التصنيفات',
+                    legacy: true
+                });
+            }
+        }
+
         function savePhotoAlbumsLocalCache(albums) {
             try {
-                // Cache only the album cards' metadata; image lists are fetched when an album opens.
+                // Cache only album-card metadata; full image lists load when an album opens.
                 const compact = (Array.isArray(albums) ? albums : []).map(album => ({
                     id: album.id,
                     title: String(album.title || ''),
@@ -6001,9 +6056,10 @@ async function deleteSecondGradeScheduleImage(cls) {
                 const cachedAlbums = readPhotoAlbumsLocalCache();
                 if (cachedAlbums) {
                     photoAlbumsCache = cachedAlbums;
+                    applyPhotoAlbumCategories(readPhotoAlbumCategoriesLocalCache());
                     photoAlbumsLoadedOnce = true;
                     renderPhotoAlbums();
-                    status.textContent = 'تم عرض آخر نسخة محفوظة من الألبومات؛ جارٍ التحقق من التحديثات...';
+                    status.textContent = 'تم عرض آخر نسخة محفوظة؛ جارٍ تحديث الألبومات في الخلفية...';
                 }
             }
 
@@ -6017,12 +6073,24 @@ async function deleteSecondGradeScheduleImage(cls) {
 
             photoAlbumsLoadPromise = (async () => {
                 try {
-                    const albums = await fetchPhotoAlbumsSnapshot();
+                    // Start both requests together. Render the albums as soon as their
+                    // response arrives, using cached category names while categories refresh.
+                    const albumsPromise = fetchPhotoAlbumsSnapshot();
+                    const categoriesPromise = fetchPhotoAlbumCategoriesSnapshot().catch(error => {
+                        console.warn('تعذر تحديث تصنيفات المعرض الآن:', error);
+                        return [];
+                    });
+                    const albums = await albumsPromise;
                     photoAlbumsCache = albums;
-                    await loadPhotoAlbumCategories();
+                    applyPhotoAlbumCategories(readPhotoAlbumCategoriesLocalCache());
                     photoAlbumsLoadedOnce = true;
-                    photoAlbumsFreshFetched = true;
+                    renderPhotoAlbums();
+
+                    const categories = await categoriesPromise;
+                    applyPhotoAlbumCategories(categories);
                     savePhotoAlbumsLocalCache(albums);
+                    savePhotoAlbumCategoriesLocalCache(photoAlbumCategoriesCache);
+                    photoAlbumsFreshFetched = true;
                     renderPhotoAlbums();
                     status.textContent = albums.length
                         ? 'اختر ألبومًا لعرض الصور بداخله.'
