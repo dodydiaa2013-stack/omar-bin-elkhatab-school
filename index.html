@@ -6615,17 +6615,34 @@ async function deletePhotoAlbumImage(imageId) {
                 setPhotoAlbumOperationProgress('جارٍ تجهيز الفيديو وقراءته...', 10);
                 const data = await photoAlbumReadFile(file);
                 setPhotoAlbumOperationProgress('جارٍ إرسال الفيديو إلى Google Drive...', 45);
-                await photoAlbumPost('uploadPhotoAlbumVideo', {
+                const uploadResult = await photoAlbumPost('uploadPhotoAlbumVideo', {
                     albumId: albumId,
                     fileName: file.name,
                     mimeType: file.type,
                     data: data
                 });
-                setPhotoAlbumOperationProgress('تم استلام تأكيد الحفظ. جارٍ تحديث الألبوم...', 85);
+                const uploadedVideoId = String(
+                    uploadResult && uploadResult.video &&
+                    (uploadResult.video.driveFileId || uploadResult.video.id) || ''
+                );
+                if (!uploadedVideoId) {
+                    throw new Error('لم يُرجع الخادم معرّف ملف الفيديو المحفوظ؛ لم يتم اعتماد نجاح الرفع.');
+                }
+
+                setPhotoAlbumOperationProgress('تم تأكيد الحفظ. جارٍ التحقق من ظهور الفيديو داخل الألبوم...', 85);
                 await loadPhotoAlbums(true);
                 const album = photoAlbumsCache.find(item => String(item.id) === albumId);
-                if (album) await openPhotoAlbum(album.id);
-                finishPhotoAlbumOperationProgress('تم رفع الفيديو وإضافته إلى الألبوم.', true);
+                const savedVideo = album && Array.isArray(album.media)
+                    ? album.media.find(item =>
+                        item && item.type === 'video' &&
+                        String(item.driveFileId || item.id) === uploadedVideoId
+                    )
+                    : null;
+                if (!savedVideo) {
+                    throw new Error('الخادم أكد إنشاء الملف، لكن لم يظهر الفيديو ضمن محتويات الألبوم بعد. لم يتم اعتماد نجاح العملية.');
+                }
+                await openPhotoAlbum(album.id);
+                finishPhotoAlbumOperationProgress('تم رفع الفيديو والتحقق من إضافته إلى الألبوم.', true);
             } catch (error) {
                 finishPhotoAlbumOperationProgress(error.message || 'تعذر رفع الفيديو.', false);
             } finally {
