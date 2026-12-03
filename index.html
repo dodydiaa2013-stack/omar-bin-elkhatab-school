@@ -6600,7 +6600,7 @@ async function deletePhotoAlbumImage(imageId) {
                 viewer.setAttribute('aria-modal', 'true');
                 viewer.setAttribute('aria-label', 'مشاهدة فيديو الألبوم');
                 viewer.innerHTML = `
-                    <section class="relative flex w-full flex-col rounded-xl bg-slate-950 p-3 shadow-2xl transition-all duration-200" style="max-width:min(100%, 56rem)">
+                    <section class="relative flex w-full flex-col rounded-xl bg-slate-950 p-3 shadow-2xl" style="max-width:min(100%, 56rem)">
                         <header class="mb-3 flex flex-wrap items-center justify-between gap-2 text-white">
                             <p id="photoAlbumVideoViewerTitle" class="min-w-0 flex-1 truncate text-sm font-bold"></p>
                             <div class="flex flex-wrap items-center gap-2">
@@ -6622,7 +6622,7 @@ async function deletePhotoAlbumImage(imageId) {
                     viewer.querySelectorAll('[data-video-size]').forEach(button => {
                         const active = button.dataset.videoSize === mode;
                         button.setAttribute('aria-pressed', active ? 'true' : 'false');
-                        button.classList.toggle('bg-violet-600', active);
+                        button.classList.toggle('bg-slate-700', active);
                         button.classList.toggle('bg-white/15', !active);
                     });
                 };
@@ -6729,7 +6729,7 @@ async function deletePhotoAlbumImage(imageId) {
                 medium.addEventListener('click', () => openPhotoAlbumVideoViewer(videoUrl, title.textContent, 'medium'));
                 const large = document.createElement('button');
                 large.type = 'button';
-                large.className = 'flex-1 rounded-lg bg-violet-700 text-white px-3 py-2 text-xs font-bold hover:bg-violet-800';
+                large.className = 'flex-1 rounded-lg bg-slate-700 text-white px-3 py-2 text-xs font-bold hover:bg-slate-800';
                 large.textContent = 'عرض كبير';
                 large.addEventListener('click', () => openPhotoAlbumVideoViewer(videoUrl, title.textContent, 'large'));
                 viewControls.append(medium, large);
