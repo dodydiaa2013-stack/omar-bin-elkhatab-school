@@ -2922,7 +2922,7 @@ function loadSavedPageChanges() {
     script.onerror = () => {
         console.error('[PageChanges] تعذر الاتصال بخادم النصوص؛ ستُستخدم النسخة المحلية للعرض إن كانت صالحة.');
         applyCachedPageChangesFallback('script-error');
-        document.documentElement.removeAttribute('data-page-edits-pending');
+        // لا تكشف النصوص قبل جاهزية DOM وتطبيق النسخة الاحتياطية إن وُجدت.
         finish();
     };
     script.onload = () => {
@@ -2930,13 +2930,13 @@ function loadSavedPageChanges() {
             console.error('[PageChanges] تم تحميل الاستجابة دون تأكيد callback؛ سنحاول النسخة المحلية.');
             applyCachedPageChangesFallback('callback-missing');
         }
-        document.documentElement.removeAttribute('data-page-edits-pending');
+        // الاستجابة المبكرة تُعالَج بعد جاهزية DOM؛ لا تزل علامة الانتظار هنا.
         finish();
     };
     pageChangesRequestTimeout = setTimeout(() => {
         console.warn('[PageChanges] انتهت مهلة تحميل تعديلات النصوص.');
         applyCachedPageChangesFallback('request-timeout');
-        document.documentElement.removeAttribute('data-page-edits-pending');
+        // إذا لم يكن DOM جاهزًا، سيُطبّق fallback المؤجل داخل DOMContentLoaded.
         finish();
     }, 15000);
     document.body.appendChild(script);
