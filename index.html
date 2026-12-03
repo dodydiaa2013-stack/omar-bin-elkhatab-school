@@ -1095,14 +1095,15 @@
                     <div class="flex flex-wrap items-center gap-2">
                         <button type="button" onclick="refreshPhotoAlbums(this)" class="bg-white border border-slate-300 text-navy font-bold px-3 py-2 rounded-xl text-xs flex items-center gap-2 hover:bg-slate-50">
                             <i class="fa-solid fa-rotate"></i><span data-page-edit-id="auto-33bd4a76e129934c">تحديث الألبومات</span></button>
-                        <div id="alertsTeacherControl" class="hidden">
-                            <button type="button" onclick="openPhotoAlbumCreate()" class="bg-navy hover:bg-navy-light text-gold font-bold px-4 py-2 rounded-xl text-xs flex items-center gap-2">
-                                <i class="fa-solid fa-plus"></i> إضافة ألبوم جديد
-                            </button>
+                        <div id="alertsTeacherControl" class="hidden flex flex-wrap gap-2">
+                            <button type="button" onclick="openPhotoAlbumCategoryCreate()" class="bg-amber-100 text-amber-900 font-bold px-3 py-2 rounded-xl text-xs"><i class="fa-solid fa-folder-plus ml-1"></i> إضافة تصنيف</button>
+                            <button type="button" onclick="openPhotoAlbumCreate()" class="bg-navy hover:bg-navy-light text-gold font-bold px-4 py-2 rounded-xl text-xs flex items-center gap-2"><i class="fa-solid fa-plus"></i> إضافة ألبوم جديد</button>
                         </div>
                     </div>
                 </div>
                 <p id="photoAlbumsStatus" class="text-xs text-slate-500 text-center py-2" role="status" aria-live="polite">جارٍ تحميل ألبومات الصور...</p>
+                <div id="photoAlbumCategoriesPanel" class="space-y-3"><div class="flex flex-wrap items-center justify-between gap-2"><h3 class="font-extrabold text-navy">تصنيفات المعرض</h3><p class="text-xs text-slate-500">اختر تصنيفًا لعرض الألبومات التابعة له</p></div><div id="photoAlbumCategoriesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div></div>
+                <div id="photoAlbumsNavigation" class="hidden flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3"><div class="flex items-center gap-3"><button type="button" onclick="showPhotoAlbumCategories()" class="rounded-lg bg-white border px-3 py-2 text-xs font-bold text-navy">التصنيفات</button><h3 id="photoAlbumCurrentCategoryTitle" class="font-extrabold text-navy"></h3></div><button id="photoAlbumCreateInCategoryButton" type="button" onclick="openPhotoAlbumCreate()" class="hidden rounded-lg bg-navy text-gold px-3 py-2 text-xs font-bold">إضافة ألبوم لهذا التصنيف</button></div>
                 <div id="photoAlbumsManagement" class="hidden flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
                     <span class="text-xs font-bold text-navy">ترتيب وإدارة الألبومات:</span>
                     <button type="button" onclick="selectAllContent('albums')" class="rounded-lg bg-white border px-3 py-2 text-xs font-bold">تحديد الكل</button>
@@ -1110,7 +1111,7 @@
                     <button type="button" onclick="bulkDeleteSelectedContent('albums')" class="rounded-lg bg-red-600 text-white px-3 py-2 text-xs font-bold">حذف المحدد</button>
                     <span id="albumsSelectionStatus" class="text-xs text-slate-500" aria-live="polite">لم يتم تحديد ألبومات.</span>
                 </div>
-                <div id="photoAlbumsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+                <div id="photoAlbumsGrid" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
                 <div id="photoAlbumViewer" class="hidden space-y-4 border-t border-slate-100 pt-5">
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <div>
@@ -1122,10 +1123,13 @@
                             <button type="button" onclick="refreshCurrentPhotoAlbum(this)" class="rounded-lg bg-slate-100 text-slate-700 px-3 py-2 text-xs font-bold"><i class="fa-solid fa-rotate ml-1"></i> تحديث الصور</button>
                             <button type="button" onclick="openPhotoAlbumEdit()" class="rounded-lg bg-amber-100 text-amber-900 px-3 py-2 text-xs font-bold"><i class="fa-solid fa-pen ml-1"></i> تعديل الألبوم</button>
                             <button type="button" onclick="document.getElementById('photoAlbumImagesInput').click()" class="rounded-lg bg-emerald-600 text-white px-3 py-2 text-xs font-bold"><i class="fa-solid fa-upload ml-1"></i> إضافة صور</button>
+                            <button type="button" onclick="document.getElementById('photoAlbumVideoInput').click()" class="rounded-lg bg-violet-700 text-white px-3 py-2 text-xs font-bold"><i class="fa-solid fa-video ml-1"></i> إضافة فيديو</button>
                             <button type="button" onclick="deleteCurrentPhotoAlbum()" class="rounded-lg bg-red-600 text-white px-3 py-2 text-xs font-bold"><i class="fa-solid fa-trash ml-1"></i> حذف الألبوم</button>
                         </div>
                     </div>
                     <input id="photoAlbumImagesInput" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple class="hidden" onchange="uploadPhotoAlbumImages(this)">
+                    <input id="photoAlbumVideoInput" type="file" accept="video/mp4" class="hidden" onchange="uploadPhotoAlbumVideo(this)">
+                    <p class="text-[11px] text-slate-500">الفيديو: MP4 فقط، بحد تجريبي 5 ميجابايت لحين اختبار حدود الرفع على Apps Script.</p>
                     <div id="photoAlbumUploadProgress" class="hidden rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2" role="status" aria-live="polite">
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <p id="photoAlbumUploadStatus" class="text-xs font-bold text-slate-700">جاهز لرفع الصور.</p>
@@ -1152,6 +1156,7 @@
                         <h3 id="photoAlbumEditorTitle" class="font-extrabold text-lg text-navy">إضافة ألبوم جديد</h3>
                         <button type="button" onclick="closePhotoAlbumEditor()" class="text-slate-500 text-xl" aria-label="إغلاق"><i class="fa-solid fa-xmark"></i></button>
                     </div>
+                    <label for="photoAlbumCategoryInput" class="block text-xs font-bold text-navy">التصنيف الرئيسي</label><select id="photoAlbumCategoryInput" class="w-full border border-slate-300 rounded-lg p-3 text-sm"></select>
                     <label for="photoAlbumNameInput" class="block text-xs font-bold text-navy">اسم الألبوم</label>
                     <input id="photoAlbumNameInput" type="text" maxlength="100" class="w-full border border-slate-300 rounded-lg p-3 text-sm" placeholder="مثال: ورشة الذكاء الاصطناعي">
                     <label for="photoAlbumDescriptionInput" class="block text-xs font-bold text-navy">وصف مختصر (اختياري)</label>
@@ -1166,6 +1171,12 @@
                     <p id="photoAlbumEditorStatus" class="text-xs text-slate-500"></p>
                 </div>
             </div>
+            <div id="photoAlbumCategoryEditor" class="hidden fixed inset-0 z-[81] bg-slate-950/70 p-4 flex items-center justify-center" aria-hidden="true"><div role="dialog" aria-modal="true" aria-labelledby="photoAlbumCategoryEditorTitle" tabindex="-1" class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-5 space-y-4">
+                <div class="flex justify-between items-center"><h3 id="photoAlbumCategoryEditorTitle" class="font-extrabold text-lg text-navy">إضافة تصنيف جديد</h3><button type="button" onclick="closePhotoAlbumCategoryEditor()" class="text-slate-500 text-xl" aria-label="إغلاق">×</button></div>
+                <label for="photoAlbumCategoryNameInput" class="block text-xs font-bold text-navy">اسم التصنيف</label><input id="photoAlbumCategoryNameInput" type="text" maxlength="80" class="w-full border border-slate-300 rounded-lg p-3 text-sm">
+                <label for="photoAlbumCategoryDescriptionInput" class="block text-xs font-bold text-navy">وصف مختصر (اختياري)</label><input id="photoAlbumCategoryDescriptionInput" type="text" maxlength="160" class="w-full border border-slate-300 rounded-lg p-3 text-sm">
+                <div class="flex gap-2 justify-end"><button type="button" onclick="closePhotoAlbumCategoryEditor()" class="px-4 py-2 rounded-lg bg-slate-100 text-xs font-bold">إلغاء</button><button type="button" id="photoAlbumCategorySaveButton" onclick="savePhotoAlbumCategory()" class="px-4 py-2 rounded-lg bg-navy text-gold text-xs font-bold">حفظ التصنيف</button></div><p id="photoAlbumCategoryEditorStatus" class="text-xs text-slate-500" role="status" aria-live="polite"></p>
+            </div></div>
         </section>
 
     </main>
@@ -5942,10 +5953,15 @@ async function deleteSecondGradeScheduleImage(cls) {
                     id: album.id,
                     title: String(album.title || ''),
                     description: String(album.description || ''),
+                    categoryId: String(album.categoryId || 'legacy'),
+                    categoryTitle: String(album.categoryTitle || ''),
                     coverUrl: String(album.coverUrl || ''),
                     imageCount: Array.isArray(album.images)
                         ? album.images.length
-                        : Math.max(0, Number(album.imageCount) || 0)
+                        : Math.max(0, Number(album.imageCount) || 0),
+                    videoCount: Array.isArray(album.media)
+                        ? album.media.filter(item => item && item.type === 'video').length
+                        : Math.max(0, Number(album.videoCount) || 0)
                 }));
                 localStorage.setItem(PHOTO_ALBUMS_CACHE_KEY, JSON.stringify(compact));
                 return true;
@@ -5986,6 +6002,7 @@ async function deleteSecondGradeScheduleImage(cls) {
                 try {
                     const albums = await fetchPhotoAlbumsSnapshot();
                     photoAlbumsCache = albums;
+                    await loadPhotoAlbumCategories();
                     photoAlbumsLoadedOnce = true;
                     photoAlbumsFreshFetched = true;
                     savePhotoAlbumsLocalCache(albums);
@@ -6060,7 +6077,7 @@ async function refreshPhotoAlbums(button) {
             }
         }
 
-        function renderPhotoAlbums() {
+        function renderPhotoAlbumsLegacy() {
             const grid = document.getElementById('photoAlbumsGrid');
             const management = document.getElementById('photoAlbumsManagement');
             if (!grid) return;
@@ -6115,7 +6132,7 @@ async function refreshPhotoAlbums(button) {
             contentSelectionStatus('albums');
         }
 
-        function openPhotoAlbumCreate() {
+        function openPhotoAlbumCreateLegacy() {
             if (!hasDualAdminAuthorization()) { alert('يلزم تسجيل الدخول بحساب Google المصرح به وكلمة مرور المسؤول معًا.'); return; }
             photoAlbumEditId = null;
             document.getElementById('photoAlbumEditorTitle').textContent = 'إضافة ألبوم جديد';
@@ -6126,7 +6143,7 @@ async function refreshPhotoAlbums(button) {
             openAccessibleModal(document.getElementById('photoAlbumEditor'), '#photoAlbumNameInput', closePhotoAlbumEditor);
         }
 
-        function openPhotoAlbumEdit() {
+        function openPhotoAlbumEditLegacy() {
             const album = photoAlbumsCache.find(item => String(item.id) === String(currentPhotoAlbumId));
             if (!album || !hasDualAdminAuthorization()) return;
             photoAlbumEditId = album.id;
@@ -6138,11 +6155,11 @@ async function refreshPhotoAlbums(button) {
             openAccessibleModal(document.getElementById('photoAlbumEditor'), '#photoAlbumNameInput', closePhotoAlbumEditor);
         }
 
-        function closePhotoAlbumEditor() {
+        function closePhotoAlbumEditorLegacy() {
             closeAccessibleModal(document.getElementById('photoAlbumEditor'));
         }
 
-        async function savePhotoAlbum() {
+        async function savePhotoAlbumLegacy() {
             if (!hasDualAdminAuthorization()) { alert('يلزم تسجيل الدخول بحساب Google المصرح به وكلمة مرور المسؤول معًا.'); return; }
             const title = document.getElementById('photoAlbumNameInput').value.trim();
             const description = document.getElementById('photoAlbumDescriptionInput').value.trim();
@@ -6175,7 +6192,7 @@ async function refreshPhotoAlbums(button) {
             finally { button.disabled = false; }
         }
 
-        async function openPhotoAlbum(albumId) {
+        async function openPhotoAlbumLegacy(albumId) {
             let album = photoAlbumsCache.find(item => String(item.id) === String(albumId));
             if (!album) return;
 
@@ -6227,7 +6244,7 @@ async function refreshPhotoAlbums(button) {
             viewer.scrollIntoView({behavior:'smooth',block:'start'});
         }
 
-        function closePhotoAlbumViewer() {
+        function closePhotoAlbumViewerLegacy() {
             photoAlbumOpenRequestId++;
             currentPhotoAlbumId = null;
             document.getElementById('photoAlbumViewer').classList.add('hidden');
@@ -6235,7 +6252,7 @@ async function refreshPhotoAlbums(button) {
             document.getElementById('photoAlbumsStatus').classList.remove('hidden');
         }
 
-        function renderPhotoAlbumImages(album) {
+        function renderPhotoAlbumImagesWithoutVideos(album) {
             const grid = document.getElementById('photoAlbumImagesGrid');
             if (!grid) return;
             grid.innerHTML = '';
@@ -6503,6 +6520,31 @@ async function deletePhotoAlbumImage(imageId) {
         endImageOperation(operationKey);
     }
 }
+
+
+        // Category/video interface. Backend actions are implemented in the companion Apps Script update.
+        let photoAlbumCategoriesCache=[],currentPhotoAlbumCategoryId=null,photoAlbumCategoryEditId=null;
+        function fetchPhotoAlbumCategoriesSnapshot(){const cb='albumCats_'+Date.now()+'_'+Math.random().toString(36).slice(2).replace(/[^a-zA-Z0-9_]/g,'');return new Promise((resolve,reject)=>{const s=document.createElement('script');let done=false;const clean=()=>{if(done)return;done=true;clearTimeout(t);s.remove();delete window[cb];};const t=setTimeout(()=>{clean();reject(new Error('انتهت مهلة قراءة التصنيفات.'));},12000);window[cb]=r=>{clean();if(r&&r.success&&Array.isArray(r.categories))resolve(r.categories);else reject(new Error(r?.message||'تعذر قراءة التصنيفات.'));};s.onerror=()=>{clean();reject(new Error('تعذر الاتصال بالتصنيفات.'));};s.src=PHOTO_ALBUMS_SCRIPT_URL+'?action=photoAlbumCategories&callback='+encodeURIComponent(cb)+'&_='+Date.now();document.body.appendChild(s);});}
+        async function loadPhotoAlbumCategories(){try{photoAlbumCategoriesCache=await fetchPhotoAlbumCategoriesSnapshot();}catch(e){console.warn('تصنيفات المعرض غير متاحة بعد:',e);photoAlbumCategoriesCache=[];}const ids=new Set(photoAlbumCategoriesCache.map(x=>String(x.id)));photoAlbumsCache.forEach(a=>{const id=String(a.categoryId||'legacy');a.categoryId=id;if(id!=='legacy'&&!ids.has(id)){photoAlbumCategoriesCache.push({id,title:a.categoryTitle||'تصنيف',description:''});ids.add(id);}});if((photoAlbumsCache.some(a=>String(a.categoryId)==='legacy')||!photoAlbumCategoriesCache.length)&&!ids.has('legacy'))photoAlbumCategoriesCache.unshift({id:'legacy',title:'ألبومات سابقة',description:'الألبومات الموجودة قبل إنشاء التصنيفات',legacy:true});}
+        function showPhotoAlbumCategories(){currentPhotoAlbumCategoryId=null;document.getElementById('photoAlbumCategoriesPanel')?.classList.remove('hidden');document.getElementById('photoAlbumsNavigation')?.classList.add('hidden');document.getElementById('photoAlbumsGrid')?.classList.add('hidden');document.getElementById('photoAlbumsManagement')?.classList.add('hidden');renderPhotoAlbums();}
+        function openPhotoAlbumCategory(id){currentPhotoAlbumCategoryId=String(id);document.getElementById('photoAlbumCategoriesPanel')?.classList.add('hidden');document.getElementById('photoAlbumsNavigation')?.classList.remove('hidden');document.getElementById('photoAlbumsGrid')?.classList.remove('hidden');renderPhotoAlbums();}
+        function renderPhotoAlbums(){const cg=document.getElementById('photoAlbumCategoriesGrid'),g=document.getElementById('photoAlbumsGrid'),st=document.getElementById('photoAlbumsStatus');if(!cg||!g)return;const admin=hasDualAdminAuthorization();document.getElementById('photoAlbumsManagement')?.classList.toggle('hidden',!admin||currentPhotoAlbumCategoryId==null);document.getElementById('photoAlbumCategoriesPanel')?.classList.toggle('hidden',currentPhotoAlbumCategoryId!=null);document.getElementById('photoAlbumsNavigation')?.classList.toggle('hidden',currentPhotoAlbumCategoryId==null);cg.innerHTML='';g.innerHTML='';if(currentPhotoAlbumCategoryId==null){photoAlbumCategoriesCache.forEach(c=>{const id=String(c.id),count=photoAlbumsCache.filter(a=>String(a.categoryId||'legacy')===id).length,card=document.createElement('article');card.className='rounded-2xl border bg-white shadow-sm overflow-hidden';const b=document.createElement('button');b.type='button';b.className='w-full text-right p-5 hover:bg-slate-50';b.innerHTML='<strong class="block text-navy">'+photoAlbumEscape(c.title||'تصنيف')+'</strong><span class="block text-xs text-slate-500 mt-1">'+photoAlbumEscape(c.description||'عرض الألبومات التابعة لهذا التصنيف')+'</span><span class="block mt-3 text-xs font-bold">'+count+' ألبوم</span>';b.onclick=()=>openPhotoAlbumCategory(id);card.appendChild(b);if(admin&&!c.legacy&&id!=='legacy'){const row=document.createElement('div');row.className='flex gap-2 border-t bg-slate-50 p-3';const e=document.createElement('button');e.textContent='تعديل';e.className='flex-1 rounded-lg bg-amber-100 text-amber-900 p-2 text-xs font-bold';e.onclick=()=>openPhotoAlbumCategoryEdit(id);const d=document.createElement('button');d.textContent='حذف';d.className='rounded-lg bg-red-100 text-red-700 p-2 text-xs font-bold';d.onclick=()=>deletePhotoAlbumCategory(id);row.append(e,d);card.appendChild(row);}cg.appendChild(card);});if(st)st.textContent='اختر تصنيفًا لعرض الألبومات.';return;}const c=photoAlbumCategoriesCache.find(x=>String(x.id)===currentPhotoAlbumCategoryId);document.getElementById('photoAlbumCurrentCategoryTitle').textContent=c?.title||'الألبومات';document.getElementById('photoAlbumCreateInCategoryButton')?.classList.toggle('hidden',!admin);const albums=photoAlbumsCache.filter(a=>String(a.categoryId||'legacy')===currentPhotoAlbumCategoryId);albums.forEach((a,i)=>{const card=document.createElement('article');card.className='bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm';const cover=getSafeHttpsUrl(a.coverUrl)||photoAlbumPlaceholder(a.title),imgs=Array.isArray(a.images)?a.images.length:Number(a.imageCount||0),vids=Array.isArray(a.media)?a.media.filter(x=>x.type==='video').length:Number(a.videoCount||0),b=document.createElement('button');b.type='button';b.className='block w-full text-right';b.innerHTML='<img src="'+photoAlbumEscape(cover)+'" alt="'+photoAlbumEscape(a.title||'ألبوم')+'" loading="'+(i<3?'eager':'lazy')+'" class="w-full h-48 object-cover"><div class="p-4"><h3 class="font-extrabold text-navy">'+photoAlbumEscape(a.title||'ألبوم')+'</h3><p class="text-xs text-slate-500 mt-1">'+photoAlbumEscape(a.description||'اضغط لعرض المحتويات')+'</p><span class="text-xs text-slate-500">'+imgs+' صورة · '+vids+' فيديو</span></div>';b.onclick=()=>openPhotoAlbum(a.id);card.appendChild(b);if(admin){const controls=document.createElement('div');controls.className='flex items-center gap-2 border-t bg-slate-50 p-3';const check=document.createElement('input');check.type='checkbox';check.className='h-4 w-4 accent-blue-700';check.checked=imageContentSelections.albums.has(String(a.id));check.setAttribute('aria-label','تحديد الألبوم '+(a.title||''));check.addEventListener('click',e=>e.stopPropagation());check.addEventListener('change',()=>toggleContentSelection('albums',String(a.id),check.checked));const label=document.createElement('span');label.className='text-xs text-slate-600 ml-auto';label.textContent='تحديد';controls.append(check,label);attachContentDragSort(card,'albums',String(a.id),controls);card.appendChild(controls);}g.appendChild(card);});contentSelectionStatus('albums');if(st)st.textContent=albums.length?'اختر ألبومًا لعرض محتوياته.':'لا توجد ألبومات داخل هذا التصنيف.';}
+        function fillPhotoAlbumCategorySelect(id){const s=document.getElementById('photoAlbumCategoryInput');if(!s)return;s.innerHTML='';photoAlbumCategoriesCache.filter(c=>String(c.id)!=='legacy'&&!c.legacy).forEach(c=>{const o=document.createElement('option');o.value=c.id;o.textContent=c.title;s.appendChild(o);});s.disabled=!s.options.length;if(!s.options.length){const o=document.createElement('option');o.value='';o.textContent='أنشئ تصنيفًا أولًا';s.appendChild(o);}else s.value=id&&Array.from(s.options).some(o=>o.value===String(id))?String(id):s.options[0].value;}
+        function openPhotoAlbumCategoryCreate(){if(!hasDualAdminAuthorization())return;photoAlbumCategoryEditId=null;document.getElementById('photoAlbumCategoryEditorTitle').textContent='إضافة تصنيف جديد';document.getElementById('photoAlbumCategoryNameInput').value='';document.getElementById('photoAlbumCategoryDescriptionInput').value='';document.getElementById('photoAlbumCategoryEditorStatus').textContent='';openAccessibleModal(document.getElementById('photoAlbumCategoryEditor'),'#photoAlbumCategoryNameInput',closePhotoAlbumCategoryEditor);}
+        function openPhotoAlbumCategoryEdit(id){if(!hasDualAdminAuthorization())return;const c=photoAlbumCategoriesCache.find(x=>String(x.id)===String(id));if(!c||c.legacy)return;photoAlbumCategoryEditId=String(id);document.getElementById('photoAlbumCategoryEditorTitle').textContent='تعديل التصنيف';document.getElementById('photoAlbumCategoryNameInput').value=c.title||'';document.getElementById('photoAlbumCategoryDescriptionInput').value=c.description||'';document.getElementById('photoAlbumCategoryEditorStatus').textContent='';openAccessibleModal(document.getElementById('photoAlbumCategoryEditor'),'#photoAlbumCategoryNameInput',closePhotoAlbumCategoryEditor);}
+        function closePhotoAlbumCategoryEditor(){closeAccessibleModal(document.getElementById('photoAlbumCategoryEditor'));}
+        async function savePhotoAlbumCategory(){if(!hasDualAdminAuthorization())return;const title=document.getElementById('photoAlbumCategoryNameInput').value.trim(),description=document.getElementById('photoAlbumCategoryDescriptionInput').value.trim(),st=document.getElementById('photoAlbumCategoryEditorStatus'),b=document.getElementById('photoAlbumCategorySaveButton');if(!title){st.textContent='اكتب اسم التصنيف.';return;}b.disabled=true;st.textContent='جارٍ الحفظ...';try{await photoAlbumPost(photoAlbumCategoryEditId?'updatePhotoAlbumCategory':'createPhotoAlbumCategory',{categoryId:photoAlbumCategoryEditId||'',title,description});closePhotoAlbumCategoryEditor();await loadPhotoAlbums(true);showPhotoAlbumCategories();}catch(e){st.textContent=e.message||'تعذر حفظ التصنيف.';}finally{b.disabled=false;}}
+        async function deletePhotoAlbumCategory(id){if(!hasDualAdminAuthorization()||!confirm('سيُحذف التصنيف إذا كان فارغًا فقط. لن تُحذف الألبومات. متابعة؟'))return;try{await photoAlbumPost('deletePhotoAlbumCategory',{categoryId:String(id)});await loadPhotoAlbums(true);}catch(e){alert(e.message||'تعذر حذف التصنيف؛ تأكد أنه فارغ.');}}
+        function openPhotoAlbumCreate(){if(!hasDualAdminAuthorization())return;photoAlbumEditId=null;document.getElementById('photoAlbumEditorTitle').textContent='إضافة ألبوم جديد';document.getElementById('photoAlbumNameInput').value='';document.getElementById('photoAlbumDescriptionInput').value='';document.getElementById('photoAlbumCoverInput').value='';document.getElementById('photoAlbumEditorStatus').textContent='';fillPhotoAlbumCategorySelect(currentPhotoAlbumCategoryId);openAccessibleModal(document.getElementById('photoAlbumEditor'),'#photoAlbumNameInput',closePhotoAlbumEditor);}
+        function openPhotoAlbumEdit(){const a=photoAlbumsCache.find(x=>String(x.id)===String(currentPhotoAlbumId));if(!a||!hasDualAdminAuthorization())return;photoAlbumEditId=a.id;document.getElementById('photoAlbumEditorTitle').textContent='تعديل بيانات الألبوم';document.getElementById('photoAlbumNameInput').value=a.title||'';document.getElementById('photoAlbumDescriptionInput').value=a.description||'';document.getElementById('photoAlbumCoverInput').value='';fillPhotoAlbumCategorySelect(a.categoryId);document.getElementById('photoAlbumCategoryInput').disabled=true;document.getElementById('photoAlbumEditorStatus').textContent='التصنيف ثابت عند تعديل بيانات الألبوم.';openAccessibleModal(document.getElementById('photoAlbumEditor'),'#photoAlbumNameInput',closePhotoAlbumEditor);}
+        function closePhotoAlbumEditor(){document.getElementById('photoAlbumCategoryInput').disabled=false;closeAccessibleModal(document.getElementById('photoAlbumEditor'));}
+        async function savePhotoAlbum(){if(!hasDualAdminAuthorization())return;const title=document.getElementById('photoAlbumNameInput').value.trim(),description=document.getElementById('photoAlbumDescriptionInput').value.trim(),cover=document.getElementById('photoAlbumCoverInput').files[0],categoryId=document.getElementById('photoAlbumCategoryInput').value,st=document.getElementById('photoAlbumEditorStatus'),b=document.getElementById('photoAlbumSaveButton');if(!title){st.textContent='اكتب اسم الألبوم.';return;}if(!photoAlbumEditId&&!categoryId){st.textContent='أنشئ تصنيفًا أولًا.';return;}if(cover&&(!['image/jpeg','image/png','image/webp','image/gif'].includes(cover.type)||cover.size>4*1024*1024)){st.textContent='الغلاف يجب ألا يتجاوز 4 ميجابايت.';return;}b.disabled=true;st.textContent='جارٍ الحفظ...';try{const fields={albumId:photoAlbumEditId||'',categoryId,title,description};if(cover){fields.coverName=cover.name;fields.coverMimeType=cover.type;fields.coverData=await prepareImageUploadData(cover,photoAlbumReadFile);}const id=photoAlbumEditId;await photoAlbumPost(id?'updatePhotoAlbum':'createPhotoAlbum',fields);closePhotoAlbumEditor();await loadPhotoAlbums(true);if(id){const a=photoAlbumsCache.find(x=>String(x.id)===String(id));if(a)openPhotoAlbum(a.id);}}catch(e){st.textContent=e.message||'تعذر حفظ الألبوم.';}finally{b.disabled=false;}}
+        const baseAlbumImageRenderer=renderPhotoAlbumImagesWithoutVideos;
+        function renderPhotoAlbumImages(album){const imgs=Array.isArray(album.images)?album.images:(Array.isArray(album.media)?album.media.filter(x=>x.type!=='video'):[]);baseAlbumImageRenderer(Object.assign({},album,{images:imgs}));const grid=document.getElementById('photoAlbumImagesGrid');if(!grid)return;const videos=Array.isArray(album.media)?album.media.filter(x=>x.type==='video'):(album.videos||[]);if(videos.length){const empty=grid.querySelector('p');if(empty&&/لا توجد صور/.test(empty.textContent||''))empty.remove();}videos.forEach((v,i)=>{const id=String(v.id||v.fileId||'');if(!id)return;const src=getSafeHttpsUrl(v.embedUrl)||'https://drive.google.com/file/d/'+encodeURIComponent(id)+'/preview',card=document.createElement('article');card.className='rounded-xl overflow-hidden border border-violet-200 bg-white';const frame=document.createElement('iframe');frame.src=src;frame.title=v.name||'فيديو';frame.loading='lazy';frame.allow='autoplay; fullscreen; picture-in-picture';frame.allowFullscreen=true;frame.referrerPolicy='strict-origin-when-cross-origin';frame.className='w-full aspect-video border-0 bg-slate-950';card.appendChild(frame);const title=document.createElement('p');title.className='p-3 text-xs font-bold text-navy';title.textContent=v.name||('فيديو '+(i+1));card.appendChild(title);if(hasDualAdminAuthorization()){const d=document.createElement('button');d.type='button';d.className='m-3 mt-0 rounded-lg bg-red-100 text-red-700 px-3 py-2 text-xs font-bold';d.textContent='حذف الفيديو';d.onclick=()=>deletePhotoAlbumVideo(id);card.appendChild(d);}grid.appendChild(card);});}
+        async function uploadPhotoAlbumVideo(input){const file=input.files?.[0];if(!file||!currentPhotoAlbumId)return;if(!hasDualAdminAuthorization()){alert('يلزم تسجيل دخول المسؤول.');input.value='';return;}if(file.type!=='video/mp4'||file.size>5*1024*1024){alert('اختر MP4 لا يتجاوز 5 ميجابايت في الاختبار الأولي.');input.value='';return;}const key='album-video-'+currentPhotoAlbumId;if(!beginImageOperation(key)){input.value='';return;}const st=document.getElementById('photoAlbumUploadStatus');document.getElementById('photoAlbumUploadProgress')?.classList.remove('hidden');try{if(st)st.textContent='جارٍ تجهيز الفيديو...';const data=await photoAlbumReadFile(file);if(st)st.textContent='جارٍ رفع الفيديو...';await photoAlbumPost('uploadPhotoAlbumVideo',{albumId:String(currentPhotoAlbumId),fileName:file.name,mimeType:file.type,data});await loadPhotoAlbums(true);const a=photoAlbumsCache.find(x=>String(x.id)===String(currentPhotoAlbumId));if(a)openPhotoAlbum(a.id);if(st)st.textContent='تم رفع الفيديو.';}catch(e){if(st)st.textContent=e.message||'تعذر رفع الفيديو.';}finally{input.value='';endImageOperation(key);}}
+        async function deletePhotoAlbumVideo(id){if(!hasDualAdminAuthorization()||!confirm('حذف الفيديو من الألبوم؟'))return;try{await photoAlbumPost('deletePhotoAlbumVideo',{albumId:String(currentPhotoAlbumId||''),videoId:String(id)});await loadPhotoAlbums(true);const a=photoAlbumsCache.find(x=>String(x.id)===String(currentPhotoAlbumId));if(a)openPhotoAlbum(a.id);}catch(e){alert(e.message||'تعذر حذف الفيديو.');}}
+        async function openPhotoAlbum(id){let a=photoAlbumsCache.find(x=>String(x.id)===String(id));if(!a)return;const requestId=++photoAlbumOpenRequestId,requestedId=String(id);currentPhotoAlbumId=a.id;const viewer=document.getElementById('photoAlbumViewer'),grid=document.getElementById('photoAlbumImagesGrid');viewer.classList.remove('hidden');document.getElementById('photoAlbumsGrid').classList.add('hidden');document.getElementById('photoAlbumCategoriesPanel')?.classList.add('hidden');document.getElementById('photoAlbumsNavigation')?.classList.add('hidden');document.getElementById('photoAlbumsStatus').classList.add('hidden');document.getElementById('photoAlbumActions').classList.toggle('hidden',!hasDualAdminAuthorization());document.getElementById('albumImagesManagement')?.classList.toggle('hidden',!hasDualAdminAuthorization());if(!Array.isArray(a.images)&&!Array.isArray(a.media)){grid.innerHTML='<p class="col-span-full py-8 text-center text-slate-500">جارٍ تحميل محتويات الألبوم...</p>';try{const fresh=await fetchPhotoAlbumsSnapshot();if(requestId!==photoAlbumOpenRequestId||String(currentPhotoAlbumId)!==requestedId)return;photoAlbumsCache=fresh;await loadPhotoAlbumCategories();a=photoAlbumsCache.find(x=>String(x.id)===requestedId);if(!a)throw new Error('الألبوم لم يعد موجودًا.');savePhotoAlbumsLocalCache(photoAlbumsCache);}catch(error){if(requestId===photoAlbumOpenRequestId)grid.textContent=error.message||'تعذر تحميل الألبوم.';return;}}if(requestId!==photoAlbumOpenRequestId||String(currentPhotoAlbumId)!==requestedId)return;document.getElementById('photoAlbumViewerTitle').textContent=a.title||'ألبوم الصور';document.getElementById('photoAlbumViewerMeta').textContent=a.description||'';renderPhotoAlbumImages(a);viewer.scrollIntoView({behavior:'smooth',block:'start'});}
+        function closePhotoAlbumViewer(){photoAlbumOpenRequestId++;currentPhotoAlbumId=null;document.getElementById('photoAlbumViewer').classList.add('hidden');document.getElementById('photoAlbumsStatus').classList.remove('hidden');renderPhotoAlbums();}
 
 function loadSchoolMap() {
     const mount = document.getElementById('schoolMapMount');
