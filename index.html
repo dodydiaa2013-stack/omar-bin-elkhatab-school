@@ -1716,7 +1716,7 @@ window.addEventListener('DOMContentLoaded', () => {
         applyCachedPageChangesFallback(window.__pageChangesFallbackPending);
         window.__pageChangesFallbackPending = '';
     }
-    if (window.__earlyPageChangesReceived || window.__earlyPageChangesFailed) {
+    if (window.__earlyPageChangesReceived) {
         window.showPageTextContent();
     }
     updateTeacherUI();
