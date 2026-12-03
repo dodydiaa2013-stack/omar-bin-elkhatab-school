@@ -32,63 +32,176 @@ function getScheduleFolder() {
 ========================= */
 
 
-function getPhotoAlbums() {
-  const rootFolder = getPhotoAlbumsFolder();
-  const folders = rootFolder.getFolders();
-  const albums = [];
+const PHOTO_ALBUM_CATEGORY_PREFIX_ = "PHOTO_ALBUM_CATEGORY_V1:";
 
+function getPhotoAlbumCategoryMetadata_(folder) {
+  const raw = String(folder.getDescription() || "");
+  if (raw.indexOf(PHOTO_ALBUM_CATEGORY_PREFIX_) !== 0) return null;
+  try {
+    const data = JSON.parse(raw.slice(PHOTO_ALBUM_CATEGORY_PREFIX_.length));
+    return {
+      id: folder.getId(),
+      title: String(data.title || folder.getName()).slice(0, 80),
+      description: String(data.description || "").slice(0, 160),
+      updatedAt: data.updatedAt || ""
+    };
+  } catch (error) {
+    throw new Error("بيانات أحد تصنيفات المعرض غير صالحة.");
+  }
+}
+
+function savePhotoAlbumCategoryMetadata_(folder, data) {
+  const old = getPhotoAlbumCategoryMetadata_(folder) || {};
+  const title = String(data.title !== undefined ? data.title : old.title || "").trim();
+  const description = String(data.description !== undefined ? data.description : old.description || "").trim();
+  if (!title || title.length > 80 || description.length > 160) {
+    throw new Error("اسم التصنيف أو وصفه غير صالح.");
+  }
+  const metadata = { title: title, description: description, updatedAt: new Date().toISOString() };
+  folder.setName(title);
+  folder.setDescription(PHOTO_ALBUM_CATEGORY_PREFIX_ + JSON.stringify(metadata));
+  return { id: folder.getId(), title: title, description: description, updatedAt: metadata.updatedAt };
+}
+
+function getPhotoAlbumCategoryFolder_(categoryId) {
+  const id = String(categoryId || "").trim();
+  if (!id || id.length > 200) throw new Error("معرّف التصنيف غير صالح.");
+  let folder;
+  try { folder = DriveApp.getFolderById(id); } catch (error) {
+    throw new Error("التصنيف المحدد غير موجود.");
+  }
+  if (folder.isTrashed() || !isFolderInsideFolder(folder, getPhotoAlbumsFolder().getId()) ||
+      !getPhotoAlbumCategoryMetadata_(folder)) {
+    throw new Error("التصنيف المحدد لا يتبع معرض الصور.");
+  }
+  return folder;
+}
+
+function getPhotoAlbumCategories() {
+  const root = getPhotoAlbumsFolder();
+  const folders = root.getFolders();
+  const categories = [];
   while (folders.hasNext()) {
     const folder = folders.next();
-    const metadata = getPhotoAlbumMetadata(folder);
+    const metadata = getPhotoAlbumCategoryMetadata_(folder);
+    if (metadata) categories.push(metadata);
+  }
+  return categories;
+}
 
+function createPhotoAlbumCategory(p) {
+  try {
+    if (!isPhotoAlbumAdminAuthorized(p)) throw new Error("غير مصرح لك بإنشاء تصنيف.");
+    const title = String(p.title || "").trim();
+    const description = String(p.description || "").trim();
+    if (!title || title.length > 80 || description.length > 160) throw new Error("اسم التصنيف أو وصفه غير صالح.");
+    const root = getPhotoAlbumsFolder();
+    const folder = root.createFolder(title);
+    const metadata = savePhotoAlbumCategoryMetadata_(folder, { title: title, description: description });
+    return photoAlbumPostMessage(p, { success: true, category: metadata });
+  } catch (error) {
+    return photoAlbumPostMessage(p, { success: false, message: error.message || "تعذر إنشاء التصنيف." });
+  }
+}
+
+function updatePhotoAlbumCategory(p) {
+  try {
+    if (!isPhotoAlbumAdminAuthorized(p)) throw new Error("غير مصرح لك بتعديل التصنيف.");
+    const folder = getPhotoAlbumCategoryFolder_(p.categoryId);
+    const metadata = savePhotoAlbumCategoryMetadata_(folder, {
+      title: p.title, description: p.description
+    });
+    return photoAlbumPostMessage(p, { success: true, category: metadata });
+  } catch (error) {
+    return photoAlbumPostMessage(p, { success: false, message: error.message || "تعذر تعديل التصنيف." });
+  }
+}
+
+function deletePhotoAlbumCategory(p) {
+  try {
+    if (!isPhotoAlbumAdminAuthorized(p)) throw new Error("غير مصرح لك بحذف التصنيف.");
+    const folder = getPhotoAlbumCategoryFolder_(p.categoryId);
+    if (folder.getFolders().hasNext() || folder.getFiles().hasNext()) {
+      throw new Error("لا يمكن حذف تصنيف يحتوي على ألبومات أو ملفات.");
+    }
+    folder.setTrashed(true);
+    return photoAlbumPostMessage(p, { success: true, message: "تم حذف التصنيف الفارغ." });
+  } catch (error) {
+    return photoAlbumPostMessage(p, { success: false, message: error.message || "تعذر حذف التصنيف." });
+  }
+}
+
+function getPhotoAlbums() {
+  const root = getPhotoAlbumsFolder();
+  const topFolders = root.getFolders();
+  const albums = [];
+
+  function appendAlbum_(folder, category) {
+    const metadata = getPhotoAlbumMetadata(folder);
     const files = folder.getFiles();
-    let images = [];
+    const images = [];
+    const media = [];
     let coverUrl = "";
 
     while (files.hasNext()) {
       const file = files.next();
-
-      if (!isImageMimeType(file.getMimeType())) {
-        continue;
+      const mime = String(file.getMimeType() || "").toLowerCase();
+      const id = file.getId();
+      if (isImageMimeType(mime)) {
+        if (id === metadata.coverFileId) {
+          coverUrl = getImageUrl(id);
+          continue;
+        }
+        const image = { id: id, name: file.getName(), url: getImageUrl(id) };
+        images.push(image);
+        media.push({ type: "image", id: id, name: file.getName(), url: image.url });
+      } else if (mime === "video/mp4") {
+        media.push({
+          type: "video",
+          id: id,
+          name: file.getName(),
+          embedUrl: "https://drive.google.com/file/d/" + encodeURIComponent(id) + "/preview"
+        });
       }
-
-      const fileId = file.getId();
-
-      if (fileId === metadata.coverFileId) {
-        coverUrl = getImageUrl(fileId);
-        continue;
-      }
-
-      images.push({
-        id: fileId,
-        name: file.getName(),
-        url: getImageUrl(fileId)
-      });
     }
 
-    images = applySavedPhotoContentOrder_(
-      images,
-      "albumImages",
-      folder.getId()
-    );
+    const orderedImages = applySavedPhotoContentOrder_(images, "albumImages", folder.getId());
+    const orderedMedia = [];
+    const imageById = new Map(orderedImages.map(function(item) { return [String(item.id), item]; }));
+    media.forEach(function(item) {
+      if (item.type === "image" && imageById.has(String(item.id))) orderedMedia.push(item);
+      else if (item.type === "video") orderedMedia.push(item);
+    });
 
     albums.push({
       id: folder.getId(),
       title: metadata.title,
       description: metadata.description,
-      coverFileId: metadata.coverFileId,
-      coverUrl: coverUrl,
-      imageCount: images.length,
-      images: images,
+      categoryId: category ? category.id : "legacy",
+      categoryTitle: category ? category.title : "ألبومات سابقة",
+      coverFileId: metadata.coverFileId || "",
+      coverUrl: coverUrl || (metadata.coverFileId ? getImageUrl(metadata.coverFileId) : ""),
+      imageCount: orderedImages.length,
+      videoCount: media.filter(function(item) { return item.type === "video"; }).length,
+      images: orderedImages,
+      media: orderedMedia,
       updatedAt: metadata.updatedAt
     });
   }
 
-  return applySavedPhotoContentOrder_(
-    albums,
-    "albums",
-    ""
-  );
+  while (topFolders.hasNext()) {
+    const folder = topFolders.next();
+    const category = getPhotoAlbumCategoryMetadata_(folder);
+    if (category) {
+      const children = folder.getFolders();
+      while (children.hasNext()) appendAlbum_(children.next(), category);
+    } else {
+      // الألبومات القديمة تظل في مكانها ولا يتم نقلها أو تعديل صلاحياتها.
+      appendAlbum_(folder, null);
+    }
+  }
+
+  return applySavedPhotoContentOrder_(albums, "albums", "");
 }
 
 function isFolderInsideFolder(folder, parentFolderId) {
@@ -1015,81 +1128,38 @@ function bulkDeletePhotoContent(p) {
 
 function createPhotoAlbum(p) {
   try {
-    const isAuthorized = isPhotoAlbumAdminAuthorized(p);
-    if (!isAuthorized) {
-      throw new Error("غير مصرح لك بإنشاء ألبوم");
-    }
-
+    if (!isPhotoAlbumAdminAuthorized(p)) throw new Error("غير مصرح لك بإنشاء ألبوم.");
     const title = String(p.title || "").trim();
     const description = String(p.description || "").trim();
+    if (!title || title.length > 80 || description.length > 500) throw new Error("اسم الألبوم أو وصفه غير صالح.");
 
-    if (!title) {
-      throw new Error("اكتب اسم الألبوم");
-    }
+    const categoryId = String(p.categoryId || "").trim();
+    if (!categoryId) throw new Error("اختر تصنيفًا رئيسيًا قبل إنشاء الألبوم.");
+    const parentFolder = getPhotoAlbumCategoryFolder_(categoryId);
+    const albumFolder = parentFolder.createFolder(title);
+    let metadata = savePhotoAlbumMetadata(albumFolder, {
+      title: title, description: description, coverFileId: "",
+      categoryId: categoryId
+    });
+    if (p.coverData) metadata = savePhotoAlbumCover(albumFolder, p);
 
-    if (title.length > 80) {
-      throw new Error("اسم الألبوم طويل جدًا");
-    }
-
-    if (description.length > 500) {
-      throw new Error("وصف الألبوم طويل جدًا");
-    }
-
-    const rootFolder = getPhotoAlbumsFolder();
-    const albumFolder = rootFolder.createFolder(title);
-
-    let metadata = savePhotoAlbumMetadata(
-  albumFolder,
-  {
-    title: title,
-    description: description,
-    coverFileId: ""
-  }
-);
-
-if (p.coverData) {
-  metadata = savePhotoAlbumCover(albumFolder, p);
-}
-const albumImages = [];
-const albumFiles = albumFolder.getFiles();
-
-while (albumFiles.hasNext()) {
-  const file = albumFiles.next();
-
-  if (!isImageMimeType(file.getMimeType())) {
-    continue;
-  }
-
-  albumImages.push({
-    id: file.getId(),
-    name: file.getName(),
-    url: getImageUrl(file.getId())
-  });
-}
     return photoAlbumPostMessage(p, {
       success: true,
       message: "تم إنشاء الألبوم بنجاح",
       album: {
-        id: albumFolder.getId(),
-        title: metadata.title,
-        description: metadata.description,
+        id: albumFolder.getId(), title: metadata.title,
+        description: metadata.description, categoryId: categoryId,
+        categoryTitle: getPhotoAlbumCategoryMetadata_(parentFolder).title,
         coverFileId: metadata.coverFileId || "",
-coverUrl: metadata.coverFileId
-  ? getImageUrl(metadata.coverFileId)
-  : "",
-        imageCount: albumImages.length,
-images: albumImages,
-updatedAt: metadata.updatedAt
+        coverUrl: metadata.coverFileId ? getImageUrl(metadata.coverFileId) : "",
+        imageCount: 0, images: [], media: [], updatedAt: metadata.updatedAt
       }
     });
-
   } catch (error) {
-    return photoAlbumPostMessage(p, {
-      success: false,
-      message: error.message
-    });
+    return photoAlbumPostMessage(p, { success: false, message: error.message || "تعذر إنشاء الألبوم." });
   }
 }
+
 /* =========================
    تعديل بيانات الألبوم
 ========================= */
@@ -1458,6 +1528,54 @@ function deletePhotoAlbum(p) {
     });
   }
 }
+
+function uploadPhotoAlbumVideo(p) {
+  let created = null;
+  try {
+    if (!isPhotoAlbumAdminAuthorized(p)) throw new Error("غير مصرح لك برفع الفيديو.");
+    const album = getPhotoAlbumFolder(p.albumId);
+    const mime = String(p.mimeType || "").toLowerCase();
+    const name = getSafeFileName(p.fileName || "school-video.mp4");
+    const data = String(p.data || "");
+    const maxBytes = 5 * 1024 * 1024;
+    if (mime !== "video/mp4" || !data || data.length > Math.ceil(maxBytes * 4 / 3) + 16) {
+      throw new Error("الفيديو يجب أن يكون MP4 وبحجم لا يتجاوز 5 ميجابايت.");
+    }
+    const bytes = Utilities.base64Decode(data);
+    if (bytes.length < 12 || bytes.length > maxBytes ||
+        String.fromCharCode(bytes[4], bytes[5], bytes[6], bytes[7]) !== "ftyp") {
+      throw new Error("محتوى الملف لا يطابق فيديو MP4 صالحًا أو يتجاوز الحد.");
+    }
+    created = album.createFile(Utilities.newBlob(bytes, mime, name));
+    setPublicImage(created);
+    return photoAlbumPostMessage(p, {
+      success: true, message: "تم رفع الفيديو.",
+      video: { id: created.getId(), name: created.getName(),
+        embedUrl: "https://drive.google.com/file/d/" + encodeURIComponent(created.getId()) + "/preview" }
+    });
+  } catch (error) {
+    if (created) { try { created.setTrashed(true); } catch (ignored) {} }
+    return photoAlbumPostMessage(p, { success: false, message: error.message || "تعذر رفع الفيديو." });
+  }
+}
+
+function deletePhotoAlbumVideo(p) {
+  try {
+    if (!isPhotoAlbumAdminAuthorized(p)) throw new Error("غير مصرح لك بحذف الفيديو.");
+    const album = getPhotoAlbumFolder(p.albumId);
+    const id = String(p.videoId || "").trim();
+    if (!id) throw new Error("معرّف الفيديو غير موجود.");
+    const file = DriveApp.getFileById(id);
+    if (!isFileInsideFolder(file, album.getId()) || String(file.getMimeType()).toLowerCase() !== "video/mp4") {
+      throw new Error("الفيديو المحدد لا يتبع هذا الألبوم.");
+    }
+    file.setTrashed(true);
+    return photoAlbumPostMessage(p, { success: true, message: "تم حذف الفيديو." });
+  } catch (error) {
+    return photoAlbumPostMessage(p, { success: false, message: error.message || "تعذر حذف الفيديو." });
+  }
+}
+
 function isAllowedClass(className) {
   return ALLOWED_CLASSES.indexOf(className) !== -1;
 }
@@ -1646,16 +1764,11 @@ if (action === "scheduleUploadStatus") {
       p.callback
     );
   }
+if (action === "photoAlbumCategories") {
+  return outputWithCallback({ success: true, categories: getPhotoAlbumCategories() }, p.callback);
+}
 if (action === "photoAlbums") {
-  const albums = getPhotoAlbums();
-
-  return outputWithCallback(
-    {
-      success: true,
-      albums: albums
-    },
-    p.callback
-  );
+  return outputWithCallback({ success: true, albums: getPhotoAlbums() }, p.callback);
 }
   if (action === "schedules") {
     const schedules = getSchedules();
@@ -1774,6 +1887,12 @@ function doPost(e) {
     if (action === "bulkDeleteSecondGradeSchedules") {
       return bulkDeleteSecondGradeSchedules(p);
     }
+
+    if (action === "createPhotoAlbumCategory") return createPhotoAlbumCategory(p);
+    if (action === "updatePhotoAlbumCategory") return updatePhotoAlbumCategory(p);
+    if (action === "deletePhotoAlbumCategory") return deletePhotoAlbumCategory(p);
+    if (action === "uploadPhotoAlbumVideo") return uploadPhotoAlbumVideo(p);
+    if (action === "deletePhotoAlbumVideo") return deletePhotoAlbumVideo(p);
 
     if (action === "createPhotoAlbum") {
       return createPhotoAlbum(p);
@@ -4232,39 +4351,24 @@ function getPhotoAlbumsFolder() {
  */
 function getPhotoAlbumFolder(albumId) {
   const id = String(albumId || "").trim();
-
-  if (!id) {
-    throw new Error("معرّف الألبوم غير موجود.");
-  }
-
+  if (!id || id.length > 200) throw new Error("معرّف الألبوم غير صالح.");
   let albumFolder;
+  try { albumFolder = DriveApp.getFolderById(id); }
+  catch (error) { throw new Error("تعذر العثور على مجلد الألبوم المحدد."); }
+  if (albumFolder.isTrashed()) throw new Error("مجلد الألبوم موجود في سلة المهملات.");
 
-  try {
-    albumFolder = DriveApp.getFolderById(id);
-  } catch (error) {
-    throw new Error("تعذر العثور على مجلد الألبوم المحدد.");
-  }
-
-  if (albumFolder.isTrashed()) {
-    throw new Error("مجلد الألبوم موجود في سلة المهملات.");
-  }
-
-  // التأكد أن المجلد تابع لمجلد ألبومات المدرسة.
-  const rootFolder = getPhotoAlbumsFolder();
+  const root = getPhotoAlbumsFolder();
   const parents = albumFolder.getParents();
-  let belongsToAlbums = false;
-
-  while (parents.hasNext()) {
-    if (parents.next().getId() === rootFolder.getId()) {
-      belongsToAlbums = true;
-      break;
-    }
+  if (!parents.hasNext()) throw new Error("مجلد الألبوم لا يتبع معرض الصور.");
+  const parent = parents.next();
+  const parentId = parent.getId();
+  const isLegacyAlbum = parentId === root.getId();
+  const isCategorizedAlbum = parentId !== root.getId() &&
+    isFolderInsideFolder(parent, root.getId()) &&
+    !!getPhotoAlbumCategoryMetadata_(parent);
+  if (!isLegacyAlbum && !isCategorizedAlbum) {
+    throw new Error("مجلد الألبوم لا يتبع معرض الصور أو أحد تصنيفاته.");
   }
-
-  if (!belongsToAlbums) {
-    throw new Error("مجلد الألبوم لا يتبع مجلد ألبومات المدرسة.");
-  }
-
   return albumFolder;
 }
 
