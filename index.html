@@ -45,8 +45,12 @@
     <link rel="preload" as="image" href="./assets/school.jpg" imagesrcset="./assets/388x464.webp 388w, ./assets/617x739.webp 617w" imagesizes="(max-width: 456px) calc(100vw - 1.6rem), 388px" fetchpriority="high">
     <title>مدرسة عمر بن الخطاب ث بنين - إدارة المستقبل التعليمية</title>
     <style id="page-text-pending-visibility">
-        /* أخفِ النصوص القابلة للتعديل حتى تُطبّق النسخة المحفوظة أو النسخة المحلية الاحتياطية. */
-        html[data-page-edits-pending="true"] [data-page-edit-id] { visibility: hidden !important; }
+        /* امنع ظهور النص الثابت القديم قبل تطبيق النصوص المحفوظة أو النسخة المحلية الاحتياطية. */
+        html[data-page-edits-pending="true"] body :is(h1, h2, h3, h4, h5, p, a, button, label, li, span, strong, em, small, td, th, i) {
+            color: transparent !important;
+            -webkit-text-fill-color: transparent !important;
+            text-shadow: none !important;
+        }
     </style>
     <!-- Tailwind CSS v4 - Locally compiled stylesheet -->
     <link rel="stylesheet" href="./assets/tailwind.css">
