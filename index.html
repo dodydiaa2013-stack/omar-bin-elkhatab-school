@@ -6615,7 +6615,158 @@ async function deletePhotoAlbumImage(imageId) {
         async function loadPhotoAlbumCategories(){try{photoAlbumCategoriesCache=await fetchPhotoAlbumCategoriesSnapshot();}catch(e){console.warn('تصنيفات المعرض غير متاحة بعد:',e);photoAlbumCategoriesCache=[];}const ids=new Set(photoAlbumCategoriesCache.map(x=>String(x.id)));photoAlbumsCache.forEach(a=>{const id=String(a.categoryId||'legacy');a.categoryId=id;if(id!=='legacy'&&!ids.has(id)){photoAlbumCategoriesCache.push({id,title:a.categoryTitle||'تصنيف',description:''});ids.add(id);}});if((photoAlbumsCache.some(a=>String(a.categoryId)==='legacy')||!photoAlbumCategoriesCache.length)&&!ids.has('legacy'))photoAlbumCategoriesCache.unshift({id:'legacy',title:'ألبومات سابقة',description:'الألبومات الموجودة قبل إنشاء التصنيفات',legacy:true});}
         function showPhotoAlbumCategories(){currentPhotoAlbumCategoryId=null;document.getElementById('photoAlbumCategoriesPanel')?.classList.remove('hidden');document.getElementById('photoAlbumsNavigation')?.classList.add('hidden');document.getElementById('photoAlbumsGrid')?.classList.add('hidden');document.getElementById('photoAlbumsManagement')?.classList.add('hidden');renderPhotoAlbums();}
         function openPhotoAlbumCategory(id){currentPhotoAlbumCategoryId=String(id);document.getElementById('photoAlbumCategoriesPanel')?.classList.add('hidden');document.getElementById('photoAlbumsNavigation')?.classList.remove('hidden');document.getElementById('photoAlbumsGrid')?.classList.remove('hidden');renderPhotoAlbums();}
-        function renderPhotoAlbums(){const cg=document.getElementById('photoAlbumCategoriesGrid'),g=document.getElementById('photoAlbumsGrid'),st=document.getElementById('photoAlbumsStatus');if(!cg||!g)return;const admin=hasDualAdminAuthorization();document.getElementById('photoAlbumsManagement')?.classList.toggle('hidden',!admin||currentPhotoAlbumCategoryId==null);document.getElementById('photoAlbumCategoriesPanel')?.classList.toggle('hidden',currentPhotoAlbumCategoryId!=null);document.getElementById('photoAlbumsNavigation')?.classList.toggle('hidden',currentPhotoAlbumCategoryId==null);cg.innerHTML='';g.innerHTML='';if(currentPhotoAlbumCategoryId==null){photoAlbumCategoriesCache.forEach(c=>{const id=String(c.id),count=photoAlbumsCache.filter(a=>String(a.categoryId||'legacy')===id).length,card=document.createElement('article');card.className='rounded-2xl border bg-white shadow-sm overflow-hidden';const b=document.createElement('button');b.type='button';b.className='w-full text-right p-5 hover:bg-slate-50';b.innerHTML='<strong class="block text-navy">'+photoAlbumEscape(c.title||'تصنيف')+'</strong><span class="block text-xs text-slate-500 mt-1">'+photoAlbumEscape(c.description||'عرض الألبومات التابعة لهذا التصنيف')+'</span><span class="block mt-3 text-xs font-bold">'+count+' ألبوم</span>';b.onclick=()=>openPhotoAlbumCategory(id);card.appendChild(b);if(admin&&!c.legacy&&id!=='legacy'){const row=document.createElement('div');row.className='flex gap-2 border-t bg-slate-50 p-3';const e=document.createElement('button');e.textContent='تعديل';e.className='flex-1 rounded-lg bg-amber-100 text-amber-900 p-2 text-xs font-bold';e.onclick=()=>openPhotoAlbumCategoryEdit(id);const d=document.createElement('button');d.textContent='حذف';d.className='rounded-lg bg-red-100 text-red-700 p-2 text-xs font-bold';d.onclick=()=>deletePhotoAlbumCategory(id);row.append(e,d);card.appendChild(row);}cg.appendChild(card);});if(st)st.textContent='اختر تصنيفًا لعرض الألبومات.';return;}const c=photoAlbumCategoriesCache.find(x=>String(x.id)===currentPhotoAlbumCategoryId);document.getElementById('photoAlbumCurrentCategoryTitle').textContent=c?.title||'الألبومات';document.getElementById('photoAlbumCreateInCategoryButton')?.classList.toggle('hidden',!admin);const albums=photoAlbumsCache.filter(a=>String(a.categoryId||'legacy')===currentPhotoAlbumCategoryId);albums.forEach((a,i)=>{const card=document.createElement('article');card.className='bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm';const cover=getSafeHttpsUrl(a.coverUrl)||photoAlbumPlaceholder(a.title),imgs=Array.isArray(a.images)?a.images.length:Number(a.imageCount||0),vids=Array.isArray(a.media)?a.media.filter(x=>x.type==='video').length:Number(a.videoCount||0),b=document.createElement('button');b.type='button';b.className='block w-full text-right';b.innerHTML='<img src="'+photoAlbumEscape(cover)+'" alt="'+photoAlbumEscape(a.title||'ألبوم')+'" loading="'+(i<3?'eager':'lazy')+'" class="w-full h-48 object-cover"><div class="p-4"><h3 class="font-extrabold text-navy">'+photoAlbumEscape(a.title||'ألبوم')+'</h3><p class="text-xs text-slate-500 mt-1">'+photoAlbumEscape(a.description||'اضغط لعرض المحتويات')+'</p><span class="text-xs text-slate-500">'+imgs+' صورة · '+vids+' فيديو</span></div>';b.onclick=()=>openPhotoAlbum(a.id);card.appendChild(b);if(admin){const controls=document.createElement('div');controls.className='flex items-center gap-2 border-t bg-slate-50 p-3';const check=document.createElement('input');check.type='checkbox';check.className='h-4 w-4 accent-blue-700';check.checked=imageContentSelections.albums.has(String(a.id));check.setAttribute('aria-label','تحديد الألبوم '+(a.title||''));check.addEventListener('click',e=>e.stopPropagation());check.addEventListener('change',()=>toggleContentSelection('albums',String(a.id),check.checked));const label=document.createElement('span');label.className='text-xs text-slate-600 ml-auto';label.textContent='تحديد';controls.append(check,label);attachContentDragSort(card,'albums',String(a.id),controls);card.appendChild(controls);}g.appendChild(card);});contentSelectionStatus('albums');if(st)st.textContent=albums.length?'اختر ألبومًا لعرض محتوياته.':'لا توجد ألبومات داخل هذا التصنيف.';}
+        function renderPhotoAlbums(){
+            const cg = document.getElementById('photoAlbumCategoriesGrid');
+            const g = document.getElementById('photoAlbumsGrid');
+            const st = document.getElementById('photoAlbumsStatus');
+            if (!cg || !g) return;
+
+            const admin = hasDualAdminAuthorization();
+            document.getElementById('photoAlbumsManagement')?.classList.toggle('hidden', !admin || currentPhotoAlbumCategoryId == null);
+            document.getElementById('photoAlbumCategoriesPanel')?.classList.toggle('hidden', currentPhotoAlbumCategoryId != null);
+            document.getElementById('photoAlbumsNavigation')?.classList.toggle('hidden', currentPhotoAlbumCategoryId == null);
+            cg.innerHTML = '';
+            g.innerHTML = '';
+
+            if (currentPhotoAlbumCategoryId == null) {
+                photoAlbumCategoriesCache.forEach((category, index) => {
+                    const id = String(category.id);
+                    const categoryAlbums = photoAlbumsCache.filter(album =>
+                        String(album.categoryId || 'legacy') === id
+                    );
+                    const count = categoryAlbums.length;
+                    const coverAlbum = categoryAlbums.find(album => getSafeHttpsUrl(album.coverUrl));
+                    const coverUrl = coverAlbum ? getSafeHttpsUrl(coverAlbum.coverUrl) : '';
+                    const title = String(category.title || 'تصنيف');
+                    const description = String(category.description || 'لحظات وذكريات من أنشطة المدرسة');
+                    const normalizedTitle = title.toLowerCase();
+                    let icon = 'fa-images';
+                    if (/رحل|زيار|سفر/.test(normalizedTitle)) icon = 'fa-bus';
+                    else if (/رياض|كرة|بطول/.test(normalizedTitle)) icon = 'fa-futbol';
+                    else if (/تكريم|شهاد|تفوق|جوائز/.test(normalizedTitle)) icon = 'fa-award';
+                    else if (/علم|تعليم|مسابق|ابتكار/.test(normalizedTitle)) icon = 'fa-flask';
+                    else if (/احتفال|مناسب|عيد|وطني/.test(normalizedTitle)) icon = 'fa-flag';
+                    else if (/فن|رسم|موهب|مسرح/.test(normalizedTitle)) icon = 'fa-palette';
+                    else if (/نشاط|مدرس|طلاب/.test(normalizedTitle)) icon = 'fa-school';
+
+                    const palettes = [
+                        'linear-gradient(135deg,#102a43 0%,#1d4e89 55%,#d69e36 100%)',
+                        'linear-gradient(135deg,#312e81 0%,#6d28d9 55%,#db2777 100%)',
+                        'linear-gradient(135deg,#064e3b 0%,#0f766e 55%,#d97706 100%)',
+                        'linear-gradient(135deg,#7c2d12 0%,#b45309 55%,#1d4ed8 100%)',
+                        'linear-gradient(135deg,#164e63 0%,#0e7490 55%,#7c3aed 100%)'
+                    ];
+                    const card = document.createElement('article');
+                    card.className = 'rounded-2xl overflow-hidden shadow-md';
+                    card.style.border = '1px solid rgba(15,23,42,.12)';
+                    const button = document.createElement('button');
+                    button.type = 'button';
+                    button.className = 'relative block w-full text-right overflow-hidden';
+                    button.style.minHeight = '224px';
+                    button.style.background = palettes[index % palettes.length];
+                    button.style.color = '#fff';
+                    button.setAttribute('aria-label', 'فتح تصنيف ' + title);
+
+                    const image = coverUrl
+                        ? '<img src="' + photoAlbumEscape(coverUrl) + '" alt="" aria-hidden="true" loading="lazy" decoding="async" class="absolute inset-0 w-full h-full object-cover" style="opacity:.88">'
+                        : '';
+                    const decorative = coverUrl ? '' :
+                        '<div aria-hidden="true" class="absolute" style="width:190px;height:190px;left:-42px;top:-48px;border:1px solid rgba(255,255,255,.22);border-radius:50%;box-shadow:0 0 0 22px rgba(255,255,255,.06),0 0 0 48px rgba(255,255,255,.04)"></div>' +
+                        '<i aria-hidden="true" class="fa-solid ' + icon + ' absolute" style="left:24px;top:24px;font-size:76px;color:rgba(255,255,255,.18);transform:rotate(-12deg)"></i>';
+                    button.innerHTML = image + decorative +
+                        '<span aria-hidden="true" class="absolute inset-0" style="background:linear-gradient(180deg,rgba(8,18,38,.10) 0%,rgba(8,18,38,.34) 38%,rgba(8,18,38,.94) 100%)"></span>' +
+                        '<span class="relative flex flex-col justify-between p-5" style="min-height:224px">' +
+                            '<span class="flex items-center justify-between gap-2">' +
+                                '<span class="rounded-full px-3 py-1 text-[11px] font-bold" style="background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.24);backdrop-filter:blur(8px)">معرض المدرسة</span>' +
+                                '<span class="flex items-center justify-center rounded-full" style="width:40px;height:40px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.25)"><i class="fa-solid ' + icon + '" aria-hidden="true"></i></span>' +
+                            '</span>' +
+                            '<span class="block">' +
+                                '<strong class="block text-xl font-extrabold" style="line-height:1.2;text-shadow:0 2px 8px rgba(0,0,0,.35)">' + photoAlbumEscape(title) + '</strong>' +
+                                '<span class="mt-2 block text-xs" style="line-height:1.5;color:rgba(255,255,255,.88);text-shadow:0 1px 5px rgba(0,0,0,.35)">' + photoAlbumEscape(description) + '</span>' +
+                                '<span class="inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-bold" style="margin-top:16px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.22)">' +
+                                    '<i class="fa-solid fa-folder-open" aria-hidden="true"></i>' + count + ' ألبوم <i class="fa-solid fa-arrow-left mr-1" aria-hidden="true"></i>' +
+                                '</span>' +
+                            '</span>' +
+                        '</span>';
+                    button.addEventListener('click', () => openPhotoAlbumCategory(id));
+                    if (coverUrl) {
+                        const coverImage = button.querySelector('img');
+                        coverImage.addEventListener('error', () => {
+                            coverImage.remove();
+                            button.style.background = palettes[index % palettes.length];
+                            const fallback = document.createElement('i');
+                            fallback.className = 'fa-solid ' + icon + ' absolute';
+                            fallback.setAttribute('aria-hidden', 'true');
+                            fallback.style.cssText = 'left:24px;top:24px;font-size:76px;color:rgba(255,255,255,.18);transform:rotate(-12deg)';
+                            button.insertBefore(fallback, button.firstChild);
+                        }, { once: true });
+                    }
+                    card.appendChild(button);
+
+                    if (admin && !category.legacy && id !== 'legacy') {
+                        const row = document.createElement('div');
+                        row.className = 'flex gap-2 border-t bg-slate-50 p-3';
+                        const edit = document.createElement('button');
+                        edit.textContent = 'تعديل';
+                        edit.className = 'flex-1 rounded-lg bg-amber-100 text-amber-900 p-2 text-xs font-bold';
+                        edit.onclick = () => openPhotoAlbumCategoryEdit(id);
+                        const remove = document.createElement('button');
+                        remove.textContent = 'حذف';
+                        remove.className = 'rounded-lg bg-red-100 text-red-700 p-2 text-xs font-bold';
+                        remove.onclick = () => deletePhotoAlbumCategory(id);
+                        row.append(edit, remove);
+                        card.appendChild(row);
+                    }
+                    cg.appendChild(card);
+                });
+                if (st) st.textContent = 'اختر تصنيفًا لعرض الألبومات.';
+                return;
+            }
+
+            const category = photoAlbumCategoriesCache.find(item =>
+                String(item.id) === currentPhotoAlbumCategoryId
+            );
+            document.getElementById('photoAlbumCurrentCategoryTitle').textContent = category?.title || 'الألبومات';
+            document.getElementById('photoAlbumCreateInCategoryButton')?.classList.toggle('hidden', !admin);
+            const albums = photoAlbumsCache.filter(album =>
+                String(album.categoryId || 'legacy') === currentPhotoAlbumCategoryId
+            );
+            albums.forEach((album, index) => {
+                const card = document.createElement('article');
+                card.className = 'bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm';
+                const cover = getSafeHttpsUrl(album.coverUrl) || photoAlbumPlaceholder(album.title);
+                const images = Array.isArray(album.images) ? album.images.length : Number(album.imageCount || 0);
+                const videos = Array.isArray(album.media)
+                    ? album.media.filter(item => item.type === 'video').length
+                    : Number(album.videoCount || 0);
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'block w-full text-right';
+                button.innerHTML = '<img src="' + photoAlbumEscape(cover) + '" alt="' + photoAlbumEscape(album.title || 'ألبوم') + '" loading="' + (index < 3 ? 'eager' : 'lazy') + '" class="w-full h-48 object-cover"><div class="p-4"><h3 class="font-extrabold text-navy">' + photoAlbumEscape(album.title || 'ألبوم') + '</h3><p class="text-xs text-slate-500 mt-1">' + photoAlbumEscape(album.description || 'اضغط لعرض المحتويات') + '</p><span class="text-xs text-slate-500">' + images + ' صورة · ' + videos + ' فيديو</span></div>';
+                button.onclick = () => openPhotoAlbum(album.id);
+                card.appendChild(button);
+                if (admin) {
+                    const controls = document.createElement('div');
+                    controls.className = 'flex items-center gap-2 border-t bg-slate-50 p-3';
+                    const checkbox = document.createElement('input');
+                    checkbox.type = 'checkbox';
+                    checkbox.className = 'h-4 w-4 accent-blue-700';
+                    checkbox.checked = imageContentSelections.albums.has(String(album.id));
+                    checkbox.setAttribute('aria-label', 'تحديد الألبوم ' + (album.title || ''));
+                    checkbox.addEventListener('click', event => event.stopPropagation());
+                    checkbox.addEventListener('change', () => toggleContentSelection('albums', String(album.id), checkbox.checked));
+                    const label = document.createElement('span');
+                    label.className = 'text-xs text-slate-600 ml-auto';
+                    label.textContent = 'تحديد';
+                    controls.append(checkbox, label);
+                    attachContentDragSort(card, 'albums', String(album.id), controls);
+                    card.appendChild(controls);
+                }
+                g.appendChild(card);
+            });
+            contentSelectionStatus('albums');
+            if (st) st.textContent = albums.length ? 'اختر ألبومًا لعرض محتوياته.' : 'لا توجد ألبومات داخل هذا التصنيف.';
+        }
         function fillPhotoAlbumCategorySelect(id){const s=document.getElementById('photoAlbumCategoryInput');if(!s)return;s.innerHTML='';photoAlbumCategoriesCache.filter(c=>String(c.id)!=='legacy'&&!c.legacy).forEach(c=>{const o=document.createElement('option');o.value=c.id;o.textContent=c.title;s.appendChild(o);});s.disabled=!s.options.length;if(!s.options.length){const o=document.createElement('option');o.value='';o.textContent='أنشئ تصنيفًا أولًا';s.appendChild(o);}else s.value=id&&Array.from(s.options).some(o=>o.value===String(id))?String(id):s.options[0].value;}
         function openPhotoAlbumCategoryCreate(){if(!hasDualAdminAuthorization())return;photoAlbumCategoryEditId=null;document.getElementById('photoAlbumCategoryEditorTitle').textContent='إضافة تصنيف جديد';document.getElementById('photoAlbumCategoryNameInput').value='';document.getElementById('photoAlbumCategoryDescriptionInput').value='';document.getElementById('photoAlbumCategoryEditorStatus').textContent='';openAccessibleModal(document.getElementById('photoAlbumCategoryEditor'),'#photoAlbumCategoryNameInput',closePhotoAlbumCategoryEditor);}
         function openPhotoAlbumCategoryEdit(id){if(!hasDualAdminAuthorization())return;const c=photoAlbumCategoriesCache.find(x=>String(x.id)===String(id));if(!c||c.legacy)return;photoAlbumCategoryEditId=String(id);document.getElementById('photoAlbumCategoryEditorTitle').textContent='تعديل التصنيف';document.getElementById('photoAlbumCategoryNameInput').value=c.title||'';document.getElementById('photoAlbumCategoryDescriptionInput').value=c.description||'';document.getElementById('photoAlbumCategoryEditorStatus').textContent='';openAccessibleModal(document.getElementById('photoAlbumCategoryEditor'),'#photoAlbumCategoryNameInput',closePhotoAlbumCategoryEditor);}
