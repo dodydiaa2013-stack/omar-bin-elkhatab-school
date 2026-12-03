@@ -299,61 +299,9 @@
         const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzrTk0km_VUQvfzsHfZGXm-yHlb8muchjMSbV9450dKThQQIt0nXh0mMWoRqe1DNfIF/exec";
 </script>
 <script>
-    // ابدأ طلب تعديلات النصوص أثناء قراءة الصفحة بدل انتظار DOMContentLoaded.
-    // إذا وصلت الاستجابة قبل تجهيز عناصر الصفحة، احتفظ بها حتى تصبح جاهزة.
-    (() => {
-        const endpoint = GOOGLE_SCRIPT_URL;
-        window.__pageChangesDomReady = false;
-        window.__earlyPageChangesReceived = false;
-
-        window.receivePageChangesEarly = function(data) {
-            if (window.__pageChangesDomReady &&
-                typeof window.receivePageChanges === "function") {
-                window.receivePageChanges(data);
-                return;
-            }
-
-            window.__earlyPageChangesData = data;
-            window.__earlyPageChangesReceived = true;
-        };
-
-        const request = document.createElement("script");
-        request.async = true;
-        request.src = endpoint +
-            "?action=pageChanges&environment=PRODUCTION&callback=receivePageChangesEarly&_=" +
-            Date.now();
-
-        const earlyRequestTimeout = setTimeout(() => {
-            if (window.__earlyPageChangesReceived) return;
-            window.__earlyPageChangesFailed = true;
-            request.remove();
-            if (window.__pageChangesDomReady && typeof window.loadSavedPageChanges === "function") window.loadSavedPageChanges();
-        }, 15000);
-
-        request.onload = () => {
-            clearTimeout(earlyRequestTimeout);
-            // قد يكتمل تحميل السكربت دون استدعاء callback؛ لا تترك الصفحة دون خطة بديلة.
-            if (!window.__earlyPageChangesReceived) {
-                window.__earlyPageChangesFailed = true;
-                if (window.__pageChangesDomReady &&
-                    typeof window.loadSavedPageChanges === "function") {
-                    window.loadSavedPageChanges();
-                }
-            }
-        };
-
-        request.onerror = () => {
-            clearTimeout(earlyRequestTimeout);
-            window.__earlyPageChangesFailed = true;
-            console.warn("تعذر تحميل تعديلات النصوص مبكرًا؛ سيتم استخدام مسار التحميل الاحتياطي.");
-            if (window.__pageChangesDomReady &&
-                typeof window.loadSavedPageChanges === "function") {
-                window.loadSavedPageChanges();
-            }
-        };
-
-        document.head.appendChild(request);
-    })();
+    // لا تُحمّل النصوص الديناميكية في صفحة الزوار؛ مصدر العرض هو HTML المنشور.
+    // يقرأ المحرر النصوص المحفوظة بعد اكتمال التحقق الإداري.
+    window.__pageChangesDomReady = false;
 </script>
 
 
@@ -1691,22 +1639,10 @@ window.addEventListener('DOMContentLoaded', () => {
     loadSecondGradeSchedulesFromDrive();
     renderTabletGallery();
     assignPageEditIds();
-    // لا نعرض النصوص الافتراضية قبل اكتمال استرجاع النصوص المحفوظة أو النسخة الاحتياطية.
 
-    // أصبحت عناصر الصفحة جاهزة؛ طبّق الاستجابة المبكرة إن كانت وصلت بالفعل.
+    // الزوار يعرضون النصوص المنشورة داخل index.html مباشرة.
+    // تحميل نسخة GitHub الديناميكية مؤجل إلى ما بعد اكتمال دخول الإدارة.
     window.__pageChangesDomReady = true;
-    if (window.__earlyPageChangesReceived) {
-        const earlyData = window.__earlyPageChangesData;
-        window.__earlyPageChangesData = null;
-        window.__earlyPageChangesReceived = false;
-        receivePageChanges(earlyData);
-    } else if (window.__earlyPageChangesFailed) {
-        loadSavedPageChanges();
-    }
-    if (window.__pageChangesFallbackPending) {
-        applyCachedPageChangesFallback(window.__pageChangesFallbackPending);
-        window.__pageChangesFallbackPending = '';
-    }
     updateTeacherUI();
     if (document.documentElement.getAttribute('data-invalid-admin-entry') === 'true') {
         window.alert('رابط الدخول إلى لوحة الإدارة غير صحيح أو غير صالح');
@@ -4107,6 +4043,8 @@ function handleGoogleCredentialResponse(response) {
         refreshPhotoAlbumAuthorizationUI_();
         if (hasDualAdminAuthorization()) {
             closeAccessibleModal(document.getElementById('adminModal'));
+            // حمّل أحدث النصوص المحفوظة للمحرر بعد اكتمال التحقق الإداري فقط.
+            loadSavedPageChanges();
             alert('تم التحقق من كلمة المرور وحساب Google بنجاح.');
         }
     };
