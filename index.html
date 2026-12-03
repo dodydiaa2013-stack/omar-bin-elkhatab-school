@@ -6657,6 +6657,13 @@ async function deletePhotoAlbumImage(imageId) {
             viewer.querySelector('#photoAlbumVideoViewerTitle').textContent = videoTitle || 'فيديو الألبوم';
             const frame = viewer.querySelector('#photoAlbumVideoViewerFrame');
             frame.title = videoTitle || 'فيديو الألبوم';
+            // تقييد مشغّل Google Drive داخل الإطار: منع النوافذ المنبثقة والتنقل إلى صفحات خارج الموقع.
+            // يظل YouTube على سلوكه السابق دون تغيير.
+            if (/^https:\/\/drive\.google\.com\/file\//i.test(url)) {
+                frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-presentation');
+            } else {
+                frame.removeAttribute('sandbox');
+            }
             frame.src = url;
             viewer._setVideoSize(size === 'large' ? 'large' : 'medium');
             viewer.classList.remove('hidden');
