@@ -6586,8 +6586,166 @@ async function deletePhotoAlbumImage(imageId) {
         function openPhotoAlbumEdit(){const a=photoAlbumsCache.find(x=>String(x.id)===String(currentPhotoAlbumId));if(!a||!hasDualAdminAuthorization())return;photoAlbumEditId=a.id;document.getElementById('photoAlbumEditorTitle').textContent='تعديل بيانات الألبوم';document.getElementById('photoAlbumNameInput').value=a.title||'';document.getElementById('photoAlbumDescriptionInput').value=a.description||'';document.getElementById('photoAlbumCoverInput').value='';fillPhotoAlbumCategorySelect(a.categoryId);document.getElementById('photoAlbumCategoryInput').disabled=true;document.getElementById('photoAlbumEditorStatus').textContent='التصنيف ثابت عند تعديل بيانات الألبوم.';openAccessibleModal(document.getElementById('photoAlbumEditor'),'#photoAlbumNameInput',closePhotoAlbumEditor);}
         function closePhotoAlbumEditor(){document.getElementById('photoAlbumCategoryInput').disabled=false;closeAccessibleModal(document.getElementById('photoAlbumEditor'));}
         async function savePhotoAlbum(){if(!hasDualAdminAuthorization())return;const title=document.getElementById('photoAlbumNameInput').value.trim(),description=document.getElementById('photoAlbumDescriptionInput').value.trim(),cover=document.getElementById('photoAlbumCoverInput').files[0],categoryId=document.getElementById('photoAlbumCategoryInput').value,st=document.getElementById('photoAlbumEditorStatus'),b=document.getElementById('photoAlbumSaveButton');if(!title){st.textContent='اكتب اسم الألبوم.';return;}if(!photoAlbumEditId&&!categoryId){st.textContent='أنشئ تصنيفًا أولًا.';return;}if(cover&&(!['image/jpeg','image/png','image/webp','image/gif'].includes(cover.type)||cover.size>4*1024*1024)){st.textContent='الغلاف يجب ألا يتجاوز 4 ميجابايت.';return;}b.disabled=true;st.textContent='جارٍ الحفظ...';try{const fields={albumId:photoAlbumEditId||'',categoryId,title,description};if(cover){fields.coverName=cover.name;fields.coverMimeType=cover.type;fields.coverData=await prepareImageUploadData(cover,photoAlbumReadFile);}const id=photoAlbumEditId;await photoAlbumPost(id?'updatePhotoAlbum':'createPhotoAlbum',fields);closePhotoAlbumEditor();await loadPhotoAlbums(true);if(id){const a=photoAlbumsCache.find(x=>String(x.id)===String(id));if(a)openPhotoAlbum(a.id);}}catch(e){st.textContent=e.message||'تعذر حفظ الألبوم.';}finally{b.disabled=false;}}
+        // عارض فيديو مستقل داخل الموقع: مقاسان (متوسط/كبير) مع إبقاء مصدر YouTube/Drive الحالي.
+        let photoAlbumVideoViewerReturnFocus = null;
+        function openPhotoAlbumVideoViewer(videoUrl, videoTitle, size) {
+            const url = getSafeHttpsUrl(videoUrl);
+            if (!url) return;
+            let viewer = document.getElementById('photoAlbumVideoViewer');
+            if (!viewer) {
+                viewer = document.createElement('div');
+                viewer.id = 'photoAlbumVideoViewer';
+                viewer.className = 'fixed inset-0 z-[101] hidden items-center justify-center overflow-y-auto bg-black/90 p-3 sm:p-6';
+                viewer.setAttribute('role', 'dialog');
+                viewer.setAttribute('aria-modal', 'true');
+                viewer.setAttribute('aria-label', 'مشاهدة فيديو الألبوم');
+                viewer.innerHTML = `
+                    <section class="relative flex w-full flex-col rounded-xl bg-slate-950 p-3 shadow-2xl" style="max-width:min(100%, 56rem)">
+                        <header class="mb-3 flex flex-wrap items-center justify-between gap-2 text-white">
+                            <p id="photoAlbumVideoViewerTitle" class="min-w-0 flex-1 truncate text-sm font-bold"></p>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button type="button" data-video-size="medium" class="rounded-lg bg-white/15 px-3 py-2 text-xs font-bold hover:bg-white/25" aria-pressed="true">متوسط</button>
+                                <button type="button" data-video-size="large" class="rounded-lg bg-white/15 px-3 py-2 text-xs font-bold hover:bg-white/25" aria-pressed="false">كبير</button>
+                                <button type="button" id="photoAlbumVideoViewerFullscreen" class="rounded-lg bg-white/15 px-3 py-2 text-xs font-bold hover:bg-white/25">ملء الشاشة</button>
+                                <button type="button" id="photoAlbumVideoViewerClose" class="rounded-lg bg-white/15 px-3 py-2 text-xs font-bold hover:bg-white/25" aria-label="إغلاق الفيديو">إغلاق ✕</button>
+                            </div>
+                        </header>
+                        <div class="w-full overflow-hidden rounded-lg bg-black" style="aspect-ratio:16/9">
+                            <iframe id="photoAlbumVideoViewerFrame" class="h-full w-full border-0" title="فيديو الألبوم" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+                        </div>
+                    </section>`;
+                const panel = viewer.querySelector('section');
+                const frame = viewer.querySelector('#photoAlbumVideoViewerFrame');
+                const setSize = mode => {
+                    const large = mode === 'large';
+                    panel.style.maxWidth = large ? 'min(100%, 80rem)' : 'min(100%, 56rem)';
+                    viewer.querySelectorAll('[data-video-size]').forEach(button => {
+                        const active = button.dataset.videoSize === mode;
+                        button.setAttribute('aria-pressed', active ? 'true' : 'false');
+                        button.classList.toggle('bg-slate-700', active);
+                        button.classList.toggle('bg-white/15', !active);
+                    });
+                };
+                viewer._setVideoSize = setSize;
+                viewer.querySelectorAll('[data-video-size]').forEach(button => {
+                    button.addEventListener('click', () => setSize(button.dataset.videoSize));
+                });
+                viewer.querySelector('#photoAlbumVideoViewerClose').addEventListener('click', closePhotoAlbumVideoViewer);
+                viewer.querySelector('#photoAlbumVideoViewerFullscreen').addEventListener('click', async () => {
+                    try {
+                        if (typeof frame.requestFullscreen === 'function') await frame.requestFullscreen();
+                        else if (typeof frame.webkitRequestFullscreen === 'function') frame.webkitRequestFullscreen();
+                        else throw new Error('fullscreen-unavailable');
+                    } catch (error) {
+                        alert('تعذر فتح ملء الشاشة في هذا المتصفح.');
+                    }
+                });
+                viewer.addEventListener('click', event => {
+                    if (event.target === viewer) closePhotoAlbumVideoViewer();
+                });
+                viewer.addEventListener('keydown', event => {
+                    if (event.key === 'Escape') {
+                        event.preventDefault();
+                        closePhotoAlbumVideoViewer();
+                    }
+                });
+                document.body.appendChild(viewer);
+            }
+            if (viewer.classList.contains('hidden')) {
+                photoAlbumVideoViewerReturnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+            }
+            viewer.querySelector('#photoAlbumVideoViewerTitle').textContent = videoTitle || 'فيديو الألبوم';
+            const frame = viewer.querySelector('#photoAlbumVideoViewerFrame');
+            frame.title = videoTitle || 'فيديو الألبوم';
+            frame.src = url;
+            viewer._setVideoSize(size === 'large' ? 'large' : 'medium');
+            viewer.classList.remove('hidden');
+            viewer.classList.add('flex');
+            document.body.classList.add('overflow-hidden');
+            viewer.querySelector('#photoAlbumVideoViewerClose').focus();
+        }
+        function closePhotoAlbumVideoViewer() {
+            const viewer = document.getElementById('photoAlbumVideoViewer');
+            if (!viewer) return;
+            viewer.classList.add('hidden');
+            viewer.classList.remove('flex');
+            const frame = viewer.querySelector('#photoAlbumVideoViewerFrame');
+            if (frame) frame.removeAttribute('src');
+            document.body.classList.remove('overflow-hidden');
+            const returnFocus = photoAlbumVideoViewerReturnFocus;
+            photoAlbumVideoViewerReturnFocus = null;
+            if (returnFocus && returnFocus.isConnected && typeof returnFocus.focus === 'function') {
+                returnFocus.focus({ preventScroll: true });
+            }
+        }
+
         const baseAlbumImageRenderer=renderPhotoAlbumImagesWithoutVideos;
-        function renderPhotoAlbumImages(album){const imgs=Array.isArray(album.images)?album.images:(Array.isArray(album.media)?album.media.filter(x=>x.type!=='video'&&x.type!=='youtube'):[]);baseAlbumImageRenderer(Object.assign({},album,{images:imgs}));const grid=document.getElementById('photoAlbumImagesGrid');if(!grid)return;const videos=Array.isArray(album.media)?album.media.filter(x=>x.type==='video'||x.type==='youtube'):(album.videos||[]);if(videos.length){const empty=grid.querySelector('p');if(empty&&/لا توجد صور/.test(empty.textContent||''))empty.remove();}videos.forEach((v,i)=>{const id=String(v.id||v.fileId||'');if(!id)return;const card=document.createElement('article');card.className='rounded-xl overflow-hidden border border-violet-200 bg-white';if(v.type==='youtube'){const videoId=String(v.videoId||'');if(!/^[A-Za-z0-9_-]{11}$/.test(videoId))return;const frame=document.createElement('iframe');frame.src='https://www.youtube-nocookie.com/embed/'+videoId;frame.title=v.name||'فيديو YouTube';frame.loading='lazy';frame.allow='accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen';frame.allowFullscreen=true;frame.referrerPolicy='strict-origin-when-cross-origin';frame.className='w-full aspect-video border-0 bg-slate-950';card.appendChild(frame);const expand=document.createElement('button');expand.type='button';expand.className='m-3 mt-2 rounded-lg bg-slate-100 text-slate-700 px-3 py-2 text-xs font-bold';expand.textContent='تكبير الفيديو';expand.setAttribute('aria-label','عرض فيديو YouTube بملء الشاشة');expand.addEventListener('click',async()=>{try{if(typeof frame.requestFullscreen==='function')await frame.requestFullscreen();else if(typeof frame.webkitRequestFullscreen==='function')frame.webkitRequestFullscreen();else throw new Error('fullscreen-unavailable');}catch(error){alert('تعذر تكبير الفيديو من هذا المتصفح. جرّب زر ملء الشاشة داخل مشغل YouTube.');}});card.appendChild(expand);}else{const driveId=String(v.driveFileId||v.id||v.fileId||'');if(!/^[A-Za-z0-9_-]{10,200}$/.test(driveId))return;const frame=document.createElement('iframe');frame.src='https://drive.google.com/file/d/'+encodeURIComponent(driveId)+'/preview';frame.title=v.name||'فيديو من Google Drive';frame.loading='lazy';frame.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';frame.allowFullscreen=true;frame.referrerPolicy='strict-origin-when-cross-origin';frame.className='w-full aspect-video border-0 bg-slate-950';card.appendChild(frame);}const title=document.createElement('p');title.className='p-3 text-xs font-bold text-navy';title.textContent=v.name||('فيديو '+(i+1));card.appendChild(title);if(hasDualAdminAuthorization()){const d=document.createElement('button');d.type='button';d.className='m-3 mt-0 rounded-lg bg-red-100 text-red-700 px-3 py-2 text-xs font-bold';d.textContent='حذف الفيديو';d.onclick=()=>deletePhotoAlbumVideo(id);card.appendChild(d);}grid.appendChild(card);});}
+        function renderPhotoAlbumImages(album) {
+            const imgs = Array.isArray(album.images) ? album.images : (Array.isArray(album.media) ? album.media.filter(x => x.type !== 'video' && x.type !== 'youtube') : []);
+            baseAlbumImageRenderer(Object.assign({}, album, { images: imgs }));
+            const grid = document.getElementById('photoAlbumImagesGrid');
+            if (!grid) return;
+            const videos = Array.isArray(album.media) ? album.media.filter(x => x.type === 'video' || x.type === 'youtube') : (album.videos || []);
+            if (videos.length) {
+                const empty = grid.querySelector('p');
+                if (empty && /لا توجد صور/.test(empty.textContent || '')) empty.remove();
+            }
+            videos.forEach((v, i) => {
+                const id = String(v.id || v.fileId || '');
+                if (!id) return;
+                const card = document.createElement('article');
+                card.className = 'rounded-xl overflow-hidden border border-violet-200 bg-white';
+                let videoUrl = '';
+                if (v.type === 'youtube') {
+                    const videoId = String(v.videoId || '');
+                    if (!/^[A-Za-z0-9_-]{11}$/.test(videoId)) return;
+                    videoUrl = 'https://www.youtube-nocookie.com/embed/' + videoId;
+                } else {
+                    const driveId = String(v.driveFileId || v.id || v.fileId || '');
+                    if (!/^[A-Za-z0-9_-]{10,200}$/.test(driveId)) return;
+                    videoUrl = 'https://drive.google.com/file/d/' + encodeURIComponent(driveId) + '/preview';
+                }
+                const frame = document.createElement('iframe');
+                frame.src = videoUrl;
+                frame.title = v.name || (v.type === 'youtube' ? 'فيديو YouTube' : 'فيديو من Google Drive');
+                frame.loading = 'lazy';
+                frame.allow = 'accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen';
+                frame.allowFullscreen = true;
+                frame.referrerPolicy = 'strict-origin-when-cross-origin';
+                frame.className = 'w-full aspect-video border-0 bg-slate-950';
+                card.appendChild(frame);
+
+                const title = document.createElement('p');
+                title.className = 'p-3 text-xs font-bold text-navy';
+                title.textContent = v.name || ('فيديو ' + (i + 1));
+                card.appendChild(title);
+
+                const viewControls = document.createElement('div');
+                viewControls.className = 'flex flex-wrap gap-2 px-3 pb-3';
+                const medium = document.createElement('button');
+                medium.type = 'button';
+                medium.className = 'flex-1 rounded-lg bg-violet-100 text-violet-900 px-3 py-2 text-xs font-bold hover:bg-violet-200';
+                medium.textContent = 'عرض متوسط';
+                medium.addEventListener('click', () => openPhotoAlbumVideoViewer(videoUrl, title.textContent, 'medium'));
+                const large = document.createElement('button');
+                large.type = 'button';
+                large.className = 'flex-1 rounded-lg bg-slate-700 text-white px-3 py-2 text-xs font-bold hover:bg-slate-800';
+                large.textContent = 'عرض كبير';
+                large.addEventListener('click', () => openPhotoAlbumVideoViewer(videoUrl, title.textContent, 'large'));
+                viewControls.append(medium, large);
+                card.appendChild(viewControls);
+
+                if (hasDualAdminAuthorization()) {
+                    const d = document.createElement('button');
+                    d.type = 'button';
+                    d.className = 'm-3 mt-0 rounded-lg bg-red-100 text-red-700 px-3 py-2 text-xs font-bold';
+                    d.textContent = 'حذف الفيديو';
+                    d.onclick = () => deletePhotoAlbumVideo(id);
+                    card.appendChild(d);
+                }
+                grid.appendChild(card);
+            });
+        }
         function openPhotoAlbumVideoEmbedForm(){if(!hasDualAdminAuthorization()){alert('يلزم تسجيل دخول المسؤول.');return;}document.getElementById('photoAlbumVideoEmbedForm')?.classList.remove('hidden');document.getElementById('photoAlbumYouTubeUrl')?.focus();}
         function closePhotoAlbumVideoEmbedForm(){document.getElementById('photoAlbumVideoEmbedForm')?.classList.add('hidden');const u=document.getElementById('photoAlbumYouTubeUrl');const t=document.getElementById('photoAlbumYouTubeTitle');if(u)u.value='';if(t)t.value='';}
         function extractYouTubeVideoId(value){const s=String(value||'').trim();const m=s.match(/^(?:https?:\/\/)?(?:www\.)?(?:youtube\.com\/(?:watch\?(?:[^#]*&)?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})(?:[?&#/].*)?$/i);return m?m[1]:'';}
