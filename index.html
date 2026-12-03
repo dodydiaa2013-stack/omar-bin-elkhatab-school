@@ -1631,6 +1631,8 @@
 window.addEventListener('DOMContentLoaded', () => {
     initLocalStorage();
     initializeTabNavigation();
+    // Restore the last known schedule image URLs before the first visible render.
+    loadScheduleCachesFromLocal();
     // Photo albums are loaded independently after page initialization.
     renderSchedules();
             renderSecondGradeSchedules();
@@ -3204,6 +3206,7 @@ async function loadSecondGradeSchedulesFromDrive() {
     try {
         const schedules = await fetchSecondGradeSchedulesSnapshot();
         secondGradeDriveSchedules = schedules;
+        saveScheduleCacheToLocal('second', schedules);
         renderSecondGradeSchedules();
         return schedules;
     } catch (error) {
@@ -3503,8 +3506,8 @@ async function loadSchedulesFromDrive() {
     try {
         const schedules = await fetchSchedulesSnapshot();
         driveSchedules = schedules;
+        saveScheduleCacheToLocal('first', schedules);
         renderSchedules();
-            renderSecondGradeSchedules();
         return schedules;
     } catch (error) {
         console.error('Schedules loading error:', error);
@@ -4174,6 +4177,59 @@ function loadGoogleIdentityScript() {
 
 
         const CLASSES = ["1/1", "1/2", "1/3", "1/4", "1/5", "1/6", "1/7", "1/8"];
+const SCHEDULE_CACHE_KEYS = {
+    first: 'obk_first_grade_schedules_cache_v1',
+    second: 'obk_second_grade_schedules_cache_v1'
+};
+
+function readScheduleCacheFromLocal(grade) {
+    try {
+        const raw = localStorage.getItem(SCHEDULE_CACHE_KEYS[grade]);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) ||
+            !parsed.schedules || typeof parsed.schedules !== 'object') return null;
+        const allowedClasses = grade === 'first' ? CLASSES : SECOND_GRADE_CLASSES;
+        const cached = {};
+        allowedClasses.forEach(className => {
+            const item = parsed.schedules[className];
+            const url = item && item.url ? getSafeHttpsUrl(item.url) : '';
+            if (item && item.id && url) cached[className] = { id: String(item.id), url };
+        });
+        return cached;
+    } catch (error) {
+        console.warn('تعذر قراءة النسخة المحلية من قوائم الفصول:', error);
+        return null;
+    }
+}
+
+function saveScheduleCacheToLocal(grade, schedules) {
+    try {
+        const allowedClasses = grade === 'first' ? CLASSES : SECOND_GRADE_CLASSES;
+        const compact = {};
+        allowedClasses.forEach(className => {
+            const item = schedules && schedules[className];
+            const url = item && item.url ? getSafeHttpsUrl(item.url) : '';
+            if (item && item.id && url) compact[className] = { id: String(item.id), url };
+        });
+        localStorage.setItem(SCHEDULE_CACHE_KEYS[grade], JSON.stringify({
+            savedAt: Date.now(),
+            schedules: compact
+        }));
+        return true;
+    } catch (error) {
+        console.warn('تعذر حفظ النسخة المحلية من قوائم الفصول:', error);
+        return false;
+    }
+}
+
+function loadScheduleCachesFromLocal() {
+    const firstGradeCache = readScheduleCacheFromLocal('first');
+    const secondGradeCache = readScheduleCacheFromLocal('second');
+    if (firstGradeCache) driveSchedules = firstGradeCache;
+    if (secondGradeCache) secondGradeDriveSchedules = secondGradeCache;
+}
+
 let driveSchedules = {};
        
 function renderSchedules() {
@@ -4191,7 +4247,7 @@ function renderSchedules() {
     if (management) management.classList.toggle('hidden', !hasDualAdminAuthorization());
     grid.innerHTML = '';
 
-    CLASSES.forEach(cls => {
+    CLASSES.forEach((cls, index) => {
         const item = schedules[cls];
         const imgUrl = item && item.url ? getSafeHttpsUrl(item.url) : '';
         const fileId = item && item.id ? item.id : '';
@@ -4206,7 +4262,7 @@ function renderSchedules() {
                 <button type="button" class="schedule-image-preview block w-full cursor-zoom-in" aria-label="عرض قائمة فصل ${cls} داخل الموقع">
                     <img decoding="async" src="${imgUrl}"
                          alt="قائمة فصل ${cls}"
-                         loading="lazy"
+                         loading="${index < 4 ? 'eager' : 'lazy'}" fetchpriority="${index < 2 ? 'high' : 'auto'}"
                          class="w-full h-52 object-cover rounded-lg border border-slate-200">
                 </button>`;
         } else {
@@ -4833,7 +4889,7 @@ function renderSecondGradeSchedules() {
     if (management) management.classList.toggle('hidden', !hasDualAdminAuthorization());
     grid.innerHTML = '';
 
-    SECOND_GRADE_CLASSES.forEach(cls => {
+    SECOND_GRADE_CLASSES.forEach((cls, index) => {
         const item = schedules[cls];
         const imgUrl = item && item.url ? getSafeHttpsUrl(item.url) : '';
         const fileId = item && item.id ? item.id : '';
@@ -4848,7 +4904,7 @@ function renderSecondGradeSchedules() {
                 <button type="button" class="second-grade-schedule-image-preview block w-full cursor-zoom-in" aria-label="عرض قائمة فصل ${cls} داخل الموقع">
                     <img decoding="async" src="${imgUrl}"
                          alt="قائمة فصل ${cls}"
-                         loading="lazy"
+                         loading="${index < 4 ? 'eager' : 'lazy'}" fetchpriority="${index < 2 ? 'high' : 'auto'}"
                          class="w-full h-52 object-cover rounded-lg border border-slate-200">
                 </button>`;
         } else {
