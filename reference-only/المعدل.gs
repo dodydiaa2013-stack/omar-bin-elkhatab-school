@@ -1496,7 +1496,7 @@ function deletePhotoAlbum(p) {
 function normalizeYouTubeVideoId_(value) {
   const input = String(value || "").trim();
   if (/^[A-Za-z0-9_-]{11}$/.test(input)) return input;
-  const match = input.match(/^(?:https?:\\/\\/)?(?:www\\.)?(?:youtube\\.com\\/(?:watch\\?(?:[^#]*&)?v=|embed\\/|shorts\\/)|youtu\\.be\\/)([A-Za-z0-9_-]{11})(?:[?&#/].*)?$/i);
+  const match = input.match(/^(?:https?:\/\/)?(?:www\.)?(?:youtube\.com\/(?:watch\?(?:[^#]*&)?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})(?:[?&#/].*)?$/i);
   if (!match) throw new Error("رابط YouTube غير صالح. استخدم رابط فيديو عام أو غير مدرج.");
   return match[1];
 }
