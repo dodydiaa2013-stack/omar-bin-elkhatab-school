@@ -156,21 +156,27 @@ function getPhotoAlbums() {
         images.push(image);
         media.push({ type: "image", id: id, name: file.getName(), url: image.url });
       } else if (mime === "video/mp4") {
-        media.push({
-          type: "video",
-          id: id,
-          name: file.getName(),
-          embedUrl: "https://drive.google.com/file/d/" + encodeURIComponent(id) + "/preview"
-        });
+        media.push({ type: "video", id: id, driveFileId: id, name: file.getName() });
       }
     }
+
+    (metadata.videoEmbeds || []).forEach(function(item) {
+      const videoId = String(item.videoId || "");
+      const embedId = String(item.id || "");
+      if (!/^[A-Za-z0-9_-]{11}$/.test(videoId) ||
+          !/^youtube:[A-Za-z0-9]{20,40}$/.test(embedId)) return;
+      media.push({
+        type: "youtube", id: embedId, videoId: videoId,
+        name: String(item.title || "فيديو YouTube").slice(0, 100)
+      });
+    });
 
     const orderedImages = applySavedPhotoContentOrder_(images, "albumImages", folder.getId());
     const orderedMedia = [];
     const imageById = new Map(orderedImages.map(function(item) { return [String(item.id), item]; }));
     media.forEach(function(item) {
       if (item.type === "image" && imageById.has(String(item.id))) orderedMedia.push(item);
-      else if (item.type === "video") orderedMedia.push(item);
+      else if (item.type === "video" || item.type === "youtube") orderedMedia.push(item);
     });
 
     albums.push({
@@ -182,7 +188,7 @@ function getPhotoAlbums() {
       coverFileId: metadata.coverFileId || "",
       coverUrl: coverUrl || (metadata.coverFileId ? getImageUrl(metadata.coverFileId) : ""),
       imageCount: orderedImages.length,
-      videoCount: media.filter(function(item) { return item.type === "video"; }).length,
+      videoCount: media.filter(function(item) { return item.type === "video" || item.type === "youtube"; }).length,
       images: orderedImages,
       media: orderedMedia,
       updatedAt: metadata.updatedAt
@@ -221,56 +227,41 @@ function isFolderInsideFolder(folder, parentFolderId) {
 
 function getPhotoAlbumMetadata(folder) {
   const description = folder.getDescription();
-
-  if (!description) {
-    return {
-      title: folder.getName(),
-      description: "",
-      coverFileId: "",
-      updatedAt: ""
-    };
-  }
-
+  const empty = {
+    title: folder.getName(), description: "", coverFileId: "",
+    videoEmbeds: [], updatedAt: ""
+  };
+  if (!description) return empty;
   try {
     const data = JSON.parse(description);
-
     return {
       title: data.title || folder.getName(),
       description: data.description || "",
       coverFileId: data.coverFileId || "",
+      videoEmbeds: Array.isArray(data.videoEmbeds) ? data.videoEmbeds : [],
       updatedAt: data.updatedAt || ""
     };
   } catch (error) {
-    return {
-      title: folder.getName(),
-      description: "",
-      coverFileId: "",
-      updatedAt: ""
-    };
+    return empty;
   }
 }
 
 function savePhotoAlbumMetadata(folder, data) {
   const oldData = getPhotoAlbumMetadata(folder);
-
   const metadata = {
     title: data.title || oldData.title,
-    description: data.description !== undefined
-      ? data.description
-      : oldData.description,
-    coverFileId: data.coverFileId !== undefined
-      ? data.coverFileId
-      : oldData.coverFileId,
+    description: data.description !== undefined ? data.description : oldData.description,
+    coverFileId: data.coverFileId !== undefined ? data.coverFileId : oldData.coverFileId,
+    videoEmbeds: data.videoEmbeds !== undefined ? data.videoEmbeds : (oldData.videoEmbeds || []),
     updatedAt: new Date().toISOString()
   };
-
   folder.setDescription(JSON.stringify(metadata));
-
   return metadata;
 }
 /* =========================
    قراءة ألبومات معرض الصور
 ========================= */
+
 function savePhotoAlbumCover(folder, p) {
   if (!p.coverData) {
     return getPhotoAlbumMetadata(folder);
@@ -1502,6 +1493,40 @@ function deletePhotoAlbum(p) {
   }
 }
 
+function normalizeYouTubeVideoId_(value) {
+  const input = String(value || "").trim();
+  if (/^[A-Za-z0-9_-]{11}$/.test(input)) return input;
+  const match = input.match(/^(?:https?:\\/\\/)?(?:www\\.)?(?:youtube\\.com\\/(?:watch\\?(?:[^#]*&)?v=|embed\\/|shorts\\/)|youtu\\.be\\/)([A-Za-z0-9_-]{11})(?:[?&#/].*)?$/i);
+  if (!match) throw new Error("رابط YouTube غير صالح. استخدم رابط فيديو عام أو غير مدرج.");
+  return match[1];
+}
+
+function addPhotoAlbumVideoEmbed(p) {
+  try {
+    if (!isPhotoAlbumAdminAuthorized(p)) throw new Error("غير مصرح لك بإضافة فيديو.");
+    const album = getPhotoAlbumFolder(p.albumId);
+    const videoId = normalizeYouTubeVideoId_(p.videoId);
+    const title = String(p.title || "").trim().slice(0, 100) || "فيديو YouTube";
+    const metadata = getPhotoAlbumMetadata(album);
+    const embeds = Array.isArray(metadata.videoEmbeds) ? metadata.videoEmbeds.slice() : [];
+    if (embeds.some(function(item) { return String(item.videoId) === videoId; })) {
+      throw new Error("هذا الفيديو مضاف بالفعل إلى الألبوم.");
+    }
+    const embed = {
+      id: "youtube:" + Utilities.getUuid().replace(/-/g, ""),
+      videoId: videoId, title: title
+    };
+    embeds.push(embed);
+    savePhotoAlbumMetadata(album, { videoEmbeds: embeds });
+    return photoAlbumPostMessage(p, {
+      success: true, message: "تمت إضافة فيديو YouTube.",
+      video: { id: embed.id, type: "youtube", videoId: videoId, name: title }
+    });
+  } catch (error) {
+    return photoAlbumPostMessage(p, { success: false, message: error.message || "تعذرت إضافة فيديو YouTube." });
+  }
+}
+
 function uploadPhotoAlbumVideo(p) {
   let created = null;
   try {
@@ -1523,8 +1548,7 @@ function uploadPhotoAlbumVideo(p) {
     setPublicImage(created);
     return photoAlbumPostMessage(p, {
       success: true, message: "تم رفع الفيديو.",
-      video: { id: created.getId(), name: created.getName(),
-        embedUrl: "https://drive.google.com/file/d/" + encodeURIComponent(created.getId()) + "/preview" }
+      video: { id: created.getId(), driveFileId: created.getId(), type: "video", name: created.getName() }
     });
   } catch (error) {
     if (created) { try { created.setTrashed(true); } catch (ignored) {} }
@@ -1537,7 +1561,15 @@ function deletePhotoAlbumVideo(p) {
     if (!isPhotoAlbumAdminAuthorized(p)) throw new Error("غير مصرح لك بحذف الفيديو.");
     const album = getPhotoAlbumFolder(p.albumId);
     const id = String(p.videoId || "").trim();
-    if (!id) throw new Error("معرّف الفيديو غير موجود.");
+    if (!id || id.length > 200) throw new Error("معرّف الفيديو غير صالح.");
+    if (id.indexOf("youtube:") === 0) {
+      const metadata = getPhotoAlbumMetadata(album);
+      const embeds = Array.isArray(metadata.videoEmbeds) ? metadata.videoEmbeds : [];
+      const remaining = embeds.filter(function(item) { return String(item.id || "") !== id; });
+      if (remaining.length === embeds.length) throw new Error("فيديو YouTube المحدد لا يتبع هذا الألبوم.");
+      savePhotoAlbumMetadata(album, { videoEmbeds: remaining });
+      return photoAlbumPostMessage(p, { success: true, message: "تم حذف فيديو YouTube من الألبوم." });
+    }
     const file = DriveApp.getFileById(id);
     if (!isFileInsideFolder(file, album.getId()) || String(file.getMimeType()).toLowerCase() !== "video/mp4") {
       throw new Error("الفيديو المحدد لا يتبع هذا الألبوم.");
@@ -1865,6 +1897,7 @@ function doPost(e) {
     if (action === "updatePhotoAlbumCategory") return updatePhotoAlbumCategory(p);
     if (action === "deletePhotoAlbumCategory") return deletePhotoAlbumCategory(p);
     if (action === "uploadPhotoAlbumVideo") return uploadPhotoAlbumVideo(p);
+    if (action === "addPhotoAlbumVideoEmbed") return addPhotoAlbumVideoEmbed(p);
     if (action === "deletePhotoAlbumVideo") return deletePhotoAlbumVideo(p);
 
     if (action === "createPhotoAlbum") {
