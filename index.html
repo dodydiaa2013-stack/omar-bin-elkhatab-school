@@ -6568,15 +6568,16 @@ async function deletePhotoAlbumImage(imageId) {
         async function deletePhotoAlbumCategory(id) {
             if (!hasDualAdminAuthorization() || !confirm('سيُحذف التصنيف إذا كان فارغًا فقط. لن تُحذف الألبومات. متابعة؟')) return;
             const key = 'album-delete-category-' + String(id);
+            const status = document.getElementById('photoAlbumsStatus');
             if (!beginImageOperation(key)) return;
             try {
-                setPhotoAlbumOperationProgress('جارٍ حذف التصنيف...', 25);
+                if (status) status.textContent = 'جارٍ حذف التصنيف...';
                 await photoAlbumPost('deletePhotoAlbumCategory', { categoryId: String(id) });
-                setPhotoAlbumOperationProgress('تم تأكيد الحذف. جارٍ تحديث التصنيفات...', 80);
+                if (status) status.textContent = 'تم تأكيد الحذف. جارٍ تحديث التصنيفات...';
                 await loadPhotoAlbums(true);
-                finishPhotoAlbumOperationProgress('تم حذف التصنيف بنجاح.', true);
+                if (status) status.textContent = 'تم حذف التصنيف بنجاح.';
             } catch (error) {
-                finishPhotoAlbumOperationProgress(error.message || 'تعذر حذف التصنيف؛ تأكد أنه فارغ.', false);
+                if (status) status.textContent = error.message || 'تعذر حذف التصنيف؛ تأكد أنه فارغ.';
             } finally {
                 endImageOperation(key);
             }
