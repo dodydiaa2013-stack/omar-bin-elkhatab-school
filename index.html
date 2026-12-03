@@ -293,6 +293,10 @@
     html[data-admin-entry="true"] #adminModal > [role="dialog"] > button[aria-label="إغلاق نافذة تسجيل الدخول"] {
         display: none !important;
     }
+    /* أخفِ النصوص القابلة للتحرير حتى تُطبّق النسخة المحفوظة، مع الحفاظ على المساحة. */
+    html:not(.page-changes-ready) [data-page-edit-id] {
+        visibility: hidden !important;
+    }
 </style>
 <script>
     // تعريف رابط خادم الإنتاج قبل سكربت التحميل المبكر لتجنب ReferenceError.
@@ -305,6 +309,11 @@
         const endpoint = GOOGLE_SCRIPT_URL;
         window.__pageChangesDomReady = false;
         window.__earlyPageChangesReceived = false;
+        window.showPageTextContent = function() {
+            document.documentElement.classList.add("page-changes-ready");
+        };
+        // حد أقصى للانتظار: لا نترك النصوص مخفية إذا تعذر الوصول إلى الخادم.
+        setTimeout(window.showPageTextContent, 15000);
 
         window.receivePageChangesEarly = function(data) {
             if (window.__pageChangesDomReady &&
@@ -1707,6 +1716,9 @@ window.addEventListener('DOMContentLoaded', () => {
         applyCachedPageChangesFallback(window.__pageChangesFallbackPending);
         window.__pageChangesFallbackPending = '';
     }
+    if (window.__earlyPageChangesReceived || window.__earlyPageChangesFailed) {
+        window.showPageTextContent();
+    }
     updateTeacherUI();
     if (document.documentElement.getAttribute('data-invalid-admin-entry') === 'true') {
         window.alert('رابط الدخول إلى لوحة الإدارة غير صحيح أو غير صالح');
@@ -2789,6 +2801,7 @@ function applyCachedPageChangesFallback(reason) {
         window.__productionPageChangesUsingLocalFallback = true;
         window.__productionPageChangesBackendReady = false;
         console.warn('[PageChanges] عُرضت آخر نسخة محلية مؤقتًا؛ الحفظ معطل حتى تأكيد الخادم.', reason || '');
+        if (typeof window.showPageTextContent === 'function') window.showPageTextContent();
         return true;
     } catch (error) {
         console.warn('[PageChanges] تعذر قراءة النسخة المحلية البديلة.', error);
@@ -2952,6 +2965,7 @@ function receivePageChanges(data) {
         const message = data && (data.message || data.error) ? (data.message || data.error) : 'استجابة الخادم لا تحتوي على قائمة تعديلات صحيحة.';
         console.error('[PageChanges] تعذر استرجاع تعديلات نصوص الموقع:', message);
         applyCachedPageChangesFallback('invalid-server-response');
+        if (typeof window.showPageTextContent === 'function') window.showPageTextContent();
         return false;
     }
     const normalized = normalizeFixedPageChanges(data.changes);
@@ -2967,6 +2981,7 @@ function receivePageChanges(data) {
         window.__productionPageChangesBackendReady = false;
         console.warn('[PageChanges] توجد تعديلات مفقودة أو غير صالحة؛ لن نعتمد الاستجابة أو نحدّث الكاش.');
         applyCachedPageChangesFallback('incomplete-server-apply');
+        if (typeof window.showPageTextContent === 'function') window.showPageTextContent();
         return false;
     }
     window.__productionPageChangesBackendReady = true;
@@ -2977,6 +2992,7 @@ function receivePageChanges(data) {
     document.querySelectorAll('#tickerText .ticker-message').forEach((message,index) =>
         message.classList.toggle('active', index === currentNewsIndex)
     );
+    if (typeof window.showPageTextContent === 'function') window.showPageTextContent();
     return true;
 }
 
