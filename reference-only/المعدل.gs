@@ -1510,9 +1510,9 @@ function uploadPhotoAlbumVideo(p) {
     const mime = String(p.mimeType || "").toLowerCase();
     const name = getSafeFileName(p.fileName || "school-video.mp4");
     const data = String(p.data || "");
-    const maxBytes = 5 * 1024 * 1024;
+    const maxBytes = 10 * 1024 * 1024;
     if (mime !== "video/mp4" || !data || data.length > Math.ceil(maxBytes * 4 / 3) + 16) {
-      throw new Error("الفيديو يجب أن يكون MP4 وبحجم لا يتجاوز 5 ميجابايت.");
+      throw new Error("الفيديو يجب أن يكون MP4 وبحجم لا يتجاوز 10 ميجابايت.");
     }
     const bytes = Utilities.base64Decode(data);
     if (bytes.length < 12 || bytes.length > maxBytes ||
