@@ -6705,15 +6705,25 @@ async function deletePhotoAlbumImage(imageId) {
                     if (!/^[A-Za-z0-9_-]{10,200}$/.test(driveId)) return;
                     videoUrl = 'https://drive.google.com/file/d/' + encodeURIComponent(driveId) + '/preview';
                 }
-                const frame = document.createElement('iframe');
-                frame.src = videoUrl;
-                frame.title = v.name || (v.type === 'youtube' ? 'فيديو YouTube' : 'فيديو من Google Drive');
-                frame.loading = 'lazy';
-                frame.allow = 'accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen';
-                frame.allowFullscreen = true;
-                frame.referrerPolicy = 'strict-origin-when-cross-origin';
-                frame.className = 'w-full aspect-video border-0 bg-slate-950';
-                card.appendChild(frame);
+                const previewButton = document.createElement('button');
+                previewButton.type = 'button';
+                previewButton.className = 'relative block w-full overflow-hidden bg-slate-950 aspect-video group';
+                previewButton.setAttribute('aria-label', 'تشغيل ' + (v.name || 'فيديو الألبوم')) ;
+                const previewImage = document.createElement('img');
+                previewImage.src = v.type === 'youtube'
+                    ? 'https://img.youtube.com/vi/' + encodeURIComponent(String(v.videoId)) + '/hqdefault.jpg'
+                    : 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(String(v.driveFileId || v.id || v.fileId)) + '&sz=w640';
+                previewImage.alt = '';
+                previewImage.loading = 'lazy';
+                previewImage.decoding = 'async';
+                previewImage.className = 'absolute inset-0 h-full w-full object-cover';
+                previewImage.onerror = () => { previewImage.style.display = 'none'; };
+                const playOverlay = document.createElement('span');
+                playOverlay.className = 'absolute inset-0 flex items-center justify-center bg-black/20 transition group-hover:bg-black/35';
+                playOverlay.innerHTML = '<span class="flex h-16 w-16 items-center justify-center rounded-full bg-white/90 text-slate-900 shadow-xl text-3xl" aria-hidden="true">▶</span>';
+                previewButton.append(previewImage, playOverlay);
+                previewButton.addEventListener('click', () => openPhotoAlbumVideoViewer(videoUrl, v.name || ('فيديو ' + (i + 1)), 'medium'));
+                card.appendChild(previewButton);
 
                 const title = document.createElement('p');
                 title.className = 'p-3 text-xs font-bold text-navy';
