@@ -789,9 +789,27 @@ function getPhotoContentItemsForOrder_(scope, albumId) {
   }
 
   if (scope === "albums") {
-    return getPhotoAlbums().map(function(album) {
-      return { id: album.id };
-    });
+    // اجمع مجلدات الألبومات مباشرة دون استدعاء getPhotoAlbums لتجنب
+    // الحلقة الدائرية: getPhotoAlbums -> applySaved... -> هذه الدالة.
+    const root = getPhotoAlbumsFolder();
+    const topFolders = root.getFolders();
+
+    while (topFolders.hasNext()) {
+      const folder = topFolders.next();
+      const category = getPhotoAlbumCategoryMetadata_(folder);
+
+      if (category) {
+        const children = folder.getFolders();
+        while (children.hasNext()) {
+          items.push({ id: children.next().getId() });
+        }
+      } else {
+        // الألبومات القديمة الموجودة مباشرة داخل مجلد المعرض.
+        items.push({ id: folder.getId() });
+      }
+    }
+
+    return items;
   }
 
   if (scope === "albumImages") {
@@ -1545,10 +1563,28 @@ function uploadPhotoAlbumVideo(p) {
       throw new Error("محتوى الملف لا يطابق فيديو MP4 صالحًا أو يتجاوز الحد.");
     }
     created = album.createFile(Utilities.newBlob(bytes, mime, name));
+
+    // لا نرسل نجاحًا إلا بعد إعادة فتح الملف والتحقق من وجوده
+    // داخل مجلد الألبوم وبنوعه وحجمه الصحيحين وضبط صلاحية المشاهدة.
     setPublicImage(created);
+    const savedFile = DriveApp.getFileById(created.getId());
+    if (!isFileInsideFolder(savedFile, album.getId()) ||
+        String(savedFile.getMimeType()).toLowerCase() !== "video/mp4" ||
+        savedFile.getSize() !== bytes.length ||
+        savedFile.getSharingAccess() !== DriveApp.Access.ANYONE_WITH_LINK) {
+      throw new Error("لم يكتمل التحقق من حفظ الفيديو وصلاحية عرضه داخل الألبوم.");
+    }
+
     return photoAlbumPostMessage(p, {
-      success: true, message: "تم رفع الفيديو.",
-      video: { id: created.getId(), driveFileId: created.getId(), type: "video", name: created.getName() }
+      success: true,
+      message: "تم حفظ الفيديو والتحقق من وجوده داخل الألبوم.",
+      video: {
+        id: savedFile.getId(),
+        driveFileId: savedFile.getId(),
+        type: "video",
+        name: savedFile.getName(),
+        size: savedFile.getSize()
+      }
     });
   } catch (error) {
     if (created) { try { created.setTrashed(true); } catch (ignored) {} }
