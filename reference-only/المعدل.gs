@@ -798,17 +798,9 @@ function getPhotoContentItemsForOrder_(scope, albumId) {
   }
 
   if (scope === "albums") {
-    const folders = getPhotoAlbumsFolder().getFolders();
-
-    while (folders.hasNext()) {
-      const folder = folders.next();
-
-      items.push({
-        id: folder.getId()
-      });
-    }
-
-    return items;
+    return getPhotoAlbums().map(function(album) {
+      return { id: album.id };
+    });
   }
 
   if (scope === "albumImages") {
@@ -1011,21 +1003,9 @@ function bulkDeletePhotoContent(p) {
       const targets = [];
 
       if (scope === "albums") {
-        const rootFolder = getPhotoAlbumsFolder();
-
         ids.forEach(function(id) {
-          const folder = DriveApp.getFolderById(id);
-
-          if (!isFolderInsideFolder(folder, rootFolder.getId())) {
-            throw new Error(
-              "أحد الألبومات المحددة خارج مجلد المعرض"
-            );
-          }
-
-          targets.push({
-            id: id,
-            item: folder
-          });
+          const folder = getPhotoAlbumFolder(id);
+          targets.push({ id: id, item: folder });
         });
 
       } else {
@@ -1504,14 +1484,7 @@ function deletePhotoAlbum(p) {
       throw new Error("معرّف الألبوم غير موجود");
     }
 
-    const rootFolder = getPhotoAlbumsFolder();
-    const albumFolder = DriveApp.getFolderById(albumId);
-
-    if (!isFolderInsideFolder(albumFolder, rootFolder.getId())) {
-      throw new Error(
-        "الألبوم غير موجود داخل مجلد معرض الصور"
-      );
-    }
+    const albumFolder = getPhotoAlbumFolder(albumId);
 
     // نقل الألبوم ومحتوياته إلى سلة المهملات.
     albumFolder.setTrashed(true);
