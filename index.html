@@ -1,5 +1,5 @@
 ﻿<!DOCTYPE html>
-<html lang="ar" dir="rtl" data-page-edits-pending="true">
+<html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -44,15 +44,7 @@
     <!-- الصورة المحلية لمدخل المدرسة هي المصدر الأول، وGoogle Drive بديل عند تعذرها -->
     <link rel="preload" as="image" href="./assets/school.jpg" imagesrcset="./assets/388x464.webp 388w, ./assets/617x739.webp 617w" imagesizes="(max-width: 456px) calc(100vw - 1.6rem), 388px" fetchpriority="high">
     <title>مدرسة عمر بن الخطاب ث بنين - إدارة المستقبل التعليمية</title>
-    <style id="page-text-pending-visibility">
-        /* امنع ظهور النص الثابت القديم قبل تطبيق النصوص المحفوظة أو النسخة المحلية الاحتياطية. */
-        html[data-page-edits-pending="true"] body :is(h1, h2, h3, h4, h5, p, a, button, label, li, span, strong, em, small, td, th, i) {
-            color: transparent !important;
-            -webkit-text-fill-color: transparent !important;
-            text-shadow: none !important;
-        }
-    </style>
-    <!-- Tailwind CSS v4 - Locally compiled stylesheet -->
+<!-- Tailwind CSS v4 - Locally compiled stylesheet -->
     <link rel="stylesheet" href="./assets/tailwind.css">
     <!-- Font Awesome 6.4.0: local subset containing only icons used by this page -->
     <!-- Font Awesome 6.4.0: critical icon CSS is inlined to remove one render-blocking stylesheet request. -->
@@ -554,7 +546,7 @@
                 <button onclick="switchTab('tablet')" id="tab-tablet" class="tab-btn px-5 py-3 font-bold text-sm border-b-4 border-transparent text-slate-300 hover:text-white flex items-center gap-2 whitespace-nowrap transition">
                     <i class="fa-solid fa-tablet-screen-button"></i><span data-page-edit-id="auto-21be9ba56301b173">التطوير التكنولوجي والتابلت</span></button>
                 <button onclick="switchTab('schedules')" id="tab-schedules" class="tab-btn px-5 py-3 font-bold text-sm border-b-4 border-transparent text-slate-300 hover:text-white flex items-center gap-2 whitespace-nowrap transition">
-                    <i class="fa-solid fa-calendar-days"></i><span data-page-edit-id="auto-539f0a245831829a">قوائم فصول اولى</span></button>
+                    <i class="fa-solid fa-calendar-days"></i><span data-page-edit-id="auto-539f0a245831829a">قوائم الفصول</span></button>
                 <button onclick="switchTab('alerts')" id="tab-alerts" class="tab-btn px-5 py-3 font-bold text-sm border-b-4 border-transparent text-slate-300 hover:text-white flex items-center gap-2 whitespace-nowrap transition">
                     <i class="fa-solid fa-images"></i><span data-page-edit-id="auto-6b994fdf8db2b321">معرض الصور والأنشطة</span></button>
                 <button onclick="switchTab('student-queries')" id="tab-student-queries" class="tab-btn px-5 py-3 font-bold text-sm border-b-4 border-transparent text-slate-300 hover:text-white flex items-center gap-2 whitespace-nowrap transition">
@@ -977,7 +969,7 @@
                 <div class="flex flex-wrap justify-between items-center gap-4 border-b border-slate-100 pb-4">
                     <div>
                         <h2 class="text-2xl font-bold text-navy flex items-center gap-2">
-                            <i class="fa-solid fa-calendar-days text-gold"></i> <span data-page-edit-id="schedules-title">قوائم فصول اولى</span>
+                            <i class="fa-solid fa-calendar-days text-gold"></i> <span data-page-edit-id="schedules-title">قوائم الفصول</span>
                         </h2>
                         <p class="text-xs text-slate-500 mt-1"><span data-page-edit-id="schedules-description">قوائم الفصول الرسمية (1/1 إلى 1/8)</span></p>
                         <p id="scheduleOperationStatus" class="text-xs text-slate-600 mt-2" role="status" aria-live="polite">حالة عمليات قوائم الفصول ستظهر هنا.</p>
@@ -2767,7 +2759,7 @@ function applyCachedPageChangesFallback(reason) {
         return false;
     }
     if (window.__productionPageChangesUsingLocalFallback) {
-        document.documentElement.removeAttribute("data-page-edits-pending");
+        
         return true;
     }
     try {
@@ -2789,7 +2781,7 @@ function applyCachedPageChangesFallback(reason) {
         return false;
     } finally {
         // حتى عند غياب كاش صالح، أظهر HTML الافتراضي بعد انتهاء محاولة الاسترجاع.
-        document.documentElement.removeAttribute("data-page-edits-pending");
+        
     }
 }
 window.applyCachedPageChangesFallback = applyCachedPageChangesFallback;
@@ -2971,7 +2963,7 @@ function receivePageChanges(data) {
     window.__pageChangesFallbackPending = '';
     // Merge the server snapshot with any local edits still awaiting confirmation.
     cacheCurrentPageChanges(normalized);
-    document.documentElement.removeAttribute("data-page-edits-pending");
+    
     document.querySelectorAll('#tickerText .ticker-message').forEach((message,index) =>
         message.classList.toggle('active', index === currentNewsIndex)
     );
