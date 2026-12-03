@@ -6073,16 +6073,23 @@ async function deleteSecondGradeScheduleImage(cls) {
 
             photoAlbumsLoadPromise = (async () => {
                 try {
-                    // Fetch the album list and category list together instead of serially.
-                    const [albums, categories] = await Promise.all([
-                        fetchPhotoAlbumsSnapshot(),
-                        fetchPhotoAlbumCategoriesSnapshot()
-                    ]);
+                    // Start both requests together. Render the albums as soon as their
+                    // response arrives, using cached category names while categories refresh.
+                    const albumsPromise = fetchPhotoAlbumsSnapshot();
+                    const categoriesPromise = fetchPhotoAlbumCategoriesSnapshot().catch(error => {
+                        console.warn('تعذر تحديث تصنيفات المعرض الآن:', error);
+                        return [];
+                    });
+                    const albums = await albumsPromise;
                     photoAlbumsCache = albums;
+                    applyPhotoAlbumCategories(readPhotoAlbumCategoriesLocalCache());
+                    photoAlbumsLoadedOnce = true;
+                    renderPhotoAlbums();
+
+                    const categories = await categoriesPromise;
                     applyPhotoAlbumCategories(categories);
                     savePhotoAlbumsLocalCache(albums);
                     savePhotoAlbumCategoriesLocalCache(photoAlbumCategoriesCache);
-                    photoAlbumsLoadedOnce = true;
                     photoAlbumsFreshFetched = true;
                     renderPhotoAlbums();
                     status.textContent = albums.length
