@@ -5887,6 +5887,23 @@ async function deleteSecondGradeScheduleImage(cls) {
             }
         }
 
+        function setPhotoAlbumOperationProgress(message, percent) {
+            const panel = document.getElementById('photoAlbumUploadProgress');
+            const status = document.getElementById('photoAlbumUploadStatus');
+            const fill = document.getElementById('photoAlbumUploadProgressBar');
+            const counter = document.getElementById('photoAlbumUploadProgressText');
+            if (panel) panel.classList.remove('hidden');
+            if (status) status.textContent = message;
+            if (fill) fill.style.width = Math.max(0, Math.min(100, Number(percent) || 0)) + '%';
+            if (counter) counter.textContent = Math.max(0, Math.min(100, Number(percent) || 0)) + '%';
+        }
+
+        function finishPhotoAlbumOperationProgress(message, success) {
+            setPhotoAlbumOperationProgress(message, success ? 100 : 0);
+            const panel = document.getElementById('photoAlbumUploadProgress');
+            if (panel) window.setTimeout(() => panel.classList.add('hidden'), 2500);
+        }
+
         function photoAlbumPlaceholder(title) {
             const label = encodeURIComponent(title || 'ألبوم صور المدرسة');
             return 'https://placehold.co/800x520/0B132B/F59E0B?text=' + label;
@@ -6521,13 +6538,15 @@ async function deletePhotoAlbumImage(imageId) {
     const operationKey = 'album-delete-image-' + albumId + '-' + imageId;
     if (!beginImageOperation(operationKey)) return;
     try {
+        setPhotoAlbumOperationProgress('جارٍ حذف الصورة...', 25);
         await photoAlbumPost('deletePhotoAlbumImage', { albumId: albumId, imageId: imageId });
-        // لا نعرض فشل الحذف بعد استلام تأكيد success لمجرد تأخر تحديث feed.
+        setPhotoAlbumOperationProgress('تم تأكيد الحذف. جارٍ تحديث الألبوم...', 80);
         await loadPhotoAlbums();
         const album = photoAlbumsCache.find(item => String(item.id) === albumId);
-        if (album) openPhotoAlbum(album.id);
+        if (album) await openPhotoAlbum(album.id);
+        finishPhotoAlbumOperationProgress('تم حذف الصورة بنجاح.', true);
     } catch(error) {
-        alert(error.message);
+        finishPhotoAlbumOperationProgress(error.message || 'تعذر حذف الصورة.', false);
     } finally {
         endImageOperation(operationKey);
     }
@@ -6546,7 +6565,22 @@ async function deletePhotoAlbumImage(imageId) {
         function openPhotoAlbumCategoryEdit(id){if(!hasDualAdminAuthorization())return;const c=photoAlbumCategoriesCache.find(x=>String(x.id)===String(id));if(!c||c.legacy)return;photoAlbumCategoryEditId=String(id);document.getElementById('photoAlbumCategoryEditorTitle').textContent='تعديل التصنيف';document.getElementById('photoAlbumCategoryNameInput').value=c.title||'';document.getElementById('photoAlbumCategoryDescriptionInput').value=c.description||'';document.getElementById('photoAlbumCategoryEditorStatus').textContent='';openAccessibleModal(document.getElementById('photoAlbumCategoryEditor'),'#photoAlbumCategoryNameInput',closePhotoAlbumCategoryEditor);}
         function closePhotoAlbumCategoryEditor(){closeAccessibleModal(document.getElementById('photoAlbumCategoryEditor'));}
         async function savePhotoAlbumCategory(){if(!hasDualAdminAuthorization())return;const title=document.getElementById('photoAlbumCategoryNameInput').value.trim(),description=document.getElementById('photoAlbumCategoryDescriptionInput').value.trim(),st=document.getElementById('photoAlbumCategoryEditorStatus'),b=document.getElementById('photoAlbumCategorySaveButton');if(!title){st.textContent='اكتب اسم التصنيف.';return;}b.disabled=true;st.textContent='جارٍ الحفظ...';try{await photoAlbumPost(photoAlbumCategoryEditId?'updatePhotoAlbumCategory':'createPhotoAlbumCategory',{categoryId:photoAlbumCategoryEditId||'',title,description});closePhotoAlbumCategoryEditor();await loadPhotoAlbums(true);showPhotoAlbumCategories();}catch(e){st.textContent=e.message||'تعذر حفظ التصنيف.';}finally{b.disabled=false;}}
-        async function deletePhotoAlbumCategory(id){if(!hasDualAdminAuthorization()||!confirm('سيُحذف التصنيف إذا كان فارغًا فقط. لن تُحذف الألبومات. متابعة؟'))return;try{await photoAlbumPost('deletePhotoAlbumCategory',{categoryId:String(id)});await loadPhotoAlbums(true);}catch(e){alert(e.message||'تعذر حذف التصنيف؛ تأكد أنه فارغ.');}}
+        async function deletePhotoAlbumCategory(id) {
+            if (!hasDualAdminAuthorization() || !confirm('سيُحذف التصنيف إذا كان فارغًا فقط. لن تُحذف الألبومات. متابعة؟')) return;
+            const key = 'album-delete-category-' + String(id);
+            if (!beginImageOperation(key)) return;
+            try {
+                setPhotoAlbumOperationProgress('جارٍ حذف التصنيف...', 25);
+                await photoAlbumPost('deletePhotoAlbumCategory', { categoryId: String(id) });
+                setPhotoAlbumOperationProgress('تم تأكيد الحذف. جارٍ تحديث التصنيفات...', 80);
+                await loadPhotoAlbums(true);
+                finishPhotoAlbumOperationProgress('تم حذف التصنيف بنجاح.', true);
+            } catch (error) {
+                finishPhotoAlbumOperationProgress(error.message || 'تعذر حذف التصنيف؛ تأكد أنه فارغ.', false);
+            } finally {
+                endImageOperation(key);
+            }
+        }
         function openPhotoAlbumCreate(){if(!hasDualAdminAuthorization())return;photoAlbumEditId=null;document.getElementById('photoAlbumEditorTitle').textContent='إضافة ألبوم جديد';document.getElementById('photoAlbumNameInput').value='';document.getElementById('photoAlbumDescriptionInput').value='';document.getElementById('photoAlbumCoverInput').value='';document.getElementById('photoAlbumEditorStatus').textContent='';fillPhotoAlbumCategorySelect(currentPhotoAlbumCategoryId);openAccessibleModal(document.getElementById('photoAlbumEditor'),'#photoAlbumNameInput',closePhotoAlbumEditor);}
         function openPhotoAlbumEdit(){const a=photoAlbumsCache.find(x=>String(x.id)===String(currentPhotoAlbumId));if(!a||!hasDualAdminAuthorization())return;photoAlbumEditId=a.id;document.getElementById('photoAlbumEditorTitle').textContent='تعديل بيانات الألبوم';document.getElementById('photoAlbumNameInput').value=a.title||'';document.getElementById('photoAlbumDescriptionInput').value=a.description||'';document.getElementById('photoAlbumCoverInput').value='';fillPhotoAlbumCategorySelect(a.categoryId);document.getElementById('photoAlbumCategoryInput').disabled=true;document.getElementById('photoAlbumEditorStatus').textContent='التصنيف ثابت عند تعديل بيانات الألبوم.';openAccessibleModal(document.getElementById('photoAlbumEditor'),'#photoAlbumNameInput',closePhotoAlbumEditor);}
         function closePhotoAlbumEditor(){document.getElementById('photoAlbumCategoryInput').disabled=false;closeAccessibleModal(document.getElementById('photoAlbumEditor'));}
@@ -6557,8 +6591,66 @@ async function deletePhotoAlbumImage(imageId) {
         function closePhotoAlbumVideoEmbedForm(){document.getElementById('photoAlbumVideoEmbedForm')?.classList.add('hidden');const u=document.getElementById('photoAlbumYouTubeUrl');const t=document.getElementById('photoAlbumYouTubeTitle');if(u)u.value='';if(t)t.value='';}
         function extractYouTubeVideoId(value){const s=String(value||'').trim();const m=s.match(/^(?:https?:\/\/)?(?:www\.)?(?:youtube\.com\/(?:watch\?(?:[^#]*&)?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})(?:[?&#/].*)?$/i);return m?m[1]:'';}
         async function savePhotoAlbumVideoEmbed(){if(!hasDualAdminAuthorization()||!currentPhotoAlbumId){alert('يلزم تسجيل دخول المسؤول.');return;}const url=document.getElementById('photoAlbumYouTubeUrl')?.value||'',videoId=extractYouTubeVideoId(url),title=(document.getElementById('photoAlbumYouTubeTitle')?.value||'').trim();if(!videoId){alert('أدخل رابط YouTube صحيحًا.');return;}const key='album-youtube-'+currentPhotoAlbumId;if(!beginImageOperation(key))return;const st=document.getElementById('photoAlbumUploadStatus');document.getElementById('photoAlbumUploadProgress')?.classList.remove('hidden');try{if(st)st.textContent='جارٍ إضافة فيديو YouTube...';await photoAlbumPost('addPhotoAlbumVideoEmbed',{albumId:String(currentPhotoAlbumId),videoId:videoId,title:title});closePhotoAlbumVideoEmbedForm();await loadPhotoAlbums(true);const a=photoAlbumsCache.find(x=>String(x.id)===String(currentPhotoAlbumId));if(a)openPhotoAlbum(a.id);if(st)st.textContent='تمت إضافة الفيديو.';}catch(e){if(st)st.textContent=e.message||'تعذرت إضافة الفيديو.';}finally{endImageOperation(key);}}
-        async function uploadPhotoAlbumVideo(input){const file=input.files?.[0];if(!file||!currentPhotoAlbumId)return;if(!hasDualAdminAuthorization()){alert('يلزم تسجيل دخول المسؤول.');input.value='';return;}if(file.type!=='video/mp4'||file.size>10*1024*1024){alert('اختر فيديو MP4 لا يتجاوز 10 ميجابايت.');input.value='';return;}const key='album-video-'+currentPhotoAlbumId;if(!beginImageOperation(key)){input.value='';return;}const st=document.getElementById('photoAlbumUploadStatus');document.getElementById('photoAlbumUploadProgress')?.classList.remove('hidden');try{if(st)st.textContent='جارٍ تجهيز الفيديو...';const data=await photoAlbumReadFile(file);if(st)st.textContent='جارٍ رفع الفيديو...';await photoAlbumPost('uploadPhotoAlbumVideo',{albumId:String(currentPhotoAlbumId),fileName:file.name,mimeType:file.type,data});await loadPhotoAlbums(true);const a=photoAlbumsCache.find(x=>String(x.id)===String(currentPhotoAlbumId));if(a)openPhotoAlbum(a.id);if(st)st.textContent='تم رفع الفيديو.';}catch(e){if(st)st.textContent=e.message||'تعذر رفع الفيديو.';}finally{input.value='';endImageOperation(key);}}
-        async function deletePhotoAlbumVideo(id){if(!hasDualAdminAuthorization()||!confirm('حذف الفيديو من الألبوم؟'))return;try{await photoAlbumPost('deletePhotoAlbumVideo',{albumId:String(currentPhotoAlbumId||''),videoId:String(id)});await loadPhotoAlbums(true);const a=photoAlbumsCache.find(x=>String(x.id)===String(currentPhotoAlbumId));if(a)openPhotoAlbum(a.id);}catch(e){alert(e.message||'تعذر حذف الفيديو.');}}
+        async function uploadPhotoAlbumVideo(input) {
+            const file = input.files && input.files[0];
+            if (!file || !currentPhotoAlbumId) return;
+            if (!hasDualAdminAuthorization()) {
+                alert('يلزم تسجيل دخول المسؤول.');
+                input.value = '';
+                return;
+            }
+            if (file.type !== 'video/mp4' || file.size > 10 * 1024 * 1024) {
+                alert('اختر فيديو MP4 لا يتجاوز 10 ميجابايت.');
+                input.value = '';
+                return;
+            }
+            const albumId = String(currentPhotoAlbumId);
+            const key = 'album-video-' + albumId;
+            if (!beginImageOperation(key)) {
+                input.value = '';
+                return;
+            }
+            try {
+                setPhotoAlbumOperationProgress('جارٍ تجهيز الفيديو وقراءته...', 10);
+                const data = await photoAlbumReadFile(file);
+                setPhotoAlbumOperationProgress('جارٍ إرسال الفيديو إلى Google Drive...', 45);
+                await photoAlbumPost('uploadPhotoAlbumVideo', {
+                    albumId: albumId,
+                    fileName: file.name,
+                    mimeType: file.type,
+                    data: data
+                });
+                setPhotoAlbumOperationProgress('تم استلام تأكيد الحفظ. جارٍ تحديث الألبوم...', 85);
+                await loadPhotoAlbums(true);
+                const album = photoAlbumsCache.find(item => String(item.id) === albumId);
+                if (album) await openPhotoAlbum(album.id);
+                finishPhotoAlbumOperationProgress('تم رفع الفيديو وإضافته إلى الألبوم.', true);
+            } catch (error) {
+                finishPhotoAlbumOperationProgress(error.message || 'تعذر رفع الفيديو.', false);
+            } finally {
+                input.value = '';
+                endImageOperation(key);
+            }
+        }
+        async function deletePhotoAlbumVideo(id) {
+            if (!hasDualAdminAuthorization() || !confirm('حذف الفيديو من الألبوم؟')) return;
+            const albumId = String(currentPhotoAlbumId || '');
+            const key = 'album-delete-video-' + albumId + '-' + String(id);
+            if (!beginImageOperation(key)) return;
+            try {
+                setPhotoAlbumOperationProgress('جارٍ حذف الفيديو...', 25);
+                await photoAlbumPost('deletePhotoAlbumVideo', { albumId: albumId, videoId: String(id) });
+                setPhotoAlbumOperationProgress('تم تأكيد الحذف. جارٍ تحديث الألبوم...', 80);
+                await loadPhotoAlbums(true);
+                const album = photoAlbumsCache.find(item => String(item.id) === albumId);
+                if (album) await openPhotoAlbum(album.id);
+                finishPhotoAlbumOperationProgress('تم حذف الفيديو بنجاح.', true);
+            } catch (error) {
+                finishPhotoAlbumOperationProgress(error.message || 'تعذر حذف الفيديو.', false);
+            } finally {
+                endImageOperation(key);
+            }
+        }
         async function openPhotoAlbum(id){let a=photoAlbumsCache.find(x=>String(x.id)===String(id));if(!a)return;const requestId=++photoAlbumOpenRequestId,requestedId=String(id);currentPhotoAlbumId=a.id;const viewer=document.getElementById('photoAlbumViewer'),grid=document.getElementById('photoAlbumImagesGrid');viewer.classList.remove('hidden');document.getElementById('photoAlbumsGrid').classList.add('hidden');document.getElementById('photoAlbumCategoriesPanel')?.classList.add('hidden');document.getElementById('photoAlbumsNavigation')?.classList.add('hidden');document.getElementById('photoAlbumsStatus').classList.add('hidden');document.getElementById('photoAlbumActions').classList.toggle('hidden',!hasDualAdminAuthorization());document.getElementById('albumImagesManagement')?.classList.toggle('hidden',!hasDualAdminAuthorization());if(!Array.isArray(a.images)&&!Array.isArray(a.media)){grid.innerHTML='<p class="col-span-full py-8 text-center text-slate-500">جارٍ تحميل محتويات الألبوم...</p>';try{const fresh=await fetchPhotoAlbumsSnapshot();if(requestId!==photoAlbumOpenRequestId||String(currentPhotoAlbumId)!==requestedId)return;photoAlbumsCache=fresh;await loadPhotoAlbumCategories();a=photoAlbumsCache.find(x=>String(x.id)===requestedId);if(!a)throw new Error('الألبوم لم يعد موجودًا.');savePhotoAlbumsLocalCache(photoAlbumsCache);}catch(error){if(requestId===photoAlbumOpenRequestId)grid.textContent=error.message||'تعذر تحميل الألبوم.';return;}}if(requestId!==photoAlbumOpenRequestId||String(currentPhotoAlbumId)!==requestedId)return;document.getElementById('photoAlbumViewerTitle').textContent=a.title||'ألبوم الصور';document.getElementById('photoAlbumViewerMeta').textContent=a.description||'';renderPhotoAlbumImages(a);viewer.scrollIntoView({behavior:'smooth',block:'start'});}
         function closePhotoAlbumViewer(){photoAlbumOpenRequestId++;currentPhotoAlbumId=null;document.getElementById('photoAlbumViewer').classList.add('hidden');document.getElementById('photoAlbumsStatus').classList.remove('hidden');renderPhotoAlbums();}
 
@@ -6592,11 +6684,14 @@ async function deleteCurrentPhotoAlbum() {
     const operationKey = 'album-delete-' + albumId;
     if (!beginImageOperation(operationKey)) return;
     try {
+        setPhotoAlbumOperationProgress('جارٍ حذف الألبوم ومحتوياته...', 25);
         await photoAlbumPost('deletePhotoAlbum', { albumId: albumId });
+        setPhotoAlbumOperationProgress('تم تأكيد الحذف. جارٍ تحديث قائمة الألبومات...', 80);
         closePhotoAlbumViewer();
         await loadPhotoAlbums();
+        finishPhotoAlbumOperationProgress('تم حذف الألبوم بنجاح.', true);
     } catch(error) {
-        alert(error.message);
+        finishPhotoAlbumOperationProgress(error.message || 'تعذر حذف الألبوم.', false);
     } finally {
         endImageOperation(operationKey);
     }
