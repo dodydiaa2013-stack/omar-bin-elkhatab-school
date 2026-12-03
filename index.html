@@ -6073,7 +6073,7 @@ async function refreshPhotoAlbums(button) {
             }
         }
 
-        function renderPhotoAlbums() {
+        function renderPhotoAlbumsLegacy() {
             const grid = document.getElementById('photoAlbumsGrid');
             const management = document.getElementById('photoAlbumsManagement');
             if (!grid) return;
@@ -6128,7 +6128,7 @@ async function refreshPhotoAlbums(button) {
             contentSelectionStatus('albums');
         }
 
-        function openPhotoAlbumCreate() {
+        function openPhotoAlbumCreateLegacy() {
             if (!hasDualAdminAuthorization()) { alert('يلزم تسجيل الدخول بحساب Google المصرح به وكلمة مرور المسؤول معًا.'); return; }
             photoAlbumEditId = null;
             document.getElementById('photoAlbumEditorTitle').textContent = 'إضافة ألبوم جديد';
@@ -6139,7 +6139,7 @@ async function refreshPhotoAlbums(button) {
             openAccessibleModal(document.getElementById('photoAlbumEditor'), '#photoAlbumNameInput', closePhotoAlbumEditor);
         }
 
-        function openPhotoAlbumEdit() {
+        function openPhotoAlbumEditLegacy() {
             const album = photoAlbumsCache.find(item => String(item.id) === String(currentPhotoAlbumId));
             if (!album || !hasDualAdminAuthorization()) return;
             photoAlbumEditId = album.id;
@@ -6151,11 +6151,11 @@ async function refreshPhotoAlbums(button) {
             openAccessibleModal(document.getElementById('photoAlbumEditor'), '#photoAlbumNameInput', closePhotoAlbumEditor);
         }
 
-        function closePhotoAlbumEditor() {
+        function closePhotoAlbumEditorLegacy() {
             closeAccessibleModal(document.getElementById('photoAlbumEditor'));
         }
 
-        async function savePhotoAlbum() {
+        async function savePhotoAlbumLegacy() {
             if (!hasDualAdminAuthorization()) { alert('يلزم تسجيل الدخول بحساب Google المصرح به وكلمة مرور المسؤول معًا.'); return; }
             const title = document.getElementById('photoAlbumNameInput').value.trim();
             const description = document.getElementById('photoAlbumDescriptionInput').value.trim();
@@ -6188,7 +6188,7 @@ async function refreshPhotoAlbums(button) {
             finally { button.disabled = false; }
         }
 
-        async function openPhotoAlbum(albumId) {
+        async function openPhotoAlbumLegacy(albumId) {
             let album = photoAlbumsCache.find(item => String(item.id) === String(albumId));
             if (!album) return;
 
@@ -6240,7 +6240,7 @@ async function refreshPhotoAlbums(button) {
             viewer.scrollIntoView({behavior:'smooth',block:'start'});
         }
 
-        function closePhotoAlbumViewer() {
+        function closePhotoAlbumViewerLegacy() {
             photoAlbumOpenRequestId++;
             currentPhotoAlbumId = null;
             document.getElementById('photoAlbumViewer').classList.add('hidden');
