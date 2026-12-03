@@ -444,6 +444,18 @@
     {
       "id": "footer-copyright",
       "text": "جميع الحقوق محفوظة © مدرسة عمر بن الخطاب ث بنين - 2026 / 2027"
+    },
+    {
+      "id": "second-grade-secondGradeSchedules-title",
+      "text": "قوائم فصول تانية"
+    },
+    {
+      "id": "second-grade-secondGradeSchedules-description",
+      "text": "قوائم الفصول الرسمية (2/1 إلى 2/6)"
+    },
+    {
+      "id": "second-grade-auto-781d435c1dcdeb16",
+      "text": "تحديث القوائم"
     }
   ],
   "updatedAt": "2026-12-03T00:05:37.600Z"
