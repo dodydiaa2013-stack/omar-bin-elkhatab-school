@@ -6610,8 +6610,9 @@ async function deletePhotoAlbumImage(imageId) {
                                 <button type="button" id="photoAlbumVideoViewerClose" class="rounded-lg bg-white/15 px-3 py-2 text-xs font-bold hover:bg-white/25" aria-label="إغلاق الفيديو">إغلاق ✕</button>
                             </div>
                         </header>
-                        <div class="w-full overflow-hidden rounded-lg bg-black" style="aspect-ratio:16/9">
+                        <div id="photoAlbumVideoViewerFrameWrap" class="relative w-full overflow-hidden rounded-lg bg-black" style="aspect-ratio:16/9">
                             <iframe id="photoAlbumVideoViewerFrame" class="h-full w-full border-0" title="فيديو الألبوم" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+                            <span id="photoAlbumDriveCornerCover" aria-hidden="true" style="display:none;position:absolute;top:0;right:0;z-index:2;width:44px;height:44px;background:#fff;pointer-events:auto"></span>
                         </div>
                     </section>`;
                 const panel = viewer.querySelector('section');
@@ -6657,12 +6658,17 @@ async function deletePhotoAlbumImage(imageId) {
             viewer.querySelector('#photoAlbumVideoViewerTitle').textContent = videoTitle || 'فيديو الألبوم';
             const frame = viewer.querySelector('#photoAlbumVideoViewerFrame');
             frame.title = videoTitle || 'فيديو الألبوم';
-            // تقييد مشغّل Google Drive داخل الإطار: منع النوافذ المنبثقة والتنقل إلى صفحات خارج الموقع.
-            // يظل YouTube على سلوكه السابق دون تغيير.
+            const driveCornerCover = viewer.querySelector('#photoAlbumDriveCornerCover');
+            // تقييد التنقل الخارجي في مشغّلي Drive وYouTube مع إبقاء السكربتات والعرض وملء الشاشة.
             if (/^https:\/\/drive\.google\.com\/file\//i.test(url)) {
                 frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-presentation');
+                if (driveCornerCover) driveCornerCover.style.display = 'block';
+            } else if (/^https:\/\/www\.youtube-nocookie\.com\/embed\//i.test(url)) {
+                frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-presentation');
+                if (driveCornerCover) driveCornerCover.style.display = 'none';
             } else {
                 frame.removeAttribute('sandbox');
+                if (driveCornerCover) driveCornerCover.style.display = 'none';
             }
             frame.src = url;
             viewer._setVideoSize(size === 'large' ? 'large' : 'medium');
