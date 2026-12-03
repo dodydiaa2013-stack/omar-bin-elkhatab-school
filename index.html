@@ -5954,10 +5954,14 @@ async function deleteSecondGradeScheduleImage(cls) {
                     title: String(album.title || ''),
                     description: String(album.description || ''),
                     categoryId: String(album.categoryId || 'legacy'),
+                    categoryTitle: String(album.categoryTitle || ''),
                     coverUrl: String(album.coverUrl || ''),
                     imageCount: Array.isArray(album.images)
                         ? album.images.length
-                        : Math.max(0, Number(album.imageCount) || 0)
+                        : Math.max(0, Number(album.imageCount) || 0),
+                    videoCount: Array.isArray(album.media)
+                        ? album.media.filter(item => item && item.type === 'video').length
+                        : Math.max(0, Number(album.videoCount) || 0)
                 }));
                 localStorage.setItem(PHOTO_ALBUMS_CACHE_KEY, JSON.stringify(compact));
                 return true;
