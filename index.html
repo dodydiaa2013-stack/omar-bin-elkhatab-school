@@ -1679,7 +1679,7 @@
             if (!safeUrl) return '';
             try {
                 const url = new URL(safeUrl);
-                const previewPath = url.pathname.replace(/=w\\d+(?:-h\\d+)?$/i, '=w480');
+                const previewPath = url.pathname.replace(/=w\d+(?:-h\d+)?$/i, '=w480');
                 if (previewPath !== url.pathname) url.pathname = previewPath;
                 return url.href;
             } catch (error) {
