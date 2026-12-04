@@ -1419,6 +1419,8 @@
                 let panState = null;
                 let pinchState = null;
                 let gallerySwipeStart = null;
+                let touchTapStart = null;
+                let lastTouchTap = null;
 
                 const getPointerMidpoint = () => {
                     const points = Array.from(activePointers.values());
@@ -1447,6 +1449,8 @@
                 stage.addEventListener('pointerdown', event => {
                     if (event.pointerType === 'mouse' && event.button !== 0) return;
                     activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+                    if (activePointers.size === 1 && event.pointerType !== 'mouse') touchTapStart = { pointerId: event.pointerId, pointerType: event.pointerType, x: event.clientX, y: event.clientY, time: Date.now() };
+                    else touchTapStart = null;
                     if (activePointers.size === 1 && viewer._galleryItems.length > 1 && viewer._zoom <= 1.01) {
                         gallerySwipeStart = { pointerId: event.pointerId, x: event.clientX, y: event.clientY };
                     } else {
@@ -1500,6 +1504,38 @@
 
                 const finishPointer = event => {
                     if (!activePointers.has(event.pointerId)) return;
+                    if (event.type === 'pointerup' && touchTapStart && touchTapStart.pointerId === event.pointerId && touchTapStart.pointerType !== 'mouse' && activePointers.size === 1) {
+                        const tapDx = event.clientX - touchTapStart.x;
+                        const tapDy = event.clientY - touchTapStart.y;
+                        const tapDuration = Date.now() - touchTapStart.time;
+                        if (Math.hypot(tapDx, tapDy) <= 14 && tapDuration <= 450) {
+                            const now = Date.now();
+                            const isDoubleTap = lastTouchTap && now - lastTouchTap.time <= 330 &&
+                                Math.hypot(event.clientX - lastTouchTap.x, event.clientY - lastTouchTap.y) <= 42;
+                            if (isDoubleTap) {
+                                if (viewer._zoom > 1.05) {
+                                    viewer._zoom = 1;
+                                    viewer._applyZoom();
+                                    stage.scrollTo({ top: 0, left: 0 });
+                                } else {
+                                    const stageRect = stage.getBoundingClientRect();
+                                    const imageRect = image.getBoundingClientRect();
+                                    const anchorX = Math.max(0, Math.min(1, (event.clientX - imageRect.left) / Math.max(1, imageRect.width)));
+                                    const anchorY = Math.max(0, Math.min(1, (event.clientY - imageRect.top) / Math.max(1, imageRect.height)));
+                                    viewer._zoom = 2.5;
+                                    viewer._applyZoom();
+                                    stage.scrollLeft = Math.max(0, anchorX * image.offsetWidth - (event.clientX - stageRect.left));
+                                    stage.scrollTop = Math.max(0, anchorY * image.offsetHeight - (event.clientY - stageRect.top));
+                                }
+                                lastTouchTap = null;
+                            } else {
+                                lastTouchTap = { x: event.clientX, y: event.clientY, time: now };
+                            }
+                        } else {
+                            lastTouchTap = null;
+                        }
+                    }
+                    if (touchTapStart && touchTapStart.pointerId === event.pointerId) touchTapStart = null;
                     if (gallerySwipeStart && gallerySwipeStart.pointerId === event.pointerId && viewer._zoom <= 1.01) {
                         const dx = event.clientX - gallerySwipeStart.x;
                         const dy = event.clientY - gallerySwipeStart.y;
