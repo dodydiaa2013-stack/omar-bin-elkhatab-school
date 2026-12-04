@@ -1302,7 +1302,7 @@
         // معاينة الصور داخل الموقع مع تكبير مستقل للصورة دون تكبير صفحة الموقع.
         let schoolImageViewerReturnFocus = null;
 
-        function openSchoolImageViewer(imageUrl, imageTitle) {
+        function openSchoolImageViewer(imageUrl, imageTitle, galleryItems, galleryIndex) {
             const safeImageUrl = getSafeHttpsUrl(imageUrl);
             if (!safeImageUrl) return;
             let viewer = document.getElementById('schoolImageViewer');
@@ -1315,9 +1315,12 @@
                 viewer.setAttribute('aria-label', 'معاينة الصورة');
                 viewer.innerHTML = `
                     <div class="relative flex h-full min-h-0 max-h-full w-full max-w-6xl flex-col items-center" style="max-height:100dvh;">
-                        <div class="school-image-viewer-header mb-2 flex w-full shrink-0 items-center justify-between gap-3 text-white">
+                        <div class="school-image-viewer-header mb-2 flex w-full shrink-0 flex-wrap items-center justify-between gap-3 text-white">
                             <p id="schoolImageViewerTitle" class="min-w-0 max-w-full truncate text-center text-sm font-bold sm:text-right"></p>
-                            <div class="school-image-viewer-controls flex shrink-0 items-center gap-2">
+                            <div class="school-image-viewer-controls flex flex-wrap items-center justify-center gap-2">
+                                <button type="button" id="schoolImageViewerPrev" class="hidden rounded-lg bg-white/15 px-3 py-2 text-sm font-bold hover:bg-white/25" aria-label="الصورة السابقة">السابق</button>
+                                <span id="schoolImageViewerCounter" class="hidden min-w-16 text-center text-xs font-bold" aria-live="polite"></span>
+                                <button type="button" id="schoolImageViewerNext" class="hidden rounded-lg bg-white/15 px-3 py-2 text-sm font-bold hover:bg-white/25" aria-label="الصورة التالية">التالي</button>
                                 <button type="button" id="schoolImageZoomOut" class="rounded-lg bg-white/15 px-3 py-2 text-lg font-bold hover:bg-white/25" aria-label="تصغير الصورة">−</button>
                                 <span id="schoolImageZoomLevel" class="min-w-12 text-center text-xs font-bold" aria-live="polite">100%</span>
                                 <button type="button" id="schoolImageZoomIn" class="rounded-lg bg-white/15 px-3 py-2 text-lg font-bold hover:bg-white/25" aria-label="تكبير الصورة">+</button>
@@ -1379,6 +1382,27 @@
                     viewer._zoom = Math.max(0.5, Math.min(5, viewer._zoom * factor));
                     viewer._applyZoom();
                 };
+                viewer._galleryItems = [];
+                viewer._galleryIndex = 0;
+                viewer._setGalleryIndex = function (nextIndex) {
+                    const items = viewer._galleryItems || [];
+                    if (!items.length) return;
+                    const next = (nextIndex + items.length) % items.length;
+                    viewer._galleryIndex = next;
+                    const item = items[next];
+                    viewer._zoom = 1;
+                    image.alt = item.title || 'صورة من ألبوم المدرسة';
+                    viewer.querySelector('#schoolImageViewerTitle').textContent = item.title || 'صورة من الألبوم';
+                    viewer.querySelector('#schoolImageViewerCounter').textContent = (next + 1) + ' من ' + items.length;
+                    image.src = item.url;
+                    stage.scrollTo({ top: 0, left: 0 });
+                    if (image.complete && image.naturalWidth) viewer._scheduleFit(true);
+                };
+                viewer._stepGallery = function (step) {
+                    if (viewer._galleryItems && viewer._galleryItems.length > 1) viewer._setGalleryIndex(viewer._galleryIndex + step);
+                };
+                viewer.querySelector('#schoolImageViewerPrev').addEventListener('click', () => viewer._stepGallery(-1));
+                viewer.querySelector('#schoolImageViewerNext').addEventListener('click', () => viewer._stepGallery(1));
                 viewer.querySelector('#schoolImageZoomIn').addEventListener('click', () => viewer._changeZoom(1.25));
                 viewer.querySelector('#schoolImageZoomOut').addEventListener('click', () => viewer._changeZoom(0.8));
                 viewer.querySelector('#schoolImageZoomReset').addEventListener('click', () => {
@@ -1394,6 +1418,7 @@
                 const activePointers = new Map();
                 let panState = null;
                 let pinchState = null;
+                let gallerySwipeStart = null;
 
                 const getPointerMidpoint = () => {
                     const points = Array.from(activePointers.values());
@@ -1422,6 +1447,11 @@
                 stage.addEventListener('pointerdown', event => {
                     if (event.pointerType === 'mouse' && event.button !== 0) return;
                     activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+                    if (activePointers.size === 1 && viewer._galleryItems.length > 1 && viewer._zoom <= 1.01) {
+                        gallerySwipeStart = { pointerId: event.pointerId, x: event.clientX, y: event.clientY };
+                    } else {
+                        gallerySwipeStart = null;
+                    }
                     try { stage.setPointerCapture(event.pointerId); } catch (_) {}
 
                     if (activePointers.size >= 2) {
@@ -1470,6 +1500,12 @@
 
                 const finishPointer = event => {
                     if (!activePointers.has(event.pointerId)) return;
+                    if (gallerySwipeStart && gallerySwipeStart.pointerId === event.pointerId && viewer._zoom <= 1.01) {
+                        const dx = event.clientX - gallerySwipeStart.x;
+                        const dy = event.clientY - gallerySwipeStart.y;
+                        if (Math.abs(dx) >= 55 && Math.abs(dx) > Math.abs(dy) * 1.25) viewer._stepGallery(dx < 0 ? 1 : -1);
+                    }
+                    gallerySwipeStart = null;
                     activePointers.delete(event.pointerId);
                     pinchState = null;
                     panState = null;
@@ -1524,6 +1560,16 @@
                         closeSchoolImageViewer();
                         return;
                     }
+                    if (event.key === 'ArrowRight' && viewer._galleryItems.length > 1) {
+                        event.preventDefault();
+                        viewer._stepGallery(-1);
+                        return;
+                    }
+                    if (event.key === 'ArrowLeft' && viewer._galleryItems.length > 1) {
+                        event.preventDefault();
+                        viewer._stepGallery(1);
+                        return;
+                    }
                     if (event.key !== 'Tab') return;
                     const focusable = Array.from(viewer.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]), [tabindex]:not([tabindex="-1"])'))
                         .filter(element => element.getClientRects().length > 0);
@@ -1544,10 +1590,21 @@
             if (viewer.classList.contains('hidden')) {
                 schoolImageViewerReturnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
             }
+            const safeGallery = Array.isArray(galleryItems) ? galleryItems.map(item => ({
+                url: getSafeHttpsUrl(item && item.url),
+                title: String(item && item.title || 'صورة من الألبوم')
+            })).filter(item => item.url) : [];
+            viewer._galleryItems = safeGallery.length > 1 ? safeGallery : [];
+            viewer._galleryIndex = Math.max(0, Math.min(Number(galleryIndex) || 0, Math.max(0, safeGallery.length - 1)));
+            const hasGallery = viewer._galleryItems.length > 1;
+            viewer.querySelector('#schoolImageViewerPrev').classList.toggle('hidden', !hasGallery);
+            viewer.querySelector('#schoolImageViewerNext').classList.toggle('hidden', !hasGallery);
+            viewer.querySelector('#schoolImageViewerCounter').classList.toggle('hidden', !hasGallery);
             image.alt = imageTitle || 'صورة من موقع المدرسة';
             viewer.querySelector('#schoolImageViewerTitle').textContent = imageTitle || 'معاينة الصورة';
             viewer._zoom = 1;
-            image.src = safeImageUrl;
+            if (hasGallery) viewer._setGalleryIndex(viewer._galleryIndex);
+            else image.src = safeImageUrl;
             viewer.classList.remove('hidden');
             viewer.classList.add('flex');
             document.body.classList.add('overflow-hidden');
@@ -6341,6 +6398,11 @@ async function refreshPhotoAlbums(button) {
             const grid = document.getElementById('photoAlbumImagesGrid');
             if (!grid) return;
             grid.innerHTML = '';
+            const albumImageGallery = (album.images || []).map((item, itemIndex) => ({
+                id: String(item && item.id || ''),
+                url: getSafeHttpsUrl(item && item.url),
+                title: item && item.name || ('صورة ' + (itemIndex + 1))
+            })).filter(item => item.url);
             (album.images || []).forEach((image, index) => {
                 const id = String(image.id);
                 const safeImageUrl = getSafeHttpsUrl(image.url);
@@ -6400,7 +6462,10 @@ async function refreshPhotoAlbums(button) {
                 }
                 grid.appendChild(card);
                 const previewButton = card.querySelector('.photo-album-image-preview');
-                if (previewButton) previewButton.addEventListener('click', () => openSchoolImageViewer(safeImageUrl, image.name || ('صورة ' + (index + 1))));
+                if (previewButton) previewButton.addEventListener('click', () => {
+                    const galleryIndex = albumImageGallery.findIndex(item => item.id && item.id === String(image.id));
+                    openSchoolImageViewer(safeImageUrl, image.name || ('صورة ' + (index + 1)), albumImageGallery, galleryIndex);
+                });
             });
             if (!grid.children.length) grid.innerHTML = '<p class="col-span-full text-center text-sm text-slate-400 py-8">لا توجد صور داخل هذا الألبوم حتى الآن.</p>';
             contentSelectionStatus('albumImages');
