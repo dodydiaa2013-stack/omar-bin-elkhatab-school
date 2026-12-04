@@ -873,11 +873,11 @@
                         <textarea class="home-contact-input home-contact-message" id="contactMessage" name="message" maxlength="3000" placeholder="اكتب رسالتك هنا..." required></textarea>
                     </div>
                     <div class="home-contact-field home-contact-field-full">
-                        <button class="home-contact-submit" id="contactSubmitPreview" type="button" disabled aria-disabled="true">
+                        <button class="home-contact-submit" id="contactSubmitPreview" type="submit">
                             <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
                             <span>إرسال الرسالة</span>
                         </button>
-                        <p id="home-contact-note" class="home-contact-note">المعاينة تختبر شكل الحقول والتحقق الأولي فقط. سيتم تفعيل الإرسال بعد ربط Google Apps Script وإعداد التحقق الأمني على الخادم.</p>
+                        <p id="home-contact-note" class="home-contact-note">يمكنك تجربة التحقق من البيانات في هذه المعاينة. لن تُرسل رسالة فعلية قبل ربط Google Apps Script وإعداد الحماية على الخادم.</p>
                     </div>
                 </form>
             </section>
@@ -7482,32 +7482,42 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
         return String(index >= 0 ? index : persian.indexOf(digit));
     });
 
-    nameField.addEventListener('input', () => {
-        const words = nameField.value.trim().split(/\\s+/u).filter(Boolean);
-        nameField.setCustomValidity(words.length >= 4 ? '' : 'من فضلك اكتب الاسم الرباعي كاملًا (أربع كلمات على الأقل).');
-    });
+    const validateName = () => {
+        const words = nameField.value.trim().split(/\s+/u).filter(Boolean);
+        const validWords = words.every(word => /^[\p{L}\p{M}]+(?:[-'’][\p{L}\p{M}]+)*$/u.test(word));
+        nameField.setCustomValidity(words.length >= 4 && validWords ? '' : 'من فضلك اكتب الاسم الرباعي بأربع كلمات واضحة على الأقل، دون أرقام أو رموز.');
+    };
+    nameField.addEventListener('input', validateName);
+    nameField.addEventListener('blur', validateName);
+
     emailField.addEventListener('input', () => {
         const value = emailField.value.trim();
-        const valid = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/u.test(value);
+        const valid = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/u.test(value);
         emailField.setCustomValidity(valid ? '' : 'من فضلك أدخل بريدًا إلكترونيًا بصيغة صحيحة.');
     });
+
     phoneField.addEventListener('input', () => {
-        const digits = normalizeDigits(phoneField.value).replace(/\\D/g, '');
-        phoneField.setCustomValidity(digits.length >= 7 && digits.length <= 15 ? '' : 'من فضلك أدخل رقم هاتف صحيحًا من 7 إلى 15 رقمًا، دون مفتاح الدولة.');
+        const digits = normalizeDigits(phoneField.value).replace(/\D/g, '').replace(/^0+/, '');
+        const dialCode = countryField.selectedOptions[0]?.dataset.dial || '+20';
+        const internationalLength = dialCode.replace(/\D/g, '').length + digits.length;
+        phoneField.setCustomValidity(digits.length >= 6 && internationalLength <= 15 ? '' : 'من فضلك أدخل رقم هاتف صحيحًا دون مفتاح الدولة.');
     });
+
     countryField.addEventListener('change', () => {
         phoneField.value = '';
         phoneField.setCustomValidity('');
         phoneField.focus();
     });
+
     form.addEventListener('submit', event => {
         event.preventDefault();
+        validateName();
         if (!form.reportValidity()) return;
         const dialCode = countryField.selectedOptions[0]?.dataset.dial || '+20';
-        const localNumber = normalizeDigits(phoneField.value).replace(/\\D/g, '').replace(/^0+/, '');
+        const localNumber = normalizeDigits(phoneField.value).replace(/\D/g, '').replace(/^0+/, '');
         phoneField.dataset.internationalNumber = dialCode + localNumber;
         const note = document.getElementById('home-contact-note');
-        if (note) note.textContent = 'تم التحقق الأولي من البيانات. الإرسال الفعلي غير مفعّل في المعاينة حتى ربط خدمة الاستقبال الآمنة.';
+        if (note) note.textContent = 'تم التحقق الأولي من البيانات في المعاينة فقط. لم تُرسل أي رسالة؛ سيُفعّل الإرسال بعد ربط خدمة الاستقبال الآمنة.';
     });
 })();
 </script>
