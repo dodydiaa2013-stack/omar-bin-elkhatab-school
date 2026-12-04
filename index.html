@@ -7616,7 +7616,8 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     };
 
     window.addEventListener('message', event => {
-        if (!responseFrame || event.source !== responseFrame.contentWindow) return;
+        if (!responseFrame ||
+            !isTrustedAppsScriptMessage(event, responseFrame.contentWindow)) return;
         const result = event.data;
         if (!result || result.type !== 'school-contact-result' ||
             !pendingRequestId || result.requestId !== pendingRequestId) return;
