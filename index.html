@@ -567,6 +567,24 @@
                 .home-feature-action i { transition:transform .2s ease; }
                 .home-feature-action:hover i { transform:translateX(-4px); }
                 .home-feature-card:focus-within { border-color:#ffd33e; box-shadow:0 0 0 2px rgba(255,211,62,.25),0 12px 28px rgba(5,20,50,.2); }
+                /* صور مستقلة لكل بطاقة؛ تتلاشى تدريجيًا قبل منطقة النص العربي. */
+                .home-feature-card::before {
+                    content:""; position:absolute; inset:0 auto 0 0; width:66%; z-index:0;
+                    background-repeat:no-repeat; background-position:left center; background-size:contain;
+                    opacity:.88; pointer-events:none;
+                    -webkit-mask-image:linear-gradient(to left,transparent 0%,#000 30%,#000 100%);
+                    mask-image:linear-gradient(to left,transparent 0%,#000 30%,#000 100%);
+                }
+                .home-feature-card > * { position:relative; z-index:1; }
+                .home-feature-card[data-card-visual="results"]::before { background-image:url("./assets/home-card-results.svg"); }
+                .home-feature-card[data-card-visual="support"]::before { background-image:url("./assets/home-card-support.svg"); }
+                .home-feature-card[data-card-visual="schedules"]::before { background-image:url("./assets/home-card-schedules.svg"); }
+                @media(max-width:700px) {
+                    .home-feature-card::before { width:70%; opacity:.62; }
+                }
+                @media(prefers-reduced-motion:reduce) {
+                    .home-feature-card::before { transition:none; }
+                }
                 @media(max-width:900px) and (min-width:701px) { .home-feature-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
                 @media(max-width:700px) {
                     .home-feature-grid { grid-template-columns:1fr; gap:.9rem; }
@@ -647,21 +665,21 @@
             </div>
 
             <div class="home-feature-grid">
-                <article class="home-feature-card">
+                <article class="home-feature-card" data-card-visual="results">
                     <div class="home-feature-icon" aria-hidden="true"><i class="fa-solid fa-award"></i></div>
                     <h3 class="home-feature-title"><span data-page-edit-id="results-card-title">منظومة النتائج الإلكترونية</span></h3>
                     <p class="home-feature-description"><span data-page-edit-id="results-card-description">عرض مفصل لدرجات المواد والنسبة المئوية والتقدير العام بالرقم القومي و الكود بسهولة ودقة.</span></p>
                     <button type="button" onclick="switchTab('results')" class="home-feature-action"><span data-page-edit-id="auto-838eb75ff682c4c1">انتقل للنتائج</span><i class="fa-solid fa-arrow-left text-xs" aria-hidden="true"></i>
                     </button>
                 </article>
-                <article class="home-feature-card">
+                <article class="home-feature-card" data-card-visual="support">
                     <div class="home-feature-icon" aria-hidden="true"><i class="fa-solid fa-headset"></i></div>
                     <h3 class="home-feature-title"><span data-page-edit-id="support-card-title">الدعم الفني للتابلت</span></h3>
                     <p class="home-feature-description"><span data-page-edit-id="support-card-description">إشراف أ. ضياء يسري وأ. منى سعيد حل مشكلات السيرفر ورابط المنظومة وتحديثات التابلت المدرسي.</span></p>
                     <button type="button" onclick="switchTab('tablet')" class="home-feature-action"><span data-page-edit-id="auto-eb479030217c519a">تعليمات التابلت</span><i class="fa-solid fa-arrow-left text-xs" aria-hidden="true"></i>
                     </button>
                 </article>
-                <article class="home-feature-card">
+                <article class="home-feature-card" data-card-visual="schedules">
                     <div class="home-feature-icon" aria-hidden="true"><i class="fa-solid fa-calendar-check"></i></div>
                     <h3 class="home-feature-title"><span data-page-edit-id="schedules-card-title">القوائم الدراسية</span></h3>
                     <p class="home-feature-description"><span data-page-edit-id="schedules-card-description">اطّلع على قوائم الفصول لجميع فصول المدرسة لمتابعة المواعيد والتنظيم.</span></p>
