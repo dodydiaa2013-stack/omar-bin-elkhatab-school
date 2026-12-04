@@ -684,6 +684,56 @@
                     .home-value-text { font-size:1rem; line-height:1.9; }
                 }
 
+                .home-contact {
+                    margin-top:1.25rem; padding:clamp(1.15rem,2.5vw,2rem);
+                    border:1px solid rgba(242,195,76,.42); border-radius:1.5rem;
+                    background:linear-gradient(145deg,#102b57 0%,#0b2349 100%);
+                    box-shadow:0 12px 28px rgba(5,20,50,.18); color:#fff;
+                }
+                .home-contact-heading {
+                    display:flex; align-items:center; justify-content:center; gap:.7rem;
+                    margin:0 0 .55rem; color:#f5cf68; font-size:clamp(1.45rem,2.5vw,2rem);
+                    font-weight:900; text-align:center;
+                }
+                .home-contact-intro {
+                    margin:0 auto 1.35rem; max-width:42rem; color:#e7efff;
+                    font-size:.95rem; line-height:1.85; text-align:center;
+                }
+                .home-contact-grid {
+                    display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem;
+                }
+                .home-contact-field { display:flex; flex-direction:column; gap:.45rem; min-width:0; }
+                .home-contact-field-full { grid-column:1 / -1; }
+                .home-contact-label { color:#ffe08a; font-size:.9rem; font-weight:800; }
+                .home-contact-input {
+                    display:block; width:100%; min-height:48px; padding:.75rem .9rem;
+                    border:1px solid #cbd5e1; border-radius:.75rem; outline:none;
+                    background:#f8fafc; color:#102b57; font:inherit; font-size:.95rem;
+                    text-align:right; transition:border-color .18s,box-shadow .18s;
+                }
+                .home-contact-input::placeholder { color:#64748b; opacity:1; }
+                .home-contact-input:focus {
+                    border-color:#f5cf68; box-shadow:0 0 0 3px rgba(245,207,104,.2);
+                }
+                .home-contact-message { min-height:150px; resize:vertical; line-height:1.8; }
+                .home-contact-submit {
+                    display:inline-flex; align-items:center; justify-content:center; gap:.55rem;
+                    min-height:48px; min-width:190px; margin:1.1rem auto 0; padding:.75rem 1.5rem;
+                    border:1px solid #ffe9a6; border-radius:999px;
+                    background:linear-gradient(180deg,#ffe58a,#f2b928);
+                    color:#092654; font-weight:900; box-shadow:0 5px 13px rgba(120,79,0,.22);
+                }
+                .home-contact-submit:disabled { cursor:not-allowed; opacity:.62; filter:saturate(.65); }
+                .home-contact-note {
+                    margin:.8rem 0 0; color:#cbd8ec; font-size:.78rem; line-height:1.7; text-align:center;
+                }
+                @media(max-width:640px) {
+                    .home-contact { padding:1.05rem; border-radius:1.2rem; }
+                    .home-contact-grid { grid-template-columns:1fr; gap:.8rem; }
+                    .home-contact-field-full { grid-column:auto; }
+                    .home-contact-submit { width:100%; }
+                }
+
                 @media(max-width:700px) {
                     .home-hero { grid-template-columns:1fr; }
                     .home-hero-copy { padding:1.35rem; }
@@ -737,6 +787,43 @@
                     </button>
                 </article>
             </div>
+
+            <section id="home-contact" class="home-contact" aria-labelledby="home-contact-heading">
+                <h2 id="home-contact-heading" class="home-contact-heading">
+                    <i class="fa-solid fa-envelope" aria-hidden="true"></i>
+                    <span>تواصل معنا</span>
+                </h2>
+                <p class="home-contact-intro">يسعدنا استقبال استفساراتكم وملاحظاتكم، وسيتم توجيه رسالتكم إلى البريد المخصص لاستقبال رسائل المدرسة.</p>
+                <form id="schoolContactFormPreview" class="home-contact-grid" aria-describedby="home-contact-note">
+                    <div class="home-contact-field">
+                        <label class="home-contact-label" for="contactFullName">الاسم بالكامل</label>
+                        <input class="home-contact-input" id="contactFullName" name="fullName" type="text" maxlength="100" autocomplete="name" placeholder="اكتب اسمك بالكامل" required>
+                    </div>
+                    <div class="home-contact-field">
+                        <label class="home-contact-label" for="contactEmail">البريد الإلكتروني</label>
+                        <input class="home-contact-input" id="contactEmail" name="email" type="email" maxlength="254" autocomplete="email" placeholder="example@email.com" required>
+                    </div>
+                    <div class="home-contact-field">
+                        <label class="home-contact-label" for="contactPhone">رقم الموبايل</label>
+                        <input class="home-contact-input" id="contactPhone" name="phone" type="tel" maxlength="20" autocomplete="tel" inputmode="tel" placeholder="أدخل رقم الموبايل" required>
+                    </div>
+                    <div class="home-contact-field">
+                        <label class="home-contact-label" for="contactSubject">موضوع الرسالة</label>
+                        <input class="home-contact-input" id="contactSubject" name="subject" type="text" maxlength="120" placeholder="اكتب موضوع الرسالة" required>
+                    </div>
+                    <div class="home-contact-field home-contact-field-full">
+                        <label class="home-contact-label" for="contactMessage">نص الرسالة</label>
+                        <textarea class="home-contact-input home-contact-message" id="contactMessage" name="message" maxlength="3000" placeholder="اكتب رسالتك هنا..." required></textarea>
+                    </div>
+                    <div class="home-contact-field home-contact-field-full">
+                        <button class="home-contact-submit" type="button" disabled aria-disabled="true">
+                            <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
+                            <span>إرسال الرسالة</span>
+                        </button>
+                        <p id="home-contact-note" class="home-contact-note">نموذج المعاينة جاهز من ناحية التصميم. سيتم تفعيل الإرسال بعد إضافة مسار الاستقبال والحماية في Google Apps Script وتحديد بريد الاستقبال.</p>
+                    </div>
+                </form>
+            </section>
 
             <section class="home-values" aria-labelledby="home-values-heading">
                 <h3 id="home-values-heading" class="home-values-heading">
