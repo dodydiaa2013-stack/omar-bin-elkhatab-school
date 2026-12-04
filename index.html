@@ -715,6 +715,10 @@
                 .home-contact-input:focus {
                     border-color:#f5cf68; box-shadow:0 0 0 3px rgba(245,207,104,.2);
                 }
+                .home-contact-phone-row { display:grid; grid-template-columns:minmax(145px,.9fr) minmax(0,1.5fr); gap:.55rem; }
+                .home-contact-country { cursor:pointer; font-size:.88rem; padding-inline:.55rem; }
+                .home-contact-hint { color:#cbdaf1; font-size:.78rem; line-height:1.6; }
+                @media(max-width:420px) { .home-contact-phone-row { grid-template-columns:1fr; } }
                 .home-contact-message { min-height:150px; resize:vertical; line-height:1.8; }
                 .home-contact-submit {
                     display:inline-flex; align-items:center; justify-content:center; gap:.55rem;
@@ -805,7 +809,60 @@
                     </div>
                     <div class="home-contact-field">
                         <label class="home-contact-label" for="contactPhone">رقم الموبايل</label>
-                        <input class="home-contact-input" id="contactPhone" name="phone" type="tel" maxlength="20" autocomplete="tel" inputmode="tel" placeholder="أدخل رقم الموبايل" required>
+                        <div class="home-contact-phone-row">
+                            <select class="home-contact-input home-contact-country" id="contactCountry" name="country" aria-label="الدولة ومفتاح الاتصال" required>
+                                <option value="EG" data-dial="+20" selected>🇪🇬 مصر (+20)</option>
+                                <option value="SA" data-dial="+966">🇸🇦 السعودية (+966)</option>
+                                <option value="AE" data-dial="+971">🇦🇪 الإمارات (+971)</option>
+                                <option value="KW" data-dial="+965">🇰🇼 الكويت (+965)</option>
+                                <option value="QA" data-dial="+974">🇶🇦 قطر (+974)</option>
+                                <option value="BH" data-dial="+973">🇧🇭 البحرين (+973)</option>
+                                <option value="OM" data-dial="+968">🇴🇲 عُمان (+968)</option>
+                                <option value="JO" data-dial="+962">🇯🇴 الأردن (+962)</option>
+                                <option value="PS" data-dial="+970">🇵🇸 فلسطين (+970)</option>
+                                <option value="LB" data-dial="+961">🇱🇧 لبنان (+961)</option>
+                                <option value="IQ" data-dial="+964">🇮🇶 العراق (+964)</option>
+                                <option value="SY" data-dial="+963">🇸🇾 سوريا (+963)</option>
+                                <option value="YE" data-dial="+967">🇾🇪 اليمن (+967)</option>
+                                <option value="LY" data-dial="+218">🇱🇾 ليبيا (+218)</option>
+                                <option value="SD" data-dial="+249">🇸🇩 السودان (+249)</option>
+                                <option value="MA" data-dial="+212">🇲🇦 المغرب (+212)</option>
+                                <option value="DZ" data-dial="+213">🇩🇿 الجزائر (+213)</option>
+                                <option value="TN" data-dial="+216">🇹🇳 تونس (+216)</option>
+                                <option value="US" data-dial="+1">🇺🇸 الولايات المتحدة (+1)</option>
+                                <option value="CA" data-dial="+1">🇨🇦 كندا (+1)</option>
+                                <option value="GB" data-dial="+44">🇬🇧 المملكة المتحدة (+44)</option>
+                                <option value="DE" data-dial="+49">🇩🇪 ألمانيا (+49)</option>
+                                <option value="FR" data-dial="+33">🇫🇷 فرنسا (+33)</option>
+                                <option value="IT" data-dial="+39">🇮🇹 إيطاليا (+39)</option>
+                                <option value="ES" data-dial="+34">🇪🇸 إسبانيا (+34)</option>
+                                <option value="NL" data-dial="+31">🇳🇱 هولندا (+31)</option>
+                                <option value="BE" data-dial="+32">🇧🇪 بلجيكا (+32)</option>
+                                <option value="CH" data-dial="+41">🇨🇭 سويسرا (+41)</option>
+                                <option value="AT" data-dial="+43">🇦🇹 النمسا (+43)</option>
+                                <option value="SE" data-dial="+46">🇸🇪 السويد (+46)</option>
+                                <option value="NO" data-dial="+47">🇳🇴 النرويج (+47)</option>
+                                <option value="DK" data-dial="+45">🇩🇰 الدنمارك (+45)</option>
+                                <option value="TR" data-dial="+90">🇹🇷 تركيا (+90)</option>
+                                <option value="GR" data-dial="+30">🇬🇷 اليونان (+30)</option>
+                                <option value="RU" data-dial="+7">🇷🇺 روسيا (+7)</option>
+                                <option value="IN" data-dial="+91">🇮🇳 الهند (+91)</option>
+                                <option value="PK" data-dial="+92">🇵🇰 باكستان (+92)</option>
+                                <option value="BD" data-dial="+880">🇧🇩 بنغلاديش (+880)</option>
+                                <option value="CN" data-dial="+86">🇨🇳 الصين (+86)</option>
+                                <option value="JP" data-dial="+81">🇯🇵 اليابان (+81)</option>
+                                <option value="KR" data-dial="+82">🇰🇷 كوريا الجنوبية (+82)</option>
+                                <option value="MY" data-dial="+60">🇲🇾 ماليزيا (+60)</option>
+                                <option value="ID" data-dial="+62">🇮🇩 إندونيسيا (+62)</option>
+                                <option value="AU" data-dial="+61">🇦🇺 أستراليا (+61)</option>
+                                <option value="NZ" data-dial="+64">🇳🇿 نيوزيلندا (+64)</option>
+                                <option value="ZA" data-dial="+27">🇿🇦 جنوب أفريقيا (+27)</option>
+                                <option value="BR" data-dial="+55">🇧🇷 البرازيل (+55)</option>
+                                <option value="MX" data-dial="+52">🇲🇽 المكسيك (+52)</option>
+                            </select>
+                            <input class="home-contact-input home-contact-phone-number" id="contactPhone" name="phone" type="tel" maxlength="18" autocomplete="tel-national" inputmode="tel" placeholder="رقم الهاتف بدون مفتاح الدولة" aria-describedby="contactPhoneHint" required>
+                        </div>
+                        <small class="home-contact-hint" id="contactPhoneHint">اختر الدولة أولًا، ثم اكتب رقم الهاتف المحلي.</small>
                     </div>
                     <div class="home-contact-field">
                         <label class="home-contact-label" for="contactSubject">موضوع الرسالة</label>
@@ -816,11 +873,11 @@
                         <textarea class="home-contact-input home-contact-message" id="contactMessage" name="message" maxlength="3000" placeholder="اكتب رسالتك هنا..." required></textarea>
                     </div>
                     <div class="home-contact-field home-contact-field-full">
-                        <button class="home-contact-submit" type="button" disabled aria-disabled="true">
+                        <button class="home-contact-submit" id="contactSubmitPreview" type="button" disabled aria-disabled="true">
                             <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
                             <span>إرسال الرسالة</span>
                         </button>
-                        <p id="home-contact-note" class="home-contact-note">نموذج المعاينة جاهز من ناحية التصميم. سيتم تفعيل الإرسال بعد إضافة مسار الاستقبال والحماية في Google Apps Script وتحديد بريد الاستقبال.</p>
+                        <p id="home-contact-note" class="home-contact-note">المعاينة تختبر شكل الحقول والتحقق الأولي فقط. سيتم تفعيل الإرسال بعد ربط Google Apps Script وإعداد التحقق الأمني على الخادم.</p>
                     </div>
                 </form>
             </section>
@@ -7409,5 +7466,50 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
 
     </script>
     
+<script>
+(() => {
+    const form = document.getElementById('schoolContactFormPreview');
+    if (!form) return;
+    const nameField = document.getElementById('contactFullName');
+    const emailField = document.getElementById('contactEmail');
+    const phoneField = document.getElementById('contactPhone');
+    const countryField = document.getElementById('contactCountry');
+
+    const normalizeDigits = value => value.replace(/[٠-٩۰-۹]/g, digit => {
+        const arabic = '٠١٢٣٤٥٦٧٨٩';
+        const persian = '۰۱۲۳۴۵۶۷۸۹';
+        const index = arabic.indexOf(digit);
+        return String(index >= 0 ? index : persian.indexOf(digit));
+    });
+
+    nameField.addEventListener('input', () => {
+        const words = nameField.value.trim().split(/\\s+/u).filter(Boolean);
+        nameField.setCustomValidity(words.length >= 4 ? '' : 'من فضلك اكتب الاسم الرباعي كاملًا (أربع كلمات على الأقل).');
+    });
+    emailField.addEventListener('input', () => {
+        const value = emailField.value.trim();
+        const valid = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/u.test(value);
+        emailField.setCustomValidity(valid ? '' : 'من فضلك أدخل بريدًا إلكترونيًا بصيغة صحيحة.');
+    });
+    phoneField.addEventListener('input', () => {
+        const digits = normalizeDigits(phoneField.value).replace(/\\D/g, '');
+        phoneField.setCustomValidity(digits.length >= 7 && digits.length <= 15 ? '' : 'من فضلك أدخل رقم هاتف صحيحًا من 7 إلى 15 رقمًا، دون مفتاح الدولة.');
+    });
+    countryField.addEventListener('change', () => {
+        phoneField.value = '';
+        phoneField.setCustomValidity('');
+        phoneField.focus();
+    });
+    form.addEventListener('submit', event => {
+        event.preventDefault();
+        if (!form.reportValidity()) return;
+        const dialCode = countryField.selectedOptions[0]?.dataset.dial || '+20';
+        const localNumber = normalizeDigits(phoneField.value).replace(/\\D/g, '').replace(/^0+/, '');
+        phoneField.dataset.internationalNumber = dialCode + localNumber;
+        const note = document.getElementById('home-contact-note');
+        if (note) note.textContent = 'تم التحقق الأولي من البيانات. الإرسال الفعلي غير مفعّل في المعاينة حتى ربط خدمة الاستقبال الآمنة.';
+    });
+})();
+</script>
 </body>
 </html>
