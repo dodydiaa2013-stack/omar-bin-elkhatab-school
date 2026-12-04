@@ -1315,9 +1315,9 @@
                 viewer.setAttribute('aria-label', 'معاينة الصورة');
                 viewer.innerHTML = `
                     <div class="relative flex h-full min-h-0 max-h-full w-full max-w-6xl flex-col items-center" style="max-height:100dvh;">
-                        <div class="school-image-viewer-header mb-2 flex w-full shrink-0 items-center justify-between gap-3 text-white">
+                        <div class="school-image-viewer-header mb-2 flex w-full shrink-0 flex-wrap items-center justify-between gap-3 text-white">
                             <p id="schoolImageViewerTitle" class="min-w-0 max-w-full truncate text-center text-sm font-bold sm:text-right"></p>
-                            <div class="school-image-viewer-controls flex shrink-0 items-center gap-2">
+                            <div class="school-image-viewer-controls flex flex-wrap items-center justify-center gap-2">
                                 <button type="button" id="schoolImageViewerPrev" class="hidden rounded-lg bg-white/15 px-3 py-2 text-sm font-bold hover:bg-white/25" aria-label="الصورة السابقة">السابق</button>
                                 <span id="schoolImageViewerCounter" class="hidden min-w-16 text-center text-xs font-bold" aria-live="polite"></span>
                                 <button type="button" id="schoolImageViewerNext" class="hidden rounded-lg bg-white/15 px-3 py-2 text-sm font-bold hover:bg-white/25" aria-label="الصورة التالية">التالي</button>
@@ -6399,6 +6399,7 @@ async function refreshPhotoAlbums(button) {
             if (!grid) return;
             grid.innerHTML = '';
             const albumImageGallery = (album.images || []).map((item, itemIndex) => ({
+                id: String(item && item.id || ''),
                 url: getSafeHttpsUrl(item && item.url),
                 title: item && item.name || ('صورة ' + (itemIndex + 1))
             })).filter(item => item.url);
@@ -6462,7 +6463,7 @@ async function refreshPhotoAlbums(button) {
                 grid.appendChild(card);
                 const previewButton = card.querySelector('.photo-album-image-preview');
                 if (previewButton) previewButton.addEventListener('click', () => {
-                    const galleryIndex = albumImageGallery.findIndex(item => item.url === safeImageUrl);
+                    const galleryIndex = albumImageGallery.findIndex(item => item.id && item.id === String(image.id));
                     openSchoolImageViewer(safeImageUrl, image.name || ('صورة ' + (index + 1)), albumImageGallery, galleryIndex);
                 });
             });
