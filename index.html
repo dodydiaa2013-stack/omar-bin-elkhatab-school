@@ -1672,6 +1672,21 @@
             } catch (error) { return ''; }
         }
 
+        // Use a lightweight Google Drive rendition for schedule-card previews.
+        // The original URL remains in the viewer gallery and download actions.
+        function getSchedulePreviewImageUrl(value) {
+            const safeUrl = getSafeHttpsUrl(value);
+            if (!safeUrl) return '';
+            try {
+                const url = new URL(safeUrl);
+                const previewPath = url.pathname.replace(/=w\\d+(?:-h\\d+)?$/i, '=w480');
+                if (previewPath !== url.pathname) url.pathname = previewPath;
+                return url.href;
+            } catch (error) {
+                return safeUrl;
+            }
+        }
+
         function isAppsScriptFrameSource(source, expectedFrame) {
             if (!expectedFrame) return true;
             // Apps Script may post from a nested Google sandbox frame.
@@ -4374,9 +4389,9 @@ function renderSchedules() {
         if (imgUrl) {
             imageContent = `
                 <button type="button" class="schedule-image-preview block w-full cursor-zoom-in" aria-label="عرض قائمة فصل ${cls} داخل الموقع">
-                    <img decoding="async" src="${imgUrl}"
+                    <img decoding="async" src="${getSchedulePreviewImageUrl(imgUrl)}"
                          alt="قائمة فصل ${cls}"
-                         loading="${index < 4 ? 'eager' : 'lazy'}" fetchpriority="${index < 2 ? 'high' : 'auto'}"
+                         loading="lazy" fetchpriority="low"
                          class="w-full h-52 object-cover rounded-lg border border-slate-200">
                 </button>`;
         } else {
@@ -5024,9 +5039,9 @@ function renderSecondGradeSchedules() {
         if (imgUrl) {
             imageContent = `
                 <button type="button" class="second-grade-schedule-image-preview block w-full cursor-zoom-in" aria-label="عرض قائمة فصل ${cls} داخل الموقع">
-                    <img decoding="async" src="${imgUrl}"
+                    <img decoding="async" src="${getSchedulePreviewImageUrl(imgUrl)}"
                          alt="قائمة فصل ${cls}"
-                         loading="${index < 4 ? 'eager' : 'lazy'}" fetchpriority="${index < 2 ? 'high' : 'auto'}"
+                         loading="lazy" fetchpriority="low"
                          class="w-full h-52 object-cover rounded-lg border border-slate-200">
                 </button>`;
         } else {
