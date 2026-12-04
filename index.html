@@ -532,6 +532,25 @@
                 .home-hero-tablet { background:linear-gradient(180deg,#1682e8,#0753ae); color:#fff; border:1px solid #48a9ff; text-shadow:0 1px 2px #002c66; }
                 .home-hero-photo { min-height:0; padding:.65rem; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; gap:.65rem; position:relative; }
                 .home-hero-photo[hidden] { display:none !important; }
+                .principal-message {
+                    overflow:hidden; border:1px solid rgba(148,197,255,.55); border-radius:1.35rem;
+                    background:linear-gradient(145deg,#f8fbff 0%,#edf4fc 100%);
+                    box-shadow:0 12px 28px rgba(5,35,83,.10);
+                }
+                .principal-message-banner { display:block; width:100%; height:clamp(150px,24vw,265px); object-fit:cover; object-position:center 43%; }
+                .principal-message-body { display:grid; grid-template-columns:minmax(145px,205px) minmax(0,1fr); gap:clamp(1rem,3vw,2rem); align-items:center; padding:clamp(1.15rem,3vw,2rem); }
+                .principal-message-photo { width:100%; max-width:205px; aspect-ratio:4/5; object-fit:cover; object-position:center top; border-radius:1rem; border:4px solid #fff; box-shadow:0 8px 22px rgba(7,35,78,.18); background:#dbe7f5; }
+                .principal-message-copy { color:#17345a; text-align:right; }
+                .principal-message-kicker { display:inline-flex; align-items:center; gap:.45rem; color:#946500; font-size:.9rem; font-weight:900; margin-bottom:.35rem; }
+                .principal-message-title { margin:0 0 .35rem; color:#082b5d; font-size:clamp(1.3rem,2.3vw,1.8rem); line-height:1.5; font-weight:900; }
+                .principal-message-name { margin:0 0 .9rem; color:#31577f; font-weight:800; }
+                .principal-message-text { margin:0; color:#334b68; font-size:1rem; line-height:2; }
+                .principal-message-signature { margin-top:1rem; padding-top:.8rem; border-top:1px solid #cbd9e9; color:#0b3971; font-weight:900; }
+                @media(max-width:600px) {
+                    .principal-message-body { grid-template-columns:1fr; justify-items:center; text-align:center; }
+                    .principal-message-photo { width:min(52%,175px); }
+                    .principal-message-copy { text-align:center; }
+                }
                 .home-hero.image-unavailable { grid-template-columns:minmax(0,1fr); }
                 .home-hero-image-stage { position:relative; width:min(100%,430px); aspect-ratio:5 / 6; overflow:hidden; border-radius:1.1rem; background:#071b43; box-shadow:0 8px 24px #0005; }
                 .home-hero-image-stage > img { display:block; width:100%; height:100%; object-fit:contain; object-position:center; border:0; border-radius:0; transform:none; filter:none; }
@@ -771,6 +790,20 @@
 
                 </div>
             </div>
+
+            <section class="principal-message" aria-labelledby="principal-message-title">
+                <img class="principal-message-banner" src="./assets/school.jpg" alt="واجهة مدرسة عمر بن الخطاب ث بنين" loading="lazy" width="1296" height="1553">
+                <div class="principal-message-body">
+                    <img class="principal-message-photo" src="https://drive.google.com/thumbnail?id=1tmzQ3Gguv1-K4r5G-l6u91oNWijWg8nh&amp;sz=w800" alt="الأستاذ محمد السويسي مدير المدرسة" loading="lazy" referrerpolicy="no-referrer">
+                    <div class="principal-message-copy">
+                        <span class="principal-message-kicker"><i class="fa-solid fa-quote-right" aria-hidden="true"></i> كلمة إدارة المدرسة</span>
+                        <h2 class="principal-message-title" id="principal-message-title">كلمة مدير المدرسة</h2>
+                        <p class="principal-message-name">الأستاذ / محمد السويسي</p>
+                        <p class="principal-message-text">أبنائي الطلاب، زملائي المعلمين وأولياء الأمور، نعمل جميعًا من أجل بناء بيئة تعليمية متميزة تقوم على العلم والانضباط والقيم. نؤمن بأن كل طالب يمتلك القدرة على النجاح والإبداع، ونسعى إلى دعمه وتنمية مهاراته ليكون قادرًا على تحقيق طموحاته والمساهمة في خدمة وطنه. معًا نصنع مستقبلًا أفضل.</p>
+                        <p class="principal-message-signature">مدير المدرسة</p>
+                    </div>
+                </div>
+            </section>
 
             <div class="home-feature-grid">
                 <article class="home-feature-card" data-card-visual="results">
