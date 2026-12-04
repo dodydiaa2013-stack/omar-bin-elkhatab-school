@@ -798,7 +798,14 @@
                     <span>تواصل معنا</span>
                 </h2>
                 <p class="home-contact-intro">يسعدنا استقبال استفساراتكم وملاحظاتكم، وسيتم توجيه رسالتكم إلى البريد المخصص لاستقبال رسائل المدرسة.</p>
-                <form id="schoolContactFormPreview" class="home-contact-grid" aria-describedby="home-contact-note">
+                <form id="schoolContactFormPreview" class="home-contact-grid" method="post" target="schoolContactResponseFrame" aria-describedby="home-contact-note">
+                    <input type="hidden" name="action" value="contactMessage">
+                    <input type="hidden" name="captchaToken" id="contactCaptchaToken" value="">
+                    <input type="hidden" name="requestId" id="contactRequestId" value="">
+                    <div aria-hidden="true" style="position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden;">
+                        <label for="contactWebsite">اترك هذا الحقل فارغًا</label>
+                        <input type="text" id="contactWebsite" name="website" value="" tabindex="-1" autocomplete="off">
+                    </div>
                     <div class="home-contact-field">
                         <label class="home-contact-label" for="contactFullName">الاسم بالكامل</label>
                         <input class="home-contact-input" id="contactFullName" name="fullName" type="text" maxlength="100" autocomplete="name" placeholder="اكتب اسمك بالكامل" required>
@@ -877,9 +884,10 @@
                             <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
                             <span>إرسال الرسالة</span>
                         </button>
-                        <p id="home-contact-note" class="home-contact-note">يمكنك تجربة التحقق من البيانات في هذه المعاينة. لن تُرسل رسالة فعلية قبل ربط Google Apps Script وإعداد الحماية على الخادم.</p>
+                        <p id="home-contact-note" class="home-contact-note">سيتم التحقق من البيانات وحمايتها قبل إرسال الرسالة إلى المدرسة.</p>
                     </div>
                 </form>
+                <iframe id="schoolContactResponseFrame" name="schoolContactResponseFrame" title="استجابة إرسال رسالة التواصل" hidden aria-hidden="true"></iframe>
             </section>
 
             <section class="home-values" aria-labelledby="home-values-heading">
@@ -7571,16 +7579,112 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
         phoneField.focus();
     });
 
-    form.addEventListener('submit', event => {
+    const subjectField = document.getElementById('contactSubject');
+    const messageField = document.getElementById('contactMessage');
+    const captchaField = document.getElementById('contactCaptchaToken');
+    const requestIdField = document.getElementById('contactRequestId');
+    const submitButton = document.getElementById('contactSubmitPreview');
+    const note = document.getElementById('home-contact-note');
+    const responseFrame = document.getElementById('schoolContactResponseFrame');
+    const CONTACT_RECAPTCHA_SITE_KEY = '6LfKTz8uAAAAALdxa8OpJI-SWlVN-0tKlMM0P--U';
+
+    let recaptchaReadyPromise = null;
+    let pendingRequestId = '';
+    let responseTimeout = null;
+
+    form.action = GOOGLE_SCRIPT_URL;
+    form.method = 'POST';
+    form.target = 'schoolContactResponseFrame';
+
+    const ensureRecaptchaReady = () => {
+        if (!recaptchaReadyPromise) {
+            recaptchaReadyPromise = new Promise((resolve, reject) => {
+                if (window.grecaptcha && typeof window.grecaptcha.execute === 'function') {
+                    resolve();
+                    return;
+                }
+                const script = document.createElement('script');
+                script.src = 'https://www.google.com/recaptcha/api.js?render=' + encodeURIComponent(CONTACT_RECAPTCHA_SITE_KEY);
+                script.async = true;
+                script.defer = true;
+                script.onload = resolve;
+                script.onerror = () => reject(new Error('تعذر تحميل خدمة الحماية.'));
+                document.head.appendChild(script);
+            }).then(() => new Promise(resolve => window.grecaptcha.ready(resolve)));
+        }
+        return recaptchaReadyPromise;
+    };
+
+    window.addEventListener('message', event => {
+        if (!responseFrame || event.source !== responseFrame.contentWindow) return;
+        const result = event.data;
+        if (!result || result.type !== 'school-contact-result' ||
+            !pendingRequestId || result.requestId !== pendingRequestId) return;
+
+        if (responseTimeout) window.clearTimeout(responseTimeout);
+        responseTimeout = null;
+        pendingRequestId = '';
+        submitButton.disabled = false;
+
+        if (result.success === true) {
+            form.reset();
+            nameField.setCustomValidity('');
+            emailField.setCustomValidity('');
+            phoneField.setCustomValidity('');
+            phoneField.dataset.internationalNumber = '';
+        }
+        note.textContent = String(result.message || (
+            result.success ? 'تم إرسال رسالتك بنجاح.' : 'تعذر إرسال الرسالة. يرجى المحاولة لاحقًا.'
+        ));
+    });
+
+    form.addEventListener('submit', async event => {
         event.preventDefault();
+        if (submitButton.disabled) return;
+
         validateName();
+        validateEmail();
         if (!form.reportValidity()) return;
         if (!validatePhone()) return;
-        const dialCode = countryField.selectedOptions[0]?.dataset.dial || '+20';
+
         const localNumber = getNormalizedLocalPhone();
+        const dialCode = countryField.selectedOptions[0]?.dataset.dial || '+20';
         phoneField.dataset.internationalNumber = dialCode + localNumber;
-        const note = document.getElementById('home-contact-note');
-        if (note) note.textContent = 'تم التحقق الأولي من البيانات في المعاينة فقط. لم تُرسل أي رسالة؛ سيُفعّل الإرسال بعد ربط خدمة الاستقبال الآمنة.';
+
+        submitButton.disabled = true;
+        note.textContent = 'جارٍ التحقق من الحماية وتجهيز الرسالة...';
+
+        try {
+            await ensureRecaptchaReady();
+            const token = await window.grecaptcha.execute(CONTACT_RECAPTCHA_SITE_KEY, {
+                action: 'CONTACT_SUBMIT'
+            });
+            if (!token) throw new Error('لم يكتمل التحقق الأمني. يرجى المحاولة مرة أخرى.');
+
+            const requestId = 'contact_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
+            pendingRequestId = requestId;
+            captchaField.value = token;
+            requestIdField.value = requestId;
+
+            note.textContent = 'تم التحقق الأمني. جارٍ إرسال الرسالة إلى خادم المدرسة...';
+            responseTimeout = window.setTimeout(() => {
+                if (pendingRequestId !== requestId) return;
+                pendingRequestId = '';
+                submitButton.disabled = false;
+                note.textContent = 'لم يصل تأكيد من الخادم حتى الآن. قد تكون الرسالة قيد المعالجة؛ يرجى الانتظار قبل إعادة المحاولة.';
+            }, 30000);
+
+            // إرسال HTML form عادي إلى iframe لتجنب طلبات CORS المعقدة مع Apps Script.
+            form.submit();
+        } catch (error) {
+            pendingRequestId = '';
+            if (responseTimeout) window.clearTimeout(responseTimeout);
+            responseTimeout = null;
+            submitButton.disabled = false;
+            note.textContent = error && error.message
+                ? error.message
+                : 'تعذر تجهيز الرسالة. يرجى المحاولة لاحقًا.';
+        }
     });
 })();
 </script>
