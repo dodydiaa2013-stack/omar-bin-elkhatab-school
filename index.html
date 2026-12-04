@@ -3468,6 +3468,12 @@ async function renderTabletGallery(imagesOverride) {
             return images;
         }
 
+        const tabletGalleryItems = images.map((item, idx) => {
+            const image = typeof item === 'string' ? { url: item } : item;
+            const url = getSafeHttpsUrl(image.url || image.imageUrl || image.thumbnailUrl || '');
+            return url ? { url, title: image.name || ('نشرة إرشادية رقم ' + (idx + 1)) } : null;
+        }).filter(Boolean);
+
         images.forEach((item, idx) => {
             const image = typeof item === 'string' ? { url: item } : item;
             const url = getSafeHttpsUrl(image.url || image.imageUrl || image.thumbnailUrl || '');
@@ -3487,7 +3493,10 @@ async function renderTabletGallery(imagesOverride) {
             imagePreview.title = 'عرض الصورة داخل الموقع';
             imagePreview.setAttribute('aria-label', 'عرض ' + (image.name || 'النشرة الإرشادية') + ' داخل الموقع');
             imagePreview.className = 'block w-full overflow-hidden cursor-zoom-in';
-            imagePreview.addEventListener('click', () => openSchoolImageViewer(url, image.name || 'نشرة إرشادية'));
+            imagePreview.addEventListener('click', () => {
+                const galleryIndex = tabletGalleryItems.findIndex(entry => entry.url === url);
+                openSchoolImageViewer(url, image.name || 'نشرة إرشادية', tabletGalleryItems, galleryIndex);
+            });
 
             const img = document.createElement('img');
             img.src = url;
@@ -3514,7 +3523,10 @@ async function renderTabletGallery(imagesOverride) {
             openButton.type = 'button';
             openButton.textContent = 'عرض الصورة';
             openButton.className = 'inline-block rounded-lg bg-blue-600 text-white px-3 py-2 hover:bg-blue-700';
-            openButton.addEventListener('click', () => openSchoolImageViewer(url, image.name || 'نشرة إرشادية'));
+            openButton.addEventListener('click', () => {
+                const galleryIndex = tabletGalleryItems.findIndex(entry => entry.url === url);
+                openSchoolImageViewer(url, image.name || 'نشرة إرشادية', tabletGalleryItems, galleryIndex);
+            });
             actions.appendChild(openButton);
 
             if (downloadUrl) {
@@ -4334,6 +4346,11 @@ function renderSchedules() {
     if (!grid) return;
 
     const schedules = driveSchedules || {};
+    const scheduleGalleryItems = CLASSES.map(cls => {
+        const item = schedules[cls];
+        const url = item && item.url ? getSafeHttpsUrl(item.url) : '';
+        return url ? { url, title: 'قائمة فصل ' + cls } : null;
+    }).filter(Boolean);
     const activeScheduleIds = new Set(CLASSES
         .map(cls => schedules[cls] && schedules[cls].id ? String(schedules[cls].id) : '')
         .filter(Boolean));
@@ -4429,7 +4446,10 @@ function renderSchedules() {
         grid.appendChild(card);
         const previewButton = card.querySelector('.schedule-image-preview');
         if (previewButton && imgUrl) {
-            previewButton.addEventListener('click', () => openSchoolImageViewer(imgUrl, 'قائمة فصل ' + cls));
+            previewButton.addEventListener('click', () => {
+                const galleryIndex = scheduleGalleryItems.findIndex(entry => entry.url === imgUrl);
+                openSchoolImageViewer(imgUrl, 'قائمة فصل ' + cls, scheduleGalleryItems, galleryIndex);
+            });
         }
     });
     updateScheduleBulkSelectionStatus();
@@ -4976,6 +4996,11 @@ function renderSecondGradeSchedules() {
     if (!grid) return;
 
     const schedules = secondGradeDriveSchedules || {};
+    const secondGradeScheduleGalleryItems = SECOND_GRADE_CLASSES.map(cls => {
+        const item = schedules[cls];
+        const url = item && item.url ? getSafeHttpsUrl(item.url) : '';
+        return url ? { url, title: 'قائمة فصل ' + cls } : null;
+    }).filter(Boolean);
     const activeScheduleIds = new Set(SECOND_GRADE_CLASSES
         .map(cls => schedules[cls] && schedules[cls].id ? String(schedules[cls].id) : '')
         .filter(Boolean));
@@ -5071,7 +5096,10 @@ function renderSecondGradeSchedules() {
         grid.appendChild(card);
         const previewButton = card.querySelector('.second-grade-schedule-image-preview');
         if (previewButton && imgUrl) {
-            previewButton.addEventListener('click', () => openSchoolImageViewer(imgUrl, 'قائمة فصل ' + cls));
+            previewButton.addEventListener('click', () => {
+                const galleryIndex = secondGradeScheduleGalleryItems.findIndex(entry => entry.url === imgUrl);
+                openSchoolImageViewer(imgUrl, 'قائمة فصل ' + cls, secondGradeScheduleGalleryItems, galleryIndex);
+            });
         }
     });
     updateSecondGradeScheduleBulkSelectionStatus();
