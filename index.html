@@ -7537,6 +7537,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     emailField.insertAdjacentElement('afterend', emailError);
 
     const emailErrorMessage = 'البريد غير صحيح. استخدم عنوانًا بحروف إنجليزية ونطاق صحيح، مثل name@gmail.com.';
+    const emailDomainRouteErrorMessage = 'نطاق البريد الإلكتروني غير موجود أو لا يستقبل الرسائل.';
     let emailHasInput = false;
 
     const validateEmail = (showMessage = emailHasInput) => {
@@ -7646,16 +7647,29 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
         pendingRequestId = '';
         submitButton.disabled = false;
 
+        const responseMessage = String(result.message || (
+            result.success ? 'تم إرسال رسالتك بنجاح.' : 'تعذر إرسال الرسالة. يرجى المحاولة لاحقًا.'
+        ));
+
         if (result.success === true) {
             form.reset();
             nameField.setCustomValidity('');
             emailField.setCustomValidity('');
+            emailError.textContent = '';
+            emailError.hidden = true;
             phoneField.setCustomValidity('');
             phoneField.dataset.internationalNumber = '';
+            note.textContent = responseMessage;
+        } else if (responseMessage === emailDomainRouteErrorMessage) {
+            // اعرض خطأ النطاق أسفل خانة البريد نفسها، مثل أخطاء الاسم والهاتف.
+            emailField.setCustomValidity(responseMessage);
+            emailError.textContent = responseMessage;
+            emailError.hidden = false;
+            emailField.focus();
+            note.textContent = '';
+        } else {
+            note.textContent = responseMessage;
         }
-        note.textContent = String(result.message || (
-            result.success ? 'تم إرسال رسالتك بنجاح.' : 'تعذر إرسال الرسالة. يرجى المحاولة لاحقًا.'
-        ));
     });
 
     form.addEventListener('submit', async event => {
