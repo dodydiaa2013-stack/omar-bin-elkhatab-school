@@ -684,6 +684,60 @@
                     .home-value-text { font-size:1rem; line-height:1.9; }
                 }
 
+                .home-contact {
+                    margin-top:1.25rem; padding:clamp(1.15rem,2.5vw,2rem);
+                    border:1px solid rgba(242,195,76,.42); border-radius:1.5rem;
+                    background:linear-gradient(145deg,#102b57 0%,#0b2349 100%);
+                    box-shadow:0 12px 28px rgba(5,20,50,.18); color:#fff;
+                }
+                .home-contact-heading {
+                    display:flex; align-items:center; justify-content:center; gap:.7rem;
+                    margin:0 0 .55rem; color:#f5cf68; font-size:clamp(1.45rem,2.5vw,2rem);
+                    font-weight:900; text-align:center;
+                }
+                .home-contact-intro {
+                    margin:0 auto 1.35rem; max-width:42rem; color:#e7efff;
+                    font-size:.95rem; line-height:1.85; text-align:center;
+                }
+                .home-contact-grid {
+                    display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem;
+                }
+                .home-contact-field { display:flex; flex-direction:column; gap:.45rem; min-width:0; }
+                .home-contact-field-full { grid-column:1 / -1; }
+                .home-contact-label { color:#ffe08a; font-size:.9rem; font-weight:800; }
+                .home-contact-input {
+                    display:block; width:100%; min-height:48px; padding:.75rem .9rem;
+                    border:1px solid #cbd5e1; border-radius:.75rem; outline:none;
+                    background:#f8fafc; color:#102b57; font:inherit; font-size:.95rem;
+                    text-align:right; transition:border-color .18s,box-shadow .18s;
+                }
+                .home-contact-input::placeholder { color:#64748b; opacity:1; }
+                .home-contact-input:focus {
+                    border-color:#f5cf68; box-shadow:0 0 0 3px rgba(245,207,104,.2);
+                }
+                .home-contact-phone-row { display:grid; grid-template-columns:minmax(145px,.9fr) minmax(0,1.5fr); gap:.55rem; }
+                .home-contact-country { cursor:pointer; font-size:.88rem; padding-inline:.55rem; }
+                .home-contact-hint { color:#cbdaf1; font-size:.78rem; line-height:1.6; }
+                @media(max-width:420px) { .home-contact-phone-row { grid-template-columns:1fr; } }
+                .home-contact-message { min-height:150px; resize:vertical; line-height:1.8; }
+                .home-contact-submit {
+                    display:inline-flex; align-items:center; justify-content:center; gap:.55rem;
+                    min-height:48px; min-width:190px; margin:1.1rem auto 0; padding:.75rem 1.5rem;
+                    border:1px solid #ffe9a6; border-radius:999px;
+                    background:linear-gradient(180deg,#ffe58a,#f2b928);
+                    color:#092654; font-weight:900; box-shadow:0 5px 13px rgba(120,79,0,.22);
+                }
+                .home-contact-submit:disabled { cursor:not-allowed; opacity:.62; filter:saturate(.65); }
+                .home-contact-note {
+                    margin:.8rem 0 0; color:#cbd8ec; font-size:.78rem; line-height:1.7; text-align:center;
+                }
+                @media(max-width:640px) {
+                    .home-contact { padding:1.05rem; border-radius:1.2rem; }
+                    .home-contact-grid { grid-template-columns:1fr; gap:.8rem; }
+                    .home-contact-field-full { grid-column:auto; }
+                    .home-contact-submit { width:100%; }
+                }
+
                 @media(max-width:700px) {
                     .home-hero { grid-template-columns:1fr; }
                     .home-hero-copy { padding:1.35rem; }
@@ -737,6 +791,104 @@
                     </button>
                 </article>
             </div>
+
+            <section id="home-contact" class="home-contact" aria-labelledby="home-contact-heading">
+                <h2 id="home-contact-heading" class="home-contact-heading">
+                    <i class="fa-solid fa-envelope" aria-hidden="true"></i>
+                    <span>تواصل معنا</span>
+                </h2>
+                <p class="home-contact-intro">يسعدنا استقبال استفساراتكم وملاحظاتكم، وسيتم توجيه رسالتكم إلى البريد المخصص لاستقبال رسائل المدرسة.</p>
+                <form id="schoolContactFormPreview" class="home-contact-grid" method="post" target="schoolContactResponseFrame" aria-describedby="home-contact-note">
+                    <input type="hidden" name="action" value="contactMessage">
+                    <input type="hidden" name="captchaToken" id="contactCaptchaToken" value="">
+                    <input type="hidden" name="requestId" id="contactRequestId" value="">
+                    <div aria-hidden="true" style="position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden;">
+                        <label for="contactWebsite">اترك هذا الحقل فارغًا</label>
+                        <input type="text" id="contactWebsite" name="website" value="" tabindex="-1" autocomplete="off">
+                    </div>
+                    <div class="home-contact-field">
+                        <label class="home-contact-label" for="contactFullName">الاسم بالكامل</label>
+                        <input class="home-contact-input" id="contactFullName" name="fullName" type="text" maxlength="100" autocomplete="name" placeholder="اكتب اسمك بالكامل" required>
+                    </div>
+                    <div class="home-contact-field">
+                        <label class="home-contact-label" for="contactEmail">البريد الإلكتروني</label>
+                        <input class="home-contact-input" id="contactEmail" name="email" type="email" maxlength="254" autocomplete="email" placeholder="example@email.com" required>
+                    </div>
+                    <div class="home-contact-field">
+                        <label class="home-contact-label" for="contactPhone">رقم الموبايل</label>
+                        <div class="home-contact-phone-row">
+                            <select class="home-contact-input home-contact-country" id="contactCountry" name="country" aria-label="الدولة ومفتاح الاتصال" required>
+                                <option value="EG" data-dial="+20" selected>🇪🇬 مصر (+20)</option>
+                                <option value="SA" data-dial="+966">🇸🇦 السعودية (+966)</option>
+                                <option value="AE" data-dial="+971">🇦🇪 الإمارات (+971)</option>
+                                <option value="KW" data-dial="+965">🇰🇼 الكويت (+965)</option>
+                                <option value="QA" data-dial="+974">🇶🇦 قطر (+974)</option>
+                                <option value="BH" data-dial="+973">🇧🇭 البحرين (+973)</option>
+                                <option value="OM" data-dial="+968">🇴🇲 عُمان (+968)</option>
+                                <option value="JO" data-dial="+962">🇯🇴 الأردن (+962)</option>
+                                <option value="PS" data-dial="+970">🇵🇸 فلسطين (+970)</option>
+                                <option value="LB" data-dial="+961">🇱🇧 لبنان (+961)</option>
+                                <option value="IQ" data-dial="+964">🇮🇶 العراق (+964)</option>
+                                <option value="SY" data-dial="+963">🇸🇾 سوريا (+963)</option>
+                                <option value="YE" data-dial="+967">🇾🇪 اليمن (+967)</option>
+                                <option value="LY" data-dial="+218">🇱🇾 ليبيا (+218)</option>
+                                <option value="SD" data-dial="+249">🇸🇩 السودان (+249)</option>
+                                <option value="MA" data-dial="+212">🇲🇦 المغرب (+212)</option>
+                                <option value="DZ" data-dial="+213">🇩🇿 الجزائر (+213)</option>
+                                <option value="TN" data-dial="+216">🇹🇳 تونس (+216)</option>
+                                <option value="US" data-dial="+1">🇺🇸 الولايات المتحدة (+1)</option>
+                                <option value="CA" data-dial="+1">🇨🇦 كندا (+1)</option>
+                                <option value="GB" data-dial="+44">🇬🇧 المملكة المتحدة (+44)</option>
+                                <option value="DE" data-dial="+49">🇩🇪 ألمانيا (+49)</option>
+                                <option value="FR" data-dial="+33">🇫🇷 فرنسا (+33)</option>
+                                <option value="IT" data-dial="+39">🇮🇹 إيطاليا (+39)</option>
+                                <option value="ES" data-dial="+34">🇪🇸 إسبانيا (+34)</option>
+                                <option value="NL" data-dial="+31">🇳🇱 هولندا (+31)</option>
+                                <option value="BE" data-dial="+32">🇧🇪 بلجيكا (+32)</option>
+                                <option value="CH" data-dial="+41">🇨🇭 سويسرا (+41)</option>
+                                <option value="AT" data-dial="+43">🇦🇹 النمسا (+43)</option>
+                                <option value="SE" data-dial="+46">🇸🇪 السويد (+46)</option>
+                                <option value="NO" data-dial="+47">🇳🇴 النرويج (+47)</option>
+                                <option value="DK" data-dial="+45">🇩🇰 الدنمارك (+45)</option>
+                                <option value="TR" data-dial="+90">🇹🇷 تركيا (+90)</option>
+                                <option value="GR" data-dial="+30">🇬🇷 اليونان (+30)</option>
+                                <option value="RU" data-dial="+7">🇷🇺 روسيا (+7)</option>
+                                <option value="IN" data-dial="+91">🇮🇳 الهند (+91)</option>
+                                <option value="PK" data-dial="+92">🇵🇰 باكستان (+92)</option>
+                                <option value="BD" data-dial="+880">🇧🇩 بنغلاديش (+880)</option>
+                                <option value="CN" data-dial="+86">🇨🇳 الصين (+86)</option>
+                                <option value="JP" data-dial="+81">🇯🇵 اليابان (+81)</option>
+                                <option value="KR" data-dial="+82">🇰🇷 كوريا الجنوبية (+82)</option>
+                                <option value="MY" data-dial="+60">🇲🇾 ماليزيا (+60)</option>
+                                <option value="ID" data-dial="+62">🇮🇩 إندونيسيا (+62)</option>
+                                <option value="AU" data-dial="+61">🇦🇺 أستراليا (+61)</option>
+                                <option value="NZ" data-dial="+64">🇳🇿 نيوزيلندا (+64)</option>
+                                <option value="ZA" data-dial="+27">🇿🇦 جنوب أفريقيا (+27)</option>
+                                <option value="BR" data-dial="+55">🇧🇷 البرازيل (+55)</option>
+                                <option value="MX" data-dial="+52">🇲🇽 المكسيك (+52)</option>
+                            </select>
+                            <input class="home-contact-input home-contact-phone-number" id="contactPhone" name="phone" type="tel" maxlength="18" autocomplete="tel-national" inputmode="tel" placeholder="رقم الهاتف بدون مفتاح الدولة" aria-describedby="contactPhoneHint" required>
+                        </div>
+                        <small class="home-contact-hint" id="contactPhoneHint">اختر الدولة أولًا، ثم اكتب رقم الهاتف المحلي.</small>
+                    </div>
+                    <div class="home-contact-field">
+                        <label class="home-contact-label" for="contactSubject">موضوع الرسالة</label>
+                        <input class="home-contact-input" id="contactSubject" name="subject" type="text" maxlength="120" placeholder="اكتب موضوع الرسالة" required>
+                    </div>
+                    <div class="home-contact-field home-contact-field-full">
+                        <label class="home-contact-label" for="contactMessage">نص الرسالة</label>
+                        <textarea class="home-contact-input home-contact-message" id="contactMessage" name="message" maxlength="3000" placeholder="اكتب رسالتك هنا..." required></textarea>
+                    </div>
+                    <div class="home-contact-field home-contact-field-full">
+                        <button class="home-contact-submit" id="contactSubmitPreview" type="submit">
+                            <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
+                            <span>إرسال الرسالة</span>
+                        </button>
+                        <p id="home-contact-note" class="home-contact-note">سيتم التحقق من البيانات وحمايتها قبل إرسال الرسالة إلى المدرسة.</p>
+                    </div>
+                </form>
+                <iframe id="schoolContactResponseFrame" name="schoolContactResponseFrame" title="استجابة إرسال رسالة التواصل" hidden aria-hidden="true"></iframe>
+            </section>
 
             <section class="home-values" aria-labelledby="home-values-heading">
                 <h3 id="home-values-heading" class="home-values-heading">
@@ -7322,5 +7474,220 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
 
     </script>
     
+<script>
+(() => {
+    const form = document.getElementById('schoolContactFormPreview');
+    if (!form) return;
+    const nameField = document.getElementById('contactFullName');
+    const emailField = document.getElementById('contactEmail');
+    const phoneField = document.getElementById('contactPhone');
+    const countryField = document.getElementById('contactCountry');
+
+    const normalizeDigits = value => value.replace(/[٠-٩۰-۹]/g, digit => {
+        const arabic = '٠١٢٣٤٥٦٧٨٩';
+        const persian = '۰۱۲۳۴۵۶۷۸۹';
+        const index = arabic.indexOf(digit);
+        return String(index >= 0 ? index : persian.indexOf(digit));
+    });
+
+    const validateName = () => {
+        const words = nameField.value.trim().split(/\s+/u).filter(Boolean);
+        const validWords = words.every(word => /^[\p{L}\p{M}]+(?:[-'’][\p{L}\p{M}]+)*$/u.test(word));
+        nameField.setCustomValidity(words.length >= 4 && validWords ? '' : 'من فضلك اكتب الاسم الرباعي بأربع كلمات واضحة على الأقل، دون أرقام أو رموز.');
+    };
+    nameField.addEventListener('input', validateName);
+    nameField.addEventListener('blur', validateName);
+
+    const isValidContactEmail = value => {
+        // قبول البريد القياسي بحروف ASCII فقط، ورفض المحارف العربية أو غير الصالحة.
+        if (!value || value.length > 254 || /[^\x21-\x7E]/.test(value)) return false;
+
+        const at = value.lastIndexOf('@');
+        if (at <= 0 || at !== value.indexOf('@')) return false;
+
+        const local = value.slice(0, at);
+        const domain = value.slice(at + 1);
+
+        if (local.length > 64 ||
+            !/^[A-Za-z0-9!#$%&'*+/=?^_\`{|}~.-]+$/.test(local) ||
+            local.startsWith('.') || local.endsWith('.') || local.includes('..')) {
+            return false;
+        }
+
+        if (domain.length > 253 || domain.includes('..')) return false;
+        const labels = domain.split('.');
+        if (labels.length < 2 ||
+            !labels.every(label =>
+                label.length >= 1 &&
+                label.length <= 63 &&
+                /^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?$/.test(label)
+            )) return false;
+
+        const tld = labels[labels.length - 1];
+        return /^[A-Za-z]{2,63}$/.test(tld) ||
+            /^xn--[A-Za-z0-9-]{2,59}$/i.test(tld);
+    };
+
+    const validateEmail = () => {
+        const value = emailField.value.trim();
+        emailField.setCustomValidity(
+            isValidContactEmail(value)
+                ? ''
+                : 'البريد غير صحيح. استخدم عنوانًا بحروف إنجليزية ونطاق صحيح، مثل name@gmail.com.'
+        );
+    };
+    emailField.addEventListener('input', validateEmail);
+    emailField.addEventListener('blur', validateEmail);
+
+    const phoneLengthRules = {
+        EG:[10,10], SA:[9,9], AE:[9,9], KW:[8,8], QA:[8,8],
+        BH:[8,8], OM:[8,8], JO:[8,9], PS:[9,9], LB:[7,8],
+        IQ:[10,10], SY:[9,9], YE:[9,9], LY:[9,9], SD:[9,9],
+        MA:[9,9], DZ:[9,9], TN:[8,8], US:[10,10], CA:[10,10],
+        GB:[10,10], DE:[7,12], FR:[9,9], IT:[6,11], ES:[9,9],
+        NL:[9,9], BE:[8,9], CH:[9,9], AT:[7,13], SE:[7,10],
+        NO:[8,8], DK:[8,8], TR:[10,10], GR:[10,10], RU:[10,10],
+        IN:[10,10], PK:[10,10], BD:[10,10], CN:[11,11], JP:[10,10],
+        KR:[9,10], MY:[8,10], ID:[9,12], AU:[9,9], NZ:[8,10],
+        ZA:[9,9], BR:[10,11], MX:[10,10]
+    };
+
+    const getNormalizedLocalPhone = () =>
+        normalizeDigits(phoneField.value).replace(/\D/g, '').replace(/^0+/, '');
+
+    const validatePhone = () => {
+        const local = getNormalizedLocalPhone();
+        const country = countryField.value;
+        const rule = phoneLengthRules[country];
+        const validLength = !!rule && local.length >= rule[0] && local.length <= rule[1];
+
+        // فحص بادئات المحمول المصرية الشائعة بعد حذف صفر الاتصال المحلي.
+        const validEgyptianMobile = country !== 'EG' || /^(10|11|12|15)\d{8}$/.test(local);
+        const valid = validLength && validEgyptianMobile;
+
+        phoneField.setCustomValidity(
+            valid ? '' : 'رقم الهاتف غير مناسب للدولة المختارة. راجع عدد الأرقام ومفتاح الدولة.'
+        );
+        return valid;
+    };
+
+    phoneField.addEventListener('input', validatePhone);
+
+    countryField.addEventListener('change', () => {
+        phoneField.value = '';
+        phoneField.setCustomValidity('');
+        phoneField.focus();
+    });
+
+    const subjectField = document.getElementById('contactSubject');
+    const messageField = document.getElementById('contactMessage');
+    const captchaField = document.getElementById('contactCaptchaToken');
+    const requestIdField = document.getElementById('contactRequestId');
+    const submitButton = document.getElementById('contactSubmitPreview');
+    const note = document.getElementById('home-contact-note');
+    const responseFrame = document.getElementById('schoolContactResponseFrame');
+    const CONTACT_RECAPTCHA_SITE_KEY = '6LeuMT8uAAAAAPNykI7DCSJ8qs_gWzBo13tXoZyK';
+
+    let recaptchaReadyPromise = null;
+    let pendingRequestId = '';
+    let responseTimeout = null;
+
+    form.action = GOOGLE_SCRIPT_URL;
+    form.method = 'POST';
+    form.target = 'schoolContactResponseFrame';
+
+    const ensureRecaptchaReady = () => {
+        if (!recaptchaReadyPromise) {
+            recaptchaReadyPromise = new Promise((resolve, reject) => {
+                if (window.grecaptcha && typeof window.grecaptcha.execute === 'function') {
+                    resolve();
+                    return;
+                }
+                const script = document.createElement('script');
+                script.src = 'https://www.google.com/recaptcha/api.js?render=' + encodeURIComponent(CONTACT_RECAPTCHA_SITE_KEY);
+                script.async = true;
+                script.defer = true;
+                script.onload = resolve;
+                script.onerror = () => reject(new Error('تعذر تحميل خدمة الحماية.'));
+                document.head.appendChild(script);
+            }).then(() => new Promise(resolve => window.grecaptcha.ready(resolve)));
+        }
+        return recaptchaReadyPromise;
+    };
+
+    window.addEventListener('message', event => {
+        if (!responseFrame ||
+            !isTrustedAppsScriptMessage(event, responseFrame.contentWindow)) return;
+        const result = event.data;
+        if (!result || result.type !== 'school-contact-result' ||
+            !pendingRequestId || result.requestId !== pendingRequestId) return;
+
+        if (responseTimeout) window.clearTimeout(responseTimeout);
+        responseTimeout = null;
+        pendingRequestId = '';
+        submitButton.disabled = false;
+
+        if (result.success === true) {
+            form.reset();
+            nameField.setCustomValidity('');
+            emailField.setCustomValidity('');
+            phoneField.setCustomValidity('');
+            phoneField.dataset.internationalNumber = '';
+        }
+        note.textContent = String(result.message || (
+            result.success ? 'تم إرسال رسالتك بنجاح.' : 'تعذر إرسال الرسالة. يرجى المحاولة لاحقًا.'
+        ));
+    });
+
+    form.addEventListener('submit', async event => {
+        event.preventDefault();
+        if (submitButton.disabled) return;
+
+        validateName();
+        validateEmail();
+        if (!form.reportValidity()) return;
+        if (!validatePhone()) return;
+
+        const localNumber = getNormalizedLocalPhone();
+        const dialCode = countryField.selectedOptions[0]?.dataset.dial || '+20';
+        phoneField.dataset.internationalNumber = dialCode + localNumber;
+
+        submitButton.disabled = true;
+        note.textContent = 'جارٍ التحقق من الحماية وتجهيز الرسالة...';
+
+        try {
+            await ensureRecaptchaReady();
+            const token = await window.grecaptcha.execute(CONTACT_RECAPTCHA_SITE_KEY, {
+                action: 'CONTACT_SUBMIT'
+            });
+            if (!token) throw new Error('لم يكتمل التحقق الأمني. يرجى المحاولة مرة أخرى.');
+
+            const requestId = 'contact_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
+            pendingRequestId = requestId;
+            captchaField.value = token;
+            requestIdField.value = requestId;
+
+            note.textContent = 'تم التحقق الأمني. جارٍ إرسال الرسالة إلى خادم المدرسة...';
+            responseTimeout = window.setTimeout(() => {
+                if (pendingRequestId !== requestId) return;
+                pendingRequestId = '';
+                submitButton.disabled = false;
+                note.textContent = 'لم يصل تأكيد من الخادم حتى الآن. قد تكون الرسالة قيد المعالجة؛ يرجى الانتظار قبل إعادة المحاولة.';
+            }, 30000);
+
+            // إرسال HTML form عادي إلى iframe لتجنب طلبات CORS المعقدة مع Apps Script.
+            form.submit();
+        } catch (error) {
+            pendingRequestId = '';
+            if (responseTimeout) window.clearTimeout(responseTimeout);
+            responseTimeout = null;
+            submitButton.disabled = false;
+            note.textContent = error && error.message
+                ? error.message
+                : 'تعذر تجهيز الرسالة. يرجى المحاولة لاحقًا.';
+        }
+    });
+})();
+</script>
 </body>
 </html>
