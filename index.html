@@ -589,6 +589,7 @@
                     content:""; position:absolute; inset:0 0 auto; height:230px; z-index:0;
                     background-repeat:no-repeat; background-position:center; background-size:cover;
                     opacity:1; pointer-events:none; -webkit-mask-image:none; mask-image:none;
+                    filter:saturate(1.2) contrast(1.07) brightness(1.04);
                     border-radius:inherit;
                 }
                 .home-feature-card::after {
@@ -599,13 +600,13 @@
                 }
                 .home-feature-card > * { position:relative; z-index:1; }
                 .home-feature-card[data-card-visual="results"]::before {
-                    background-image:linear-gradient(180deg,rgba(5,35,83,.10),rgba(5,35,83,.30)),url("./assets/home-card-results.webp");
+                    background-image:linear-gradient(180deg,rgba(5,35,83,.015),rgba(5,35,83,.07)),url("./assets/home-card-results.webp");
                 }
                 .home-feature-card[data-card-visual="support"]::before {
-                    background-image:linear-gradient(180deg,rgba(5,35,83,.10),rgba(5,35,83,.30)),url("./assets/home-card-support.webp");
+                    background-image:linear-gradient(180deg,rgba(5,35,83,.015),rgba(5,35,83,.07)),url("./assets/home-card-support.webp");
                 }
                 .home-feature-card[data-card-visual="schedules"]::before {
-                    background-image:linear-gradient(180deg,rgba(5,35,83,.10),rgba(5,35,83,.30)),url("./assets/home-card-schedules.webp");
+                    background-image:linear-gradient(180deg,rgba(5,35,83,.015),rgba(5,35,83,.07)),url("./assets/home-card-schedules.webp");
                 }
                 .home-feature-icon {
                     position:absolute; top:198px; right:1rem; width:3.35rem; height:3.35rem;
