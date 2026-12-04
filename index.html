@@ -7499,8 +7499,8 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     nameField.addEventListener('blur', validateName);
 
     const isValidContactEmail = value => {
-        // قبول البريد القياسي بحروف ASCII فقط، ورفض المحارف العربية أو غير الصالحة.
-        if (!value || value.length > 254 || /[^\x21-\x7E]/.test(value)) return false;
+        // قبول نطاقات ASCII القياسية فقط، ورفض أسماء النطاقات الدولية المحولة إلى Punycode.
+        if (!value || value.length > 254 || /[^\\x21-\\x7E]/.test(value)) return false;
 
         const at = value.lastIndexOf('@');
         if (at <= 0 || at !== value.indexOf('@')) return false;
@@ -7509,7 +7509,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
         const domain = value.slice(at + 1);
 
         if (local.length > 64 ||
-            !/^[A-Za-z0-9!#$%&'*+/=?^_\`{|}~.-]+$/.test(local) ||
+            !/^[A-Za-z0-9!#$%&'*+/=?^_\\`{|}~.-]+$/.test(local) ||
             local.startsWith('.') || local.endsWith('.') || local.includes('..')) {
             return false;
         }
@@ -7520,12 +7520,12 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
             !labels.every(label =>
                 label.length >= 1 &&
                 label.length <= 63 &&
+                !/^xn--/i.test(label) &&
                 /^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?$/.test(label)
             )) return false;
 
         const tld = labels[labels.length - 1];
-        return /^[A-Za-z]{2,63}$/.test(tld) ||
-            /^xn--[A-Za-z0-9-]{2,59}$/i.test(tld);
+        return /^[A-Za-z]{2,63}$/.test(tld);
     };
 
     const validateEmail = () => {
