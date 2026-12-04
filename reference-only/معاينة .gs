@@ -5383,7 +5383,8 @@ function validateContactPhone_(phone, country) {
 /** فحص الموضوع والرسالة ومنع الروابط ووسوم HTML. */
 function validateContactContent_(subject, message) {
   if (!subject || subject.length > 120) return false;
-  if (!message || message.length < 10 || message.length > 3000) return false;
+  // السماح بالرسائل القصيرة المفيدة، مع رفض الرسائل شديدة القِصر.
+  if (!message || message.length < 3 || message.length > 3000) return false;
 
   const combined = subject + "\n" + message;
 
