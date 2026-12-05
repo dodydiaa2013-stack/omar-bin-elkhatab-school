@@ -7846,11 +7846,19 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     messages.scrollTop = messages.scrollHeight;
   }
 
-  function isVisible(element) {
-    if (!element || !element.getClientRects().length) return false;
-    if (element.closest('#school-chatbot, #devControlBar, [hidden], [aria-hidden="true"], [inert], [id*="admin" i], [class*="admin" i]')) return false;
-    const style = window.getComputedStyle(element);
-    return style.display !== 'none' && style.visibility !== 'hidden';
+  function isSearchable(element) {
+    if (!element || element.closest('#school-chatbot, #devControlBar, [hidden], [aria-hidden="true"], [inert], [id*="admin" i], [class*="admin" i]')) return false;
+    const tab = element.closest('.tab-content');
+    if (tab) {
+      let current = element;
+      while (current && current !== tab) {
+        if (current.hidden || current.getAttribute('aria-hidden') === 'true' || current.classList.contains('hidden')) return false;
+        if (window.getComputedStyle(current).display === 'none') return false;
+        current = current.parentElement;
+      }
+      return true;
+    }
+    return element.getClientRects().length > 0 && window.getComputedStyle(element).visibility !== 'hidden';
   }
 
   function collectPageText() {
@@ -7860,7 +7868,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     const candidates = [
       ...Array.from(root.querySelectorAll(selector)),
       ...Array.from(document.querySelectorAll('header h1,header p,footer p,footer a'))
-    ].filter(isVisible);
+    ].filter(isSearchable);
     const results = [];
     for (const element of candidates) {
       const text = (element.innerText || element.textContent || '').replace(/\s+/g, ' ').trim();
