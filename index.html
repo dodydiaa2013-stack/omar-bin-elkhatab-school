@@ -8294,60 +8294,60 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     }, true);
 
     var publicCounterLoaded = false;
+    var publicCounterLoading = false;
     var publicCounterTimer = null;
     var publicCounterAttempts = 0;
     var loadPublicCounter = function () {
-        if (publicCounterLoaded || isAdminView()) return;
+        if (publicCounterLoaded || publicCounterLoading || isAdminView()) return;
         var counterValue = document.getElementById('schoolVisitorCounterValue');
         if (!counterValue) return;
 
-        var renderPublicCounter = function () {
-            if (publicCounterLoaded) return true;
-            if (!window.goatcounter || typeof window.goatcounter.visit_count !== 'function') return false;
+        publicCounterLoading = true;
+        publicCounterAttempts = 0;
+        counterValue.textContent = 'جارٍ تحميل إجمالي الزيارات...';
 
-            try {
-                counterValue.textContent = '';
-                window.goatcounter.visit_count({
-                    append: '#schoolVisitorCounterValue',
-                    path: 'TOTAL',
-                    type: 'html',
-                    no_branding: true,
-                    attr: {
-                        width: '220',
-                        height: '60',
-                        title: 'إجمالي زيارات موقع المدرسة',
-                        class: 'font-extrabold text-blue-800'
-                    }
-                });
+        var requestTotal = function () {
+            publicCounterAttempts += 1;
+            fetch('https://omarschool2027.goatcounter.com/counter/TOTAL.json', {
+                method: 'GET',
+                mode: 'cors',
+                cache: 'no-store',
+                headers: { 'Accept': 'application/json' }
+            }).then(function (response) {
+                if (!response.ok) throw new Error('HTTP ' + response.status);
+                return response.json();
+            }).then(function (data) {
+                if (!data || data.count === undefined || data.count === null || String(data.count).trim() === '') {
+                    throw new Error('Invalid counter response');
+                }
+                counterValue.textContent = String(data.count);
                 publicCounterLoaded = true;
+                publicCounterLoading = false;
                 if (publicCounterTimer !== null) {
                     window.clearInterval(publicCounterTimer);
                     publicCounterTimer = null;
                 }
-                return true;
-            } catch (error) {
-                counterValue.textContent = 'تعذر تحميل العداد حاليًا.';
-                if (publicCounterTimer !== null) {
-                    window.clearInterval(publicCounterTimer);
-                    publicCounterTimer = null;
+            }).catch(function () {
+                if (publicCounterAttempts >= 5) {
+                    publicCounterLoading = false;
+                    if (publicCounterTimer !== null) {
+                        window.clearInterval(publicCounterTimer);
+                        publicCounterTimer = null;
+                    }
+                    counterValue.textContent = 'عداد الزيارات غير متاح مؤقتًا.';
                 }
-                return false;
-            }
+            });
         };
 
-        if (renderPublicCounter()) return;
-        if (publicCounterTimer !== null) return;
-
-        publicCounterAttempts = 0;
+        requestTotal();
         publicCounterTimer = window.setInterval(function () {
-            publicCounterAttempts += 1;
-            if (renderPublicCounter()) return;
-            if (publicCounterAttempts >= 50) {
+            if (publicCounterLoaded || !publicCounterLoading) {
                 window.clearInterval(publicCounterTimer);
                 publicCounterTimer = null;
-                counterValue.textContent = 'عداد الزيارات غير متاح مؤقتًا.';
+                return;
             }
-        }, 100);
+            if (publicCounterAttempts < 5) requestTotal();
+        }, 2000);
     };
 
     window.__schoolStatsLoadPublicCounter = loadPublicCounter;
