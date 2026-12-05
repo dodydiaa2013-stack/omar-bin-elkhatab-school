@@ -8285,8 +8285,25 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
         var tab = event.target && event.target.closest ? event.target.closest('.tab-btn[id^="tab-"]') : null;
         if (!tab || isAdminView()) return;
         var section = tab.id.slice(4);
-        if (section && section !== 'home') window.__schoolStatsTrack('section-' + section);
+        if (section === 'home') {
+            loadPublicCounter();
+        } else if (section) {
+            window.__schoolStatsTrack('section-' + section);
+        }
     }, true);
+
+    var publicCounterLoaded = false;
+    var loadPublicCounter = function () {
+        if (publicCounterLoaded || isAdminView() || !document.getElementById('schoolVisitorCounterValue')) return;
+        if (!window.goatcounter || typeof window.goatcounter.visit_count !== 'function') return;
+        publicCounterLoaded = true;
+        window.goatcounter.visit_count({
+            append: '#schoolVisitorCounterValue',
+            path: 'TOTAL',
+            no_branding: true,
+            attr: { class: 'font-extrabold text-blue-800' }
+        });
+    };
 
     var script = document.createElement('script');
     script.async = true;
@@ -8298,21 +8315,17 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
             var initialTab = (window.location.hash || '').replace(/^#/, '');
             if (!initialTab || initialTab === 'home') {
                 track('/', false);
+                loadPublicCounter();
+            } else {
+                var counter = document.getElementById('schoolVisitorCounter');
+                if (counter) counter.classList.add('hidden');
             }
+        } else {
+            var adminCounter = document.getElementById('schoolVisitorCounter');
+            if (adminCounter) adminCounter.classList.add('hidden');
         }
         if (window.goatcounter && typeof window.goatcounter.count === 'function') {
             while (queue.length) window.goatcounter.count(queue.shift());
-        }
-        if (!isAdminView() && window.goatcounter && typeof window.goatcounter.visit_count === 'function') {
-            window.goatcounter.visit_count({
-                append: '#schoolVisitorCounterValue',
-                path: 'TOTAL',
-                no_branding: true,
-                attr: { class: 'font-extrabold text-blue-800' }
-            });
-        } else {
-            var counter = document.getElementById('schoolVisitorCounter');
-            if (counter) counter.classList.add('hidden');
         }
     };
     script.onerror = function () {
