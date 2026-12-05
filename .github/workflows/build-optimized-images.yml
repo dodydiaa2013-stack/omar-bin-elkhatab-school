@@ -1,0 +1,43 @@
+name: Build optimized school images archive
+
+on:
+  push:
+    branches:
+      - export-optimized-school-images-20261205
+
+permissions:
+  contents: write
+
+jobs:
+  build-archive:
+    if: "!contains(github.event.head_commit.message, '[generated]')"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout branch
+        uses: actions/checkout@v4
+        with:
+          ref: export-optimized-school-images-20261205
+          fetch-depth: 1
+      - name: Install WebP tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y webp zip
+      - name: Convert the five original images
+        run: |
+          mkdir -p optimized-images
+          cwebp -quiet -q 84 assets/018c3b2f6c4fba4ae8f0655ae65f32cb.webp -o optimized-images/principal-message-photo-optimized.webp
+          cwebp -quiet -q 84 assets/IMG_20261204_231651.jpg -o optimized-images/principal-message-banner-optimized.webp
+          cwebp -quiet -q 84 assets/IMG_20261204_133357.jpg -o optimized-images/IMG_20261204_133357-optimized.webp
+          cwebp -quiet -q 84 assets/IMG_20261204_133249_edit_240244435122549.jpg -o optimized-images/IMG_20261204_133249_edit_240244435122549-optimized.webp
+          cwebp -quiet -q 84 assets/IMG_20261204_133426.jpg -o optimized-images/IMG_20261204_133426-optimized.webp
+          zip -j optimized-school-images.zip optimized-images/*.webp
+          unzip -t optimized-school-images.zip
+      - name: Keep only the ZIP in the branch changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          rm -f .github/workflows/build-optimized-images.yml
+          git add optimized-school-images.zip
+          git add -u .github/workflows
+          git commit -m "إضافة أرشيف الصور المحسّنة [generated]"
+          git push origin HEAD:export-optimized-school-images-20261205
