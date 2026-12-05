@@ -8277,7 +8277,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
         }
     };
     window.__schoolStatsTrack = function (eventName) {
-        if (!/^(section-(results|leaders|tablet|schedules|alerts|student-queries)|album-open-\\d+|album-image-\\d+-\\d+)$/.test(eventName)) return;
+        if (!/^(section-(results|leaders|tablet|schedules|alerts|student-queries)|album-open-\d+|album-image-\d+-\d+)$/.test(eventName)) return;
         track(eventName, true);
     };
 
