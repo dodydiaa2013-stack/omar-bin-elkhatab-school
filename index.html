@@ -2096,6 +2096,7 @@ window.addEventListener('DOMContentLoaded', () => {
 
         function switchTab(tabId, options = {}) {
             if (!VALID_TAB_IDS.includes(tabId)) return;
+            if (tabId === 'home' && typeof window.__schoolStatsLoadPublicCounter === 'function') window.__schoolStatsLoadPublicCounter();
             document.documentElement.setAttribute('data-current-tab', tabId);
             document.querySelectorAll('.tab-content').forEach(el => {
                 const active = el.id === 'content-' + tabId;
@@ -8305,6 +8306,8 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
         });
     };
 
+    window.__schoolStatsLoadPublicCounter = loadPublicCounter;
+
     var script = document.createElement('script');
     script.async = true;
     script.src = 'https://gc.zgo.at/count.js';
@@ -8316,9 +8319,6 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
             if (!initialTab || initialTab === 'home') {
                 track('/', false);
                 loadPublicCounter();
-            } else {
-                var counter = document.getElementById('schoolVisitorCounter');
-                if (counter) counter.classList.add('hidden');
             }
         } else {
             var adminCounter = document.getElementById('schoolVisitorCounter');
