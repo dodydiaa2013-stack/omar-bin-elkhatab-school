@@ -537,8 +537,8 @@
                     background:linear-gradient(145deg,#f8fbff 0%,#edf4fc 100%);
                     box-shadow:0 12px 28px rgba(5,35,83,.10);
                 }
-                .principal-message-banner-wrap { position:relative; isolation:isolate; width:100%; height:clamp(220px,34vw,360px); overflow:hidden; display:flex; align-items:center; justify-content:center; background:#e8eef5; }
-                .principal-message-banner { display:block; position:relative; z-index:1; width:100%; height:100%; aspect-ratio:auto; object-fit:cover; object-position:center 30%; transform:none; }
+                .principal-message-banner-wrap { position:relative; isolation:isolate; width:100%; aspect-ratio:8/5; height:auto; overflow:hidden; display:flex; align-items:center; justify-content:center; background:#e8eef5; }
+                .principal-message-banner { display:block; position:relative; z-index:1; width:100%; height:100%; aspect-ratio:auto; object-fit:cover; object-position:center 58%; transform:none; }
                 .principal-message-body { display:grid; grid-template-columns:minmax(145px,205px) minmax(0,1fr); gap:clamp(1rem,3vw,2rem); align-items:center; padding:clamp(1.15rem,3vw,2rem); }
                 .principal-message-photo { width:100%; max-width:205px; aspect-ratio:4/5; object-fit:cover; object-position:center top; border-radius:1rem; border:4px solid #fff; box-shadow:0 8px 22px rgba(7,35,78,.18); background:#dbe7f5; }
                 .principal-message-copy { color:#17345a; text-align:right; }
@@ -548,6 +548,7 @@
                 .principal-message-text { margin:0; color:#334b68; font-size:1rem; line-height:2; }
                 .principal-message-signature { margin-top:1rem; padding-top:.8rem; border-top:1px solid #cbd9e9; color:#0b3971; font-weight:900; }
                 @media(max-width:600px) {
+                    .principal-message-banner-wrap { aspect-ratio:4/3; }
                     .principal-message-body { grid-template-columns:1fr; justify-items:center; text-align:center; }
                     .principal-message-photo { width:min(52%,175px); }
                     .principal-message-copy { text-align:center; }
