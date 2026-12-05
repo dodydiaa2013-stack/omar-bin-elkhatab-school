@@ -1016,6 +1016,13 @@
                     </div>
                 </div>
             </section>
+            <div id="schoolVisitorCounter" class="mt-6 rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm flex flex-wrap items-center justify-center gap-3 text-center">
+                <span class="inline-flex h-10 w-10 items-center justify-center rounded-full bg-blue-50 text-blue-800" aria-hidden="true"><i class="fa-solid fa-chart-line"></i></span>
+                <div>
+                    <p class="text-sm font-extrabold text-navy">إجمالي زيارات موقع المدرسة</p>
+                    <p id="schoolVisitorCounterValue" class="mt-1 text-sm font-bold text-slate-500" aria-live="polite">جارٍ تحميل العداد...</p>
+                </div>
+            </div>
         </section>
 
         <!-- TAB 2: STUDENT RESULTS -->
@@ -7319,6 +7326,14 @@ async function deletePhotoAlbumImage(imageId) {
             baseAlbumImageRenderer(Object.assign({}, album, { images: imgs }));
             const grid = document.getElementById('photoAlbumImagesGrid');
             if (!grid) return;
+            const albumPosition = photoAlbumsCache.findIndex(item => String(item.id) === String(album.id));
+            grid.querySelectorAll('.photo-album-image-preview').forEach((button, imageIndex) => {
+                button.addEventListener('click', () => {
+                    if (typeof window.__schoolStatsTrack === 'function' && !hasDualAdminAuthorization()) {
+                        window.__schoolStatsTrack('album-image-' + String(Math.max(1, albumPosition + 1)) + '-' + String(imageIndex + 1));
+                    }
+                }, { once: true });
+            });
             const videos = Array.isArray(album.media) ? album.media.filter(x => x.type === 'video' || x.type === 'youtube') : (album.videos || []);
             if (videos.length) {
                 const empty = grid.querySelector('p');
@@ -7467,7 +7482,7 @@ async function deletePhotoAlbumImage(imageId) {
                 endImageOperation(key);
             }
         }
-        async function openPhotoAlbum(id){let a=photoAlbumsCache.find(x=>String(x.id)===String(id));if(!a)return;const requestId=++photoAlbumOpenRequestId,requestedId=String(id);currentPhotoAlbumId=a.id;const viewer=document.getElementById('photoAlbumViewer'),grid=document.getElementById('photoAlbumImagesGrid');viewer.classList.remove('hidden');document.getElementById('photoAlbumsGrid').classList.add('hidden');document.getElementById('photoAlbumCategoriesPanel')?.classList.add('hidden');document.getElementById('photoAlbumsNavigation')?.classList.add('hidden');document.getElementById('photoAlbumsStatus').classList.add('hidden');document.getElementById('photoAlbumActions').classList.toggle('hidden',!hasDualAdminAuthorization());document.getElementById('albumImagesManagement')?.classList.toggle('hidden',!hasDualAdminAuthorization());if(!Array.isArray(a.images)&&!Array.isArray(a.media)){grid.innerHTML='<p class="col-span-full py-8 text-center text-slate-500">جارٍ تحميل محتويات الألبوم...</p>';try{const fresh=await fetchPhotoAlbumsSnapshot();if(requestId!==photoAlbumOpenRequestId||String(currentPhotoAlbumId)!==requestedId)return;photoAlbumsCache=fresh;await loadPhotoAlbumCategories();a=photoAlbumsCache.find(x=>String(x.id)===requestedId);if(!a)throw new Error('الألبوم لم يعد موجودًا.');savePhotoAlbumsLocalCache(photoAlbumsCache);}catch(error){if(requestId===photoAlbumOpenRequestId)grid.textContent=error.message||'تعذر تحميل الألبوم.';return;}}if(requestId!==photoAlbumOpenRequestId||String(currentPhotoAlbumId)!==requestedId)return;document.getElementById('photoAlbumViewerTitle').textContent=a.title||'ألبوم الصور';document.getElementById('photoAlbumViewerMeta').textContent=a.description||'';document.getElementById('photoAlbumViewerDescription').hidden=!String(a.description||'').trim();renderPhotoAlbumImages(a);viewer.scrollIntoView({behavior:'smooth',block:'start'});}
+        async function openPhotoAlbum(id){let a=photoAlbumsCache.find(x=>String(x.id)===String(id));if(!a)return;const requestId=++photoAlbumOpenRequestId,requestedId=String(id);currentPhotoAlbumId=a.id;const viewer=document.getElementById('photoAlbumViewer'),grid=document.getElementById('photoAlbumImagesGrid');viewer.classList.remove('hidden');document.getElementById('photoAlbumsGrid').classList.add('hidden');document.getElementById('photoAlbumCategoriesPanel')?.classList.add('hidden');document.getElementById('photoAlbumsNavigation')?.classList.add('hidden');document.getElementById('photoAlbumsStatus').classList.add('hidden');document.getElementById('photoAlbumActions').classList.toggle('hidden',!hasDualAdminAuthorization());document.getElementById('albumImagesManagement')?.classList.toggle('hidden',!hasDualAdminAuthorization());if(!Array.isArray(a.images)&&!Array.isArray(a.media)){grid.innerHTML='<p class="col-span-full py-8 text-center text-slate-500">جارٍ تحميل محتويات الألبوم...</p>';try{const fresh=await fetchPhotoAlbumsSnapshot();if(requestId!==photoAlbumOpenRequestId||String(currentPhotoAlbumId)!==requestedId)return;photoAlbumsCache=fresh;await loadPhotoAlbumCategories();a=photoAlbumsCache.find(x=>String(x.id)===requestedId);if(!a)throw new Error('الألبوم لم يعد موجودًا.');savePhotoAlbumsLocalCache(photoAlbumsCache);}catch(error){if(requestId===photoAlbumOpenRequestId)grid.textContent=error.message||'تعذر تحميل الألبوم.';return;}}if(requestId!==photoAlbumOpenRequestId||String(currentPhotoAlbumId)!==requestedId)return;document.getElementById('photoAlbumViewerTitle').textContent=a.title||'ألبوم الصور';document.getElementById('photoAlbumViewerMeta').textContent=a.description||'';document.getElementById('photoAlbumViewerDescription').hidden=!String(a.description||'').trim();renderPhotoAlbumImages(a);if(typeof window.__schoolStatsTrack==='function'&&!hasDualAdminAuthorization()){const albumPosition=photoAlbumsCache.findIndex(item=>String(item.id)===String(a.id));window.__schoolStatsTrack('album-open-'+String(Math.max(1,albumPosition+1)));}viewer.scrollIntoView({behavior:'smooth',block:'start'});}
         function closePhotoAlbumViewer(){photoAlbumOpenRequestId++;currentPhotoAlbumId=null;document.getElementById('photoAlbumViewer').classList.add('hidden');document.getElementById('photoAlbumsStatus').classList.remove('hidden');renderPhotoAlbums();}
 
 function loadSchoolMap() {
@@ -8235,6 +8250,76 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       openChatbotSection(button.dataset.tab, button.dataset.label || button.textContent.trim(), button.dataset.scrollTarget || '');
     });
   });
+})();
+</script>
+
+<script>
+(function () {
+    'use strict';
+    var endpoint = 'https://omarschool2027.goatcounter.com/count';
+    var queue = [];
+    var isAdminView = function () {
+        try {
+            return new URLSearchParams(window.location.search).has('adminD') ||
+                (typeof window.hasDualAdminAuthorization === 'function' && window.hasDualAdminAuthorization());
+        } catch (error) {
+            return true;
+        }
+    };
+    var track = function (path, isEvent) {
+        if (isAdminView() || !path || typeof path !== 'string') return;
+        var item = { path: path, title: 'School site statistics', no_session: true };
+        if (isEvent) item.event = true;
+        if (window.goatcounter && typeof window.goatcounter.count === 'function') {
+            window.goatcounter.count(item);
+        } else {
+            queue.push(item);
+        }
+    };
+    window.__schoolStatsTrack = function (eventName) {
+        if (!/^(section-(results|leaders|tablet|schedules|alerts|student-queries)|album-open-\\d+|album-image-\\d+-\\d+)$/.test(eventName)) return;
+        track(eventName, true);
+    };
+
+    document.addEventListener('click', function (event) {
+        var tab = event.target && event.target.closest ? event.target.closest('.tab-btn[id^="tab-"]') : null;
+        if (!tab || isAdminView()) return;
+        var section = tab.id.slice(4);
+        if (section && section !== 'home') window.__schoolStatsTrack('section-' + section);
+    }, true);
+
+    var script = document.createElement('script');
+    script.async = true;
+    script.src = 'https://gc.zgo.at/count.js';
+    script.setAttribute('data-goatcounter', endpoint);
+    script.setAttribute('data-goatcounter-settings', '{"no_onload":true,"no_events":true}');
+    script.onload = function () {
+        if (!isAdminView()) {
+            var initialTab = (window.location.hash || '').replace(/^#/, '');
+            if (!initialTab || initialTab === 'home') {
+                track('/', false);
+            }
+        }
+        if (window.goatcounter && typeof window.goatcounter.count === 'function') {
+            while (queue.length) window.goatcounter.count(queue.shift());
+        }
+        if (!isAdminView() && window.goatcounter && typeof window.goatcounter.visit_count === 'function') {
+            window.goatcounter.visit_count({
+                append: '#schoolVisitorCounterValue',
+                path: 'TOTAL',
+                no_branding: true,
+                attr: { class: 'font-extrabold text-blue-800' }
+            });
+        } else {
+            var counter = document.getElementById('schoolVisitorCounter');
+            if (counter) counter.classList.add('hidden');
+        }
+    };
+    script.onerror = function () {
+        var counter = document.getElementById('schoolVisitorCounter');
+        if (counter) counter.classList.add('hidden');
+    };
+    document.head.appendChild(script);
 })();
 </script>
 
