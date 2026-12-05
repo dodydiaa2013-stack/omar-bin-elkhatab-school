@@ -8298,11 +8298,19 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
         if (publicCounterLoaded || isAdminView() || !document.getElementById('schoolVisitorCounterValue')) return;
         if (!window.goatcounter || typeof window.goatcounter.visit_count !== 'function') return;
         publicCounterLoaded = true;
+        var counterValue = document.getElementById('schoolVisitorCounterValue');
+        counterValue.textContent = '';
         window.goatcounter.visit_count({
             append: '#schoolVisitorCounterValue',
             path: 'TOTAL',
+            type: 'html',
             no_branding: true,
-            attr: { class: 'font-extrabold text-blue-800' }
+            attr: {
+                width: '220',
+                height: '60',
+                title: 'إجمالي زيارات موقع المدرسة',
+                class: 'font-extrabold text-blue-800'
+            }
         });
     };
 
