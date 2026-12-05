@@ -7800,7 +7800,16 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
   #school-chatbot-panel .scb-form{display:flex;gap:7px;padding:10px;border-top:1px solid #e5eaf1;background:#fff}
   #school-chatbot-panel .scb-form input{min-width:0;flex:1;border:1px solid #cbd5e1;border-radius:10px;padding:10px;font:inherit;font-size:13px}
   #school-chatbot-panel .scb-form button{border:0;border-radius:10px;background:#d9a441;color:#10264d;padding:0 14px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer}
-  @media(max-width:480px){#school-chatbot-launcher{left:12px;bottom:12px;padding:11px 14px}#school-chatbot-panel{left:8px;bottom:68px;width:calc(100vw - 16px);height:min(520px,calc(100dvh - 85px))}}
+  @media(max-width:480px){
+    #school-chatbot-launcher{left:12px;bottom:max(12px,env(safe-area-inset-bottom));padding:12px 15px;min-height:44px}
+    #school-chatbot-panel{left:8px;bottom:calc(66px + env(safe-area-inset-bottom));width:calc(100vw - 16px);height:min(560px,calc(100dvh - 82px - env(safe-area-inset-bottom)));max-height:calc(100dvh - 82px);border-radius:16px}
+    #school-chatbot-panel .scb-messages{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+    #school-chatbot-panel .scb-form{padding:9px;gap:8px}
+    #school-chatbot-panel .scb-form input{font-size:16px;min-height:44px}
+    #school-chatbot-panel .scb-form button{min-width:64px;min-height:44px}
+    #school-chatbot-panel .scb-suggestions button,#school-chatbot-panel .scb-feedback button{min-height:36px}
+    #school-chatbot-panel .scb-head{padding:11px 12px}
+  }
 </style>
 <div id="school-chatbot" dir="rtl">
   <button id="school-chatbot-launcher" type="button" aria-haspopup="dialog" aria-controls="school-chatbot-panel" aria-expanded="false">💬 اسأل مساعد المدرسة</button>
