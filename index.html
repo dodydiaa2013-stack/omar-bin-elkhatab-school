@@ -7800,12 +7800,15 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
   <section id="school-chatbot-panel" role="dialog" aria-label="مساعد زوار المدرسة" aria-modal="false">
     <div class="scb-head"><div><strong>مساعد مدرسة عمر بن الخطاب ث بنين</strong><small>يبحث في المعلومات الظاهرة على هذه الصفحة</small></div><button class="scb-close" type="button" aria-label="إغلاق المحادثة">×</button></div>
     <div class="scb-messages" id="school-chatbot-messages" aria-live="polite">
-      <div class="scb-msg scb-bot">أهلًا بك! اسألني عن أي معلومة منشورة في الموقع، وسأبحث عنها لك.</div>
+      <div class="scb-msg scb-bot">أهلًا بك! أستطيع شرح أقسام الموقع وفتح القوائم والاستعلامات ومساعدتك في معرفة ما يتضمنه كل قسم.</div>
       <div class="scb-suggestions">
         <button type="button" data-question="أين أجد قوائم الفصول؟">قوائم الفصول</button>
         <button type="button" data-question="أين أجد الاستعلامات الطلابية؟">الاستعلامات الطلابية</button>
         <button type="button" data-question="كيف أستعلم عن نتيجة الطالب؟">نتائج الطلاب</button>
         <button type="button" data-question="أين أجد أوائل المدرسة؟">أوائل المدرسة</button>
+        <button type="button" data-question="اشرح لي أقسام الموقع">أقسام الموقع</button>
+        <button type="button" data-question="ماذا يوجد في قسم التطوير التكنولوجي والتابلت؟">الـتابلت والدعم</button>
+        <button type="button" data-question="ماذا يوجد في معرض الصور والأنشطة؟">معرض الصور</button>
         <button type="button" data-question="ما معلومات التواصل مع المدرسة؟">التواصل</button>
       </div>
     </div>
@@ -7848,7 +7851,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
   }
 
   function isSearchable(element) {
-    if (!element || element.closest('#school-chatbot, #devControlBar, [hidden], [aria-hidden="true"], [inert], [id*="admin" i], [class*="admin" i]')) return false;
+    if (!element || element.closest('#school-chatbot, #devControlBar, [aria-hidden="true"], [inert], [id*="admin" i], [class*="admin" i]')) return false;
     const tab = element.closest('.tab-content');
     if (tab) {
       let current = element;
@@ -7881,8 +7884,30 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
   }
 
   function answerQuestion(question) {
+    const normalizedQuestion = normalize(question);
     const queryWords = [...new Set(words(question))];
     if (!queryWords.length) return 'اكتب سؤالك بكلمات أكثر حتى أستطيع البحث في الموقع.';
+
+    if (/(اقسام الموقع|اقسام المدرسه|اشرح.*اقسام|ماذا يوجد في الموقع|الموقع فيه ايه|محتويات الموقع)/.test(normalizedQuestion)) {
+      return 'أقسام الموقع وخدماتها:\\n' +
+        '• الرئيسية: نبذة عن المدرسة، كلمة مدير المدرسة، وروابط سريعة للخدمات المهمة والتواصل.\\n' +
+        '• نتائج الطلاب: نموذج للاستعلام عن النتيجة التفصيلية باستخدام البيانات المطلوبة داخل النموذج.\\n' +
+        '• أوائل المدرسة: عرض قائمة الطلاب الأوائل للصف الأول الثانوي وفق المجموع المسجل.\\n' +
+        '• التطوير التكنولوجي والتابلت: إرشادات شبكة المدرسة والسيرفر، دعم التابلت، ونشرات ودلائل الاستخدام.\\n' +
+        '• قوائم الفصول: قوائم فصول الصف الأول (1/1 إلى 1/8) والصف الثاني (2/1 إلى 2/6)، مع تحديث القوائم المعروضة.\\n' +
+        '• معرض الصور والأنشطة: ألبومات الندوات وورش العمل والتدريبات والاجتماعات والفعاليات المدرسية.\\n' +
+        '• الاستعلامات الطلابية: خدمات منصة البرمجة والحصول على كود الطالب.\\n' +
+        '• التواصل: إرسال الاستفسارات والملاحظات إلى المدرسة.\\n' +
+        'يمكنني فتح أي قسم لك؛ اكتب اسمه أو اضغط أحد الاختصارات.';
+    }
+
+    if (/(اشرح|ماذا يوجد|محتويات|بيحتوي|بيضم)/.test(normalizedQuestion) && /(قوائم|فصول)/.test(normalizedQuestion)) {
+      return 'قسم قوائم الفصول يعرض قوائم الصف الأول الثانوي للفصول 1/1 إلى 1/8، وقوائم الصف الثاني الثانوي للفصول 2/1 إلى 2/6. يمكنك تحديث القوائم المعروضة من داخل القسم. افتح قسم «قوائم الفصول» من شريط التنقل.';
+    }
+    if (/(اشرح|ماذا يوجد|محتويات|بيحتوي|بيضم)/.test(normalizedQuestion) && /(استعلام|برمجه|كود الطالب)/.test(normalizedQuestion)) {
+      return 'قسم الاستعلامات الطلابية يضم خدمتين: منصة البرمجة، وخدمة الحصول على كود الطالب. افتح القسم واختر النموذج المناسب، وأدخل بياناتك داخله فقط ولا ترسلها في المحادثة.';
+    }
+
     const entries = collectPageText();
     const ranked = entries.map((entry, index) => {
       const normalizedText = normalize(entry.text);
@@ -7919,6 +7944,12 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     }
     if (/(استعلام|كود الطالب|منصه البرمجه|البرمجه)/.test(q)) {
       return { tab: 'student-queries', label: 'الاستعلامات الطلابية' };
+    }
+    if (/(تابلت|تطوير تكنولوجي|السيرفر|الشبكه|الدعم الفني)/.test(q)) {
+      return { tab: 'tablet', label: 'التطوير التكنولوجي والتابلت' };
+    }
+    if (/(معرض|صور|البومات|انشطه|فعاليات|ندوات|ورش العمل)/.test(q)) {
+      return { tab: 'alerts', label: 'معرض الصور والأنشطة' };
     }
     return null;
   }
