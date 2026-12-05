@@ -39,36 +39,9 @@ jobs:
           git show origin/automation/page-text-sync-input:page-changes-production.json > page-changes-production.json
           node <<'NODE'
           const p = require('./page-changes-production.json');
-          const allowed = new Set([
-            "school-title", "school-administration", "home-title",
-            "home-vision-text", "home-mission-text",
-            "results-card-title", "results-card-description",
-            "support-card-title", "support-card-description",
-            "schedules-card-title", "schedules-card-description",
-            "tablet-title", "tablet-description", "server-title",
-            "tablet-support-title", "schedules-title",
-            "second-grade-secondGradeSchedules-title",
-            "second-grade-secondGradeSchedules-description",
-            "second-grade-auto-781d435c1dcdeb16",
-            "schedules-description", "alerts-title", "alerts-description",
-            "republic-header", "academic-year", "header-manager",
-            "home-intro", "footer-leadership", "footer-school-name",
-            "quick-links-title", "quick-results-link", "quick-tablet-link",
-            "quick-schedules-link", "quick-gallery-link",
-            "quick-student-queries-link", "quick-leaders-link",
-            "support-section-title", "footer-manager",
-            "support-responsibles-title", "support-diaa-name",
-            "support-mona-name", "motto-tablet-title",
-            "motto-tablet-description", "motto-dev-title",
-            "motto-dev-description", "student-queries-title",
-            "student-queries-description", "student-query-one-title",
-            "student-query-two-title", "server-tip-1", "server-tip-2",
-            "server-tip-3", "server-tip-4", "tablet-support-tip-1",
-            "tablet-support-tip-2", "tablet-support-tip-3",
-            "tablet-support-tip-4", "ticker-message-1",
-            "ticker-message-2", "ticker-message-3", "ticker-message-4",
-            "footer-copyright"
-          ]);
+          // Do not maintain a second hard-coded ID allowlist here.
+          // Apps Script validates authorization; sync-page-texts.mjs then
+          // requires an exact one-to-one match with IDs in production index.html.
           if (!p || p.success !== true || !Array.isArray(p.changes) ||
               p.changes.length < 1 || p.changes.length > 500) {
             throw new Error("Invalid page text payload.");
@@ -78,9 +51,8 @@ jobs:
             if (!item || typeof item.id !== "string" ||
                 typeof item.text !== "string" || !item.id ||
                 item.id.length > 200 || item.text.length > 10000 ||
-                ids.has(item.id) ||
-                (!allowed.has(item.id) && !/^auto-[0-9a-f]{16}$/.test(item.id))) {
-              throw new Error("Invalid, duplicate, or unauthorized page text item.");
+                ids.has(item.id)) {
+              throw new Error("Invalid or duplicate page text item.");
             }
             ids.add(item.id);
           }
