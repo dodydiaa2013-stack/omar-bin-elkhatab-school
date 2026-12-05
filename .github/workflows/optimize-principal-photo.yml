@@ -3,8 +3,6 @@ on:
   push:
     branches:
       - optimize/principal-photo
-    paths:
-      - '.github/workflows/optimize-principal-photo.yml'
 permissions:
   contents: write
 jobs:
