@@ -7776,8 +7776,8 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
 
 <!-- School visitor assistant: free, local page-content search; no API key or external requests. -->
 <style id="school-chatbot-styles">
-  #school-chatbot-launcher{box-sizing:border-box;position:fixed;left:20px;bottom:20px;z-index:10020;width:62px;height:62px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:linear-gradient(145deg,#dffaff,#8bd9e3);box-shadow:0 7px 20px #0b132b40,0 0 0 3px #ffffffd9;cursor:pointer;transition:transform .18s ease,box-shadow .18s ease}
-  #school-chatbot-launcher:hover{transform:translateY(-3px);box-shadow:0 10px 24px #0b132b48,0 0 0 3px #ffffffed}
+  #school-chatbot-launcher{box-sizing:border-box;position:fixed;left:20px;bottom:20px;z-index:10020;width:62px;height:62px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:linear-gradient(145deg,#e4f3ff,#78b9f2 58%,#397fd0);box-shadow:0 7px 20px #0b397040,0 0 0 3px #ffffffdf;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;transition:transform .18s ease,box-shadow .18s ease}
+  #school-chatbot-launcher:hover{transform:translateY(-2px);box-shadow:0 10px 24px #0b397050,0 0 0 3px #ffffffed}\n  #school-chatbot-launcher:active{cursor:grabbing}
   #school-chatbot-launcher svg{display:block;width:58px;height:52px;overflow:visible}
   #school-chatbot-launcher:active{transform:scale(.96)}
   #school-chatbot-launcher:focus-visible,#school-chatbot-panel button:focus-visible,#school-chatbot-panel input:focus-visible{outline:3px solid #d9a441;outline-offset:3px}
@@ -8160,7 +8160,59 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     if (open) input.focus();
     else launcher.focus();
   }
-  launcher.addEventListener('click', () => setOpen(panel.dataset.open !== 'true'));
+  let launcherDrag = null;
+  let suppressLauncherClick = false;
+  const launcherPositionKey = 'schoolChatbotLauncherPositionV1';
+  try {
+    const savedPosition = JSON.parse(localStorage.getItem(launcherPositionKey) || 'null');
+    if (savedPosition && Number.isFinite(savedPosition.left) && Number.isFinite(savedPosition.top)) {
+      const maxLeft = Math.max(0, window.innerWidth - launcher.offsetWidth);
+      const maxTop = Math.max(0, window.innerHeight - launcher.offsetHeight);
+      launcher.style.left = Math.min(maxLeft, Math.max(0, savedPosition.left)) + 'px';
+      launcher.style.top = Math.min(maxTop, Math.max(0, savedPosition.top)) + 'px';
+      launcher.style.right = 'auto';
+      launcher.style.bottom = 'auto';
+    }
+  } catch (_) {}
+  launcher.addEventListener('pointerdown', event => {
+    if (event.button !== undefined && event.button !== 0) return;
+    launcherDrag = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY,
+      left: launcher.getBoundingClientRect().left, top: launcher.getBoundingClientRect().top, moved: false };
+    launcher.setPointerCapture(event.pointerId);
+  });
+  launcher.addEventListener('pointermove', event => {
+    if (!launcherDrag || event.pointerId !== launcherDrag.pointerId) return;
+    const dx = event.clientX - launcherDrag.startX;
+    const dy = event.clientY - launcherDrag.startY;
+    if (!launcherDrag.moved && Math.hypot(dx, dy) < 5) return;
+    launcherDrag.moved = true;
+    const maxLeft = Math.max(0, window.innerWidth - launcher.offsetWidth);
+    const maxTop = Math.max(0, window.innerHeight - launcher.offsetHeight);
+    const left = Math.min(maxLeft, Math.max(0, launcherDrag.left + dx));
+    const top = Math.min(maxTop, Math.max(0, launcherDrag.top + dy));
+    launcher.style.left = left + 'px';
+    launcher.style.top = top + 'px';
+    launcher.style.right = 'auto';
+    launcher.style.bottom = 'auto';
+    launcher.style.cursor = 'grabbing';
+  });
+  function finishLauncherDrag(event) {
+    if (!launcherDrag || event.pointerId !== launcherDrag.pointerId) return;
+    if (launcherDrag.moved) {
+      suppressLauncherClick = true;
+      try { localStorage.setItem(launcherPositionKey, JSON.stringify({
+        left: parseFloat(launcher.style.left), top: parseFloat(launcher.style.top)
+      })); } catch (_) {}
+    }
+    launcherDrag = null;
+    launcher.style.cursor = '';
+  }
+  launcher.addEventListener('pointerup', finishLauncherDrag);
+  launcher.addEventListener('pointercancel', finishLauncherDrag);
+  launcher.addEventListener('click', () => {
+    if (suppressLauncherClick) { suppressLauncherClick = false; return; }
+    setOpen(panel.dataset.open !== 'true');
+  });
   closeButton.addEventListener('click', () => setOpen(false));
   clearButton.addEventListener('click', clearConversation);
   restoreConversation();
