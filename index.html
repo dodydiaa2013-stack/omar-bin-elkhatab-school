@@ -1019,7 +1019,7 @@
             <div id="schoolVisitorCounter" class="mt-6 rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm flex flex-wrap items-center justify-center gap-3 text-center">
                 <span class="inline-flex h-10 w-10 items-center justify-center rounded-full bg-blue-50 text-blue-800" aria-hidden="true"><i class="fa-solid fa-chart-line"></i></span>
                 <div>
-                    <p class="text-sm font-extrabold text-navy">إجمالي زيارات موقع المدرسة</p>
+                    <p class="text-sm font-extrabold text-navy">إجمالي زيارات الصفحة الرئيسية</p>
                     <p id="schoolVisitorCounterValue" class="mt-1 text-sm font-bold text-slate-500" aria-live="polite">جارٍ تحميل العداد...</p>
                 </div>
             </div>
@@ -8308,7 +8308,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
 
         var requestTotal = function () {
             publicCounterAttempts += 1;
-            fetch('https://omarschool2027.goatcounter.com/counter/TOTAL.json', {
+            fetch('https://omarschool2027.goatcounter.com/counter//.json', {
                 method: 'GET',
                 mode: 'cors',
                 cache: 'no-store',
