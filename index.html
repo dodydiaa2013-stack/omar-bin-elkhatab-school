@@ -8294,24 +8294,60 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     }, true);
 
     var publicCounterLoaded = false;
+    var publicCounterTimer = null;
+    var publicCounterAttempts = 0;
     var loadPublicCounter = function () {
-        if (publicCounterLoaded || isAdminView() || !document.getElementById('schoolVisitorCounterValue')) return;
-        if (!window.goatcounter || typeof window.goatcounter.visit_count !== 'function') return;
-        publicCounterLoaded = true;
+        if (publicCounterLoaded || isAdminView()) return;
         var counterValue = document.getElementById('schoolVisitorCounterValue');
-        counterValue.textContent = '';
-        window.goatcounter.visit_count({
-            append: '#schoolVisitorCounterValue',
-            path: 'TOTAL',
-            type: 'html',
-            no_branding: true,
-            attr: {
-                width: '220',
-                height: '60',
-                title: 'إجمالي زيارات موقع المدرسة',
-                class: 'font-extrabold text-blue-800'
+        if (!counterValue) return;
+
+        var renderPublicCounter = function () {
+            if (publicCounterLoaded) return true;
+            if (!window.goatcounter || typeof window.goatcounter.visit_count !== 'function') return false;
+
+            try {
+                window.goatcounter.visit_count({
+                    append: '#schoolVisitorCounterValue',
+                    path: 'TOTAL',
+                    type: 'html',
+                    no_branding: true,
+                    attr: {
+                        width: '220',
+                        height: '60',
+                        title: 'إجمالي زيارات موقع المدرسة',
+                        class: 'font-extrabold text-blue-800'
+                    }
+                });
+                publicCounterLoaded = true;
+                counterValue.textContent = '';
+                if (publicCounterTimer !== null) {
+                    window.clearInterval(publicCounterTimer);
+                    publicCounterTimer = null;
+                }
+                return true;
+            } catch (error) {
+                counterValue.textContent = 'تعذر تحميل العداد حاليًا.';
+                if (publicCounterTimer !== null) {
+                    window.clearInterval(publicCounterTimer);
+                    publicCounterTimer = null;
+                }
+                return false;
             }
-        });
+        };
+
+        if (renderPublicCounter()) return;
+        if (publicCounterTimer !== null) return;
+
+        publicCounterAttempts = 0;
+        publicCounterTimer = window.setInterval(function () {
+            publicCounterAttempts += 1;
+            if (renderPublicCounter()) return;
+            if (publicCounterAttempts >= 50) {
+                window.clearInterval(publicCounterTimer);
+                publicCounterTimer = null;
+                counterValue.textContent = 'عداد الزيارات غير متاح مؤقتًا.';
+            }
+        }, 100);
     };
 
     window.__schoolStatsLoadPublicCounter = loadPublicCounter;
