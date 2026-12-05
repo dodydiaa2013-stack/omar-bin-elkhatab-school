@@ -7776,10 +7776,10 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
 
 <!-- School visitor assistant: free, local page-content search; no API key or external requests. -->
 <style id="school-chatbot-styles">
-  #school-chatbot-launcher{position:fixed;left:22px;bottom:22px;z-index:10020;border:0;border-radius:999px;background:#10264d;color:#fff;padding:13px 18px;box-shadow:0 8px 26px #0b132b35;font:700 14px/1.4 inherit;cursor:pointer}
+  #school-chatbot-launcher{position:fixed;left:22px;bottom:22px;z-index:10020;border:0;border-radius:999px;background:#10264d;color:#fff;padding:13px 18px;box-shadow:0 8px 26px #0b132b35;font-family:inherit;font-size:14px;line-height:1.4;font-weight:700;cursor:pointer}
   #school-chatbot-launcher:focus-visible,#school-chatbot-panel button:focus-visible,#school-chatbot-panel input:focus-visible{outline:3px solid #d9a441;outline-offset:3px}
   #school-chatbot-panel{position:fixed;left:18px;bottom:82px;z-index:10021;width:min(370px,calc(100vw - 28px));height:min(510px,calc(100dvh - 115px));display:none;flex-direction:column;overflow:hidden;border:1px solid #d7dfeb;border-radius:18px;background:#fff;box-shadow:0 18px 55px #0b132b35;color:#172033;font-family:inherit;direction:rtl}
-  #school-chatbot-panel[ data-open="true"]{display:flex}
+  #school-chatbot-panel[data-open="true"]{display:flex}
   #school-chatbot-panel .scb-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 15px;background:#10264d;color:#fff}
   #school-chatbot-panel .scb-head strong{font-size:15px}
   #school-chatbot-panel .scb-head small{display:block;margin-top:3px;color:#e5edf8;font-size:11px}
@@ -7792,7 +7792,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
   #school-chatbot-panel .scb-suggestions button{border:1px solid #cbd7e8;border-radius:999px;background:#fff;color:#17365f;padding:6px 9px;font:inherit;font-size:11px;cursor:pointer}
   #school-chatbot-panel .scb-form{display:flex;gap:7px;padding:10px;border-top:1px solid #e5eaf1;background:#fff}
   #school-chatbot-panel .scb-form input{min-width:0;flex:1;border:1px solid #cbd5e1;border-radius:10px;padding:10px;font:inherit;font-size:13px}
-  #school-chatbot-panel .scb-form button{border:0;border-radius:10px;background:#d9a441;color:#10264d;padding:0 14px;font:700 13px inherit;cursor:pointer}
+  #school-chatbot-panel .scb-form button{border:0;border-radius:10px;background:#d9a441;color:#10264d;padding:0 14px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer}
   @media(max-width:480px){#school-chatbot-launcher{left:12px;bottom:12px;padding:11px 14px}#school-chatbot-panel{left:8px;bottom:68px;width:calc(100vw - 16px);height:min(520px,calc(100dvh - 85px))}}
 </style>
 <div id="school-chatbot" dir="rtl">
