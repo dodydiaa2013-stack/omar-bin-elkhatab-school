@@ -7776,7 +7776,11 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
 
 <!-- School visitor assistant: free, local page-content search; no API key or external requests. -->
 <style id="school-chatbot-styles">
-  #school-chatbot-launcher{position:fixed;left:22px;bottom:22px;z-index:10020;border:0;border-radius:999px;background:#10264d;color:#fff;padding:13px 18px;box-shadow:0 8px 26px #0b132b35;font-family:inherit;font-size:14px;line-height:1.4;font-weight:700;cursor:pointer}
+  #school-chatbot-launcher{box-sizing:border-box;position:fixed;left:20px;bottom:20px;z-index:10020;width:62px;height:62px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:linear-gradient(145deg,#e4f3ff,#78b9f2 58%,#397fd0);box-shadow:0 7px 20px #0b397040,0 0 0 3px #ffffffdf;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;transition:transform .18s ease,box-shadow .18s ease}
+  #school-chatbot-launcher:hover{transform:translateY(-2px);box-shadow:0 10px 24px #0b397050,0 0 0 3px #ffffffed}
+  #school-chatbot-launcher:active{cursor:grabbing}
+  #school-chatbot-launcher svg{display:block;width:58px;height:52px;overflow:visible}
+  #school-chatbot-launcher:active{transform:scale(.96)}
   #school-chatbot-launcher:focus-visible,#school-chatbot-panel button:focus-visible,#school-chatbot-panel input:focus-visible{outline:3px solid #d9a441;outline-offset:3px}
   #school-chatbot-panel{position:fixed;left:18px;bottom:82px;z-index:10021;width:min(370px,calc(100vw - 28px));height:min(510px,calc(100dvh - 115px));display:none;flex-direction:column;overflow:hidden;border:1px solid #d7dfeb;border-radius:18px;background:#fff;box-shadow:0 18px 55px #0b132b35;color:#172033;font-family:inherit;direction:rtl}
   #school-chatbot-panel[data-open="true"]{display:flex}
@@ -7801,7 +7805,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
   #school-chatbot-panel .scb-form input{min-width:0;flex:1;border:1px solid #cbd5e1;border-radius:10px;padding:10px;font:inherit;font-size:13px}
   #school-chatbot-panel .scb-form button{border:0;border-radius:10px;background:#d9a441;color:#10264d;padding:0 14px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer}
   @media(max-width:480px){
-    #school-chatbot-launcher{left:12px;bottom:max(12px,env(safe-area-inset-bottom));padding:12px 15px;min-height:44px}
+    #school-chatbot-launcher{left:12px;bottom:max(12px,env(safe-area-inset-bottom));width:62px;height:62px;padding:0;min-height:62px}
     #school-chatbot-panel{left:8px;bottom:calc(66px + env(safe-area-inset-bottom));width:calc(100vw - 16px);height:min(560px,calc(100dvh - 82px - env(safe-area-inset-bottom)));max-height:calc(100dvh - 82px);border-radius:16px}
     #school-chatbot-panel .scb-messages{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
     #school-chatbot-panel .scb-form{padding:9px;gap:8px}
@@ -7812,7 +7816,28 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
   }
 </style>
 <div id="school-chatbot" dir="rtl">
-  <button id="school-chatbot-launcher" type="button" aria-haspopup="dialog" aria-controls="school-chatbot-panel" aria-expanded="false">💬 اسأل مساعد المدرسة</button>
+  <button id="school-chatbot-launcher" type="button" aria-label="افتح مساعد المدرسة" title="اسأل مساعد المدرسة" aria-haspopup="dialog" aria-controls="school-chatbot-panel" aria-expanded="false">
+    <svg viewBox="0 0 120 100" role="img" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id="scb-robot-face" x1="0" y1="0" x2="0.9" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d7eaff"/></linearGradient>
+        <linearGradient id="scb-robot-body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f8ffff"/><stop offset="1" stop-color="#397fd0"/></linearGradient>
+      </defs>
+      <path d="M82 5h27q6 0 6 6v13q0 6-6 6H96l-7 6v-6h-7q-6 0-6-6V11q0-6 6-6z" fill="#ffffff" stroke="#269eaa" stroke-width="2.5"/>
+      <circle cx="88" cy="17" r="2.3" fill="#e52c50"/><circle cx="97" cy="17" r="2.3" fill="#e52c50"/><circle cx="106" cy="17" r="2.3" fill="#e52c50"/>
+      <path d="M20 49V39C20 8 76 8 76 39v10" fill="none" stroke="#17365f" stroke-width="8" stroke-linecap="round"/>
+      <path d="M19 37q-8-2-10 7v15q1 9 11 8M77 37q9-2 11 7v15q-1 9-11 8" fill="none" stroke="#e52c50" stroke-width="8" stroke-linecap="round"/>
+      <path d="M22 29Q22 17 35 17h30q13 0 13 12v35q0 12-13 12H35Q22 76 22 64z" fill="url(#scb-robot-face)" stroke="#397fd0" stroke-width="4"/>
+      <rect x="29" y="37" width="42" height="22" rx="11" fill="#10243d"/>
+      <circle cx="41" cy="48" r="5" fill="#ffca28"/><circle cx="59" cy="48" r="5" fill="#ffca28"/>
+      <path d="M43 66q7 7 14 0" fill="none" stroke="#245c9e" stroke-width="3" stroke-linecap="round"/>
+      <path d="M82 62q7 9 0 15H67" fill="none" stroke="#17365f" stroke-width="3.5" stroke-linecap="round"/>
+      <circle cx="65" cy="77" r="4" fill="#e52c50" stroke="#ffffff" stroke-width="1.5"/>
+      <path d="M40 77v5q0 7 10 7t10-7v-5" fill="#78b9f2" stroke="#397fd0" stroke-width="2"/>
+      <path d="M29 88q-3-7-11-7-7 0-7 7v4h27M71 88q3-7 11-7 7 0 7 7v4H63" fill="#e52c50"/>
+      <path d="M35 91q15-8 30 0v6H35z" fill="url(#scb-robot-body)"/>
+      <circle cx="50" cy="91" r="3" fill="#ffffff"/>
+    </svg>
+  </button>
   <section id="school-chatbot-panel" role="dialog" aria-label="مساعد زوار المدرسة" aria-modal="false">
     <div class="scb-head"><div><strong>مساعد مدرسة عمر بن الخطاب ث بنين</strong><small>يبحث في المعلومات الظاهرة على هذه الصفحة</small></div><div class="scb-head-actions"><button class="scb-clear" type="button">مسح المحادثة</button><button class="scb-close" type="button" aria-label="إغلاق المحادثة">×</button></div></div>
     <div class="scb-messages" id="school-chatbot-messages" aria-live="polite">
@@ -8136,7 +8161,59 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     if (open) input.focus();
     else launcher.focus();
   }
-  launcher.addEventListener('click', () => setOpen(panel.dataset.open !== 'true'));
+  let launcherDrag = null;
+  let suppressLauncherClick = false;
+  const launcherPositionKey = 'schoolChatbotLauncherPositionV1';
+  try {
+    const savedPosition = JSON.parse(localStorage.getItem(launcherPositionKey) || 'null');
+    if (savedPosition && Number.isFinite(savedPosition.left) && Number.isFinite(savedPosition.top)) {
+      const maxLeft = Math.max(0, window.innerWidth - launcher.offsetWidth);
+      const maxTop = Math.max(0, window.innerHeight - launcher.offsetHeight);
+      launcher.style.left = Math.min(maxLeft, Math.max(0, savedPosition.left)) + 'px';
+      launcher.style.top = Math.min(maxTop, Math.max(0, savedPosition.top)) + 'px';
+      launcher.style.right = 'auto';
+      launcher.style.bottom = 'auto';
+    }
+  } catch (_) {}
+  launcher.addEventListener('pointerdown', event => {
+    if (event.button !== undefined && event.button !== 0) return;
+    launcherDrag = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY,
+      left: launcher.getBoundingClientRect().left, top: launcher.getBoundingClientRect().top, moved: false };
+    launcher.setPointerCapture(event.pointerId);
+  });
+  launcher.addEventListener('pointermove', event => {
+    if (!launcherDrag || event.pointerId !== launcherDrag.pointerId) return;
+    const dx = event.clientX - launcherDrag.startX;
+    const dy = event.clientY - launcherDrag.startY;
+    if (!launcherDrag.moved && Math.hypot(dx, dy) < 5) return;
+    launcherDrag.moved = true;
+    const maxLeft = Math.max(0, window.innerWidth - launcher.offsetWidth);
+    const maxTop = Math.max(0, window.innerHeight - launcher.offsetHeight);
+    const left = Math.min(maxLeft, Math.max(0, launcherDrag.left + dx));
+    const top = Math.min(maxTop, Math.max(0, launcherDrag.top + dy));
+    launcher.style.left = left + 'px';
+    launcher.style.top = top + 'px';
+    launcher.style.right = 'auto';
+    launcher.style.bottom = 'auto';
+    launcher.style.cursor = 'grabbing';
+  });
+  function finishLauncherDrag(event) {
+    if (!launcherDrag || event.pointerId !== launcherDrag.pointerId) return;
+    if (launcherDrag.moved) {
+      suppressLauncherClick = true;
+      try { localStorage.setItem(launcherPositionKey, JSON.stringify({
+        left: parseFloat(launcher.style.left), top: parseFloat(launcher.style.top)
+      })); } catch (_) {}
+    }
+    launcherDrag = null;
+    launcher.style.cursor = '';
+  }
+  launcher.addEventListener('pointerup', finishLauncherDrag);
+  launcher.addEventListener('pointercancel', finishLauncherDrag);
+  launcher.addEventListener('click', () => {
+    if (suppressLauncherClick) { suppressLauncherClick = false; return; }
+    setOpen(panel.dataset.open !== 'true');
+  });
   closeButton.addEventListener('click', () => setOpen(false));
   clearButton.addEventListener('click', clearConversation);
   restoreConversation();
