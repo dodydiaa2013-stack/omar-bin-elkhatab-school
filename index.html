@@ -7783,6 +7783,8 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
   #school-chatbot-panel .scb-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 15px;background:#10264d;color:#fff}
   #school-chatbot-panel .scb-head strong{font-size:15px}
   #school-chatbot-panel .scb-head small{display:block;margin-top:3px;color:#e5edf8;font-size:11px}
+  #school-chatbot-panel .scb-head-actions{display:flex;align-items:center;gap:8px}
+  #school-chatbot-panel .scb-clear{border:1px solid #ffffff66;border-radius:8px;background:transparent;color:#fff;padding:5px 8px;font:inherit;font-size:11px;cursor:pointer}
   #school-chatbot-panel .scb-close{border:0;background:transparent;color:#fff;font-size:23px;line-height:1;cursor:pointer}
   #school-chatbot-panel .scb-messages{flex:1;overflow:auto;padding:13px;background:#f5f7fb}
   #school-chatbot-panel .scb-msg{max-width:94%;margin:0 0 10px;padding:10px 12px;border-radius:13px;font-size:13px;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -7792,6 +7794,9 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
   #school-chatbot-panel .scb-suggestions button{border:1px solid #cbd7e8;border-radius:999px;background:#fff;color:#17365f;padding:6px 9px;font:inherit;font-size:11px;cursor:pointer}
   #school-chatbot-panel .scb-suggestions-label{flex-basis:100%;font-size:11px;font-weight:800;color:#64748b;margin:5px 2px 0}
   #school-chatbot-panel .scb-open-result{display:block;margin-top:8px;border:0;border-radius:8px;background:#17365f;color:#fff;padding:7px 11px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+  #school-chatbot-panel .scb-feedback{display:flex;align-items:center;gap:6px;margin-top:8px;padding-top:7px;border-top:1px solid #e8edf4;font-size:10px;color:#64748b}
+  #school-chatbot-panel .scb-feedback button{border:1px solid #d7dfeb;border-radius:7px;background:#fff;color:#334155;padding:4px 7px;font:inherit;cursor:pointer}
+  #school-chatbot-panel .scb-feedback button[aria-pressed="true"]{background:#e7eef9;border-color:#7894bd;color:#10264d}
   #school-chatbot-panel .scb-form{display:flex;gap:7px;padding:10px;border-top:1px solid #e5eaf1;background:#fff}
   #school-chatbot-panel .scb-form input{min-width:0;flex:1;border:1px solid #cbd5e1;border-radius:10px;padding:10px;font:inherit;font-size:13px}
   #school-chatbot-panel .scb-form button{border:0;border-radius:10px;background:#d9a441;color:#10264d;padding:0 14px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer}
@@ -7800,9 +7805,9 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
 <div id="school-chatbot" dir="rtl">
   <button id="school-chatbot-launcher" type="button" aria-haspopup="dialog" aria-controls="school-chatbot-panel" aria-expanded="false">💬 اسأل مساعد المدرسة</button>
   <section id="school-chatbot-panel" role="dialog" aria-label="مساعد زوار المدرسة" aria-modal="false">
-    <div class="scb-head"><div><strong>مساعد مدرسة عمر بن الخطاب ث بنين</strong><small>يبحث في المعلومات الظاهرة على هذه الصفحة</small></div><button class="scb-close" type="button" aria-label="إغلاق المحادثة">×</button></div>
+    <div class="scb-head"><div><strong>مساعد مدرسة عمر بن الخطاب ث بنين</strong><small>يبحث في المعلومات الظاهرة على هذه الصفحة</small></div><div class="scb-head-actions"><button class="scb-clear" type="button">مسح المحادثة</button><button class="scb-close" type="button" aria-label="إغلاق المحادثة">×</button></div></div>
     <div class="scb-messages" id="school-chatbot-messages" aria-live="polite">
-      <div class="scb-msg scb-bot">أهلًا بك! أستطيع شرح أقسام الموقع وفتح القوائم والاستعلامات ومساعدتك في معرفة ما يتضمنه كل قسم.</div>
+      <div class="scb-msg scb-bot" data-welcome="true">أهلًا بك! أستطيع شرح أقسام الموقع وفتح القوائم والاستعلامات ومساعدتك في معرفة ما يتضمنه كل قسم.</div>
       <div class="scb-suggestions">
         <span class="scb-suggestions-label">الوصول السريع للأقسام</span>
         <button type="button" data-question="أين أجد قوائم الفصول؟">قوائم الفصول</button>
@@ -7831,10 +7836,20 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
   const launcher = document.getElementById('school-chatbot-launcher');
   const panel = document.getElementById('school-chatbot-panel');
   const closeButton = panel.querySelector('.scb-close');
+  const clearButton = panel.querySelector('.scb-clear');
   const messages = document.getElementById('school-chatbot-messages');
   const form = document.getElementById('school-chatbot-form');
   const input = document.getElementById('school-chatbot-input');
   if (!launcher || !panel || !messages || !form || !input) return;
+
+  const HISTORY_KEY = 'schoolChatbotConversationV1';
+  let conversation = [];
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(HISTORY_KEY) || '[]');
+    if (Array.isArray(saved)) conversation = saved.filter(item =>
+      item && (item.type === 'user' || item.type === 'bot') && typeof item.text === 'string'
+    ).slice(-60);
+  } catch (_) { conversation = []; }
 
   const normalize = value => String(value || '')
     .toLowerCase()
@@ -7849,12 +7864,68 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
   const stopWords = new Set(['ما','ماذا','هل','من','في','عن','على','الى','إلى','هو','هي','هذا','هذه','ذلك','هناك','لي','مع','اريد','عايز','ممكن','لو','سمحت','فضلا','من فضلك','اين','فين','كيف','كم','ايه','ماهي','ماهو']);
   const words = value => normalize(value).split(' ').map(word => word.startsWith('ال') && word.length > 4 ? word.slice(2) : word).filter(word => word.length > 1 && !stopWords.has(word));
 
-  function addMessage(text, type) {
+  function persistConversation() {
+    try { sessionStorage.setItem(HISTORY_KEY, JSON.stringify(conversation.slice(-60))); } catch (_) {}
+  }
+
+  function appendFeedback(item, record) {
+    if (record.type !== 'bot') return;
+    const feedback = document.createElement('div');
+    feedback.className = 'scb-feedback';
+    const label = document.createElement('span');
+    label.textContent = record.feedback ? 'شكرًا لتقييمك' : 'هل كانت الإجابة مفيدة؟';
+    feedback.appendChild(label);
+    [['yes','مفيدة'],['no','غير مفيدة']].forEach(([value, caption]) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = caption;
+      button.setAttribute('aria-pressed', String(record.feedback === value));
+      button.disabled = Boolean(record.feedback);
+      button.addEventListener('click', () => {
+        record.feedback = value;
+        label.textContent = 'شكرًا لتقييمك';
+        feedback.querySelectorAll('button').forEach(control => {
+          control.disabled = true;
+          control.setAttribute('aria-pressed', String(control === button));
+        });
+        persistConversation();
+      });
+      feedback.appendChild(button);
+    });
+    item.appendChild(feedback);
+  }
+
+  function renderRecord(record) {
     const item = document.createElement('div');
-    item.className = 'scb-msg ' + (type === 'user' ? 'scb-user' : 'scb-bot');
-    item.textContent = text;
+    item.className = 'scb-msg ' + (record.type === 'user' ? 'scb-user' : 'scb-bot');
+    item.dataset.chatMessage = 'true';
+    const body = document.createElement('div');
+    body.textContent = record.text;
+    item.appendChild(body);
+    appendFeedback(item, record);
     messages.appendChild(item);
+    return item;
+  }
+
+  function addMessage(text, type) {
+    const record = { text: String(text), type: type === 'user' ? 'user' : 'bot' };
+    conversation.push(record);
+    renderRecord(record);
+    persistConversation();
     messages.scrollTop = messages.scrollHeight;
+  }
+
+  function restoreConversation() {
+    conversation.forEach(renderRecord);
+    if (conversation.length) messages.scrollTop = messages.scrollHeight;
+  }
+
+  function clearConversation() {
+    conversation = [];
+    messages.querySelectorAll('[data-chat-message="true"]').forEach(item => item.remove());
+    try { sessionStorage.removeItem(HISTORY_KEY); } catch (_) {}
+    input.value = '';
+    input.focus();
   }
 
   function isSearchable(element) {
@@ -8035,20 +8106,18 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
   }
 
   function addSearchAnswer(result) {
-    const item = document.createElement('div');
-    item.className = 'scb-msg scb-bot';
-    const textNode = document.createElement('div');
-    textNode.textContent = result.text;
-    item.appendChild(textNode);
+    const record = { text: result.text, type: 'bot' };
+    conversation.push(record);
+    const item = renderRecord(record);
     if (result.tab && ['home','results','leaders','tablet','schedules','alerts','student-queries'].includes(result.tab)) {
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'scb-open-result';
       button.textContent = 'فتح ' + (result.label || 'القسم');
       button.addEventListener('click', () => openChatbotSection(result.tab, result.label || 'القسم', result.tab === 'home' && /تواصل/.test(result.label || '') ? 'home-contact' : ''));
-      item.appendChild(button);
+      item.insertBefore(button, item.querySelector('.scb-feedback'));
     }
-    messages.appendChild(item);
+    persistConversation();
     messages.scrollTop = messages.scrollHeight;
   }
 
@@ -8060,6 +8129,8 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
   }
   launcher.addEventListener('click', () => setOpen(panel.dataset.open !== 'true'));
   closeButton.addEventListener('click', () => setOpen(false));
+  clearButton.addEventListener('click', clearConversation);
+  restoreConversation();
   form.addEventListener('submit', event => {
     event.preventDefault();
     submitQuestion(input.value);
