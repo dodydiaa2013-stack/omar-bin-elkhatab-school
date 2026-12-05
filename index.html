@@ -7911,14 +7911,14 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     if (/(قوائم|قائمه|فصول|فصل|كشف)/.test(q)) {
       return { tab: 'schedules', label: 'قوائم الفصول' };
     }
-    if (/(استعلام|كود الطالب|منصه البرمجه|البرمجه)/.test(q)) {
-      return { tab: 'student-queries', label: 'الاستعلامات الطلابية' };
-    }
     if (/(نتائج|النتيجه|درجات|المجموع|الرقم القومي)/.test(q)) {
       return { tab: 'results', label: 'استعلام نتائج الطلاب' };
     }
     if (/(اوائل|متفوقين|العشره الاوائل)/.test(q)) {
       return { tab: 'leaders', label: 'أوائل المدرسة' };
+    }
+    if (/(استعلام|كود الطالب|منصه البرمجه|البرمجه)/.test(q)) {
+      return { tab: 'student-queries', label: 'الاستعلامات الطلابية' };
     }
     return null;
   }
