@@ -7790,6 +7790,8 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
   #school-chatbot-panel .scb-user{margin-right:auto;background:#e5eefb;color:#10264d}
   #school-chatbot-panel .scb-suggestions{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
   #school-chatbot-panel .scb-suggestions button{border:1px solid #cbd7e8;border-radius:999px;background:#fff;color:#17365f;padding:6px 9px;font:inherit;font-size:11px;cursor:pointer}
+  #school-chatbot-panel .scb-suggestions-label{flex-basis:100%;font-size:11px;font-weight:800;color:#64748b;margin:5px 2px 0}
+  #school-chatbot-panel .scb-open-result{display:block;margin-top:8px;border:0;border-radius:8px;background:#17365f;color:#fff;padding:7px 11px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
   #school-chatbot-panel .scb-form{display:flex;gap:7px;padding:10px;border-top:1px solid #e5eaf1;background:#fff}
   #school-chatbot-panel .scb-form input{min-width:0;flex:1;border:1px solid #cbd5e1;border-radius:10px;padding:10px;font:inherit;font-size:13px}
   #school-chatbot-panel .scb-form button{border:0;border-radius:10px;background:#d9a441;color:#10264d;padding:0 14px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer}
@@ -7802,6 +7804,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     <div class="scb-messages" id="school-chatbot-messages" aria-live="polite">
       <div class="scb-msg scb-bot">أهلًا بك! أستطيع شرح أقسام الموقع وفتح القوائم والاستعلامات ومساعدتك في معرفة ما يتضمنه كل قسم.</div>
       <div class="scb-suggestions">
+        <span class="scb-suggestions-label">الوصول السريع للأقسام</span>
         <button type="button" data-question="أين أجد قوائم الفصول؟">قوائم الفصول</button>
         <button type="button" data-question="أين أجد الاستعلامات الطلابية؟">الاستعلامات الطلابية</button>
         <button type="button" data-question="كيف أستعلم عن نتيجة الطالب؟">نتائج الطلاب</button>
@@ -7810,6 +7813,10 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
         <button type="button" data-tab="tablet" data-label="التطوير التكنولوجي والتابلت">الـتابلت والدعم</button>
         <button type="button" data-tab="alerts" data-label="معرض الصور والأنشطة">معرض الصور</button>
         <button type="button" data-tab="home" data-scroll-target="home-contact" data-label="التواصل مع المدرسة">التواصل</button>
+        <span class="scb-suggestions-label">أسئلة شائعة</span>
+        <button type="button" data-question="كيف أحصل على كود الطالب؟">الحصول على كود الطالب</button>
+        <button type="button" data-question="كيف أستعلم عن النتيجة؟">طريقة الاستعلام عن النتيجة</button>
+        <button type="button" data-question="كيف أستخدم دعم التابلت؟">مساعدة التابلت</button>
       </div>
     </div>
     <form class="scb-form" id="school-chatbot-form">
@@ -7878,7 +7885,8 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       const text = (element.innerText || element.textContent || '').replace(/\s+/g, ' ').trim();
       if (text.length < 18 || text.length > 900) continue;
       const heading = element.closest('section,article')?.querySelector('h2,h3,h4')?.innerText?.trim() || '';
-      results.push({ text, heading });
+      const tab = element.closest('.tab-content')?.id?.replace(/^content-/, '') || '';
+      results.push({ text, heading, tab });
     }
     return results;
   }
@@ -7887,6 +7895,16 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     const normalizedQuestion = normalize(question);
     const queryWords = [...new Set(words(question))];
     if (!queryWords.length) return 'اكتب سؤالك بكلمات أكثر حتى أستطيع البحث في الموقع.';
+
+    if (/(كود الطالب|الحصول على كود|استخراج كود)/.test(normalizedQuestion) && /(كيف|ازاي|احصل|اقدر|طريقه)/.test(normalizedQuestion)) {
+      return 'للحصول على كود الطالب، افتح قسم «الاستعلامات الطلابية» واختر خدمة كود الطالب، ثم أدخل البيانات المطلوبة داخل النموذج الرسمي. حفاظًا على الخصوصية، لا ترسل الرقم القومي أو أي بيانات شخصية في المحادثة.';
+    }
+    if (/(استعلم|الاستعلام|اعرف|اظهر)/.test(normalizedQuestion) && /(نتيجه|نتائج|درجات)/.test(normalizedQuestion)) {
+      return 'للاستعلام عن النتيجة، افتح قسم «نتائج الطلاب» واستخدم النموذج المخصص وأدخل البيانات المطلوبة داخله فقط. لا تكتب الرقم القومي أو بيانات الطالب هنا في المحادثة.';
+    }
+    if (/(مساعده|مشكله|دعم)/.test(normalizedQuestion) && /(تابلت|جهاز|شبكه|سيرفر)/.test(normalizedQuestion)) {
+      return 'للمساعدة في التابلت أو شبكة المدرسة، افتح قسم «التطوير التكنولوجي والتابلت»؛ ستجد الإرشادات والمعلومات المنشورة للدعم الفني. لا تشارك كلمات المرور أو بيانات الدخول في المحادثة.';
+    }
 
     if (/(اقسام الموقع|اقسام المدرسه|اشرح.*اقسام|ماذا يوجد في الموقع|الموقع فيه ايه|محتويات الموقع)/.test(normalizedQuestion)) {
       return 'أقسام الموقع وخدماتها:\n' +
@@ -7943,7 +7961,11 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     );
     const answer = selected.map(item => item.text).join('\n');
     const heading = selected.find(item => item.heading)?.heading;
-    return (heading ? 'وجدت هذه المعلومات في قسم ' + heading + ':\n' : 'وجدت في الموقع:\n') + answer;
+    return {
+      text: (heading ? 'وجدت هذه المعلومات في قسم ' + heading + ':\n' : 'وجدت في الموقع:\n') + answer,
+      tab: selected.find(item => item.tab)?.tab || '',
+      label: heading || 'القسم الذي يحتوي على المعلومة'
+    };
   }
 
   function getSectionShortcut(question) {
@@ -8003,7 +8025,30 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       openChatbotSection(shortcut.tab, shortcut.label, shortcut.scrollTarget);
       return;
     }
-    addMessage(answerQuestion(clean), 'bot');
+    const answer = answerQuestion(clean);
+    if (answer && typeof answer === 'object' && typeof answer.text === 'string') {
+      addSearchAnswer(answer);
+    } else {
+      addMessage(answer, 'bot');
+    }
+  }
+
+  function addSearchAnswer(result) {
+    const item = document.createElement('div');
+    item.className = 'scb-msg scb-bot';
+    const textNode = document.createElement('div');
+    textNode.textContent = result.text;
+    item.appendChild(textNode);
+    if (result.tab && ['home','results','leaders','tablet','schedules','alerts','student-queries'].includes(result.tab)) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'scb-open-result';
+      button.textContent = 'فتح ' + (result.label || 'القسم');
+      button.addEventListener('click', () => openChatbotSection(result.tab, result.label || 'القسم', result.tab === 'home' && /تواصل/.test(result.label || '') ? 'home-contact' : ''));
+      item.appendChild(button);
+    }
+    messages.appendChild(item);
+    messages.scrollTop = messages.scrollHeight;
   }
 
   function setOpen(open) {
