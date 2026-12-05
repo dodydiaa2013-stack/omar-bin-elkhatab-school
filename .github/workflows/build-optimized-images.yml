@@ -36,8 +36,8 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          rm -f .github/workflows/build-optimized-images.yml
+          rm -f .github/workflows/build-optimized-images.yml .archive-build-trigger
           git add optimized-school-images.zip
-          git add -u .github/workflows
+          git add -u .github/workflows .archive-build-trigger
           git commit -m "إضافة أرشيف الصور المحسّنة [generated]"
           git push origin HEAD:export-optimized-school-images-20261205
