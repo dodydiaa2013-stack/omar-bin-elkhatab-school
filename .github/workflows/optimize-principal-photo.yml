@@ -1,0 +1,39 @@
+name: Optimize principal photo
+on:
+  push:
+    branches:
+      - optimize/principal-photo
+    paths:
+      - '.github/workflows/optimize-principal-photo.yml'
+permissions:
+  contents: write
+jobs:
+  optimize:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: optimize/principal-photo
+      - name: Re-encode WebP photo
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y webp
+          file="assets/principal-message-photo-optimized.webp"
+          before=$(stat -c%s "$file")
+          cwebp -quiet -q 75 -m 6 "$file" -o /tmp/principal.webp
+          after=$(stat -c%s /tmp/principal.webp)
+          echo "Original bytes: $before"
+          echo "Optimized bytes: $after"
+          if [ "$after" -ge "$before" ]; then
+            echo "Optimization did not reduce file size; leaving original unchanged."
+            exit 1
+          fi
+          mv /tmp/principal.webp "$file"
+          webpinfo "$file"
+      - name: Commit optimized image to preview branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/principal-message-photo-optimized.webp
+          git commit -m "ضغط صورة مدير المدرسة مع الحفاظ على أبعادها"
+          git push origin HEAD:optimize/principal-photo
