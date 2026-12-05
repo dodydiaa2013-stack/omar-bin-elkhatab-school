@@ -7802,10 +7802,11 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     <div class="scb-messages" id="school-chatbot-messages" aria-live="polite">
       <div class="scb-msg scb-bot">أهلًا بك! اسألني عن أي معلومة منشورة في الموقع، وسأبحث عنها لك.</div>
       <div class="scb-suggestions">
+        <button type="button" data-question="أين أجد قوائم الفصول؟">قوائم الفصول</button>
+        <button type="button" data-question="أين أجد الاستعلامات الطلابية؟">الاستعلامات الطلابية</button>
+        <button type="button" data-question="كيف أستعلم عن نتيجة الطالب؟">نتائج الطلاب</button>
+        <button type="button" data-question="أين أجد أوائل المدرسة؟">أوائل المدرسة</button>
         <button type="button" data-question="ما معلومات التواصل مع المدرسة؟">التواصل</button>
-        <button type="button" data-question="ما أقسام الموقع المتاحة؟">أقسام الموقع</button>
-        <button type="button" data-question="أين أجد الجداول؟">الجداول</button>
-        <button type="button" data-question="أين أجد النتائج؟">النتائج</button>
       </div>
     </div>
     <form class="scb-form" id="school-chatbot-form">
@@ -7905,11 +7906,34 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     return (heading ? 'وجدت هذه المعلومات في قسم ' + heading + ':\n' : 'وجدت في الموقع:\n') + answer;
   }
 
+  function getSectionShortcut(question) {
+    const q = normalize(question);
+    if (/(قوائم|قائمه|فصول|فصل|كشف)/.test(q)) {
+      return { tab: 'schedules', label: 'قوائم الفصول' };
+    }
+    if (/(استعلام|كود الطالب|منصه البرمجه|البرمجه)/.test(q)) {
+      return { tab: 'student-queries', label: 'الاستعلامات الطلابية' };
+    }
+    if (/(نتائج|النتيجه|درجات|المجموع|الرقم القومي)/.test(q)) {
+      return { tab: 'results', label: 'استعلام نتائج الطلاب' };
+    }
+    if (/(اوائل|متفوقين|العشره الاوائل)/.test(q)) {
+      return { tab: 'leaders', label: 'أوائل المدرسة' };
+    }
+    return null;
+  }
+
   function submitQuestion(question) {
     const clean = String(question || '').trim().slice(0, 240);
     if (!clean) return;
     addMessage(clean, 'user');
     input.value = '';
+    const shortcut = getSectionShortcut(clean);
+    if (shortcut && typeof window.switchTab === 'function') {
+      window.switchTab(shortcut.tab);
+      addMessage('يمكنك استخدام قسم ' + shortcut.label + ' الذي فتحته لك الآن. لخدمات الاستعلام، أدخل بياناتك داخل نموذج الموقع فقط؛ لا ترسل الرقم القومي أو كود الطالب في المحادثة.', 'bot');
+      return;
+    }
     addMessage(answerQuestion(clean), 'bot');
   }
 
