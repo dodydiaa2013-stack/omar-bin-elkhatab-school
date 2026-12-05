@@ -7807,9 +7807,9 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
         <button type="button" data-question="كيف أستعلم عن نتيجة الطالب؟">نتائج الطلاب</button>
         <button type="button" data-question="أين أجد أوائل المدرسة؟">أوائل المدرسة</button>
         <button type="button" data-question="اشرح لي أقسام الموقع">أقسام الموقع</button>
-        <button type="button" data-question="ماذا يوجد في قسم التطوير التكنولوجي والتابلت؟">الـتابلت والدعم</button>
-        <button type="button" data-question="ماذا يوجد في معرض الصور والأنشطة؟">معرض الصور</button>
-        <button type="button" data-question="ما معلومات التواصل مع المدرسة؟">التواصل</button>
+        <button type="button" data-tab="tablet" data-label="التطوير التكنولوجي والتابلت">الـتابلت والدعم</button>
+        <button type="button" data-tab="alerts" data-label="معرض الصور والأنشطة">معرض الصور</button>
+        <button type="button" data-tab="home" data-scroll-target="home-contact" data-label="التواصل مع المدرسة">التواصل</button>
       </div>
     </div>
     <form class="scb-form" id="school-chatbot-form">
@@ -7969,10 +7969,28 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     if (/(معرض|صور|البوم|انشطه|فعاليات|ندوه|ورشه)/.test(q)) {
       return { tab: 'alerts', label: 'معرض الصور والأنشطة' };
     }
+    if (/(تواصل|التواصل|اتصل|رساله للمدرسه)/.test(q)) {
+      return { tab: 'home', label: 'التواصل مع المدرسة', scrollTarget: 'home-contact' };
+    }
     if (/(الرئيسيه|الصفحه الرئيسيه|بدايه الموقع)/.test(q)) {
       return { tab: 'home', label: 'الرئيسية' };
     }
     return null;
+  }
+
+  function openChatbotSection(tab, label, scrollTarget) {
+    if (typeof window.switchTab !== 'function') {
+      addMessage('تعذر فتح القسم تلقائيًا. يمكنك اختياره من شريط أقسام الموقع.', 'bot');
+      return;
+    }
+    window.switchTab(tab, { focus: false, scroll: !scrollTarget });
+    if (scrollTarget) {
+      window.requestAnimationFrame(() => {
+        const target = document.getElementById(scrollTarget);
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
+    addMessage('تم فتح قسم ' + label + ' لك. يمكنك الآن تصفح محتوياته.', 'bot');
   }
 
   function submitQuestion(question) {
@@ -7981,9 +7999,8 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     addMessage(clean, 'user');
     input.value = '';
     const shortcut = getSectionShortcut(clean);
-    if (shortcut && typeof window.switchTab === 'function') {
-      window.switchTab(shortcut.tab);
-      addMessage('يمكنك استخدام قسم ' + shortcut.label + ' الذي فتحته لك الآن. لخدمات الاستعلام، أدخل بياناتك داخل نموذج الموقع فقط؛ لا ترسل الرقم القومي أو كود الطالب في المحادثة.', 'bot');
+    if (shortcut) {
+      openChatbotSection(shortcut.tab, shortcut.label, shortcut.scrollTarget);
       return;
     }
     addMessage(answerQuestion(clean), 'bot');
@@ -8003,6 +8020,12 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
   });
   panel.querySelectorAll('[data-question]').forEach(button => {
     button.addEventListener('click', () => submitQuestion(button.dataset.question));
+  });
+  panel.querySelectorAll('[data-tab]').forEach(button => {
+    button.addEventListener('click', () => {
+      addMessage(button.textContent.trim(), 'user');
+      openChatbotSection(button.dataset.tab, button.dataset.label || button.textContent.trim(), button.dataset.scrollTarget || '');
+    });
   });
 })();
 </script>
