@@ -8306,6 +8306,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
             if (!window.goatcounter || typeof window.goatcounter.visit_count !== 'function') return false;
 
             try {
+                counterValue.textContent = '';
                 window.goatcounter.visit_count({
                     append: '#schoolVisitorCounterValue',
                     path: 'TOTAL',
@@ -8319,7 +8320,6 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
                     }
                 });
                 publicCounterLoaded = true;
-                counterValue.textContent = '';
                 if (publicCounterTimer !== null) {
                     window.clearInterval(publicCounterTimer);
                     publicCounterTimer = null;
