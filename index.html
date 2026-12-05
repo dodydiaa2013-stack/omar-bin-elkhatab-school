@@ -7773,5 +7773,388 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     });
 })();
 </script>
+
+<!-- School visitor assistant: free, local page-content search; no API key or external requests. -->
+<style id="school-chatbot-styles">
+  #school-chatbot-launcher{position:fixed;left:22px;bottom:22px;z-index:10020;border:0;border-radius:999px;background:#10264d;color:#fff;padding:13px 18px;box-shadow:0 8px 26px #0b132b35;font-family:inherit;font-size:14px;line-height:1.4;font-weight:700;cursor:pointer}
+  #school-chatbot-launcher:focus-visible,#school-chatbot-panel button:focus-visible,#school-chatbot-panel input:focus-visible{outline:3px solid #d9a441;outline-offset:3px}
+  #school-chatbot-panel{position:fixed;left:18px;bottom:82px;z-index:10021;width:min(370px,calc(100vw - 28px));height:min(510px,calc(100dvh - 115px));display:none;flex-direction:column;overflow:hidden;border:1px solid #d7dfeb;border-radius:18px;background:#fff;box-shadow:0 18px 55px #0b132b35;color:#172033;font-family:inherit;direction:rtl}
+  #school-chatbot-panel[data-open="true"]{display:flex}
+  #school-chatbot-panel .scb-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 15px;background:#10264d;color:#fff}
+  #school-chatbot-panel .scb-head strong{font-size:15px}
+  #school-chatbot-panel .scb-head small{display:block;margin-top:3px;color:#e5edf8;font-size:11px}
+  #school-chatbot-panel .scb-head-actions{display:flex;align-items:center;gap:8px}
+  #school-chatbot-panel .scb-clear{border:1px solid #ffffff66;border-radius:8px;background:transparent;color:#fff;padding:5px 8px;font:inherit;font-size:11px;cursor:pointer}
+  #school-chatbot-panel .scb-close{border:0;background:transparent;color:#fff;font-size:23px;line-height:1;cursor:pointer}
+  #school-chatbot-panel .scb-messages{flex:1;overflow:auto;padding:13px;background:#f5f7fb}
+  #school-chatbot-panel .scb-msg{max-width:94%;margin:0 0 10px;padding:10px 12px;border-radius:13px;font-size:13px;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere}
+  #school-chatbot-panel .scb-bot{margin-left:auto;background:#fff;border:1px solid #e1e7f0}
+  #school-chatbot-panel .scb-user{margin-right:auto;background:#e5eefb;color:#10264d}
+  #school-chatbot-panel .scb-suggestions{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+  #school-chatbot-panel .scb-suggestions button{border:1px solid #cbd7e8;border-radius:999px;background:#fff;color:#17365f;padding:6px 9px;font:inherit;font-size:11px;cursor:pointer}
+  #school-chatbot-panel .scb-suggestions-label{flex-basis:100%;font-size:11px;font-weight:800;color:#64748b;margin:5px 2px 0}
+  #school-chatbot-panel .scb-open-result{display:block;margin-top:8px;border:0;border-radius:8px;background:#17365f;color:#fff;padding:7px 11px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+  #school-chatbot-panel .scb-feedback{display:flex;align-items:center;gap:6px;margin-top:8px;padding-top:7px;border-top:1px solid #e8edf4;font-size:10px;color:#64748b}
+  #school-chatbot-panel .scb-feedback button{border:1px solid #d7dfeb;border-radius:7px;background:#fff;color:#334155;padding:4px 7px;font:inherit;cursor:pointer}
+  #school-chatbot-panel .scb-feedback button[aria-pressed="true"]{background:#e7eef9;border-color:#7894bd;color:#10264d}
+  #school-chatbot-panel .scb-form{display:flex;gap:7px;padding:10px;border-top:1px solid #e5eaf1;background:#fff}
+  #school-chatbot-panel .scb-form input{min-width:0;flex:1;border:1px solid #cbd5e1;border-radius:10px;padding:10px;font:inherit;font-size:13px}
+  #school-chatbot-panel .scb-form button{border:0;border-radius:10px;background:#d9a441;color:#10264d;padding:0 14px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer}
+  @media(max-width:480px){
+    #school-chatbot-launcher{left:12px;bottom:max(12px,env(safe-area-inset-bottom));padding:12px 15px;min-height:44px}
+    #school-chatbot-panel{left:8px;bottom:calc(66px + env(safe-area-inset-bottom));width:calc(100vw - 16px);height:min(560px,calc(100dvh - 82px - env(safe-area-inset-bottom)));max-height:calc(100dvh - 82px);border-radius:16px}
+    #school-chatbot-panel .scb-messages{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+    #school-chatbot-panel .scb-form{padding:9px;gap:8px}
+    #school-chatbot-panel .scb-form input{font-size:16px;min-height:44px}
+    #school-chatbot-panel .scb-form button{min-width:64px;min-height:44px}
+    #school-chatbot-panel .scb-suggestions button,#school-chatbot-panel .scb-feedback button{min-height:36px}
+    #school-chatbot-panel .scb-head{padding:11px 12px}
+  }
+</style>
+<div id="school-chatbot" dir="rtl">
+  <button id="school-chatbot-launcher" type="button" aria-haspopup="dialog" aria-controls="school-chatbot-panel" aria-expanded="false">💬 اسأل مساعد المدرسة</button>
+  <section id="school-chatbot-panel" role="dialog" aria-label="مساعد زوار المدرسة" aria-modal="false">
+    <div class="scb-head"><div><strong>مساعد مدرسة عمر بن الخطاب ث بنين</strong><small>يبحث في المعلومات الظاهرة على هذه الصفحة</small></div><div class="scb-head-actions"><button class="scb-clear" type="button">مسح المحادثة</button><button class="scb-close" type="button" aria-label="إغلاق المحادثة">×</button></div></div>
+    <div class="scb-messages" id="school-chatbot-messages" aria-live="polite">
+      <div class="scb-msg scb-bot" data-welcome="true">أهلًا بك! أستطيع شرح أقسام الموقع وفتح القوائم والاستعلامات ومساعدتك في معرفة ما يتضمنه كل قسم.</div>
+      <div class="scb-suggestions">
+        <span class="scb-suggestions-label">الوصول السريع للأقسام</span>
+        <button type="button" data-question="أين أجد قوائم الفصول؟">قوائم الفصول</button>
+        <button type="button" data-question="أين أجد الاستعلامات الطلابية؟">الاستعلامات الطلابية</button>
+        <button type="button" data-question="كيف أستعلم عن نتيجة الطالب؟">نتائج الطلاب</button>
+        <button type="button" data-question="أين أجد أوائل المدرسة؟">أوائل المدرسة</button>
+        <button type="button" data-question="اشرح لي أقسام الموقع">أقسام الموقع</button>
+        <button type="button" data-tab="tablet" data-label="التطوير التكنولوجي والتابلت">الـتابلت والدعم</button>
+        <button type="button" data-tab="alerts" data-label="معرض الصور والأنشطة">معرض الصور</button>
+        <button type="button" data-tab="home" data-scroll-target="home-contact" data-label="التواصل مع المدرسة">التواصل</button>
+        <span class="scb-suggestions-label">أسئلة شائعة</span>
+        <button type="button" data-question="كيف أحصل على كود الطالب؟">الحصول على كود الطالب</button>
+        <button type="button" data-question="كيف أستعلم عن النتيجة؟">طريقة الاستعلام عن النتيجة</button>
+        <button type="button" data-question="كيف أستخدم دعم التابلت؟">مساعدة التابلت</button>
+      </div>
+    </div>
+    <form class="scb-form" id="school-chatbot-form">
+      <input id="school-chatbot-input" type="text" maxlength="240" autocomplete="off" placeholder="اكتب سؤالك هنا..." aria-label="اكتب سؤالك">
+      <button type="submit">إرسال</button>
+    </form>
+  </section>
+</div>
+<script id="school-chatbot-script">
+(() => {
+  'use strict';
+  const launcher = document.getElementById('school-chatbot-launcher');
+  const panel = document.getElementById('school-chatbot-panel');
+  const closeButton = panel.querySelector('.scb-close');
+  const clearButton = panel.querySelector('.scb-clear');
+  const messages = document.getElementById('school-chatbot-messages');
+  const form = document.getElementById('school-chatbot-form');
+  const input = document.getElementById('school-chatbot-input');
+  if (!launcher || !panel || !messages || !form || !input) return;
+
+  const HISTORY_KEY = 'schoolChatbotConversationV1';
+  let conversation = [];
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(HISTORY_KEY) || '[]');
+    if (Array.isArray(saved)) conversation = saved.filter(item =>
+      item && (item.type === 'user' || item.type === 'bot') && typeof item.text === 'string'
+    ).slice(-60);
+  } catch (_) { conversation = []; }
+
+  const normalize = value => String(value || '')
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/[ىي]/g, 'ي')
+    .replace(/ة/g, 'ه')
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const stopWords = new Set(['ما','ماذا','هل','من','في','عن','على','الى','إلى','هو','هي','هذا','هذه','ذلك','هناك','لي','مع','اريد','عايز','ممكن','لو','سمحت','فضلا','من فضلك','اين','فين','كيف','كم','ايه','ماهي','ماهو']);
+  const words = value => normalize(value).split(' ').map(word => word.startsWith('ال') && word.length > 4 ? word.slice(2) : word).filter(word => word.length > 1 && !stopWords.has(word));
+
+  function persistConversation() {
+    try { sessionStorage.setItem(HISTORY_KEY, JSON.stringify(conversation.slice(-60))); } catch (_) {}
+  }
+
+  function appendFeedback(item, record) {
+    if (record.type !== 'bot') return;
+    const feedback = document.createElement('div');
+    feedback.className = 'scb-feedback';
+    const label = document.createElement('span');
+    label.textContent = record.feedback ? 'شكرًا لتقييمك' : 'هل كانت الإجابة مفيدة؟';
+    feedback.appendChild(label);
+    [['yes','مفيدة'],['no','غير مفيدة']].forEach(([value, caption]) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = caption;
+      button.setAttribute('aria-pressed', String(record.feedback === value));
+      button.disabled = Boolean(record.feedback);
+      button.addEventListener('click', () => {
+        record.feedback = value;
+        label.textContent = 'شكرًا لتقييمك';
+        feedback.querySelectorAll('button').forEach(control => {
+          control.disabled = true;
+          control.setAttribute('aria-pressed', String(control === button));
+        });
+        persistConversation();
+      });
+      feedback.appendChild(button);
+    });
+    item.appendChild(feedback);
+  }
+
+  function renderRecord(record) {
+    const item = document.createElement('div');
+    item.className = 'scb-msg ' + (record.type === 'user' ? 'scb-user' : 'scb-bot');
+    item.dataset.chatMessage = 'true';
+    const body = document.createElement('div');
+    body.textContent = record.text;
+    item.appendChild(body);
+    appendFeedback(item, record);
+    messages.appendChild(item);
+    return item;
+  }
+
+  function addMessage(text, type) {
+    const record = { text: String(text), type: type === 'user' ? 'user' : 'bot' };
+    conversation.push(record);
+    renderRecord(record);
+    persistConversation();
+    messages.scrollTop = messages.scrollHeight;
+  }
+
+  function restoreConversation() {
+    conversation.forEach(renderRecord);
+    if (conversation.length) messages.scrollTop = messages.scrollHeight;
+  }
+
+  function clearConversation() {
+    conversation = [];
+    messages.querySelectorAll('[data-chat-message="true"]').forEach(item => item.remove());
+    try { sessionStorage.removeItem(HISTORY_KEY); } catch (_) {}
+    input.value = '';
+    input.focus();
+  }
+
+  function isSearchable(element) {
+    if (!element || element.closest('#school-chatbot, #devControlBar, [aria-hidden="true"], [inert], [id*="admin" i], [class*="admin" i]')) return false;
+    const tab = element.closest('.tab-content');
+    if (tab) {
+      let current = element;
+      while (current && current !== tab) {
+        if (current.hidden || current.getAttribute('aria-hidden') === 'true' || current.classList.contains('hidden')) return false;
+        if (window.getComputedStyle(current).display === 'none') return false;
+        current = current.parentElement;
+      }
+      return true;
+    }
+    return element.getClientRects().length > 0 && window.getComputedStyle(element).visibility !== 'hidden';
+  }
+
+  function collectPageText() {
+    const root = document.getElementById('main-content');
+    if (!root) return [];
+    const selector = 'h1,h2,h3,h4,h5,p,li,a,td,th,summary';
+    const candidates = [
+      ...Array.from(root.querySelectorAll(selector)),
+      ...Array.from(document.querySelectorAll('header h1,header p,footer p,footer a'))
+    ].filter(isSearchable);
+    const results = [];
+    for (const element of candidates) {
+      const text = (element.innerText || element.textContent || '').replace(/\s+/g, ' ').trim();
+      if (text.length < 18 || text.length > 900) continue;
+      const heading = element.closest('section,article')?.querySelector('h2,h3,h4')?.innerText?.trim() || '';
+      const tab = element.closest('.tab-content')?.id?.replace(/^content-/, '') || '';
+      results.push({ text, heading, tab });
+    }
+    return results;
+  }
+
+  function answerQuestion(question) {
+    const normalizedQuestion = normalize(question);
+    const queryWords = [...new Set(words(question))];
+    if (!queryWords.length) return 'اكتب سؤالك بكلمات أكثر حتى أستطيع البحث في الموقع.';
+
+    if (/(كود الطالب|الحصول على كود|استخراج كود)/.test(normalizedQuestion) && /(كيف|ازاي|احصل|اقدر|طريقه)/.test(normalizedQuestion)) {
+      return { text: 'للحصول على كود الطالب، افتح قسم «الاستعلامات الطلابية» واختر خدمة كود الطالب، ثم أدخل البيانات المطلوبة داخل النموذج الرسمي. حفاظًا على الخصوصية، لا ترسل الرقم القومي أو أي بيانات شخصية في المحادثة.', tab: 'student-queries', label: 'الاستعلامات الطلابية' };
+    }
+    if (/(استعلم|الاستعلام|اعرف|اظهر)/.test(normalizedQuestion) && /(نتيجه|نتائج|درجات)/.test(normalizedQuestion)) {
+      return { text: 'للاستعلام عن النتيجة، افتح قسم «نتائج الطلاب» واستخدم النموذج المخصص وأدخل البيانات المطلوبة داخله فقط. لا تكتب الرقم القومي أو بيانات الطالب هنا في المحادثة.', tab: 'results', label: 'نتائج الطلاب' };
+    }
+    if (/(مساعده|مشكله|دعم)/.test(normalizedQuestion) && /(تابلت|جهاز|شبكه|سيرفر)/.test(normalizedQuestion)) {
+      return { text: 'للمساعدة في التابلت أو شبكة المدرسة، افتح قسم «التطوير التكنولوجي والتابلت»؛ ستجد الإرشادات والمعلومات المنشورة للدعم الفني. لا تشارك كلمات المرور أو بيانات الدخول في المحادثة.', tab: 'tablet', label: 'التطوير التكنولوجي والتابلت' };
+    }
+
+    if (/(اقسام الموقع|اقسام المدرسه|اشرح.*اقسام|ماذا يوجد في الموقع|الموقع فيه ايه|محتويات الموقع)/.test(normalizedQuestion)) {
+      return 'أقسام الموقع وخدماتها:\n' +
+        '• الرئيسية: نبذة عن المدرسة، كلمة مدير المدرسة، وروابط سريعة للخدمات المهمة والتواصل.\n' +
+        '• نتائج الطلاب: نموذج للاستعلام عن النتيجة التفصيلية باستخدام البيانات المطلوبة داخل النموذج.\n' +
+        '• أوائل المدرسة: عرض قائمة الطلاب الأوائل للصف الأول الثانوي وفق المجموع المسجل.\n' +
+        '• التطوير التكنولوجي والتابلت: إرشادات شبكة المدرسة والسيرفر، دعم التابلت، ونشرات ودلائل الاستخدام.\n' +
+        '• قوائم الفصول: قوائم فصول الصف الأول (1/1 إلى 1/8) والصف الثاني (2/1 إلى 2/6)، مع تحديث القوائم المعروضة.\n' +
+        '• معرض الصور والأنشطة: ألبومات الندوات وورش العمل والتدريبات والاجتماعات والفعاليات المدرسية.\n' +
+        '• الاستعلامات الطلابية: خدمات منصة البرمجة والحصول على كود الطالب.\n' +
+        '• التواصل: إرسال الاستفسارات والملاحظات إلى المدرسة.\n' +
+        'يمكنني فتح أي قسم لك؛ اكتب اسمه أو اضغط أحد الاختصارات.';
+    }
+
+    if (/(اشرح|ماذا يوجد|محتويات|بيحتوي|بيضم)/.test(normalizedQuestion) && /(قوائم|فصول)/.test(normalizedQuestion)) {
+      return 'قسم قوائم الفصول يعرض قوائم الصف الأول الثانوي للفصول 1/1 إلى 1/8، وقوائم الصف الثاني الثانوي للفصول 2/1 إلى 2/6. يمكنك تحديث القوائم المعروضة من داخل القسم. افتح قسم «قوائم الفصول» من شريط التنقل.';
+    }
+    if (/(اشرح|ماذا يوجد|محتويات|بيحتوي|بيضم)/.test(normalizedQuestion) && /(استعلام|برمجه|كود الطالب)/.test(normalizedQuestion)) {
+      return 'قسم الاستعلامات الطلابية يضم خدمتين: منصة البرمجة، وخدمة الحصول على كود الطالب. افتح القسم واختر النموذج المناسب، وأدخل بياناتك داخله فقط ولا ترسلها في المحادثة.';
+    }
+    if (/(اشرح|ماذا يوجد|محتويات|بيحتوي|بيضم)/.test(normalizedQuestion) && /(تابلت|تطوير تكنولوجي|السيرفر|الشبكه|الدعم الفني)/.test(normalizedQuestion)) {
+      return 'قسم التطوير التكنولوجي والتابلت يضم إرشادات الاتصال بشبكة المدرسة والسيرفر أثناء الامتحانات، وتعليمات التعامل مع التابلت والمنظومة الإلكترونية، وطرق طلب الدعم الفني، بالإضافة إلى معرض نشرات ودلائل التابلت.';
+    }
+    if (/(اشرح|ماذا يوجد|محتويات|بيحتوي|بيضم)/.test(normalizedQuestion) && /(معرض|صور|البومات|انشطه|فعاليات|ندوات|ورش العمل)/.test(normalizedQuestion)) {
+      return 'معرض الصور والأنشطة يضم ألبومات الندوات وورش العمل والتدريبات والاجتماعات والفعاليات المدرسية، ويمكن تصفح الألبومات والصور المنشورة.';
+    }
+    if (/(اشرح|ماذا يوجد|محتويات|بيحتوي|بيضم)/.test(normalizedQuestion) && /(نتائج|النتيجه|درجات)/.test(normalizedQuestion)) {
+      return 'قسم نتائج الطلاب يتيح الاستعلام عن النتيجة التفصيلية والدرجات والنسبة المئوية والتقدير العام من خلال النموذج المخصص. أدخل بيانات الطالب داخل النموذج فقط ولا ترسلها في المحادثة.';
+    }
+    if (/(اشرح|ماذا يوجد|محتويات|بيحتوي|بيضم)/.test(normalizedQuestion) && /(اوائل|متفوقين)/.test(normalizedQuestion)) {
+      return 'قسم أوائل المدرسة يعرض قائمة العشرة الأوائل للصف الأول الثانوي مرتبة حسب المجموع الكلي المسجل.';
+    }
+    if (/(اشرح|ماذا يوجد|محتويات|بيحتوي|بيضم)/.test(normalizedQuestion) && /(الرئيسيه|الصفحه الرئيسيه)/.test(normalizedQuestion)) {
+      return 'الصفحة الرئيسية تعرض نبذة المدرسة وكلمة مدير المدرسة وروابط مختصرة لأهم الخدمات مثل النتائج والقوائم، كما تضم معلومات التواصل وموقع المدرسة.';
+    }
+
+    const entries = collectPageText();
+    const ranked = entries.map((entry, index) => {
+      const normalizedText = normalize(entry.text);
+      let score = 0;
+      for (const word of queryWords) {
+        if (normalizedText.includes(word)) score += word.length > 3 ? 3 : 1;
+      }
+      const phrase = normalize(question);
+      if (phrase.length > 5 && normalizedText.includes(phrase)) score += 8;
+      return { ...entry, score, index };
+    }).filter(entry => entry.score > 0)
+      .sort((a, b) => b.score - a.score || a.index - b.index);
+    if (!ranked.length || ranked[0].score < 2) {
+      return 'لم أجد إجابة واضحة عن هذا السؤال في المعلومات الظاهرة حاليًا على الموقع. يمكنك تصفح أقسام الموقع أو التواصل مع المدرسة للاستفسار.';
+    }
+    const selected = ranked.slice(0, 3).filter((entry, index, list) =>
+      list.findIndex(item => normalize(item.text) === normalize(entry.text)) === index
+    );
+    const answer = selected.map(item => item.text).join('\n');
+    const heading = selected.find(item => item.heading)?.heading;
+    return {
+      text: (heading ? 'وجدت هذه المعلومات في قسم ' + heading + ':\n' : 'وجدت في الموقع:\n') + answer,
+      tab: selected.find(item => item.tab)?.tab || '',
+      label: heading || 'القسم الذي يحتوي على المعلومة'
+    };
+  }
+
+  function getSectionShortcut(question) {
+    const q = normalize(question);
+    if (/(اشرح|ماذا يوجد|محتويات|بيحتوي|بيضم)/.test(q)) return null;
+    if (/(كيف|ازاي|طريقه)/.test(q) && /(كود الطالب|نتيجه|نتائج|تابلت|دعم)/.test(q)) return null;
+
+    // استخدم صيغ الكلمات بعد التطبيع العربي، بما فيها اختلافات الهمزة والتاء المربوطة.
+    if (/(قوائم|قائمه|فصول|فصل|كشف)/.test(q)) {
+      return { tab: 'schedules', label: 'قوائم الفصول' };
+    }
+    if (/(نتائج|نتيجه|درجات|مجموع|رقم قومي)/.test(q)) {
+      return { tab: 'results', label: 'نتائج الطلاب' };
+    }
+    if (/(اوايل|اوائل|متفوقين|العشره الاوايل|العشره الاوائل)/.test(q)) {
+      return { tab: 'leaders', label: 'أوائل المدرسة' };
+    }
+    if (/(استعلام|كود الطالب|منصه البرمجه|البرمجه)/.test(q)) {
+      return { tab: 'student-queries', label: 'الاستعلامات الطلابية' };
+    }
+    if (/(تابلت|تطوير|تكنولوج|سيرفر|شبكه|دعم فني)/.test(q)) {
+      return { tab: 'tablet', label: 'التطوير التكنولوجي والتابلت' };
+    }
+    if (/(معرض|صور|البوم|انشطه|فعاليات|ندوه|ورشه)/.test(q)) {
+      return { tab: 'alerts', label: 'معرض الصور والأنشطة' };
+    }
+    if (/(تواصل|التواصل|اتصل|رساله للمدرسه)/.test(q)) {
+      return { tab: 'home', label: 'التواصل مع المدرسة', scrollTarget: 'home-contact' };
+    }
+    if (/(الرئيسيه|الصفحه الرئيسيه|بدايه الموقع)/.test(q)) {
+      return { tab: 'home', label: 'الرئيسية' };
+    }
+    return null;
+  }
+
+  function openChatbotSection(tab, label, scrollTarget) {
+    if (typeof window.switchTab !== 'function') {
+      addMessage('تعذر فتح القسم تلقائيًا. يمكنك اختياره من شريط أقسام الموقع.', 'bot');
+      return;
+    }
+    window.switchTab(tab, { focus: false, scroll: !scrollTarget });
+    if (scrollTarget) {
+      window.requestAnimationFrame(() => {
+        const target = document.getElementById(scrollTarget);
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
+    addMessage('تم فتح قسم ' + label + ' لك. يمكنك الآن تصفح محتوياته.', 'bot');
+  }
+
+  function submitQuestion(question) {
+    const clean = String(question || '').trim().slice(0, 240);
+    if (!clean) return;
+    addMessage(clean, 'user');
+    input.value = '';
+    const shortcut = getSectionShortcut(clean);
+    if (shortcut) {
+      openChatbotSection(shortcut.tab, shortcut.label, shortcut.scrollTarget);
+      return;
+    }
+    const answer = answerQuestion(clean);
+    if (answer && typeof answer === 'object' && typeof answer.text === 'string') {
+      addSearchAnswer(answer);
+    } else {
+      addMessage(answer, 'bot');
+    }
+  }
+
+  function addSearchAnswer(result) {
+    const record = { text: result.text, type: 'bot' };
+    conversation.push(record);
+    const item = renderRecord(record);
+    if (result.tab && ['home','results','leaders','tablet','schedules','alerts','student-queries'].includes(result.tab)) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'scb-open-result';
+      button.textContent = 'فتح ' + (result.label || 'القسم');
+      button.addEventListener('click', () => openChatbotSection(result.tab, result.label || 'القسم', result.tab === 'home' && /تواصل/.test(result.label || '') ? 'home-contact' : ''));
+      item.insertBefore(button, item.querySelector('.scb-feedback'));
+    }
+    persistConversation();
+    messages.scrollTop = messages.scrollHeight;
+  }
+
+  function setOpen(open) {
+    panel.dataset.open = open ? 'true' : 'false';
+    launcher.setAttribute('aria-expanded', String(open));
+    if (open) input.focus();
+    else launcher.focus();
+  }
+  launcher.addEventListener('click', () => setOpen(panel.dataset.open !== 'true'));
+  closeButton.addEventListener('click', () => setOpen(false));
+  clearButton.addEventListener('click', clearConversation);
+  restoreConversation();
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    submitQuestion(input.value);
+  });
+  panel.querySelectorAll('[data-question]').forEach(button => {
+    button.addEventListener('click', () => submitQuestion(button.dataset.question));
+  });
+  panel.querySelectorAll('[data-tab]').forEach(button => {
+    button.addEventListener('click', () => {
+      addMessage(button.textContent.trim(), 'user');
+      openChatbotSection(button.dataset.tab, button.dataset.label || button.textContent.trim(), button.dataset.scrollTarget || '');
+    });
+  });
+})();
+</script>
+
 </body>
 </html>
