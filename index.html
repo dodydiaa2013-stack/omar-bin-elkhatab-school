@@ -7773,5 +7773,152 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     });
 })();
 </script>
+
+<!-- School visitor assistant: free, local page-content search; no API key or external requests. -->
+<style id="school-chatbot-styles">
+  #school-chatbot-launcher{position:fixed;left:22px;bottom:22px;z-index:10020;border:0;border-radius:999px;background:#10264d;color:#fff;padding:13px 18px;box-shadow:0 8px 26px #0b132b35;font:700 14px/1.4 inherit;cursor:pointer}
+  #school-chatbot-launcher:focus-visible,#school-chatbot-panel button:focus-visible,#school-chatbot-panel input:focus-visible{outline:3px solid #d9a441;outline-offset:3px}
+  #school-chatbot-panel{position:fixed;left:18px;bottom:82px;z-index:10021;width:min(370px,calc(100vw - 28px));height:min(510px,calc(100dvh - 115px));display:none;flex-direction:column;overflow:hidden;border:1px solid #d7dfeb;border-radius:18px;background:#fff;box-shadow:0 18px 55px #0b132b35;color:#172033;font-family:inherit;direction:rtl}
+  #school-chatbot-panel[ data-open="true"]{display:flex}
+  #school-chatbot-panel .scb-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 15px;background:#10264d;color:#fff}
+  #school-chatbot-panel .scb-head strong{font-size:15px}
+  #school-chatbot-panel .scb-head small{display:block;margin-top:3px;color:#e5edf8;font-size:11px}
+  #school-chatbot-panel .scb-close{border:0;background:transparent;color:#fff;font-size:23px;line-height:1;cursor:pointer}
+  #school-chatbot-panel .scb-messages{flex:1;overflow:auto;padding:13px;background:#f5f7fb}
+  #school-chatbot-panel .scb-msg{max-width:94%;margin:0 0 10px;padding:10px 12px;border-radius:13px;font-size:13px;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere}
+  #school-chatbot-panel .scb-bot{margin-left:auto;background:#fff;border:1px solid #e1e7f0}
+  #school-chatbot-panel .scb-user{margin-right:auto;background:#e5eefb;color:#10264d}
+  #school-chatbot-panel .scb-suggestions{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+  #school-chatbot-panel .scb-suggestions button{border:1px solid #cbd7e8;border-radius:999px;background:#fff;color:#17365f;padding:6px 9px;font:inherit;font-size:11px;cursor:pointer}
+  #school-chatbot-panel .scb-form{display:flex;gap:7px;padding:10px;border-top:1px solid #e5eaf1;background:#fff}
+  #school-chatbot-panel .scb-form input{min-width:0;flex:1;border:1px solid #cbd5e1;border-radius:10px;padding:10px;font:inherit;font-size:13px}
+  #school-chatbot-panel .scb-form button{border:0;border-radius:10px;background:#d9a441;color:#10264d;padding:0 14px;font:700 13px inherit;cursor:pointer}
+  @media(max-width:480px){#school-chatbot-launcher{left:12px;bottom:12px;padding:11px 14px}#school-chatbot-panel{left:8px;bottom:68px;width:calc(100vw - 16px);height:min(520px,calc(100dvh - 85px))}}
+</style>
+<div id="school-chatbot" dir="rtl">
+  <button id="school-chatbot-launcher" type="button" aria-haspopup="dialog" aria-controls="school-chatbot-panel" aria-expanded="false">💬 اسأل مساعد المدرسة</button>
+  <section id="school-chatbot-panel" role="dialog" aria-label="مساعد زوار المدرسة" aria-modal="false">
+    <div class="scb-head"><div><strong>مساعد مدرسة عمر بن الخطاب ث بنين</strong><small>يبحث في المعلومات الظاهرة على هذه الصفحة</small></div><button class="scb-close" type="button" aria-label="إغلاق المحادثة">×</button></div>
+    <div class="scb-messages" id="school-chatbot-messages" aria-live="polite">
+      <div class="scb-msg scb-bot">أهلًا بك! اسألني عن أي معلومة منشورة في الموقع، وسأبحث عنها لك.</div>
+      <div class="scb-suggestions">
+        <button type="button" data-question="ما معلومات التواصل مع المدرسة؟">التواصل</button>
+        <button type="button" data-question="ما أقسام الموقع المتاحة؟">أقسام الموقع</button>
+        <button type="button" data-question="أين أجد الجداول؟">الجداول</button>
+        <button type="button" data-question="أين أجد النتائج؟">النتائج</button>
+      </div>
+    </div>
+    <form class="scb-form" id="school-chatbot-form">
+      <input id="school-chatbot-input" type="text" maxlength="240" autocomplete="off" placeholder="اكتب سؤالك هنا..." aria-label="اكتب سؤالك">
+      <button type="submit">إرسال</button>
+    </form>
+  </section>
+</div>
+<script id="school-chatbot-script">
+(() => {
+  'use strict';
+  const launcher = document.getElementById('school-chatbot-launcher');
+  const panel = document.getElementById('school-chatbot-panel');
+  const closeButton = panel.querySelector('.scb-close');
+  const messages = document.getElementById('school-chatbot-messages');
+  const form = document.getElementById('school-chatbot-form');
+  const input = document.getElementById('school-chatbot-input');
+  if (!launcher || !panel || !messages || !form || !input) return;
+
+  const normalize = value => String(value || '')
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/[ىي]/g, 'ي')
+    .replace(/ة/g, 'ه')
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const stopWords = new Set(['ما','ماذا','هل','من','في','عن','على','الى','إلى','هو','هي','هذا','هذه','ذلك','هناك','لي','مع','اريد','عايز','ممكن','لو','سمحت','فضلا','من فضلك','اين','فين','كيف','كم','ايه','ماهي','ماهو']);
+  const words = value => normalize(value).split(' ').filter(word => word.length > 1 && !stopWords.has(word));
+
+  function addMessage(text, type) {
+    const item = document.createElement('div');
+    item.className = 'scb-msg ' + (type === 'user' ? 'scb-user' : 'scb-bot');
+    item.textContent = text;
+    messages.appendChild(item);
+    messages.scrollTop = messages.scrollHeight;
+  }
+
+  function isVisible(element) {
+    if (!element || !element.getClientRects().length) return false;
+    if (element.closest('#school-chatbot, #devControlBar, [hidden], [aria-hidden="true"], [inert], [id*="admin" i], [class*="admin" i]')) return false;
+    const style = window.getComputedStyle(element);
+    return style.display !== 'none' && style.visibility !== 'hidden';
+  }
+
+  function collectPageText() {
+    const root = document.getElementById('main-content');
+    if (!root) return [];
+    const selector = 'h1,h2,h3,h4,h5,p,li,a,td,th,summary';
+    const candidates = Array.from(root.querySelectorAll(selector)).filter(isVisible);
+    const results = [];
+    for (const element of candidates) {
+      const text = (element.innerText || element.textContent || '').replace(/\s+/g, ' ').trim();
+      if (text.length < 18 || text.length > 900) continue;
+      const heading = element.closest('section,article')?.querySelector('h2,h3,h4')?.innerText?.trim() || '';
+      results.push({ text, heading });
+    }
+    return results;
+  }
+
+  function answerQuestion(question) {
+    const queryWords = [...new Set(words(question))];
+    if (!queryWords.length) return 'اكتب سؤالك بكلمات أكثر حتى أستطيع البحث في الموقع.';
+    const entries = collectPageText();
+    const ranked = entries.map((entry, index) => {
+      const normalizedText = normalize(entry.text);
+      let score = 0;
+      for (const word of queryWords) {
+        if (normalizedText.includes(word)) score += word.length > 3 ? 3 : 1;
+      }
+      const phrase = normalize(question);
+      if (phrase.length > 5 && normalizedText.includes(phrase)) score += 8;
+      return { ...entry, score, index };
+    }).filter(entry => entry.score > 0)
+      .sort((a, b) => b.score - a.score || a.index - b.index);
+    if (!ranked.length || ranked[0].score < 2) {
+      return 'لم أجد إجابة واضحة عن هذا السؤال في المعلومات الظاهرة حاليًا على الموقع. يمكنك تصفح أقسام الموقع أو التواصل مع المدرسة للاستفسار.';
+    }
+    const selected = ranked.slice(0, 3).filter((entry, index, list) =>
+      list.findIndex(item => normalize(item.text) === normalize(entry.text)) === index
+    );
+    const answer = selected.map(item => item.text).join('\n');
+    const heading = selected.find(item => item.heading)?.heading;
+    return (heading ? 'وجدت هذه المعلومات في قسم ' + heading + ':\n' : 'وجدت في الموقع:\n') + answer;
+  }
+
+  function submitQuestion(question) {
+    const clean = String(question || '').trim().slice(0, 240);
+    if (!clean) return;
+    addMessage(clean, 'user');
+    input.value = '';
+    addMessage(answerQuestion(clean), 'bot');
+  }
+
+  function setOpen(open) {
+    panel.dataset.open = open ? 'true' : 'false';
+    launcher.setAttribute('aria-expanded', String(open));
+    if (open) input.focus();
+    else launcher.focus();
+  }
+  launcher.addEventListener('click', () => setOpen(panel.dataset.open !== 'true'));
+  closeButton.addEventListener('click', () => setOpen(false));
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    submitQuestion(input.value);
+  });
+  panel.querySelectorAll('[data-question]').forEach(button => {
+    button.addEventListener('click', () => submitQuestion(button.dataset.question));
+  });
+})();
+</script>
+
 </body>
 </html>
