@@ -8327,6 +8327,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
         if (window.goatcounter && typeof window.goatcounter.count === 'function') {
             while (queue.length) window.goatcounter.count(queue.shift());
         }
+        if (document.documentElement.getAttribute('data-current-tab') === 'home') loadPublicCounter();
     };
     script.onerror = function () {
         var counter = document.getElementById('schoolVisitorCounter');
