@@ -8269,8 +8269,11 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     };
     var track = function (path, isEvent) {
         if (isAdminView() || !path || typeof path !== 'string') return;
-        var item = { path: path, title: 'School site statistics', no_session: true };
-        if (isEvent) item.event = true;
+        var item = { path: path, title: 'School site statistics' };
+        if (isEvent) {
+            item.event = true;
+            item.no_session = true;
+        }
         if (window.goatcounter && typeof window.goatcounter.count === 'function') {
             window.goatcounter.count(item);
         } else {
