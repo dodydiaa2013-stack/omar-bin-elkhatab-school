@@ -7213,7 +7213,7 @@ async function deletePhotoAlbumImage(imageId) {
         function openPhotoAlbumEdit(){const a=photoAlbumsCache.find(x=>String(x.id)===String(currentPhotoAlbumId));if(!a||!hasDualAdminAuthorization())return;photoAlbumEditId=a.id;document.getElementById('photoAlbumEditorTitle').textContent='تعديل بيانات الألبوم';document.getElementById('photoAlbumNameInput').value=a.title||'';document.getElementById('photoAlbumDescriptionInput').value=a.description||'';document.getElementById('photoAlbumCoverInput').value='';fillPhotoAlbumCategorySelect(a.categoryId);document.getElementById('photoAlbumCategoryInput').disabled=true;document.getElementById('photoAlbumEditorStatus').textContent='التصنيف ثابت عند تعديل بيانات الألبوم.';openAccessibleModal(document.getElementById('photoAlbumEditor'),'#photoAlbumNameInput',closePhotoAlbumEditor);}
         function closePhotoAlbumEditor(){document.getElementById('photoAlbumCategoryInput').disabled=false;closeAccessibleModal(document.getElementById('photoAlbumEditor'));}
         async function savePhotoAlbum(){if(!hasDualAdminAuthorization())return;const title=document.getElementById('photoAlbumNameInput').value.trim(),description=document.getElementById('photoAlbumDescriptionInput').value.trim(),cover=document.getElementById('photoAlbumCoverInput').files[0],categoryId=document.getElementById('photoAlbumCategoryInput').value,st=document.getElementById('photoAlbumEditorStatus'),b=document.getElementById('photoAlbumSaveButton');if(!title){st.textContent='اكتب اسم الألبوم.';return;}if(description.length>5000){st.textContent='الوصف لا يمكن أن يتجاوز 5000 حرف.';return;}if(!photoAlbumEditId&&!categoryId){st.textContent='أنشئ تصنيفًا أولًا.';return;}if(cover&&(!['image/jpeg','image/png','image/webp','image/gif'].includes(cover.type)||cover.size>4*1024*1024)){st.textContent='الغلاف يجب ألا يتجاوز 4 ميجابايت.';return;}b.disabled=true;st.textContent='جارٍ الحفظ...';try{const fields={albumId:photoAlbumEditId||'',categoryId,title,description};if(cover){fields.coverName=cover.name;fields.coverMimeType=cover.type;fields.coverData=await prepareImageUploadData(cover,photoAlbumReadFile);}const id=photoAlbumEditId;await photoAlbumPost(id?'updatePhotoAlbum':'createPhotoAlbum',fields);closePhotoAlbumEditor();await loadPhotoAlbums(true);if(id){const a=photoAlbumsCache.find(x=>String(x.id)===String(id));if(a)openPhotoAlbum(a.id);}}catch(e){st.textContent=e.message||'تعذر حفظ الألبوم.';}finally{b.disabled=false;}}
-        // عارض فيديو مستقل داخل الموقع: مقاسان (متوسط/كبير) مع إبقاء مصدر YouTube/Drive الحالي.
+        // عارض فيديوهات الألبومات المرفوعة إلى Google Drive فقط.
         let photoAlbumVideoViewerReturnFocus = null;
         function openPhotoAlbumVideoViewer(videoUrl, videoTitle, size) {
             const url = getSafeHttpsUrl(videoUrl);
@@ -7284,13 +7284,8 @@ async function deletePhotoAlbumImage(imageId) {
             viewer.querySelector('#photoAlbumVideoViewerTitle').textContent = videoTitle || 'فيديو الألبوم';
             const frame = viewer.querySelector('#photoAlbumVideoViewerFrame');
             frame.title = videoTitle || 'فيديو الألبوم';
-            // تقييد مشغّل Google Drive داخل الإطار: منع النوافذ المنبثقة والتنقل إلى صفحات خارج الموقع.
-            // يظل YouTube على سلوكه السابق دون تغيير.
-            if (/^https:\/\/drive\.google\.com\/file\//i.test(url)) {
-                frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-presentation');
-            } else {
-                frame.removeAttribute('sandbox');
-            }
+            // تشغيل فيديوهات Drive فقط مع تقييد الإطار.
+            frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-presentation');
             frame.src = url;
             viewer._setVideoSize(size === 'large' ? 'large' : 'medium');
             viewer.classList.remove('hidden');
@@ -7315,11 +7310,11 @@ async function deletePhotoAlbumImage(imageId) {
 
         const baseAlbumImageRenderer=renderPhotoAlbumImagesWithoutVideos;
         function renderPhotoAlbumImages(album) {
-            const imgs = Array.isArray(album.images) ? album.images : (Array.isArray(album.media) ? album.media.filter(x => x.type !== 'video' && x.type !== 'youtube') : []);
+            const imgs = Array.isArray(album.images) ? album.images : (Array.isArray(album.media) ? album.media.filter(x => x.type !== 'video') : []);
             baseAlbumImageRenderer(Object.assign({}, album, { images: imgs }));
             const grid = document.getElementById('photoAlbumImagesGrid');
             if (!grid) return;
-            const videos = Array.isArray(album.media) ? album.media.filter(x => x.type === 'video' || x.type === 'youtube') : (album.videos || []);
+            const videos = Array.isArray(album.media) ? album.media.filter(x => x.type === 'video') : (album.videos || []);
             if (videos.length) {
                 const empty = grid.querySelector('p');
                 if (empty && /لا توجد صور/.test(empty.textContent || '')) empty.remove();
@@ -7330,23 +7325,15 @@ async function deletePhotoAlbumImage(imageId) {
                 const card = document.createElement('article');
                 card.className = 'rounded-xl overflow-hidden border border-violet-200 bg-white';
                 let videoUrl = '';
-                if (v.type === 'youtube') {
-                    const videoId = String(v.videoId || '');
-                    if (!/^[A-Za-z0-9_-]{11}$/.test(videoId)) return;
-                    videoUrl = 'https://www.youtube-nocookie.com/embed/' + videoId;
-                } else {
-                    const driveId = String(v.driveFileId || v.id || v.fileId || '');
-                    if (!/^[A-Za-z0-9_-]{10,200}$/.test(driveId)) return;
-                    videoUrl = 'https://drive.google.com/file/d/' + encodeURIComponent(driveId) + '/preview';
-                }
+                const driveId = String(v.driveFileId || v.id || v.fileId || '');
+                if (!/^[A-Za-z0-9_-]{10,200}$/.test(driveId)) return;
+                videoUrl = 'https://drive.google.com/file/d/' + encodeURIComponent(driveId) + '/preview';
                 const previewButton = document.createElement('button');
                 previewButton.type = 'button';
                 previewButton.className = 'relative block w-full overflow-hidden bg-slate-950 aspect-video group';
                 previewButton.setAttribute('aria-label', 'تشغيل ' + (v.name || 'فيديو الألبوم')) ;
                 const previewImage = document.createElement('img');
-                previewImage.src = v.type === 'youtube'
-                    ? 'https://img.youtube.com/vi/' + encodeURIComponent(String(v.videoId)) + '/hqdefault.jpg'
-                    : 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(String(v.driveFileId || v.id || v.fileId)) + '&sz=w640';
+                previewImage.src = 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(String(v.driveFileId || v.id || v.fileId)) + '&sz=w640';
                 previewImage.alt = '';
                 previewImage.loading = 'lazy';
                 previewImage.decoding = 'async';
