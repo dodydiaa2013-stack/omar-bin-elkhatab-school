@@ -1016,6 +1016,13 @@
                     </div>
                 </div>
             </section>
+                    <div id="schoolVisitorCounter" class="mt-6 rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm flex flex-wrap items-center justify-center gap-3 text-center">
+                <span class="inline-flex h-10 w-10 items-center justify-center rounded-full bg-blue-50 text-blue-800" aria-hidden="true"><i class="fa-solid fa-chart-line"></i></span>
+                <div>
+                    <p class="text-sm font-extrabold text-navy">إجمالي زيارات الموقع</p>
+                    <p id="schoolVisitorCounterValue" class="mt-1 text-sm font-bold text-slate-500" aria-live="polite">جارٍ تحميل العداد...</p>
+                </div>
+            </div>
         </section>
 
         <!-- TAB 2: STUDENT RESULTS -->
@@ -8235,6 +8242,118 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       openChatbotSection(button.dataset.tab, button.dataset.label || button.textContent.trim(), button.dataset.scrollTarget || '');
     });
   });
+})();
+</script>
+
+
+<script>
+(function () {
+    'use strict';
+
+    var goatCounterEndpoint = 'https://omarschool2027.goatcounter.com/count';
+    var counterValue = document.getElementById('schoolVisitorCounterValue');
+    var counterBox = document.getElementById('schoolVisitorCounter');
+    var queue = [];
+    var requestInProgress = false;
+    var counterLoaded = false;
+    var attempts = 0;
+
+    function isAdminView() {
+        try {
+            return new URLSearchParams(window.location.search).has('adminD') ||
+                (typeof window.hasDualAdminAuthorization === 'function' && window.hasDualAdminAuthorization());
+        } catch (error) {
+            return true;
+        }
+    }
+
+    function isCanonicalProductionSite() {
+        return window.location.hostname === 'dodydiaa2013-stack.github.io' &&
+            window.location.pathname.indexOf('/omar-bin-elkhatab-school') === 0;
+    }
+
+    function track(path, isEvent) {
+        if (!isCanonicalProductionSite() || isAdminView() || !path || typeof path !== 'string') return;
+        var item = { path: path, title: 'School site statistics' };
+        if (isEvent) {
+            item.event = true;
+            item.no_session = true;
+        }
+        if (window.goatcounter && typeof window.goatcounter.count === 'function') {
+            window.goatcounter.count(item);
+        } else {
+            queue.push(item);
+        }
+    }
+
+    function loadPublicCounter() {
+        if (!counterValue || isAdminView() || counterLoaded || requestInProgress) return;
+        requestInProgress = true;
+        counterValue.textContent = 'جارٍ تحميل إجمالي الزيارات...';
+
+        function requestTotal() {
+            attempts += 1;
+            fetch('https://omarschool2027.goatcounter.com/counter/TOTAL.json', {
+                method: 'GET',
+                mode: 'cors',
+                cache: 'no-store',
+                headers: { 'Accept': 'application/json' }
+            }).then(function (response) {
+                if (!response.ok) throw new Error('HTTP ' + response.status);
+                return response.json();
+            }).then(function (data) {
+                if (!data || data.count === undefined || data.count === null || String(data.count).trim() === '') {
+                    throw new Error('Invalid counter response');
+                }
+                counterValue.textContent = String(data.count);
+                counterLoaded = true;
+                requestInProgress = false;
+            }).catch(function () {
+                if (attempts < 5) {
+                    window.setTimeout(requestTotal, 2000);
+                } else {
+                    requestInProgress = false;
+                    counterValue.textContent = 'عداد الزيارات غير متاح مؤقتًا.';
+                }
+            });
+        }
+
+        requestTotal();
+    }
+
+    document.addEventListener('click', function (event) {
+        var tab = event.target && event.target.closest ? event.target.closest('.tab-btn[id^="tab-"]') : null;
+        if (!tab || isAdminView()) return;
+        var section = tab.id.slice(4);
+        if (section === 'home') {
+            loadPublicCounter();
+        } else if (section) {
+            track('section-' + section, true);
+        }
+    }, true);
+
+    var tracker = document.createElement('script');
+    tracker.async = true;
+    tracker.src = 'https://gc.zgo.at/count.js';
+    tracker.setAttribute('data-goatcounter', goatCounterEndpoint);
+    tracker.setAttribute('data-goatcounter-settings', '{"no_onload":true,"no_events":true}');
+    tracker.onload = function () {
+        var initialTab = (window.location.hash || '').replace(/^#/, '');
+        if (!isAdminView() && (!initialTab || initialTab === 'home')) {
+            track('/', false);
+        }
+        if (window.goatcounter && typeof window.goatcounter.count === 'function') {
+            while (queue.length) window.goatcounter.count(queue.shift());
+        }
+        if (!isAdminView() && document.documentElement.getAttribute('data-current-tab') === 'home') {
+            loadPublicCounter();
+        }
+        if (isAdminView() && counterBox) counterBox.classList.add('hidden');
+    };
+    tracker.onerror = function () {
+        // The public read-only counter can still load even if the tracking script is unavailable.
+    };
+    document.head.appendChild(tracker);
 })();
 </script>
 
