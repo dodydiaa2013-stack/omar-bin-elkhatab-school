@@ -8354,6 +8354,11 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
         // The public read-only counter can still load even if the tracking script is unavailable.
     };
     document.head.appendChild(tracker);
+
+    // Load the public read-only total independently from the tracking script.
+    if (!isAdminView() && document.documentElement.getAttribute('data-current-tab') === 'home') {
+        loadPublicCounter();
+    }
 })();
 </script>
 
