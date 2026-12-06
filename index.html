@@ -8353,9 +8353,6 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
         if (window.goatcounter && typeof window.goatcounter.count === 'function') {
             while (queue.length) window.goatcounter.count(queue.shift());
         }
-        if (!isAdminView() && document.documentElement.getAttribute('data-current-tab') === 'home') {
-            loadPublicCounter();
-        }
         if (isAdminView() && counterBox) counterBox.classList.add('hidden');
     };
     tracker.onerror = function () {
@@ -8363,10 +8360,23 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     };
     document.head.appendChild(tracker);
 
-    // Load the public read-only total independently from the tracking script.
-    if (!isAdminView() && document.documentElement.getAttribute('data-current-tab') === 'home') {
-        loadPublicCounter();
+    // Defer the non-essential public total until the page has loaded and the browser is idle.
+    function schedulePublicCounterLoad() {
+        if (isAdminView() || document.documentElement.getAttribute('data-current-tab') !== 'home') return;
+        var runWhenIdle = function () {
+            if (typeof window.requestIdleCallback === 'function') {
+                window.requestIdleCallback(loadPublicCounter, { timeout: 2500 });
+            } else {
+                window.setTimeout(loadPublicCounter, 1200);
+            }
+        };
+        if (document.readyState === 'complete') {
+            runWhenIdle();
+        } else {
+            window.addEventListener('load', runWhenIdle, { once: true });
+        }
     }
+    schedulePublicCounterLoad();
 })();
 </script>
 
