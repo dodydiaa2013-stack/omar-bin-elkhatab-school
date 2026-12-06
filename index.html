@@ -8311,8 +8311,9 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
 
         var requestTotal = function () {
             publicCounterAttempts += 1;
-            fetch('/api/visitor-count', {
+            fetch('https://omarschool2027.goatcounter.com/counter//.json', {
                 method: 'GET',
+                mode: 'cors',
                 cache: 'no-store',
                 headers: { 'Accept': 'application/json' }
             }).then(function (response) {
