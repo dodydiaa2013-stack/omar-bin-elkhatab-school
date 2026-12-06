@@ -9,7 +9,7 @@ const ALLOWED_CLASSES = ["1/1", "1/2", "1/3", "1/4", "1/5", "1/6", "1/7", "1/8"]
   const RECOVERY_EMAIL = "";
 const ALLOWED_PAGE_ORIGINS = [
   "https://dodydiaa2013-stack.github.io"
-];
+  ];
 /* =========================
    المجلدات
 ========================= */
@@ -32,63 +32,182 @@ function getScheduleFolder() {
 ========================= */
 
 
-function getPhotoAlbums() {
-  const rootFolder = getPhotoAlbumsFolder();
-  const folders = rootFolder.getFolders();
-  const albums = [];
+const PHOTO_ALBUM_CATEGORY_PREFIX_ = "PHOTO_ALBUM_CATEGORY_V1:";
 
+function getPhotoAlbumCategoryMetadata_(folder) {
+  const raw = String(folder.getDescription() || "");
+  if (raw.indexOf(PHOTO_ALBUM_CATEGORY_PREFIX_) !== 0) return null;
+  try {
+    const data = JSON.parse(raw.slice(PHOTO_ALBUM_CATEGORY_PREFIX_.length));
+    return {
+      id: folder.getId(),
+      title: String(data.title || folder.getName()).slice(0, 80),
+      description: String(data.description || "").slice(0, 160),
+      updatedAt: data.updatedAt || ""
+    };
+  } catch (error) {
+    throw new Error("بيانات أحد تصنيفات المعرض غير صالحة.");
+  }
+}
+
+function savePhotoAlbumCategoryMetadata_(folder, data) {
+  const old = getPhotoAlbumCategoryMetadata_(folder) || {};
+  const title = String(data.title !== undefined ? data.title : old.title || "").trim();
+  const description = String(data.description !== undefined ? data.description : old.description || "").trim();
+  if (!title || title.length > 80 || description.length > 160) {
+    throw new Error("اسم التصنيف أو وصفه غير صالح.");
+  }
+  const metadata = { title: title, description: description, updatedAt: new Date().toISOString() };
+  folder.setName(title);
+  folder.setDescription(PHOTO_ALBUM_CATEGORY_PREFIX_ + JSON.stringify(metadata));
+  return { id: folder.getId(), title: title, description: description, updatedAt: metadata.updatedAt };
+}
+
+function getPhotoAlbumCategoryFolder_(categoryId) {
+  const id = String(categoryId || "").trim();
+  if (!id || id.length > 200) throw new Error("معرّف التصنيف غير صالح.");
+  let folder;
+  try { folder = DriveApp.getFolderById(id); } catch (error) {
+    throw new Error("التصنيف المحدد غير موجود.");
+  }
+  if (folder.isTrashed() || !isFolderInsideFolder(folder, getPhotoAlbumsFolder().getId()) ||
+      !getPhotoAlbumCategoryMetadata_(folder)) {
+    throw new Error("التصنيف المحدد لا يتبع معرض الصور.");
+  }
+  return folder;
+}
+
+function getPhotoAlbumCategories() {
+  const root = getPhotoAlbumsFolder();
+  const folders = root.getFolders();
+  const categories = [];
   while (folders.hasNext()) {
     const folder = folders.next();
-    const metadata = getPhotoAlbumMetadata(folder);
+    const metadata = getPhotoAlbumCategoryMetadata_(folder);
+    if (metadata) categories.push(metadata);
+  }
+  return categories;
+}
 
+function createPhotoAlbumCategory(p) {
+  try {
+    if (!isPhotoAlbumAdminAuthorized(p)) throw new Error("غير مصرح لك بإنشاء تصنيف.");
+    const title = String(p.title || "").trim();
+    const description = String(p.description || "").trim();
+    if (!title || title.length > 80 || description.length > 160) throw new Error("اسم التصنيف أو وصفه غير صالح.");
+    const root = getPhotoAlbumsFolder();
+    const folder = root.createFolder(title);
+    const metadata = savePhotoAlbumCategoryMetadata_(folder, { title: title, description: description });
+    return photoAlbumPostMessage(p, { success: true, category: metadata });
+  } catch (error) {
+    return photoAlbumPostMessage(p, { success: false, message: error.message || "تعذر إنشاء التصنيف." });
+  }
+}
+
+function updatePhotoAlbumCategory(p) {
+  try {
+    if (!isPhotoAlbumAdminAuthorized(p)) throw new Error("غير مصرح لك بتعديل التصنيف.");
+    const folder = getPhotoAlbumCategoryFolder_(p.categoryId);
+    const metadata = savePhotoAlbumCategoryMetadata_(folder, {
+      title: p.title, description: p.description
+    });
+    return photoAlbumPostMessage(p, { success: true, category: metadata });
+  } catch (error) {
+    return photoAlbumPostMessage(p, { success: false, message: error.message || "تعذر تعديل التصنيف." });
+  }
+}
+
+function deletePhotoAlbumCategory(p) {
+  try {
+    if (!isPhotoAlbumAdminAuthorized(p)) throw new Error("غير مصرح لك بحذف التصنيف.");
+    const folder = getPhotoAlbumCategoryFolder_(p.categoryId);
+    if (folder.getFolders().hasNext() || folder.getFiles().hasNext()) {
+      throw new Error("لا يمكن حذف تصنيف يحتوي على ألبومات أو ملفات.");
+    }
+    folder.setTrashed(true);
+    return photoAlbumPostMessage(p, { success: true, message: "تم حذف التصنيف الفارغ." });
+  } catch (error) {
+    return photoAlbumPostMessage(p, { success: false, message: error.message || "تعذر حذف التصنيف." });
+  }
+}
+
+function getPhotoAlbums() {
+  const root = getPhotoAlbumsFolder();
+  const topFolders = root.getFolders();
+  const albums = [];
+
+  function appendAlbum_(folder, category) {
+    const metadata = getPhotoAlbumMetadata(folder);
     const files = folder.getFiles();
-    let images = [];
+    const images = [];
+    const media = [];
     let coverUrl = "";
 
     while (files.hasNext()) {
       const file = files.next();
-
-      if (!isImageMimeType(file.getMimeType())) {
-        continue;
+      const mime = String(file.getMimeType() || "").toLowerCase();
+      const id = file.getId();
+      if (isImageMimeType(mime)) {
+        if (id === metadata.coverFileId) {
+          coverUrl = getImageUrl(id);
+          continue;
+        }
+        const image = { id: id, name: file.getName(), url: getImageUrl(id) };
+        images.push(image);
+        media.push({ type: "image", id: id, name: file.getName(), url: image.url });
+      } else if (mime === "video/mp4") {
+        media.push({ type: "video", id: id, driveFileId: id, name: file.getName() });
       }
-
-      const fileId = file.getId();
-
-      if (fileId === metadata.coverFileId) {
-        coverUrl = getImageUrl(fileId);
-        continue;
-      }
-
-      images.push({
-        id: fileId,
-        name: file.getName(),
-        url: getImageUrl(fileId)
-      });
     }
 
-    images = applySavedPhotoContentOrder_(
-      images,
-      "albumImages",
-      folder.getId()
-    );
+    (metadata.videoEmbeds || []).forEach(function(item) {
+      const videoId = String(item.videoId || "");
+      const embedId = String(item.id || "");
+      if (!/^[A-Za-z0-9_-]{11}$/.test(videoId) ||
+          !/^youtube:[A-Za-z0-9]{20,40}$/.test(embedId)) return;
+      media.push({
+        type: "youtube", id: embedId, videoId: videoId,
+        name: String(item.title || "فيديو YouTube").slice(0, 100)
+      });
+    });
+
+    const orderedImages = applySavedPhotoContentOrder_(images, "albumImages", folder.getId());
+    const orderedMedia = [];
+    const imageById = new Map(orderedImages.map(function(item) { return [String(item.id), item]; }));
+    media.forEach(function(item) {
+      if (item.type === "image" && imageById.has(String(item.id))) orderedMedia.push(item);
+      else if (item.type === "video" || item.type === "youtube") orderedMedia.push(item);
+    });
 
     albums.push({
       id: folder.getId(),
       title: metadata.title,
       description: metadata.description,
-      coverFileId: metadata.coverFileId,
-      coverUrl: coverUrl,
-      imageCount: images.length,
-      images: images,
+      categoryId: category ? category.id : "legacy",
+      categoryTitle: category ? category.title : "ألبومات سابقة",
+      coverFileId: metadata.coverFileId || "",
+      coverUrl: coverUrl || (metadata.coverFileId ? getImageUrl(metadata.coverFileId) : ""),
+      imageCount: orderedImages.length,
+      videoCount: media.filter(function(item) { return item.type === "video" || item.type === "youtube"; }).length,
+      images: orderedImages,
+      media: orderedMedia,
       updatedAt: metadata.updatedAt
     });
   }
 
-  return applySavedPhotoContentOrder_(
-    albums,
-    "albums",
-    ""
-  );
+  while (topFolders.hasNext()) {
+    const folder = topFolders.next();
+    const category = getPhotoAlbumCategoryMetadata_(folder);
+    if (category) {
+      const children = folder.getFolders();
+      while (children.hasNext()) appendAlbum_(children.next(), category);
+    } else {
+      // الألبومات القديمة تظل في مكانها ولا يتم نقلها أو تعديل صلاحياتها.
+      appendAlbum_(folder, null);
+    }
+  }
+
+  return applySavedPhotoContentOrder_(albums, "albums", "");
 }
 
 function isFolderInsideFolder(folder, parentFolderId) {
@@ -108,56 +227,41 @@ function isFolderInsideFolder(folder, parentFolderId) {
 
 function getPhotoAlbumMetadata(folder) {
   const description = folder.getDescription();
-
-  if (!description) {
-    return {
-      title: folder.getName(),
-      description: "",
-      coverFileId: "",
-      updatedAt: ""
-    };
-  }
-
+  const empty = {
+    title: folder.getName(), description: "", coverFileId: "",
+    videoEmbeds: [], updatedAt: ""
+  };
+  if (!description) return empty;
   try {
     const data = JSON.parse(description);
-
     return {
       title: data.title || folder.getName(),
       description: data.description || "",
       coverFileId: data.coverFileId || "",
+      videoEmbeds: Array.isArray(data.videoEmbeds) ? data.videoEmbeds : [],
       updatedAt: data.updatedAt || ""
     };
   } catch (error) {
-    return {
-      title: folder.getName(),
-      description: "",
-      coverFileId: "",
-      updatedAt: ""
-    };
+    return empty;
   }
 }
 
 function savePhotoAlbumMetadata(folder, data) {
   const oldData = getPhotoAlbumMetadata(folder);
-
   const metadata = {
     title: data.title || oldData.title,
-    description: data.description !== undefined
-      ? data.description
-      : oldData.description,
-    coverFileId: data.coverFileId !== undefined
-      ? data.coverFileId
-      : oldData.coverFileId,
+    description: data.description !== undefined ? data.description : oldData.description,
+    coverFileId: data.coverFileId !== undefined ? data.coverFileId : oldData.coverFileId,
+    videoEmbeds: data.videoEmbeds !== undefined ? data.videoEmbeds : (oldData.videoEmbeds || []),
     updatedAt: new Date().toISOString()
   };
-
   folder.setDescription(JSON.stringify(metadata));
-
   return metadata;
 }
 /* =========================
    قراءة ألبومات معرض الصور
 ========================= */
+
 function savePhotoAlbumCover(folder, p) {
   if (!p.coverData) {
     return getPhotoAlbumMetadata(folder);
@@ -475,7 +579,7 @@ function checkProductionPageReviewStatus(p) {
 
     // فحص تطابق معرّفات HTML وJSON من نفس نسخة فرع طلب المراجعة.
     const html = readGithubTextFile_("index.html", reviewBranch);
-    // Ignore JavaScript source: selector strings inside scripts are not HTML edit markers.
+    // تجاهل JavaScript؛ نصوص محددات CSS ليست معرّفات عناصر HTML.
     const htmlWithoutScripts = html.replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi, "");
     const htmlIds = [];
     const idPattern = /data-page-edit-id\s*=\s*(["'])(.*?)\1/g;
@@ -667,6 +771,7 @@ function applySavedPhotoContentOrder_(items, scope, albumId) {
 
 
 /* الحصول على العناصر الحالية حسب النطاق */
+
 function getPhotoContentItemsForOrder_(scope, albumId) {
   const items = [];
 
@@ -687,14 +792,23 @@ function getPhotoContentItemsForOrder_(scope, albumId) {
   }
 
   if (scope === "albums") {
-    const folders = getPhotoAlbumsFolder().getFolders();
+    // جمع مجلدات الألبومات مباشرة لتجنب الاستدعاء الدائري.
+    const root = getPhotoAlbumsFolder();
+    const topFolders = root.getFolders();
 
-    while (folders.hasNext()) {
-      const folder = folders.next();
+    while (topFolders.hasNext()) {
+      const folder = topFolders.next();
+      const category = getPhotoAlbumCategoryMetadata_(folder);
 
-      items.push({
-        id: folder.getId()
-      });
+      if (category) {
+        const children = folder.getFolders();
+        while (children.hasNext()) {
+          items.push({ id: children.next().getId() });
+        }
+      } else {
+        // الألبومات القديمة الموجودة مباشرة داخل مجلد المعرض.
+        items.push({ id: folder.getId() });
+      }
     }
 
     return items;
@@ -727,6 +841,7 @@ function getPhotoContentItemsForOrder_(scope, albumId) {
 
   throw new Error("نطاق المحتوى غير مسموح");
 }
+
 
 
 /* حفظ ترتيب المحتوى */
@@ -900,21 +1015,9 @@ function bulkDeletePhotoContent(p) {
       const targets = [];
 
       if (scope === "albums") {
-        const rootFolder = getPhotoAlbumsFolder();
-
         ids.forEach(function(id) {
-          const folder = DriveApp.getFolderById(id);
-
-          if (!isFolderInsideFolder(folder, rootFolder.getId())) {
-            throw new Error(
-              "أحد الألبومات المحددة خارج مجلد المعرض"
-            );
-          }
-
-          targets.push({
-            id: id,
-            item: folder
-          });
+          const folder = getPhotoAlbumFolder(id);
+          targets.push({ id: id, item: folder });
         });
 
       } else {
@@ -1017,81 +1120,38 @@ function bulkDeletePhotoContent(p) {
 
 function createPhotoAlbum(p) {
   try {
-    const isAuthorized = isPhotoAlbumAdminAuthorized(p);
-    if (!isAuthorized) {
-      throw new Error("غير مصرح لك بإنشاء ألبوم");
-    }
-
+    if (!isPhotoAlbumAdminAuthorized(p)) throw new Error("غير مصرح لك بإنشاء ألبوم.");
     const title = String(p.title || "").trim();
     const description = String(p.description || "").trim();
+    if (!title || title.length > 80 || description.length > 5000) throw new Error("اسم الألبوم أو وصفه غير صالح.");
 
-    if (!title) {
-      throw new Error("اكتب اسم الألبوم");
-    }
+    const categoryId = String(p.categoryId || "").trim();
+    if (!categoryId) throw new Error("اختر تصنيفًا رئيسيًا قبل إنشاء الألبوم.");
+    const parentFolder = getPhotoAlbumCategoryFolder_(categoryId);
+    const albumFolder = parentFolder.createFolder(title);
+    let metadata = savePhotoAlbumMetadata(albumFolder, {
+      title: title, description: description, coverFileId: "",
+      categoryId: categoryId
+    });
+    if (p.coverData) metadata = savePhotoAlbumCover(albumFolder, p);
 
-    if (title.length > 80) {
-      throw new Error("اسم الألبوم طويل جدًا");
-    }
-
-    if (description.length > 500) {
-      throw new Error("وصف الألبوم طويل جدًا");
-    }
-
-    const rootFolder = getPhotoAlbumsFolder();
-    const albumFolder = rootFolder.createFolder(title);
-
-    let metadata = savePhotoAlbumMetadata(
-  albumFolder,
-  {
-    title: title,
-    description: description,
-    coverFileId: ""
-  }
-);
-
-if (p.coverData) {
-  metadata = savePhotoAlbumCover(albumFolder, p);
-}
-const albumImages = [];
-const albumFiles = albumFolder.getFiles();
-
-while (albumFiles.hasNext()) {
-  const file = albumFiles.next();
-
-  if (!isImageMimeType(file.getMimeType())) {
-    continue;
-  }
-
-  albumImages.push({
-    id: file.getId(),
-    name: file.getName(),
-    url: getImageUrl(file.getId())
-  });
-}
     return photoAlbumPostMessage(p, {
       success: true,
       message: "تم إنشاء الألبوم بنجاح",
       album: {
-        id: albumFolder.getId(),
-        title: metadata.title,
-        description: metadata.description,
+        id: albumFolder.getId(), title: metadata.title,
+        description: metadata.description, categoryId: categoryId,
+        categoryTitle: getPhotoAlbumCategoryMetadata_(parentFolder).title,
         coverFileId: metadata.coverFileId || "",
-coverUrl: metadata.coverFileId
-  ? getImageUrl(metadata.coverFileId)
-  : "",
-        imageCount: albumImages.length,
-images: albumImages,
-updatedAt: metadata.updatedAt
+        coverUrl: metadata.coverFileId ? getImageUrl(metadata.coverFileId) : "",
+        imageCount: 0, images: [], media: [], updatedAt: metadata.updatedAt
       }
     });
-
   } catch (error) {
-    return photoAlbumPostMessage(p, {
-      success: false,
-      message: error.message
-    });
+    return photoAlbumPostMessage(p, { success: false, message: error.message || "تعذر إنشاء الألبوم." });
   }
 }
+
 /* =========================
    تعديل بيانات الألبوم
 ========================= */
@@ -1123,7 +1183,7 @@ function updatePhotoAlbum(p) {
       throw new Error("اسم الألبوم طويل جدًا");
     }
 
-    if (description.length > 500) {
+    if (description.length > 5000) {
       throw new Error("وصف الألبوم طويل جدًا");
     }
 
@@ -1436,14 +1496,7 @@ function deletePhotoAlbum(p) {
       throw new Error("معرّف الألبوم غير موجود");
     }
 
-    const rootFolder = getPhotoAlbumsFolder();
-    const albumFolder = DriveApp.getFolderById(albumId);
-
-    if (!isFolderInsideFolder(albumFolder, rootFolder.getId())) {
-      throw new Error(
-        "الألبوم غير موجود داخل مجلد معرض الصور"
-      );
-    }
+    const albumFolder = getPhotoAlbumFolder(albumId);
 
     // نقل الألبوم ومحتوياته إلى سلة المهملات.
     albumFolder.setTrashed(true);
@@ -1460,6 +1513,130 @@ function deletePhotoAlbum(p) {
     });
   }
 }
+
+function normalizeYouTubeVideoId_(value) {
+  const input = String(value || "").trim();
+  if (/^[A-Za-z0-9_-]{11}$/.test(input)) return input;
+  const match = input.match(/^(?:https?:\/\/)?(?:www\.)?(?:youtube\.com\/(?:watch\?(?:[^#]*&)?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})(?:[?&#/].*)?$/i);
+  if (!match) throw new Error("رابط YouTube غير صالح. استخدم رابط فيديو عام أو غير مدرج.");
+  return match[1];
+}
+
+function addPhotoAlbumVideoEmbed(p) {
+  try {
+    if (!isPhotoAlbumAdminAuthorized(p)) throw new Error("غير مصرح لك بإضافة فيديو.");
+    const album = getPhotoAlbumFolder(p.albumId);
+    const videoId = normalizeYouTubeVideoId_(p.videoId);
+    const title = String(p.title || "").trim().slice(0, 100) || "فيديو YouTube";
+    const metadata = getPhotoAlbumMetadata(album);
+    const embeds = Array.isArray(metadata.videoEmbeds) ? metadata.videoEmbeds.slice() : [];
+    if (embeds.some(function(item) { return String(item.videoId) === videoId; })) {
+      throw new Error("هذا الفيديو مضاف بالفعل إلى الألبوم.");
+    }
+    const embed = {
+      id: "youtube:" + Utilities.getUuid().replace(/-/g, ""),
+      videoId: videoId, title: title
+    };
+    embeds.push(embed);
+    savePhotoAlbumMetadata(album, { videoEmbeds: embeds });
+    return photoAlbumPostMessage(p, {
+      success: true, message: "تمت إضافة فيديو YouTube.",
+      video: { id: embed.id, type: "youtube", videoId: videoId, name: title }
+    });
+  } catch (error) {
+    return photoAlbumPostMessage(p, { success: false, message: error.message || "تعذرت إضافة فيديو YouTube." });
+  }
+}
+
+
+function uploadPhotoAlbumVideo(p) {
+  let created = null;
+  try {
+    if (!isPhotoAlbumAdminAuthorized(p)) throw new Error("غير مصرح لك برفع الفيديو.");
+
+    const album = getPhotoAlbumFolder(p.albumId);
+    const mime = String(p.mimeType || "").toLowerCase();
+    const name = getSafeFileName(p.fileName || "school-video.mp4");
+    const data = String(p.data || "");
+    const maxBytes = 10 * 1024 * 1024;
+
+    if (mime !== "video/mp4" || !data || data.length > Math.ceil(maxBytes * 4 / 3) + 16) {
+      throw new Error("الفيديو يجب أن يكون MP4 وبحجم لا يتجاوز 10 ميجابايت.");
+    }
+
+    const bytes = Utilities.base64Decode(data);
+
+    if (bytes.length < 12 || bytes.length > maxBytes ||
+        String.fromCharCode(bytes[4], bytes[5], bytes[6], bytes[7]) !== "ftyp") {
+      throw new Error("محتوى الملف لا يطابق فيديو MP4 صالحًا أو يتجاوز الحد.");
+    }
+
+    created = album.createFile(Utilities.newBlob(bytes, mime, name));
+
+    // التحقق من وجود الملف وصلاحيته بعد الحفظ.
+    setPublicImage(created);
+
+    const savedFile = DriveApp.getFileById(created.getId());
+
+    if (!isFileInsideFolder(savedFile, album.getId()) ||
+        String(savedFile.getMimeType()).toLowerCase() !== "video/mp4" ||
+        savedFile.getSize() !== bytes.length ||
+        savedFile.getSharingAccess() !== DriveApp.Access.ANYONE_WITH_LINK) {
+      throw new Error("لم يكتمل التحقق من حفظ الفيديو وصلاحية عرضه داخل الألبوم.");
+    }
+
+    return photoAlbumPostMessage(p, {
+      success: true,
+      message: "تم حفظ الفيديو والتحقق من وجوده داخل الألبوم.",
+      video: {
+        id: savedFile.getId(),
+        driveFileId: savedFile.getId(),
+        type: "video",
+        name: savedFile.getName(),
+        size: savedFile.getSize()
+      }
+    });
+
+  } catch (error) {
+    if (created) {
+      try {
+        created.setTrashed(true);
+      } catch (ignored) {}
+    }
+
+    return photoAlbumPostMessage(p, {
+      success: false,
+      message: error.message || "تعذر رفع الفيديو."
+    });
+  }
+}
+
+
+function deletePhotoAlbumVideo(p) {
+  try {
+    if (!isPhotoAlbumAdminAuthorized(p)) throw new Error("غير مصرح لك بحذف الفيديو.");
+    const album = getPhotoAlbumFolder(p.albumId);
+    const id = String(p.videoId || "").trim();
+    if (!id || id.length > 200) throw new Error("معرّف الفيديو غير صالح.");
+    if (id.indexOf("youtube:") === 0) {
+      const metadata = getPhotoAlbumMetadata(album);
+      const embeds = Array.isArray(metadata.videoEmbeds) ? metadata.videoEmbeds : [];
+      const remaining = embeds.filter(function(item) { return String(item.id || "") !== id; });
+      if (remaining.length === embeds.length) throw new Error("فيديو YouTube المحدد لا يتبع هذا الألبوم.");
+      savePhotoAlbumMetadata(album, { videoEmbeds: remaining });
+      return photoAlbumPostMessage(p, { success: true, message: "تم حذف فيديو YouTube من الألبوم." });
+    }
+    const file = DriveApp.getFileById(id);
+    if (!isFileInsideFolder(file, album.getId()) || String(file.getMimeType()).toLowerCase() !== "video/mp4") {
+      throw new Error("الفيديو المحدد لا يتبع هذا الألبوم.");
+    }
+    file.setTrashed(true);
+    return photoAlbumPostMessage(p, { success: true, message: "تم حذف الفيديو." });
+  } catch (error) {
+    return photoAlbumPostMessage(p, { success: false, message: error.message || "تعذر حذف الفيديو." });
+  }
+}
+
 function isAllowedClass(className) {
   return ALLOWED_CLASSES.indexOf(className) !== -1;
 }
@@ -1480,7 +1657,10 @@ function getSafeFileName(fileName) {
 }
 
 
+
 function decodeImageData(data, mimeType) {
+  mimeType = String(mimeType || "").toLowerCase();
+
   if (!data || !isImageMimeType(mimeType)) {
     throw new Error("بيانات الصورة أو نوعها غير صحيح");
   }
@@ -1495,9 +1675,45 @@ function decodeImageData(data, mimeType) {
     throw new Error("حجم الصورة أكبر من 4 ميجابايت");
   }
 
-  // تنظيف بيانات EXIF قبل حفظ الصورة
+  if (!hasValidImageSignature_(bytes, mimeType)) {
+    throw new Error("محتوى الملف لا يطابق نوع الصورة المعلن");
+  }
+
   return stripImageExif_(bytes, mimeType);
 }
+
+function hasValidImageSignature_(bytes, mimeType) {
+  if (!bytes || !bytes.length) return false;
+
+  const b = i => bytes[i] & 0xFF;
+
+  if (mimeType === "image/jpeg") {
+    return bytes.length >= 3 &&
+      b(0) === 0xFF && b(1) === 0xD8 && b(2) === 0xFF;
+  }
+
+  if (mimeType === "image/png") {
+    const signature = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
+    return bytes.length >= 8 &&
+      signature.every((value, i) => b(i) === value);
+  }
+
+  if (mimeType === "image/gif") {
+    return bytes.length >= 6 &&
+      String.fromCharCode(...bytes.slice(0, 6)) === "GIF87a" ||
+      bytes.length >= 6 &&
+      String.fromCharCode(...bytes.slice(0, 6)) === "GIF89a";
+  }
+
+  if (mimeType === "image/webp") {
+    return bytes.length >= 12 &&
+      String.fromCharCode(...bytes.slice(0, 4)) === "RIFF" &&
+      String.fromCharCode(...bytes.slice(8, 12)) === "WEBP";
+  }
+
+  return false;
+}
+
 
 function setPublicImage(file) {
   file.setSharing(
@@ -1590,6 +1806,17 @@ function doGet(e) {
 if (action === "scheduleUploadStatus") {
   return getScheduleUploadStatus(p);
 }
+
+  if (action === "secondGradeScheduleUploadStatus") {
+    return getSecondGradeScheduleUploadStatus(p);
+  }
+
+  if (action === "secondGradeSchedules") {
+    return outputWithCallback(
+      { success: true, schedules: getSecondGradeSchedules() },
+      p.callback
+    );
+  }
   if (action === "gallery") {
     const images = getGalleryImages();
 
@@ -1598,16 +1825,11 @@ if (action === "scheduleUploadStatus") {
       p.callback
     );
   }
+if (action === "photoAlbumCategories") {
+  return outputWithCallback({ success: true, categories: getPhotoAlbumCategories() }, p.callback);
+}
 if (action === "photoAlbums") {
-  const albums = getPhotoAlbums();
-
-  return outputWithCallback(
-    {
-      success: true,
-      albums: albums
-    },
-    p.callback
-  );
+  return outputWithCallback({ success: true, albums: getPhotoAlbums() }, p.callback);
 }
   if (action === "schedules") {
     const schedules = getSchedules();
@@ -1654,12 +1876,13 @@ function outputWithCallback(data, callback) {
 
 
 
+
 function doPost(e) {
   const p = (e && e.parameter) ? e.parameter : {};
   const action = p.action || "";
 
   try {
-        if (action === "adminLogin") {
+    if (action === "adminLogin") {
       return adminLogin(p);
     }
 
@@ -1715,6 +1938,25 @@ function doPost(e) {
       return bulkDeleteSchedules(p);
     }
 
+    if (action === "uploadSecondGradeSchedule") {
+      return uploadSecondGradeScheduleImage(p);
+    }
+
+    if (action === "deleteSecondGradeSchedule") {
+      return deleteSecondGradeScheduleImage(p);
+    }
+
+    if (action === "bulkDeleteSecondGradeSchedules") {
+      return bulkDeleteSecondGradeSchedules(p);
+    }
+
+    if (action === "createPhotoAlbumCategory") return createPhotoAlbumCategory(p);
+    if (action === "updatePhotoAlbumCategory") return updatePhotoAlbumCategory(p);
+    if (action === "deletePhotoAlbumCategory") return deletePhotoAlbumCategory(p);
+    if (action === "uploadPhotoAlbumVideo") return uploadPhotoAlbumVideo(p);
+    if (action === "addPhotoAlbumVideoEmbed") return addPhotoAlbumVideoEmbed(p);
+    if (action === "deletePhotoAlbumVideo") return deletePhotoAlbumVideo(p);
+
     if (action === "createPhotoAlbum") {
       return createPhotoAlbum(p);
     }
@@ -1751,6 +1993,11 @@ function doPost(e) {
       return deletePhotoAlbum(p);
     }
 
+    // نموذج تواصل معنا
+    if (action === "contactMessage") {
+      return handleContactMessage_(p);
+    }
+
     return jsonOutput({
       success: false,
       message: "العملية المطلوبة غير معروفة أو غير مدعومة."
@@ -1758,6 +2005,9 @@ function doPost(e) {
 
   } catch (error) {
     const message = error.message || "تعذر تنفيذ العملية";
+    if (action === "contactMessage") {
+  return contactMessageResponse_(p, false, message);
+}
 
     if (action === "adminLogout") {
       return adminLogoutPostMessage(p, {
@@ -1795,6 +2045,13 @@ function doPost(e) {
       });
     }
 
+    if (action === "uploadSecondGradeSchedule") {
+      return secondGradeScheduleUploadPostMessage(p, {
+        success: false,
+        message: message
+      });
+    }
+
     if (action === "uploadGalleryImage") {
       return galleryUploadPostMessage(p, {
         success: false,
@@ -1806,6 +2063,7 @@ function doPost(e) {
       "createPhotoAlbum",
       "updatePhotoAlbum",
       "uploadPhotoAlbumImage",
+      "uploadPhotoAlbumVideo",
       "updatePhotoAlbumCover",
       "replacePhotoAlbumImage",
       "deletePhotoAlbumImage",
@@ -2752,6 +3010,8 @@ function getProductionPageChangesApiUrl_(settings) {
     settings.repository + "/contents/" + settings.path;
 }
 
+
+
 function getProductionPageChangesAllowedIds_() {
   return [
     "school-title", "school-administration", "home-title",
@@ -2781,9 +3041,29 @@ function getProductionPageChangesAllowedIds_() {
     "footer-copyright",
     "second-grade-secondGradeSchedules-title",
     "second-grade-secondGradeSchedules-description",
-    "second-grade-auto-781d435c1dcdeb16"
+    "second-grade-auto-781d435c1dcdeb16",
+
+    // Contact section
+    "contact-heading",
+    "contact-intro",
+    "contact-label-name",
+    "contact-label-email",
+    "contact-label-phone",
+    "contact-label-subject",
+    "contact-label-message",
+    "contact-submit-label",
+    "contact-note",
+
+    // Principal message section
+    "principal-kicker",
+    "principal-title",
+    "principal-name",
+    "principal-message",
+    "principal-signature"
   ];
 }
+
+
 
 function validateProductionPageChangesPayload_(payload) {
   if (!payload || payload.success !== true || !Array.isArray(payload.changes) || payload.changes.length > 500) throw new Error("بنية ملف تعديلات نصوص الإنتاج في GitHub غير صحيحة.");
@@ -3042,33 +3322,7 @@ function savePageChanges(p) {
     );
   }
 
-  const allowedIds = [
-    "school-title", "school-administration", "home-title",
-    "home-vision-text", "home-mission-text",
-    "results-card-title", "results-card-description",
-    "support-card-title", "support-card-description",
-    "schedules-card-title", "schedules-card-description",
-    "tablet-title", "tablet-description", "server-title",
-    "tablet-support-title", "schedules-title",
-    "schedules-description", "alerts-title", "alerts-description",
-    "republic-header", "academic-year", "header-manager",
-    "home-intro", "footer-leadership", "footer-school-name",
-    "quick-links-title", "quick-results-link", "quick-tablet-link",
-    "quick-schedules-link", "quick-gallery-link",
-    "quick-student-queries-link", "quick-leaders-link",
-    "support-section-title", "footer-manager",
-    "support-responsibles-title", "support-diaa-name",
-    "support-mona-name", "motto-tablet-title",
-    "motto-tablet-description", "motto-dev-title",
-    "motto-dev-description", "student-queries-title",
-    "student-queries-description", "student-query-one-title",
-    "student-query-two-title", "server-tip-1", "server-tip-2",
-    "server-tip-3", "server-tip-4", "tablet-support-tip-1",
-    "tablet-support-tip-2", "tablet-support-tip-3",
-    "tablet-support-tip-4", "ticker-message-1",
-    "ticker-message-2", "ticker-message-3", "ticker-message-4",
-    "footer-copyright"
-  ];
+  const allowedIds = getProductionPageChangesAllowedIds_();
 
   const cleanChanges = [];
   const seenIds = new Set();
@@ -4163,39 +4417,24 @@ function getPhotoAlbumsFolder() {
  */
 function getPhotoAlbumFolder(albumId) {
   const id = String(albumId || "").trim();
-
-  if (!id) {
-    throw new Error("معرّف الألبوم غير موجود.");
-  }
-
+  if (!id || id.length > 200) throw new Error("معرّف الألبوم غير صالح.");
   let albumFolder;
+  try { albumFolder = DriveApp.getFolderById(id); }
+  catch (error) { throw new Error("تعذر العثور على مجلد الألبوم المحدد."); }
+  if (albumFolder.isTrashed()) throw new Error("مجلد الألبوم موجود في سلة المهملات.");
 
-  try {
-    albumFolder = DriveApp.getFolderById(id);
-  } catch (error) {
-    throw new Error("تعذر العثور على مجلد الألبوم المحدد.");
-  }
-
-  if (albumFolder.isTrashed()) {
-    throw new Error("مجلد الألبوم موجود في سلة المهملات.");
-  }
-
-  // التأكد أن المجلد تابع لمجلد ألبومات المدرسة.
-  const rootFolder = getPhotoAlbumsFolder();
+  const root = getPhotoAlbumsFolder();
   const parents = albumFolder.getParents();
-  let belongsToAlbums = false;
-
-  while (parents.hasNext()) {
-    if (parents.next().getId() === rootFolder.getId()) {
-      belongsToAlbums = true;
-      break;
-    }
+  if (!parents.hasNext()) throw new Error("مجلد الألبوم لا يتبع معرض الصور.");
+  const parent = parents.next();
+  const parentId = parent.getId();
+  const isLegacyAlbum = parentId === root.getId();
+  const isCategorizedAlbum = parentId !== root.getId() &&
+    isFolderInsideFolder(parent, root.getId()) &&
+    !!getPhotoAlbumCategoryMetadata_(parent);
+  if (!isLegacyAlbum && !isCategorizedAlbum) {
+    throw new Error("مجلد الألبوم لا يتبع معرض الصور أو أحد تصنيفاته.");
   }
-
-  if (!belongsToAlbums) {
-    throw new Error("مجلد الألبوم لا يتبع مجلد ألبومات المدرسة.");
-  }
-
   return albumFolder;
 }
 
@@ -4295,4 +4534,1211 @@ function getScheduleUploadStatus(p) {
       message: "تعذر قراءة نتيجة الرفع"
     }, callback);
   }
+}
+
+/* =========================================================
+   توسعة مستقلة لقوائم فصول الصف الثاني (2/1 إلى 2/6)
+   أضيفت دون استبدال وظائف الصف الأول أو تعديل إعداداته.
+========================================================= */
+
+const SECOND_GRADE_SCHEDULE_FOLDER_NAME = "قوائم فصول تانية";
+const SECOND_GRADE_CLASSES = ["2/1", "2/2", "2/3", "2/4", "2/5", "2/6"];
+
+function getSecondGradeScheduleFolder() {
+  const folders = DriveApp.getFoldersByName(SECOND_GRADE_SCHEDULE_FOLDER_NAME);
+
+  if (!folders.hasNext()) {
+    throw new Error("مجلد قوائم فصول تانية غير موجود في Google Drive");
+  }
+
+  const folder = folders.next();
+
+  if (folders.hasNext()) {
+    throw new Error("يوجد أكثر من مجلد باسم قوائم فصول تانية؛ أوقفنا العملية لتجنب استخدام مجلد غير مقصود");
+  }
+
+  return folder;
+}
+function assertSecondGradeScheduleOrigin_(p) {
+  const origin = String((p && p.origin) || "");
+  if (!ALLOWED_PAGE_ORIGINS.includes(origin)) {
+    throw new Error("مصدر الطلب غير مسموح");
+  }
+}
+
+function isAllowedSecondGradeClass(className) {
+  return SECOND_GRADE_CLASSES.indexOf(String(className || "").trim()) !== -1;
+}
+
+function secondGradeScheduleUploadPostMessage(p, result) {
+  p = p || {};
+
+  const requestedOrigin = String(p.origin || "");
+  const allowedOrigin = ALLOWED_PAGE_ORIGINS.includes(requestedOrigin)
+    ? requestedOrigin
+    : "";
+
+  if (!allowedOrigin) {
+    return jsonOutput({
+      success: false,
+      message: "مصدر الطلب غير مسموح"
+    });
+  }
+
+  const payload = JSON.stringify({
+    type: "secondGradeScheduleUploadResult",
+    nonce: String(p.nonce || ""),
+    result: result || {}
+  }).replace(/</g, "\\u003c");
+
+  const html =
+    "<!DOCTYPE html><html><body><script>" +
+    "window.top.postMessage(" + payload + ", " +
+    JSON.stringify(allowedOrigin) + ");" +
+    "</script></body></html>";
+
+  return HtmlService
+    .createHtmlOutput(html)
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+}
+
+function getSecondGradeSchedules() {
+  const folder = getSecondGradeScheduleFolder();
+  const files = folder.getFiles();
+  const schedules = {};
+
+  SECOND_GRADE_CLASSES.forEach(function(className) {
+    schedules[className] = null;
+  });
+
+  while (files.hasNext()) {
+    const file = files.next();
+
+    if (!file.getMimeType().startsWith("image/")) {
+      continue;
+    }
+
+    const description = file.getDescription() || "";
+    const match = description.match(/^SECOND_GRADE_CLASS:(2\/[1-6])$/);
+
+    if (!match) {
+      continue;
+    }
+
+    const className = match[1];
+
+    if (!isAllowedSecondGradeClass(className)) {
+      continue;
+    }
+
+    const updatedAt = file.getLastUpdated().getTime();
+    const current = schedules[className];
+
+    // عند وجود أكثر من صورة للفصل، اعرض الأحدث بدل الاعتماد على ترتيب Drive.
+    if (!current || updatedAt > current.updatedAt) {
+      schedules[className] = {
+        className: className,
+        id: file.getId(),
+        name: file.getName(),
+        url: getImageUrl(file.getId()),
+        updatedAt: updatedAt
+      };
+    }
+  }
+
+  return schedules;
+}
+
+
+/* =========================
+   GET
+========================= */
+
+function uploadSecondGradeScheduleImage(p) {
+  p = p || {};
+  const startedAt = Date.now();
+  const timings = {};
+  const mark = (name, start) => { timings[name] = Date.now() - start; };
+  const nonce = String(p.nonce || "");
+  const validNonce = /^[A-Za-z0-9_-]{10,120}$/.test(nonce);
+  const lock = LockService.getScriptLock();
+  let lockAcquired = false;
+  let newFile = null;
+  let uploadCompleted = false;
+
+  try {
+    assertSecondGradeScheduleOrigin_(p);
+    if (!validNonce) throw new Error("رقم طلب رفع القائمة غير صالح");
+
+    let t = Date.now();
+    verifyAdminToken(p.token || "");
+    verifyAdminSession(p.adminSessionToken || "");
+    mark("التحقق من الصلاحيات", t);
+
+    const className = String(p.className || "").trim();
+    const fileName = getSafeFileName(p.fileName);
+    const mimeType = p.mimeType || "";
+    const data = p.data || "";
+
+    if (!isAllowedSecondGradeClass(className)) throw new Error("الفصل المحدد غير مسموح به");
+    if (!data) throw new Error("لم يتم إرسال صورة");
+
+    t = Date.now();
+    const bytes = decodeImageData(data, mimeType);
+    mark("فك بيانات الصورة", t);
+
+    t = Date.now();
+    lock.waitLock(25000);
+    lockAcquired = true;
+    mark("انتظار القفل", t);
+
+    cleanupOldSecondGradeScheduleUploadResults_();
+
+    const props = PropertiesService.getScriptProperties();
+    const resultKey = "SECOND_GRADE_SCHEDULE_UPLOAD_RESULT_" + nonce;
+    const previous = props.getProperty(resultKey);
+
+    if (previous) {
+      try {
+        const saved = JSON.parse(previous);
+        if (saved.savedAt && Date.now() - saved.savedAt < 10 * 60 * 1000) {
+          return secondGradeScheduleUploadPostMessage(p, saved.result || {
+            success: false,
+            message: "تم العثور على نتيجة سابقة غير مكتملة."
+          });
+        }
+      } catch (ignored) {}
+
+      props.deleteProperty(resultKey);
+    }
+
+    t = Date.now();
+    const folder = getSecondGradeScheduleFolder();
+    const blob = Utilities.newBlob(bytes, mimeType, fileName);
+    newFile = folder.createFile(blob);
+    mark("إنشاء الملف في Drive", t);
+
+    t = Date.now();
+    newFile.setDescription("SECOND_GRADE_CLASS:" + className);
+    mark("تسجيل بيانات الفصل", t);
+
+    t = Date.now();
+    setPublicImage(newFile);
+    mark("ضبط صلاحيات الصورة", t);
+    uploadCompleted = true;
+
+    t = Date.now();
+    const files = folder.getFiles();
+    let scanned = 0, deleted = 0, deleteErrors = 0;
+
+    while (files.hasNext()) {
+      const oldFile = files.next();
+      scanned++;
+
+      if (
+        oldFile.getId() !== newFile.getId() &&
+        (oldFile.getDescription() || "") === "SECOND_GRADE_CLASS:" + className
+      ) {
+        try {
+          oldFile.setTrashed(true);
+          deleted++;
+        } catch (deleteError) {
+          deleteErrors++;
+          console.error("تعذر حذف القائمة القديمة: " + deleteError.message);
+        }
+      }
+    }
+
+    mark("البحث عن الصور القديمة وحذفها", t);
+    timings["عدد الملفات التي تم فحصها"] = scanned;
+    timings["عدد الملفات القديمة المحذوفة"] = deleted;
+    timings["عدد أخطاء الحذف"] = deleteErrors;
+
+    const result = {
+      success: true,
+      message: deleteErrors
+        ? "تم رفع الصورة الجديدة، وتعذر حذف إحدى الصور القديمة."
+        : "تم رفع قائمة فصل الصف الثاني بنجاح",
+      className: className,
+      fileId: newFile.getId(),
+      fileName: newFile.getName(),
+      url: getImageUrl(newFile.getId())
+    };
+
+    props.setProperty(
+      resultKey,
+      JSON.stringify({ savedAt: Date.now(), result: result })
+    );
+
+    console.log("تشخيص رفع الفصل " + className + ": " + JSON.stringify(timings));
+    console.log("إجمالي زمن العملية: " + (Date.now() - startedAt) + " ms");
+
+    return secondGradeScheduleUploadPostMessage(p, result);
+
+  } catch (error) {
+    if (newFile && !uploadCompleted) {
+      try {
+        newFile.setTrashed(true);
+      } catch (cleanupError) {
+        console.error(cleanupError);
+      }
+    }
+
+    const result = {
+      success: false,
+      message: error.message || "تعذر رفع قائمة فصل الصف الثاني"
+    };
+
+    if (lockAcquired && validNonce) {
+      try {
+        PropertiesService.getScriptProperties().setProperty(
+          "SECOND_GRADE_SCHEDULE_UPLOAD_RESULT_" + nonce,
+          JSON.stringify({ savedAt: Date.now(), result: result })
+        );
+      } catch (saveError) {
+        console.error("تعذر حفظ نتيجة رفع الفصل: " + saveError.message);
+      }
+    }
+
+    console.error("خطأ رفع الفصل: " + result.message);
+    console.error("الأزمنة: " + JSON.stringify(timings));
+    console.error("إجمالي زمن العملية: " + (Date.now() - startedAt) + " ms");
+
+    return secondGradeScheduleUploadPostMessage(p, result);
+
+  } finally {
+    if (lockAcquired) lock.releaseLock();
+  }
+}
+
+function deleteSecondGradeScheduleImage(p) {
+  p = p || {};
+
+  const lock = LockService.getScriptLock();
+  let lockAcquired = false;
+
+  try {
+    assertSecondGradeScheduleOrigin_(p);
+    verifyAdminToken(p.token || "");
+    verifyAdminSession(p.adminSessionToken || "");
+
+    const fileId = String(p.fileId || "").trim();
+    const className = String(p.className || "").trim();
+
+    if (!fileId || !isAllowedSecondGradeClass(className)) {
+      throw new Error("بيانات حذف القائمة غير صحيحة");
+    }
+
+    lock.waitLock(20000);
+    lockAcquired = true;
+
+    const folder = getSecondGradeScheduleFolder();
+    const file = DriveApp.getFileById(fileId);
+
+    if (!isFileInsideFolder(file, folder.getId())) {
+      throw new Error("الصورة ليست داخل مجلد قوائم فصول تانية");
+    }
+
+    if (!file.getMimeType().startsWith("image/")) {
+      throw new Error("الملف المحدد ليس صورة");
+    }
+
+    if (file.getDescription() !== "SECOND_GRADE_CLASS:" + className) {
+      throw new Error("الصورة لا تخص الفصل المحدد");
+    }
+
+    file.setTrashed(true);
+
+    if (!file.isTrashed()) {
+      throw new Error("لم يتم تأكيد نقل القائمة إلى سلة المهملات");
+    }
+
+    return jsonOutput({
+      success: true,
+      message: "تم حذف قائمة فصل الصف الثاني بنجاح",
+      className: className,
+      fileId: fileId
+    });
+
+  } finally {
+    if (lockAcquired) lock.releaseLock();
+  }
+}
+
+function bulkDeleteSecondGradeSchedules(p) {
+  p = p || {};
+
+  const lock = LockService.getScriptLock();
+  let lockAcquired = false;
+
+  try {
+    assertSecondGradeScheduleOrigin_(p);
+    // التحقق من حساب المسؤول وجلسة المسؤول.
+    verifyAdminToken(p.token || "");
+    verifyAdminSession(p.adminSessionToken || "");
+
+    // قراءة العناصر المحددة.
+    let selections;
+
+    try {
+      selections = JSON.parse(String(p.selections || ""));
+    } catch (error) {
+      throw new Error("قائمة الفصول المحددة غير صالحة");
+    }
+
+    if (
+      !Array.isArray(selections) ||
+      selections.length === 0 ||
+      selections.length > SECOND_GRADE_CLASSES.length
+    ) {
+      throw new Error("عدد قوائم فصول تانية المحددة غير صالح");
+    }
+
+    // التحقق من البيانات ومنع التكرار.
+    const seenFileIds = new Set();
+    const seenClasses = new Set();
+
+    const normalizedSelections = selections.map(function(item) {
+      if (!item || typeof item !== "object") {
+        throw new Error("توجد بيانات غير صالحة ضمن القوائم المحددة");
+      }
+
+      const className = String(item.className || "").trim();
+      const fileId = String(item.fileId || "").trim();
+
+      if (!isAllowedSecondGradeClass(className) || !fileId || fileId.length > 200) {
+        throw new Error("بيانات إحدى قوائم فصول تانية غير صحيحة");
+      }
+
+      if (seenFileIds.has(fileId)) {
+        throw new Error("توجد صورة مكررة ضمن قائمة الحذف");
+      }
+
+      if (seenClasses.has(className)) {
+        throw new Error("تم تحديد أكثر من قائمة للفصل نفسه");
+      }
+
+      seenFileIds.add(fileId);
+      seenClasses.add(className);
+
+      return {
+        className: className,
+        fileId: fileId
+      };
+    });
+
+    // منع تعارض الحذف مع عمليات أخرى.
+    lock.waitLock(20000);
+    lockAcquired = true;
+
+    const folder = getSecondGradeScheduleFolder();
+
+    // التحقق من جميع الملفات قبل حذف أي ملف.
+    const targets = normalizedSelections.map(function(selection) {
+      const file = DriveApp.getFileById(selection.fileId);
+
+      if (!isFileInsideFolder(file, folder.getId())) {
+        throw new Error(
+          "إحدى الصور المحددة ليست داخل مجلد قوائم فصول تانية"
+        );
+      }
+
+      if (!file.getMimeType().startsWith("image/")) {
+        throw new Error("أحد الملفات المحددة ليس صورة");
+      }
+
+      if (
+        file.getDescription() !==
+        "SECOND_GRADE_CLASS:" + selection.className
+      ) {
+        throw new Error(
+          "إحدى الصور لا تخص الفصل المحدد لها"
+        );
+      }
+
+      return {
+        className: selection.className,
+        fileId: selection.fileId,
+        file: file
+      };
+    });
+
+    // تنفيذ الحذف والتحقق من نتيجة كل ملف.
+    const results = [];
+
+    targets.forEach(function(target) {
+      try {
+        target.file.setTrashed(true);
+
+        if (!target.file.isTrashed()) {
+          throw new Error("لم يتم تأكيد نقل الصورة إلى سلة المهملات");
+        }
+
+        results.push({
+          className: target.className,
+          fileId: target.fileId,
+          deleted: true
+        });
+
+      } catch (error) {
+        results.push({
+          className: target.className,
+          fileId: target.fileId,
+          deleted: false,
+          message: error.message || "تعذر حذف القائمة"
+        });
+      }
+    });
+
+    const deletedCount = results.filter(function(item) {
+      return item.deleted;
+    }).length;
+
+    const failedCount = results.length - deletedCount;
+
+    return jsonOutput({
+      success: failedCount === 0,
+      message: failedCount === 0
+        ? "تم حذف قوائم فصول تانية المحددة بنجاح"
+        : "تم حذف بعض القوائم وتعذر حذف قوائم أخرى",
+      deletedCount: deletedCount,
+      failedCount: failedCount,
+      results: results
+    });
+
+  } catch (error) {
+    return jsonOutput({
+      success: false,
+      message: error.message || "تعذر تنفيذ الحذف الجماعي"
+    });
+
+  } finally {
+    if (lockAcquired) {
+      lock.releaseLock();
+    }
+  }
+}
+
+function cleanupOldSecondGradeScheduleUploadResults_() {
+  const props = PropertiesService.getScriptProperties();
+  const all = props.getProperties();
+  const prefix = "SECOND_GRADE_SCHEDULE_UPLOAD_RESULT_";
+  const now = Date.now();
+  const maxAge = 10 * 60 * 1000;
+
+  Object.keys(all).forEach(function(key) {
+    if (key.indexOf(prefix) !== 0) return;
+
+    try {
+      const saved = JSON.parse(all[key]);
+
+      if (!saved.savedAt || now - saved.savedAt >= maxAge) {
+        props.deleteProperty(key);
+      }
+    } catch (error) {
+      props.deleteProperty(key);
+    }
+  });
+}
+
+function getSecondGradeScheduleUploadStatus(p) {
+  p = p || {};
+
+  const nonce = String(p.nonce || "");
+  const callback = String(p.callback || "");
+  const origin = String(p.origin || "");
+
+  if (!ALLOWED_PAGE_ORIGINS.includes(origin)) {
+    return outputWithCallback({
+      success: false,
+      found: false,
+      message: "مصدر الطلب غير مسموح"
+    }, callback);
+  }
+
+  if (!/^[A-Za-z0-9_-]{10,120}$/.test(nonce)) {
+    return outputWithCallback({
+      success: false,
+      found: false,
+      message: "رقم الطلب غير صالح"
+    }, callback);
+  }
+
+  try {
+    verifyAdminToken(p.token || "");
+    verifyAdminSession(p.adminSessionToken || "");
+  } catch (error) {
+    return outputWithCallback({
+      success: false,
+      found: false,
+      message: error.message || "انتهت جلسة المسؤول"
+    }, callback);
+  }
+
+  cleanupOldSecondGradeScheduleUploadResults_();
+
+  const props = PropertiesService.getScriptProperties();
+  const key = "SECOND_GRADE_SCHEDULE_UPLOAD_RESULT_" + nonce;
+  const savedValue = props.getProperty(key);
+
+  if (!savedValue) {
+    return outputWithCallback({
+      success: true,
+      found: false
+    }, callback);
+  }
+
+  try {
+    const saved = JSON.parse(savedValue);
+
+    if (!saved.savedAt || Date.now() - saved.savedAt >= 10 * 60 * 1000) {
+      props.deleteProperty(key);
+
+      return outputWithCallback({
+        success: true,
+        found: false
+      }, callback);
+    }
+
+    return outputWithCallback({
+      success: true,
+      found: true,
+      result: saved.result || {}
+    }, callback);
+
+  } catch (error) {
+    props.deleteProperty(key);
+
+    return outputWithCallback({
+      success: false,
+      found: false,
+      message: "تعذر قراءة نتيجة الرفع"
+    }, callback);
+  }
+}
+
+ /*
+ * أضف داخل doGet قبل مسار pageChanges:
+ * if (action === "secondGradeScheduleUploadStatus") return getSecondGradeScheduleUploadStatus(p);
+ * if (action === "secondGradeSchedules") {
+ *   return outputWithCallback({ success: true, schedules: getSecondGradeSchedules() }, p.callback);
+ * }
+ *
+ * أضف داخل doPost مع مسارات القوائم الحالية:
+ * if (action === "uploadSecondGradeSchedule") return uploadSecondGradeScheduleImage(p);
+ * if (action === "deleteSecondGradeSchedule") return deleteSecondGradeScheduleImage(p);
+ * if (action === "bulkDeleteSecondGradeSchedules") return bulkDeleteSecondGradeSchedules(p);
+ *
+ * أضف في catch الخاص بـ doPost توجيه خطأ الرفع:
+ * if (action === "uploadSecondGradeSchedule") return secondGradeScheduleUploadPostMessage(p, { success: false, message: message });
+ *
+ * قبل النشر: راجع اختبارًا يدويًا للقراءة والرفع والاستبدال والحذف الفردي والجماعي،
+ * وتأكد من رفض 1/1 و2/7 وأي معرّف ملف خارج مجلد الصف الثاني.
+ */
+/**
+ * استقبال رسالة نموذج التواصل.
+ * الحقول المتوقعة:
+ * fullName, email, country, phone, subject, message, captchaToken
+ * وحقل اختياري مخفي لمكافحة الروبوتات: website
+ */
+
+function handleContactMessage_(p) {
+  p = p || {};
+
+  try {
+    if (String(p.website || "").trim()) {
+      throw new Error("تعذر قبول الرسالة.");
+    }
+
+    const fullName = String(p.fullName || "").trim();
+    const email = String(p.email || "").trim();
+    const country = String(p.country || "").trim().toUpperCase();
+    const phone = String(p.phone || "").trim();
+    const subject = String(p.subject || "").trim();
+    const message = String(p.message || "").trim();
+    const captchaToken = String(p.captchaToken || "").trim();
+
+    if (!validateContactName_(fullName)) {
+      throw new Error("يرجى كتابة الاسم بالكامل بأربع كلمات صحيحة على الأقل.");
+    }
+
+    if (!validateContactEmail_(email)) {
+      throw new Error("صيغة البريد الإلكتروني غير صحيحة.");
+    }
+
+    const phoneResult = validateContactPhone_(phone, country);
+
+    if (!phoneResult.valid) {
+      throw new Error("رقم الهاتف غير صحيح للدولة المختارة.");
+    }
+
+    if (!validateContactContent_(subject, message)) {
+      throw new Error("يرجى مراجعة موضوع الرسالة ونصها.");
+    }
+
+    if (!verifyContactCaptcha_(captchaToken)) {
+      throw new Error(
+        "تعذر التحقق من الحماية. يرجى تحديث الصفحة والمحاولة مرة أخرى."
+      );
+    }
+
+    // التحقق من وجود مسار DNS لاستقبال البريد
+    const domainRoute = checkEmailDomainMailRoute_(email);
+
+    if (domainRoute === "invalid") {
+      throw new Error(
+        "نطاق البريد الإلكتروني غير موجود أو لا يستقبل الرسائل."
+      );
+    }
+
+    const data = {
+      fullName: fullName,
+      email: email,
+      country: country,
+      phone: phoneResult.international,
+      subject: subject,
+      message: message
+    };
+
+    const fingerprint = [
+      email.toLowerCase(),
+      subject.toLowerCase(),
+      message.toLowerCase()
+    ].join("\n");
+
+    const sent = applyContactRateLimit_(
+      email,
+      fingerprint,
+      function () {
+        sendContactEmail_(data);
+      }
+    );
+
+    if (!sent) {
+      throw new Error(
+        "تم تجاوز حد الإرسال أو تكرار الرسالة. يرجى المحاولة لاحقًا."
+      );
+    }
+
+    return contactMessageResponse_(
+      p,
+      true,
+      "تم إرسال رسالتك بنجاح. شكرًا لتواصلك مع المدرسة."
+    );
+
+  } catch (error) {
+    return contactMessageResponse_(
+      p,
+      false,
+      error && error.message
+        ? error.message
+        : "تعذر إرسال الرسالة حاليًا. يرجى المحاولة لاحقًا."
+    );
+  }
+}
+
+
+
+/** التحقق من الاسم: أربع كلمات على الأقل، دون أرقام أو رموز غير مناسبة. */
+function validateContactName_(name) {
+  if (!name || name.length > 100) return false;
+
+  const words = name.trim().split(/\s+/u).filter(Boolean);
+  if (words.length < 4 || words.length > 10) return false;
+
+  return words.every(function (word) {
+    return /^[\p{L}\p{M}]+(?:[-'’][\p{L}\p{M}]+)*$/u.test(word);
+  });
+}
+
+
+/** التحقق من بريد ASCII وتركيب النطاق. لا يثبت هذا ملكية البريد. */
+
+
+
+function validateContactEmail_(email) {
+  email = String(email || "").trim();
+
+  // رفض المحارف غير ASCII والمسافات ومحارف التحكم
+  if (!email || email.length > 254 || /[^\x21-\x7E]/.test(email)) {
+    return false;
+  }
+
+  const at = email.indexOf("@");
+  if (at <= 0 || at !== email.lastIndexOf("@")) return false;
+
+  const local = email.substring(0, at);
+  const domain = email.substring(at + 1);
+
+  if (
+    local.length > 64 ||
+    local.startsWith(".") ||
+    local.endsWith(".") ||
+    local.indexOf("..") !== -1 ||
+    !/^[A-Za-z0-9!#$%&'*+/=?^_`{|}~.-]+$/.test(local)
+  ) {
+    return false;
+  }
+
+  if (!domain || domain.length > 253 || domain.indexOf("..") !== -1) {
+    return false;
+  }
+
+  const labels = domain.split(".");
+  if (labels.length < 2) return false;
+
+  const validLabels = labels.every(function (label) {
+    return (
+      label.length >= 1 &&
+      label.length <= 63 &&
+      !/^xn-/i.test(label) &&
+      /^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?$/.test(label)
+    );
+  });
+
+  if (!validLabels) return false;
+
+  const tld = labels[labels.length - 1];
+
+  return /^[A-Za-z]{2,63}$/.test(tld);
+}
+
+
+
+
+
+/**
+ * تطبيع الهاتف والتحقق من طوله حسب الدولة.
+ * هذه قواعد تحقق أولية وليست بديلًا عن مكتبة libphonenumber.
+ */
+function validateContactPhone_(phone, country) {
+  const rules = {
+    EG: { dial: "20", min: 10, max: 10, mobile: /^(10|11|12|15)/ },
+    SA: { dial: "966", min: 9, max: 9 },
+    AE: { dial: "971", min: 9, max: 9 },
+    KW: { dial: "965", min: 8, max: 8 },
+    QA: { dial: "974", min: 8, max: 8 },
+    BH: { dial: "973", min: 8, max: 8 },
+    OM: { dial: "968", min: 8, max: 8 },
+    JO: { dial: "962", min: 8, max: 9 },
+    PS: { dial: "970", min: 9, max: 9 },
+    LB: { dial: "961", min: 7, max: 8 },
+    IQ: { dial: "964", min: 10, max: 10 },
+    SY: { dial: "963", min: 9, max: 9 },
+    YE: { dial: "967", min: 9, max: 9 },
+    LY: { dial: "218", min: 9, max: 9 },
+    SD: { dial: "249", min: 9, max: 9 },
+    MA: { dial: "212", min: 9, max: 9 },
+    DZ: { dial: "213", min: 9, max: 9 },
+    TN: { dial: "216", min: 8, max: 8 },
+    US: { dial: "1", min: 10, max: 10 },
+    CA: { dial: "1", min: 10, max: 10 },
+    GB: { dial: "44", min: 10, max: 10 },
+    DE: { dial: "49", min: 7, max: 12 },
+    FR: { dial: "33", min: 9, max: 9 },
+    IT: { dial: "39", min: 6, max: 11 },
+    ES: { dial: "34", min: 9, max: 9 },
+    NL: { dial: "31", min: 9, max: 9 },
+    BE: { dial: "32", min: 8, max: 9 },
+    CH: { dial: "41", min: 9, max: 9 },
+    AT: { dial: "43", min: 7, max: 13 },
+    SE: { dial: "46", min: 7, max: 10 },
+    NO: { dial: "47", min: 8, max: 8 },
+    DK: { dial: "45", min: 8, max: 8 },
+    TR: { dial: "90", min: 10, max: 10 },
+    GR: { dial: "30", min: 10, max: 10 },
+    RU: { dial: "7", min: 10, max: 10 },
+    IN: { dial: "91", min: 10, max: 10 },
+    PK: { dial: "92", min: 10, max: 10 },
+    BD: { dial: "880", min: 10, max: 10 },
+    CN: { dial: "86", min: 11, max: 11 },
+    JP: { dial: "81", min: 10, max: 10 },
+    KR: { dial: "82", min: 9, max: 10 },
+    MY: { dial: "60", min: 8, max: 10 },
+    ID: { dial: "62", min: 9, max: 12 },
+    AU: { dial: "61", min: 9, max: 9 },
+    NZ: { dial: "64", min: 8, max: 10 },
+    ZA: { dial: "27", min: 9, max: 9 },
+    BR: { dial: "55", min: 10, max: 11 },
+    MX: { dial: "52", min: 10, max: 10 }
+  };
+
+  const rule = rules[country];
+  if (!rule || !phone) return { valid: false };
+
+  let digits = String(phone).replace(/[٠-٩۰-۹]/g, function (d) {
+    const ar = "٠١٢٣٤٥٦٧٨٩";
+    const fa = "۰۱۲۳۴۵۶۷۸۹";
+    const n = ar.indexOf(d);
+    return String(n >= 0 ? n : fa.indexOf(d));
+  });
+
+  digits = digits.replace(/[\s().-]/g, "");
+  if (!/^\+?\d+$/.test(digits)) return { valid: false };
+
+  digits = digits.replace(/^\+/, "");
+  if (digits.startsWith(rule.dial)) {
+    digits = digits.substring(rule.dial.length);
+  }
+
+  // حذف صفر الاتصال المحلي.
+  digits = digits.replace(/^0+/, "");
+
+  if (digits.length < rule.min || digits.length > rule.max) {
+    return { valid: false };
+  }
+
+  if (country === "EG" && !rule.mobile.test(digits)) {
+    return { valid: false };
+  }
+
+  return {
+    valid: true,
+    international: "+" + rule.dial + digits
+  };
+}
+
+
+/** فحص الموضوع والرسالة ومنع الروابط ووسوم HTML. */
+function validateContactContent_(subject, message) {
+  if (!subject || subject.length > 120) return false;
+  // السماح بالرسائل القصيرة المفيدة، مع رفض الرسائل شديدة القِصر.
+  if (!message || message.length < 3 || message.length > 3000) return false;
+
+  const combined = subject + "\n" + message;
+
+  if (/https?:\/\/|www\.|mailto:|<\s*\/?\s*[a-z][^>]*>/i.test(combined)) {
+    return false;
+  }
+
+  // منع محارف التحكم غير الضرورية.
+  if (/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/.test(combined)) {
+    return false;
+  }
+
+  return true;
+}
+
+
+/** التحقق من reCAPTCHA v3 من الخادم. */
+
+/** التحقق من reCAPTCHA v3 من الخادم مع السماح بنطاقي المعاينة والإنتاج. */
+function verifyContactCaptcha_(token) {
+  if (!token || token.length > 5000) return false;
+
+  const props = PropertiesService.getScriptProperties();
+  const secret = props.getProperty("CONTACT_RECAPTCHA_SECRET");
+
+  const allowedHostnames = String(
+    props.getProperty("CONTACT_RECAPTCHA_HOSTNAME") || ""
+  )
+    .split(",")
+    .map(function (host) {
+      return host.trim().toLowerCase();
+    })
+    .filter(Boolean);
+
+  if (!secret || !allowedHostnames.length) return false;
+
+  let response;
+  try {
+    response = UrlFetchApp.fetch(
+      "https://www.google.com/recaptcha/api/siteverify",
+      {
+        method: "post",
+        payload: {
+          secret: secret,
+          response: token
+        },
+        muteHttpExceptions: true
+      }
+    );
+  } catch (err) {
+    return false;
+  }
+
+  if (response.getResponseCode() !== 200) return false;
+
+  let result;
+  try {
+    result = JSON.parse(response.getContentText());
+  } catch (err) {
+    return false;
+  }
+
+  const hostname = String(result.hostname || "").toLowerCase();
+
+  return (
+    result.success === true &&
+    result.action === "CONTACT_SUBMIT" &&
+    Number(result.score) >= 0.5 &&
+    allowedHostnames.includes(hostname)
+  );
+}
+
+
+
+/**
+ * تحديد المعدل ومنع التكرار.
+ * لا تُستهلك الحصة إلا بعد نجاح MailApp.sendEmail.
+ * القفل يمنع طلبين متزامنين من تجاوز الحد بسهولة.
+ */
+function applyContactRateLimit_(email, fingerprint, sendCallback) {
+  const lock = LockService.getScriptLock();
+
+  if (!lock.tryLock(15000)) {
+    throw new Error("الخدمة مشغولة حاليًا. يرجى المحاولة بعد قليل.");
+  }
+
+  try {
+    const props = PropertiesService.getScriptProperties();
+    const cache = CacheService.getScriptCache();
+
+    const today = Utilities.formatDate(
+      new Date(),
+      Session.getScriptTimeZone(),
+      "yyyyMMdd"
+    );
+
+    // تنظيف عدادات الأيام السابقة لتجنب تراكم المفاتيح.
+    const allProps = props.getProperties();
+    Object.keys(allProps).forEach(function (key) {
+      if (
+        key.indexOf("CONTACT_DAILY_TOTAL_") === 0 &&
+        key !== "CONTACT_DAILY_TOTAL_" + today
+      ) {
+        props.deleteProperty(key);
+      }
+
+      if (
+        key.indexOf("CONTACT_DAILY_EMAIL_") === 0 &&
+        key.indexOf("CONTACT_DAILY_EMAIL_" + today + "_") !== 0
+      ) {
+        props.deleteProperty(key);
+      }
+    });
+
+    const emailHash = Utilities.base64EncodeWebSafe(
+      Utilities.computeDigest(
+        Utilities.DigestAlgorithm.SHA_256,
+        email.toLowerCase(),
+        Utilities.Charset.UTF_8
+      )
+    ).replace(/=+$/g, "");
+
+    const messageHash = Utilities.base64EncodeWebSafe(
+      Utilities.computeDigest(
+        Utilities.DigestAlgorithm.SHA_256,
+        fingerprint,
+        Utilities.Charset.UTF_8
+      )
+    ).replace(/=+$/g, "");
+
+    const globalKey = "CONTACT_DAILY_TOTAL_" + today;
+    const emailKey = "CONTACT_DAILY_EMAIL_" + today + "_" + emailHash;
+    const duplicateKey = "CONTACT_DUPLICATE_" + messageHash;
+
+    const total = Number(props.getProperty(globalKey) || 0);
+    const perEmail = Number(props.getProperty(emailKey) || 0);
+
+    if (total >= 60 || perEmail >= 3) return false;
+    if (cache.get(duplicateKey)) return false;
+
+    // لا تُسجل الحصة إلا بعد نجاح الإرسال.
+    sendCallback();
+
+    props.setProperties({
+      [globalKey]: String(total + 1),
+      [emailKey]: String(perEmail + 1)
+    }, false);
+
+    cache.put(duplicateKey, "1", 600);
+    return true;
+
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+
+/** إرسال الرسالة إلى البريد المخفي في Script Properties. */
+function sendContactEmail_(data) {
+  const recipient = PropertiesService.getScriptProperties()
+    .getProperty("CONTACT_RECIPIENT_EMAIL");
+
+  if (!recipient || !validateContactEmail_(recipient)) {
+    throw new Error("إعداد بريد استقبال الرسائل غير صحيح.");
+  }
+
+  const body = [
+    "رسالة جديدة من نموذج تواصل معنا بموقع مدرسة عمر بن الخطاب ث بنين",
+    "",
+    "الاسم: " + data.fullName,
+    "البريد الإلكتروني: " + data.email,
+    "الهاتف الدولي: " + data.phone,
+    "الدولة: " + data.country,
+    "",
+    "موضوع الرسالة:",
+    data.subject,
+    "",
+    "نص الرسالة:",
+    data.message
+  ].join("\n");
+
+  try {
+    MailApp.sendEmail({
+      to: recipient,
+      subject: "رسالة تواصل جديدة: " + data.subject,
+      body: body,
+      replyTo: data.email,
+      name: "نموذج تواصل المدرسة"
+    });
+  } catch (err) {
+    throw new Error("تعذر إرسال الرسالة حاليًا. يرجى المحاولة لاحقًا.");
+  }
+}
+
+function contactMessageResponse_(p, success, message) {
+  const requestId = String(p && p.requestId || "")
+    .replace(/[^A-Za-z0-9_-]/g, "")
+    .slice(0, 100);
+
+  const payload = JSON.stringify({
+    type: "school-contact-result",
+    requestId: requestId,
+    success: success === true,
+    message: String(message || "")
+  }).replace(/</g, "\\u003c");
+
+  const html =
+    '<!doctype html><html><head><meta charset="utf-8"></head>' +
+    '<body><script>window.top.postMessage(' +
+    payload +
+    ',"*");</script></body></html>';
+
+  return HtmlService.createHtmlOutput(html)
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+}
+
+// الاستعلام عن سجل DNS من Google
+function queryEmailDomainDns_(domain, type) {
+  const url =
+    "https://dns.google/resolve?name=" +
+    encodeURIComponent(domain) +
+    "&type=" +
+    encodeURIComponent(type);
+
+  try {
+    const response = UrlFetchApp.fetch(url, {
+      method: "get",
+      headers: {
+        Accept: "application/dns-json"
+      },
+      muteHttpExceptions: true,
+      timeoutSeconds: 8
+    });
+
+    if (response.getResponseCode() !== 200) {
+      return null;
+    }
+
+    const result = JSON.parse(response.getContentText());
+
+    if (!result || typeof result.Status !== "number") {
+      return null;
+    }
+
+    return result;
+
+  } catch (error) {
+    return null;
+  }
+}
+
+
+// فحص وجود مسار لاستقبال البريد على النطاق
+function checkEmailDomainMailRoute_(email) {
+  const at = String(email || "").lastIndexOf("@");
+
+  if (at <= 0) {
+    return "invalid";
+  }
+
+  const domain = String(email).substring(at + 1).toLowerCase();
+
+  // فحص سجلات MX أولًا
+  const mx = queryEmailDomainDns_(domain, "MX");
+
+  // تعذر الاستعلام: لا نرفض البريد بسبب عطل مؤقت
+  if (!mx) {
+    return "unknown";
+  }
+
+  // النطاق غير موجود
+  if (mx.Status === 3) {
+    return "invalid";
+  }
+
+  // خطأ DNS آخر أو استجابة غير حاسمة
+  if (mx.Status !== 0) {
+    return "unknown";
+  }
+
+  const mxAnswers = (mx.Answer || []).filter(function (record) {
+    return Number(record.type) === 15;
+  });
+
+  if (mxAnswers.length) {
+    // رفض Null MX الذي يعلن صراحة أن النطاق لا يستقبل البريد
+    const nullMxOnly = mxAnswers.every(function (record) {
+      return /^\s*\d+\s+\.\s*$/.test(String(record.data || ""));
+    });
+
+    return nullMxOnly ? "invalid" : "valid";
+  }
+
+  // لا توجد MX: نتحقق من A وAAAA
+  // لأن بعض النطاقات تستخدم implicit MX
+  const a = queryEmailDomainDns_(domain, "A");
+  const aaaa = queryEmailDomainDns_(domain, "AAAA");
+
+  if (!a || !aaaa) {
+    return "unknown";
+  }
+
+  const hasA = (a.Answer || []).some(function (record) {
+    return Number(record.type) === 1;
+  });
+
+  const hasAAAA = (aaaa.Answer || []).some(function (record) {
+    return Number(record.type) === 28;
+  });
+
+  if (hasA || hasAAAA) {
+    return "valid";
+  }
+
+  // لا توجد وجهة، والاستعلامان أعادا نتيجة DNS حاسمة
+  if (
+    [0, 3].includes(a.Status) &&
+    [0, 3].includes(aaaa.Status)
+  ) {
+    return "invalid";
+  }
+
+  // أي نتيجة غير حاسمة تُعامل كعطل مؤقت
+  return "unknown";
+}
+
+function testEmailDomainMailRoute() {
+  const tests = [
+    "test@example.invalid",
+    "test@example.invalid"
+  ];
+
+  tests.forEach(function (email) {
+    const result = checkEmailDomainMailRoute_(email);
+
+    Logger.log(email + " | result=" + result);
+  });
 }
