@@ -8268,8 +8268,16 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     }
 
     function isCanonicalProductionSite() {
+        var productionPath = '/omar-bin-elkhatab-school';
+        var currentPath = window.location.pathname;
         return window.location.hostname === 'dodydiaa2013-stack.github.io' &&
-            window.location.pathname.indexOf('/omar-bin-elkhatab-school') === 0;
+            (currentPath === productionPath || currentPath.indexOf(productionPath + '/') === 0);
+    }
+
+    // Keep the counter and its tracking script completely outside preview and admin.
+    if (!isCanonicalProductionSite() || isAdminView()) {
+        if (counterBox) counterBox.classList.add('hidden');
+        return;
     }
 
     function track(path, isEvent) {
@@ -8287,7 +8295,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     }
 
     function loadPublicCounter() {
-        if (!counterValue || isAdminView() || counterLoaded || requestInProgress) return;
+        if (!isCanonicalProductionSite() || isAdminView() || !counterValue || counterLoaded || requestInProgress) return;
         requestInProgress = true;
         counterValue.textContent = 'جارٍ تحميل إجمالي الزيارات...';
 
