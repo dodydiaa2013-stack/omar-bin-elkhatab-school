@@ -8057,5 +8057,49 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
 
 
 
+
+<!-- زر الرجوع إلى أعلى الصفحة -->
+<style id="back-to-top-styles">
+  #back-to-top {
+    position: fixed; right: 20px; bottom: 20px; z-index: 10018;
+    width: 48px; height: 48px; display: grid; place-items: center; padding: 0;
+    border: 1px solid #f5cf68; border-radius: 50%;
+    background: linear-gradient(145deg, #123f80, #0b2349); color: #ffe08a;
+    box-shadow: 0 5px 16px rgba(5, 20, 50, .28); cursor: pointer;
+    transition: opacity .2s ease, transform .2s ease, box-shadow .2s ease;
+  }
+  #back-to-top[hidden] { display: none !important; }
+  #back-to-top:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(5, 20, 50, .36); }
+  #back-to-top:focus-visible { outline: 3px solid #f59e0b; outline-offset: 4px; }
+  #back-to-top svg { width: 21px; height: 21px; }
+  @media (max-width: 480px) {
+    #back-to-top { right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); width: 46px; height: 46px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #back-to-top { transition: none; }
+    #back-to-top:hover { transform: none; }
+  }
+</style>
+<button id="back-to-top" type="button" aria-label="العودة إلى أعلى الصفحة" title="العودة إلى أعلى الصفحة" hidden>
+  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+    <path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+</button>
+<script id="back-to-top-script">
+(() => {
+  'use strict';
+  const button = document.getElementById('back-to-top');
+  if (!button) return;
+  const updateVisibility = () => { button.hidden = window.scrollY <= 350; };
+  window.addEventListener('scroll', updateVisibility, { passive: true });
+  updateVisibility();
+  button.addEventListener('click', () => {
+    const reduceMotion = window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+  });
+})();
+</script>
+
 </body>
 </html>
