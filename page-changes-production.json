@@ -512,6 +512,14 @@
     {
       "id": "principal-signature",
       "text": "مدير المدرسة"
+    },
+    {
+      "id": "footer-school-address",
+      "text": "امتداد 15 مايو – مجاورة 5"
+    },
+    {
+      "id": "footer-working-hours",
+      "text": "يوميًا ما عدا الجمعة والسبت، من 7:30 صباحًا إلى 2:30 مساءً."
     }
   ],
   "updatedAt": "2026-12-09T10:43:53.325Z"
