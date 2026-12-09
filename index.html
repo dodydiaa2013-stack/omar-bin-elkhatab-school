@@ -1315,36 +1315,33 @@
                     <i class="fa-solid fa-house"></i><span>الرئيسية</span>
                 </button>
             </div>
-
             <div class="bg-white rounded-2xl p-5 md:p-6 border border-slate-200 shadow-sm space-y-6">
                 <div class="border-b border-slate-100 pb-4">
                     <h2 class="text-2xl font-bold text-navy flex items-center gap-2">
                         <i class="fa-solid fa-calendar-check text-gold"></i>
                         <span data-page-edit-id="exam-schedules-title">جداول الامتحانات</span>
                     </h2>
-                    <p class="text-sm text-slate-500 mt-2">اختر الصف للاطلاع على جدول الامتحانات.</p>
+                    <p class="text-sm text-slate-500 mt-2">تظهر صور الجداول تلقائيًا عند إضافتها إلى مجلد الصف المختص.</p>
                 </div>
-
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <article class="rounded-2xl border border-slate-200 bg-slate-50 p-4 md:p-5 space-y-4">
                         <h3 class="text-lg md:text-xl font-extrabold text-navy flex items-center gap-2">
                             <i class="fa-solid fa-graduation-cap text-gold"></i>
                             <span data-page-edit-id="exam-first-grade-title">جدول امتحانات الصف الأول الثانوي</span>
                         </h3>
-                        <div class="min-h-64 aspect-[3/4] rounded-xl border-2 border-dashed border-slate-300 bg-white flex flex-col items-center justify-center gap-3 text-center p-5" aria-label="مكان صورة جدول امتحانات الصف الأول الثانوي">
+                        <div id="exam-first-grade-images" class="min-h-64 rounded-xl border-2 border-dashed border-slate-300 bg-white flex flex-col items-center justify-center gap-3 text-center p-5" aria-label="صور جدول امتحانات الصف الأول الثانوي">
                             <i class="fa-regular fa-image text-4xl text-slate-300" aria-hidden="true"></i>
-                            <p class="font-bold text-slate-500">سيتم إضافة صورة الجدول هنا</p>
+                            <p class="font-bold text-slate-500">لا توجد صورة مضافة حتى الآن</p>
                         </div>
                     </article>
-
                     <article class="rounded-2xl border border-slate-200 bg-slate-50 p-4 md:p-5 space-y-4">
                         <h3 class="text-lg md:text-xl font-extrabold text-navy flex items-center gap-2">
                             <i class="fa-solid fa-graduation-cap text-gold"></i>
                             <span data-page-edit-id="exam-second-grade-title">جدول امتحانات الصف الثاني الثانوي</span>
                         </h3>
-                        <div class="min-h-64 aspect-[3/4] rounded-xl border-2 border-dashed border-slate-300 bg-white flex flex-col items-center justify-center gap-3 text-center p-5" aria-label="مكان صورة جدول امتحانات الصف الثاني الثانوي">
+                        <div id="exam-second-grade-images" class="min-h-64 rounded-xl border-2 border-dashed border-slate-300 bg-white flex flex-col items-center justify-center gap-3 text-center p-5" aria-label="صور جدول امتحانات الصف الثاني الثانوي">
                             <i class="fa-regular fa-image text-4xl text-slate-300" aria-hidden="true"></i>
-                            <p class="font-bold text-slate-500">سيتم إضافة صورة الجدول هنا</p>
+                            <p class="font-bold text-slate-500">لا توجد صورة مضافة حتى الآن</p>
                         </div>
                     </article>
                 </div>
@@ -8156,6 +8153,89 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
   });
+})();
+</script>
+
+<script id="exam-schedules-auto-images">
+(() => {
+    'use strict';
+    const repository = 'dodydiaa2013-stack/omar-bin-elkhatab-school';
+    const previewBranch = 'exam-schedules-preview-20261209';
+    const ref = location.hostname.endsWith('.vercel.app') ? previewBranch : 'main';
+    const folders = [
+        { path: 'جداول الامتحانات/جدول امتحانات الصف الأول الثانوي', target: 'exam-first-grade-images' },
+        { path: 'جداول الامتحانات/جدول امتحانات الصف الثاني الثانوي', target: 'exam-second-grade-images' }
+    ];
+    const imageExtensions = /\.(jpe?g|png|webp|gif)$/i;
+    let loadingPromise = null;
+
+    function showMessage(container, message) {
+        container.replaceChildren();
+        const icon = document.createElement('i');
+        icon.className = 'fa-regular fa-image text-4xl text-slate-300';
+        icon.setAttribute('aria-hidden', 'true');
+        const text = document.createElement('p');
+        text.className = 'font-bold text-slate-500';
+        text.textContent = message;
+        container.append(icon, text);
+    }
+
+    async function loadFolder(folder) {
+        const container = document.getElementById(folder.target);
+        if (!container) return;
+        showMessage(container, 'جارٍ البحث عن صور الجدول...');
+        const encodedPath = folder.path.split('/').map(encodeURIComponent).join('/');
+        const endpoint = 'https://api.github.com/repos/' + repository + '/contents/' + encodedPath + '?ref=' + encodeURIComponent(ref);
+        try {
+            const response = await fetch(endpoint, { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' });
+            if (!response.ok) throw new Error('GitHub API ' + response.status);
+            const entries = await response.json();
+            const images = (Array.isArray(entries) ? entries : [])
+                .filter(file => file && file.type === 'file' && imageExtensions.test(file.name) && typeof file.download_url === 'string')
+                .sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+            container.replaceChildren();
+            if (!images.length) {
+                showMessage(container, 'لا توجد صورة مضافة حتى الآن');
+                return;
+            }
+            container.className = 'rounded-xl bg-white p-2 flex flex-col gap-4';
+            images.forEach(file => {
+                const link = document.createElement('a');
+                link.href = file.download_url;
+                link.target = '_blank';
+                link.rel = 'noopener noreferrer';
+                link.className = 'block w-full';
+                link.setAttribute('aria-label', 'فتح صورة ' + file.name);
+                const image = document.createElement('img');
+                image.src = file.download_url;
+                image.alt = file.name;
+                image.loading = 'lazy';
+                image.decoding = 'async';
+                image.className = 'block w-full h-auto max-h-[1100px] object-contain rounded-lg';
+                link.appendChild(image);
+                container.appendChild(link);
+            });
+        } catch (error) {
+            console.warn('[ExamSchedules] تعذر تحميل صور المجلد:', folder.path, error);
+            showMessage(container, 'تعذر تحميل الصور الآن. حاول تحديث الصفحة لاحقًا.');
+        }
+    }
+
+    function loadExamScheduleImages() {
+        if (loadingPromise) return loadingPromise;
+        loadingPromise = Promise.all(folders.map(loadFolder)).finally(() => { loadingPromise = null; });
+        return loadingPromise;
+    }
+
+    const tabButton = document.getElementById('tab-exam-schedules');
+    if (tabButton) tabButton.addEventListener('click', loadExamScheduleImages);
+    if ((location.hash || '').replace(/^#/, '') === 'exam-schedules') {
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', loadExamScheduleImages, { once: true });
+        } else {
+            loadExamScheduleImages();
+        }
+    }
 })();
 </script>
 
