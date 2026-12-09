@@ -8196,7 +8196,7 @@ function render(g,images){
  if(!item){message(box,'لا توجد صورة مضافة حتى الآن');return;}
  box.className='rounded-xl bg-white p-2';
  const card=document.createElement('div');card.className='overflow-hidden rounded-xl border border-slate-200 bg-white';
- const img=document.createElement('img');img.src=String(item.url);img.alt=item.name||('جدول '+g.title);img.loading='lazy';img.decoding='async';img.className='block w-full h-auto max-h-[1100px] object-contain';img.style.cursor='zoom-in';card.appendChild(img);
+ const img=document.createElement('img');img.src=String(item.url);img.alt=item.name||('جدول '+g.title);img.loading='lazy';img.decoding='async';img.className='block w-full h-auto max-h-[1100px] object-contain';img.style.cursor='zoom-in';img.tabIndex=0;img.setAttribute('role','button');img.setAttribute('aria-label','تكبير صورة '+(item.name||g.title));const openPreview=()=>openSchoolImageViewer(item.url,item.name||('جدول '+g.title),[{url:item.url,title:item.name||('جدول '+g.title)}],0);img.addEventListener('click',openPreview);img.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openPreview();}});card.appendChild(img);
  if(driveReady&&admin()&&item.id){
   const row=document.createElement('div');row.className='flex gap-2 border-t bg-slate-50 p-2';
   const rep=document.createElement('button');rep.type='button';rep.className='flex-1 rounded-lg bg-amber-100 px-3 py-2 text-xs font-bold text-amber-900';rep.textContent='استبدال';rep.addEventListener('click',()=>replace(g.key,item.id));
