@@ -26,43 +26,31 @@
  * ومن Origin المسموح، ومن أن الملف داخل مجلد الصف المحدد.
  */
 
-const EXAM_SCHEDULES_FOLDER_NAME = "جداول الامتحانات";
 const EXAM_SCHEDULE_GRADE_FOLDERS_ = {
-  first: "جدول امتحانات الصف الأول الثانوي",
-  second: "جدول امتحانات الصف الثاني الثانوي"
+  first: {
+    id: "1cHJ7p2mVTJBWDlqEcBlKXxYjypO8J6no",
+    name: "جدول امتحانات الصف الأول الثانوي"
+  },
+  second: {
+    id: "1hf796yeindiWagBDwX7exz8xqewrDQgs",
+    name: "جدول امتحانات الصف الثاني الثانوي"
+  }
 };
-
-function getExamSchedulesRootFolder_() {
-  const folders = DriveApp.getFoldersByName(EXAM_SCHEDULES_FOLDER_NAME);
-  if (!folders.hasNext()) {
-    throw new Error("مجلد جداول الامتحانات غير موجود في Google Drive.");
-  }
-  const root = folders.next();
-  if (folders.hasNext()) {
-    throw new Error("يوجد أكثر من مجلد باسم جداول الامتحانات؛ أوقفنا العملية لتجنب اختيار مجلد غير مقصود.");
-  }
-  if (root.isTrashed()) {
-    throw new Error("مجلد جداول الامتحانات موجود في سلة المهملات.");
-  }
-  return root;
-}
 
 function getExamScheduleGradeFolder_(grade) {
   const key = String(grade || "").trim();
-  const childName = EXAM_SCHEDULE_GRADE_FOLDERS_[key];
-  if (!childName) throw new Error("الصف المحدد غير مسموح به.");
+  const config = EXAM_SCHEDULE_GRADE_FOLDERS_[key];
+  if (!config) throw new Error("الصف المحدد غير مسموح به.");
 
-  const root = getExamSchedulesRootFolder_();
-  const folders = root.getFoldersByName(childName);
-  if (!folders.hasNext()) {
-    throw new Error("مجلد صور " + childName + " غير موجود في Google Drive.");
+  let folder;
+  try {
+    folder = DriveApp.getFolderById(config.id);
+  } catch (error) {
+    throw new Error("تعذر الوصول إلى مجلد " + config.name + ". راجع معرّف المجلد وصلاحيات حساب Apps Script.");
   }
-  const folder = folders.next();
-  if (folders.hasNext()) {
-    throw new Error("يوجد أكثر من مجلد باسم " + childName + " داخل مجلد جداول الامتحانات.");
-  }
-  if (folder.isTrashed() || !isFolderInsideFolder(folder, root.getId())) {
-    throw new Error("مجلد الصف المحدد لا يتبع مجلد جداول الامتحانات.");
+
+  if (folder.isTrashed() || folder.getName() !== config.name) {
+    throw new Error("مجلد الصف المحدد غير صالح أو تم نقله إلى سلة المهملات.");
   }
   return folder;
 }
