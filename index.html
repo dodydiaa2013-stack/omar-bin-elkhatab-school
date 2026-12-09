@@ -7730,7 +7730,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       <div class="scb-suggestions">
         <span class="scb-suggestions-label">الوصول السريع للأقسام</span>
         <button type="button" data-question="أين أجد قوائم الفصول؟">قوائم الفصول</button>
-        <button type="button" data-question="هل جداول الامتحانات نزلت؟">جداول الامتحانات</button>
+        <button type="button" data-tab="exam-schedules" data-label="جداول الامتحانات">جداول الامتحانات</button>
         <button type="button" data-question="أين أجد الاستعلامات الطلابية؟">الاستعلامات الطلابية</button>
         <button type="button" data-question="كيف أستعلم عن نتيجة الطالب؟">نتائج الطلاب</button>
         <button type="button" data-question="أين أجد أوائل المدرسة؟">أوائل المدرسة</button>
@@ -7776,7 +7776,8 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     .normalize('NFKD')
     .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
     .replace(/[أإآٱ]/g, 'ا')
-    .replace(/[ىي]/g, 'ي')
+    .replace(/ؤ/g, 'و')
+    .replace(/[ئىي]/g, 'ي')
     .replace(/ة/g, 'ه')
     .replace(/[^\p{L}\p{N}\s]/gu, ' ')
     .replace(/\s+/g, ' ')
@@ -7897,8 +7898,8 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     if (/(مدير المدرسه|مين المدير|من المدير|مديركم)/.test(q)) {
       return { text: principal ? 'مدير المدرسة هو ' + principal + '.' : 'اسم مدير المدرسة غير ظاهر حاليًا في بيانات الموقع.', tab: 'home', label: 'إدارة المدرسة' };
     }
-    if (/(مسؤول|مسؤولي|مسؤولين|القائمين).*(تطوير|تكنولوجي)|((تطوير|تكنولوجي).*(مسؤول|مسؤولي|مسؤولين))/.test(q)) {
-      return { text: developmentNames.length ? developmentTitle + ' ' + developmentNames.join('، ') + '.' : 'أسماء مسؤولي التطوير غير ظاهرة حاليًا في بيانات الموقع.', tab: 'home', label: 'مسؤولو التطوير' };
+    if (/(مسوول|مسول|القائمين).*(تطوير|تكنولوجي)|((تطوير|تكنولوجي).*(مسوول|مسول|القائمين))/.test(q)) {
+      return { text: developmentNames.length ? developmentTitle + ' ' + developmentNames.join('، ') + '.' : 'أسماء مسؤولي التطوير غير ظاهرة حاليًا في بيانات الموقع.' };
     }
     if (/(اخصائي|أخصائي|متخصص).*(تكنولوجيا التعليم|تكنولوجيا)|((تكنولوجيا التعليم|تكنولوجيا).*(اخصائي|أخصائي|متخصص))/.test(q)) {
       return { text: educationSpecialist ? (educationSpecialistRole ? educationSpecialistRole + ': ' : '') + educationSpecialist + '.' : 'بيانات أخصائي تكنولوجيا التعليم غير ظاهرة حاليًا في الموقع.', tab: 'home', label: 'التطوير التكنولوجي' };
