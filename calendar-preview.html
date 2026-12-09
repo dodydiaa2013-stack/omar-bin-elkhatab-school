@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0B132B">
+<title>معاينة التقويم والساعة | مدرسة عمر بن الخطاب ث بنين</title>
+<style>
+@font-face{font-family:Cairo;src:url('./assets/fonts/cairo/cairo-arabic-wght-normal.woff2') format('woff2');font-style:normal;font-weight:200 1000;font-display:swap}
+:root{color-scheme:light;--navy:#0b1f43;--blue:#123f80;--gold:#f5c84c;--ink:#172b4d;--muted:#64748b;--line:#dbe4f0}
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6fb;color:var(--ink);font-family:Cairo,Tahoma,Arial,sans-serif}
+header{background:linear-gradient(120deg,#071b43,#123f80);color:white;border-bottom:4px solid var(--gold);padding:20px 16px}
+.wrap{width:min(1080px,100% - 28px);margin:auto}
+.brand{display:flex;align-items:center;gap:14px}
+.brand-mark{width:54px;height:54px;display:grid;place-items:center;border-radius:50%;background:linear-gradient(145deg,#ffe58a,#e8a91d);color:#092654;font-size:25px;font-weight:900;border:2px solid #fff}
+h1{font-size:clamp(19px,3vw,27px);margin:0;font-weight:900}
+.subtitle{margin:3px 0 0;color:#dbeafe;font-size:13px}
+main{padding:28px 0 42px}
+.intro{text-align:center;margin:0 auto 22px;max-width:700px}
+.intro h2{color:var(--navy);font-size:clamp(22px,4vw,30px);margin:0 0 6px}
+.intro p{color:var(--muted);margin:0;line-height:1.8}
+.dashboard{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(280px,.75fr);gap:18px;align-items:stretch}
+.panel{background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:0 10px 28px rgba(15,38,77,.08);overflow:hidden}
+.panel-head{padding:17px 20px;border-bottom:1px solid #e9eef5;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.panel-head h3{margin:0;color:var(--navy);font-size:18px}
+.month-nav{display:flex;align-items:center;gap:8px}
+.month-nav button{width:35px;height:35px;border:1px solid var(--line);background:#f8fafc;border-radius:10px;color:var(--navy);font:inherit;font-weight:900;cursor:pointer}
+.month-nav button:hover{background:#fff4cc;border-color:var(--gold)}
+#monthLabel{font-weight:900;color:#183d70;min-width:118px;text-align:center}
+.calendar{padding:16px 18px 20px}
+.weekdays,.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;text-align:center}
+.weekdays{margin-bottom:8px;color:#64748b;font-size:12px;font-weight:800}
+.days button,.days span{min-height:48px;border:1px solid transparent;border-radius:12px;display:grid;place-items:center;font:inherit}
+.days button{background:#f7f9fc;color:#263c5d;cursor:pointer;font-weight:700}
+.days button:hover{border-color:#e3b83d;background:#fff9e7}
+.days button.today{background:linear-gradient(145deg,#123f80,#0b2b60);color:#fff;border-color:#f2c94c;box-shadow:0 4px 10px #0b2b6022}
+.days button:focus-visible,.month-nav button:focus-visible{outline:3px solid #e4ae20;outline-offset:2px}
+.days span{background:transparent}
+.calendar-note{display:flex;align-items:center;gap:8px;color:#64748b;font-size:12px;margin:13px 2px 0}
+.dot{width:9px;height:9px;border-radius:50%;background:#123f80;border:2px solid #f2c94c}
+.clock-panel{background:linear-gradient(155deg,#0a2857,#123f80);color:#fff;border:1px solid #315b91;display:flex;flex-direction:column;justify-content:space-between}
+.clock-top{padding:22px 22px 10px}
+.clock-label{color:#d9e8ff;font-weight:700;font-size:14px}
+.clock-icon{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:12px;background:#ffffff18;color:#ffdc72;margin-left:8px}
+.clock-time{font-size:clamp(38px,6vw,58px);line-height:1.3;font-weight:900;letter-spacing:1px;direction:ltr;text-align:center;margin:14px 0 5px;font-variant-numeric:tabular-nums}
+.clock-date{text-align:center;font-size:15px;color:#f5f8ff;font-weight:800}
+.hijri{text-align:center;color:#ffdf83;font-size:14px;margin-top:7px}
+.clock-foot{margin:18px 20px 20px;padding:13px 14px;border-radius:13px;background:#ffffff12;border:1px solid #ffffff22;color:#e5efff;font-size:12px;line-height:1.8;text-align:center}
+.agenda{margin-top:20px;padding:20px 22px;display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center}
+.agenda-icon{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:#fff3c9;color:#956600;font-size:22px}
+.agenda h3{margin:0 0 4px;color:var(--navy);font-size:17px}
+.agenda p{margin:0;color:var(--muted);font-size:13px;line-height:1.8}
+.preview-note{text-align:center;color:#64748b;font-size:12px;margin:20px 0 0}
+footer{text-align:center;background:#0b1f43;color:#dbeafe;padding:16px;font-size:12px}
+@media(max-width:720px){.dashboard{grid-template-columns:1fr}.clock-panel{min-height:250px}.panel-head{padding:14px 15px}.calendar{padding:13px}.days{gap:4px}.days button,.days span{min-height:43px;border-radius:9px}.agenda{padding:16px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap brand"><div class="brand-mark" aria-hidden="true">ع</div><div><h1>مدرسة عمر بن الخطاب ث بنين</h1><p class="subtitle">إدارة المستقبل التعليمية · محافظة القاهرة</p></div></div></header>
+<main class="wrap">
+<div class="intro"><h2>التقويم والساعة</h2><p>تابع التاريخ والوقت الحالي، واستعرض أيام الشهر في تقويم واضح يناسب الهاتف والكمبيوتر.</p></div>
+<div class="dashboard">
+<section class="panel" aria-label="التقويم الشهري">
+<div class="panel-head"><h3>التقويم الميلادي</h3><div class="month-nav"><button id="nextMonth" type="button" aria-label="الشهر التالي">‹</button><span id="monthLabel"></span><button id="prevMonth" type="button" aria-label="الشهر السابق">›</button></div></div>
+<div class="calendar"><div class="weekdays"><span>السبت</span><span>الأحد</span><span>الاثنين</span><span>الثلاثاء</span><span>الأربعاء</span><span>الخميس</span><span>الجمعة</span></div><div class="days" id="calendarDays"></div><p class="calendar-note"><span class="dot"></span> الدائرة المميزة تشير إلى تاريخ اليوم</p></div>
+</section>
+<section class="panel clock-panel" aria-label="الساعة والتاريخ">
+<div class="clock-top"><div class="clock-label"><span class="clock-icon" aria-hidden="true">◷</span>الوقت الحالي · القاهرة</div><div class="clock-time" id="clockTime" aria-live="off">--:--:--</div><div class="clock-date" id="gregorianDate">جارٍ تحميل التاريخ…</div><div class="hijri" id="hijriDate">جارٍ تحميل التاريخ الهجري…</div></div><div class="clock-foot">تُحدَّث الساعة تلقائيًا حسب توقيت القاهرة<br>مع عرض التاريخين الميلادي والهجري</div>
+</section>
+</div>
+<section class="panel agenda" aria-label="المواعيد المدرسية"><div class="agenda-icon" aria-hidden="true">▦</div><div><h3>المواعيد والأحداث المدرسية</h3><p>يُضاف هنا جدول الامتحانات والإجازات والمناسبات المدرسية بعد اعتماد المواعيد الرسمية من إدارة المدرسة.</p></div></section>
+<p class="preview-note">هذه صفحة معاينة للتصميم فقط — لا تغيّر الصفحة الرئيسية أو بيانات الموقع.</p>
+</main>
+<footer>مدرسة عمر بن الخطاب ث بنين · معاينة التقويم والساعة</footer>
+<script>
+(() => {
+ const zone='Africa/Cairo';
+ const fmt=(opts)=>new Intl.DateTimeFormat('ar-EG',{timeZone:zone,...opts});
+ const nowParts=()=>{const p=fmt({year:'numeric',month:'numeric',day:'numeric'}).formatToParts(new Date());const v={};p.forEach(x=>{if(x.type!=='literal')v[x.type]=Number(x.value)});return v};
+ const today=nowParts();
+ const monthLabel=document.getElementById('monthLabel');
+ const daysRoot=document.getElementById('calendarDays');
+ let viewYear=today.year,viewMonth=today.month-1;
+ function renderCalendar(){
+   const first=new Date(Date.UTC(viewYear,viewMonth,1,12));
+   const count=new Date(Date.UTC(viewYear,viewMonth+1,0,12)).getUTCDate();
+   const offset=(first.getUTCDay()+1)%7;
+   monthLabel.textContent=new Intl.DateTimeFormat('ar-EG',{month:'long',year:'numeric',timeZone:'UTC'}).format(first);
+   daysRoot.replaceChildren();
+   for(let i=0;i<offset;i++){const blank=document.createElement('span');blank.setAttribute('aria-hidden','true');daysRoot.append(blank)}
+   for(let day=1;day<=count;day++){
+     const button=document.createElement('button');button.type='button';button.textContent=new Intl.NumberFormat('ar-EG').format(day);
+     if(viewYear===today.year&&viewMonth===today.month-1&&day===today.day){button.className='today';button.setAttribute('aria-current','date');button.setAttribute('aria-label','اليوم '+day)}
+     else button.setAttribute('aria-label','يوم '+day);
+     daysRoot.append(button);
+   }
+ }
+ function moveMonth(delta){viewMonth+=delta;if(viewMonth<0){viewMonth=11;viewYear--}if(viewMonth>11){viewMonth=0;viewYear++}renderCalendar()}
+ document.getElementById('prevMonth').addEventListener('click',()=>moveMonth(-1));
+ document.getElementById('nextMonth').addEventListener('click',()=>moveMonth(1));
+ function updateClock(){
+   const now=new Date();
+   document.getElementById('clockTime').textContent=fmt({hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true}).format(now);
+   document.getElementById('gregorianDate').textContent=fmt({weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(now);
+   try{document.getElementById('hijriDate').textContent=new Intl.DateTimeFormat('ar-EG-u-ca-islamic-umalqura',{timeZone:zone,day:'numeric',month:'long',year:'numeric'}).format(now)+' هـ'}catch(_){document.getElementById('hijriDate').textContent='التاريخ الهجري غير متاح في هذا المتصفح'}
+ }
+ renderCalendar();updateClock();setInterval(updateClock,1000);
+})();
+</script>
+</body>
+</html>
