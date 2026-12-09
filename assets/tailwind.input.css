@@ -10,7 +10,7 @@
     --color-gold-light: #FEF3C7;
     --font-cairo: 'Cairo', sans-serif;
 }
-@layer utilities {
+@media (min-width: 768px) {
     .footer-quick-links-column {
         width: fit-content;
         max-width: 100%;
