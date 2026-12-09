@@ -7730,6 +7730,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       <div class="scb-suggestions">
         <span class="scb-suggestions-label">الوصول السريع للأقسام</span>
         <button type="button" data-question="أين أجد قوائم الفصول؟">قوائم الفصول</button>
+        <button type="button" data-tab="exam-schedules" data-label="جداول الامتحانات">جداول الامتحانات</button>
         <button type="button" data-question="أين أجد الاستعلامات الطلابية؟">الاستعلامات الطلابية</button>
         <button type="button" data-question="كيف أستعلم عن نتيجة الطالب؟">نتائج الطلاب</button>
         <button type="button" data-question="أين أجد أوائل المدرسة؟">أوائل المدرسة</button>
@@ -7775,7 +7776,8 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     .normalize('NFKD')
     .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
     .replace(/[أإآٱ]/g, 'ا')
-    .replace(/[ىي]/g, 'ي')
+    .replace(/ؤ/g, 'و')
+    .replace(/[ئىي]/g, 'ي')
     .replace(/ة/g, 'ه')
     .replace(/[^\p{L}\p{N}\s]/gu, ' ')
     .replace(/\s+/g, ' ')
@@ -7881,7 +7883,85 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     return results;
   }
 
+  function answerLiveQuestion(question) {
+    const q = normalize(question);
+    const address = document.querySelector('[data-page-edit-id="footer-school-address"]')?.innerText?.trim();
+    const hours = document.querySelector('[data-page-edit-id="footer-working-hours"]')?.innerText?.trim();
+    const readPageText = id => document.querySelector('[data-page-edit-id="' + id + '"]')?.innerText?.trim();
+    const principal = readPageText('principal-name') || readPageText('footer-manager')?.replace(/^مدير المدرسة:\s*/, '');
+    const developmentTitle = readPageText('support-responsibles-title') || 'مسؤولو التطوير:';
+    const developmentNames = ['support-diaa-name', 'support-mona-name']
+      .map(readPageText).filter(Boolean).map(name => name.replace(/^•\s*/, ''));
+    const educationSpecialist = readPageText('auto-0076d0d6b1099a60');
+    const educationSpecialistRole = readPageText('auto-ff76cf43f921a517');
+
+    if (/(مدير المدرسه|مين المدير|من المدير|مديركم)/.test(q)) {
+      return { text: principal ? 'مدير المدرسة هو ' + principal + '.' : 'اسم مدير المدرسة غير ظاهر حاليًا في بيانات الموقع.', tab: 'home', label: 'إدارة المدرسة' };
+    }
+    if (/(مسوول|مسول|القائمين).*(تطوير|تكنولوجي)|((تطوير|تكنولوجي).*(مسوول|مسول|القائمين))/.test(q)) {
+      return { text: developmentNames.length ? developmentTitle + ' ' + developmentNames.join('، ') + '.' : 'أسماء مسؤولي التطوير غير ظاهرة حاليًا في بيانات الموقع.' };
+    }
+    if (/(اخصائي|أخصائي|متخصص).*(تكنولوجيا التعليم|تكنولوجيا)|((تكنولوجيا التعليم|تكنولوجيا).*(اخصائي|أخصائي|متخصص))/.test(q)) {
+      return { text: educationSpecialist ? (educationSpecialistRole ? educationSpecialistRole + ': ' : '') + educationSpecialist + '.' : 'بيانات أخصائي تكنولوجيا التعليم غير ظاهرة حاليًا في الموقع.', tab: 'home', label: 'التطوير التكنولوجي' };
+    }
+
+    if (/(عنوان المدرسه|مكان المدرسه|فين المدرسه|موقع المدرسه|عنوانكم)/.test(q)) {
+      return { text: address ? 'عنوان المدرسة: ' + address : 'عنوان المدرسة غير ظاهر حاليًا في الصفحة.', tab: 'home', label: 'معلومات المدرسة' };
+    }
+    if (/(مواعيد العمل|مواعيد المدرسه|المدرسه بتفتح|ساعات العمل|ميعاد العمل)/.test(q)) {
+      return { text: hours ? 'مواعيد العمل: ' + hours : 'مواعيد العمل غير ظاهرة حاليًا في الصفحة.', tab: 'home', label: 'معلومات المدرسة' };
+    }
+
+    const firstExam = document.getElementById('exam-first-grade-images');
+    const secondExam = document.getElementById('exam-second-grade-images');
+    const countImages = box => box ? Array.from(box.querySelectorAll('img')).filter(img => img.getAttribute('src') && !img.hidden).length : 0;
+    const firstExamCount = countImages(firstExam);
+    const secondExamCount = countImages(secondExam);
+    const examQuestion = /(جدول|جداول|امتحان|امتحانات)/.test(q);
+    if (examQuestion) {
+      const statusQuestion = /(نزل|اتنشر|اتنش|موجود|ظهر|متاح|جاهز|حاله)/.test(q);
+      const countQuestion = /(عدد|كام|كم|صور|صوره)/.test(q);
+      if (statusQuestion) {
+        if (firstExamCount || secondExamCount) {
+          const published = [];
+          if (firstExamCount) published.push('الصف الأول الثانوي');
+          if (secondExamCount) published.push('الصف الثاني الثانوي');
+          return { text: 'تظهر حاليًا صورة جدول منشورة في قسم الامتحانات للصف: ' + published.join('، ') + '. هذه هي حالة الصور المعروضة حاليًا على الصفحة.', tab: 'exam-schedules', label: 'جداول الامتحانات' };
+        }
+        return { text: 'قسم جداول الامتحانات موجود على الموقع للصف الأول والثاني الثانوي، لكن لا تظهر لديّ صورة جدول محمّلة حاليًا. لذلك لا أستطيع الجزم بأن الجداول لم تُنشر؛ افتح القسم وتأكد من تحميل محتواه.', tab: 'exam-schedules', label: 'جداول الامتحانات' };
+      }
+      if (countQuestion) {
+        if (!firstExam && !secondExam) return { text: 'تعذر قراءة قسم جداول الامتحانات حاليًا. افتح القسم أولًا ثم اسألني عن عدد الصور المعروضة.', tab: 'exam-schedules', label: 'جداول الامتحانات' };
+        return { text: 'عدد صور الجداول المعروضة حاليًا: الصف الأول الثانوي ' + firstExamCount + '، والصف الثاني الثانوي ' + secondExamCount + '. الإجمالي ' + (firstExamCount + secondExamCount) + ' صورة.', tab: 'exam-schedules', label: 'جداول الامتحانات' };
+      }
+      return { text: 'قسم جداول الامتحانات يضم جدول الصف الأول الثانوي وجدول الصف الثاني الثانوي. يمكنك فتح القسم لمشاهدة الصور المنشورة.', tab: 'exam-schedules', label: 'جداول الامتحانات' };
+    }
+
+    if (/(عدد|كام|كم)/.test(q) && /(قوائم|كشوف|فصول)/.test(q)) {
+      const firstGrid = document.getElementById('schedulesGrid');
+      const secondGrid = document.getElementById('secondGradeSchedulesGrid');
+      if (!firstGrid && !secondGrid) return { text: 'تعذر قراءة قوائم الفصول حاليًا. افتح قسم قوائم الفصول ثم اسألني عن العدد المعروض.', tab: 'schedules', label: 'قوائم الفصول' };
+      const countUploadedLists = grid => grid ? Array.from(grid.children).filter(card => card.querySelector('img[src]')).length : 0;
+      const firstCount = countUploadedLists(firstGrid);
+      const secondCount = countUploadedLists(secondGrid);
+      if (!firstCount && !secondCount) return { text: 'لم تُحمّل بطاقات قوائم الفصول في الصفحة بعد؛ لا أستطيع تأكيد العدد. افتح قسم قوائم الفصول وحدّث القوائم ثم أعد السؤال.', tab: 'schedules', label: 'قوائم الفصول' };
+      return { text: 'عدد قوائم الفصول المعروضة حاليًا: الصف الأول الثانوي ' + firstCount + ' قائمة، والصف الثاني الثانوي ' + secondCount + ' قائمة. الإجمالي ' + (firstCount + secondCount) + ' قائمة.', tab: 'schedules', label: 'قوائم الفصول' };
+    }
+
+    if (/(عدد|كام|كم)/.test(q) && /(صور|صوره|البومات|البوم|معرض)/.test(q)) {
+      const albums = document.getElementById('photoAlbumsGrid');
+      const gallery = document.getElementById('tabletGallery');
+      const albumCount = albums ? albums.querySelectorAll(':scope > article').length : 0;
+      const galleryCount = gallery ? gallery.children.length : 0;
+      if (!albumCount && !galleryCount) return { text: 'لم تُحمّل عناصر المعرض في الصفحة بعد؛ افتح معرض الصور والأنشطة أولًا ثم أعد السؤال.', tab: 'alerts', label: 'معرض الصور والأنشطة' };
+      return { text: 'المعروض حاليًا: ' + albumCount + ' ألبومًا في معرض الصور والأنشطة، و' + galleryCount + ' عنصرًا في معرض صور التابلت. هذا عدّ للمحتوى المحمّل حاليًا فقط.', tab: 'alerts', label: 'معرض الصور والأنشطة' };
+    }
+    return null;
+  }
+
   function answerQuestion(question) {
+    const liveAnswer = answerLiveQuestion(question);
+    if (liveAnswer) return liveAnswer;
     const normalizedQuestion = normalize(question);
     const queryWords = [...new Set(words(question))];
     if (!queryWords.length) return 'اكتب سؤالك بكلمات أكثر حتى أستطيع البحث في الموقع.';
@@ -7964,6 +8044,9 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     if (/(كيف|ازاي|طريقه)/.test(q) && /(كود الطالب|نتيجه|نتائج|تابلت|دعم)/.test(q)) return null;
 
     // استخدم صيغ الكلمات بعد التطبيع العربي، بما فيها اختلافات الهمزة والتاء المربوطة.
+    if (/(جداول|جدول|امتحانات|امتحان)/.test(q)) {
+      return { tab: 'exam-schedules', label: 'جداول الامتحانات' };
+    }
     if (/(قوائم|قائمه|فصول|فصل|كشف)/.test(q)) {
       return { tab: 'schedules', label: 'قوائم الفصول' };
     }
@@ -8011,6 +8094,11 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     if (!clean) return;
     addMessage(clean, 'user');
     input.value = '';
+    const liveAnswer = answerLiveQuestion(clean);
+    if (liveAnswer) {
+      addSearchAnswer(liveAnswer);
+      return;
+    }
     const shortcut = getSectionShortcut(clean);
     if (shortcut) {
       openChatbotSection(shortcut.tab, shortcut.label, shortcut.scrollTarget);
@@ -8028,7 +8116,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     const record = { text: result.text, type: 'bot' };
     conversation.push(record);
     const item = renderRecord(record);
-    if (result.tab && ['home','results','leaders','tablet','schedules','alerts','student-queries'].includes(result.tab)) {
+    if (result.tab && ['home','results','leaders','tablet','schedules','exam-schedules','alerts','student-queries'].includes(result.tab)) {
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'scb-open-result';

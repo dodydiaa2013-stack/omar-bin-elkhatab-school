@@ -10,7 +10,9 @@
     --color-gold-light: #FEF3C7;
     --font-cairo: 'Cairo', sans-serif;
 }
-@layer utilities {
+
+/* Keep the existing footer alignment at tablet and desktop widths. */
+@media (min-width: 768px) {
     .footer-quick-links-column {
         width: fit-content;
         max-width: 100%;
