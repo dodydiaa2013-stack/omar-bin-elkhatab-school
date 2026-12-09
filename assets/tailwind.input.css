@@ -10,3 +10,10 @@
     --color-gold-light: #FEF3C7;
     --font-cairo: 'Cairo', sans-serif;
 }
+@layer utilities {
+    .footer-quick-links-column {
+        width: fit-content;
+        max-width: 100%;
+        justify-self: center;
+    }
+}
