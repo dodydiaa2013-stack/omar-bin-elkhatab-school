@@ -8281,7 +8281,7 @@ async function replace(grade,imageId){
  picker.click();
 }
 async function remove(grade,imageId){
- if(!admin()||!driveReady)return;if(!confirm('هل تريد نقل صورة الجدول إلى سلة مهملات Google Drive؟'))return;
+ if(!admin()||!driveReady)return;if(!confirm('سيتم نقل جميع صور جدول هذا الصف إلى سلة مهملات Google Drive، ولن يتأثر جدول الصف الآخر. هل تريد المتابعة؟'))return;
  try{await post('deleteExamScheduleImage',{grade,imageId});await load(true);}catch(e){alert(e.message||'تعذر حذف الصورة.');}
 }
 const tab=document.getElementById('tab-exam-schedules');if(tab)tab.addEventListener('click',()=>load(true));
