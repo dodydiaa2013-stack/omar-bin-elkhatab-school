@@ -520,6 +520,22 @@
     {
       "id": "footer-working-hours",
       "text": "يوميًا ما عدا الجمعة والسبت، من 7:30 صباحًا إلى 2:30 مساءً."
+    },
+    {
+      "id": "exam-schedules-tab-title",
+      "text": "جداول الامتحانات"
+    },
+    {
+      "id": "exam-schedules-title",
+      "text": "جداول الامتحانات"
+    },
+    {
+      "id": "exam-first-grade-title",
+      "text": "جدول امتحانات الصف الأول الثانوي"
+    },
+    {
+      "id": "exam-second-grade-title",
+      "text": "جدول امتحانات الصف الثاني الثانوي"
     }
   ],
   "updatedAt": "2026-12-09T10:43:53.325Z"
