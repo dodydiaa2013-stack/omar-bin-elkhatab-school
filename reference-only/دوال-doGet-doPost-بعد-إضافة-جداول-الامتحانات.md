@@ -276,7 +276,15 @@ function doPost(e) {
       "deletePhotoAlbumImage",
       "deletePhotoAlbum",
       "savePhotoContentOrder",
-      "bulkDeletePhotoContent",
+      "bulkDeletePhotoContent"
+    ].includes(action)) {
+      return photoAlbumPostMessage(p, {
+        success: false,
+        message: message
+      });
+    }
+
+    if ([
       "uploadExamScheduleImage",
       "replaceExamScheduleImage",
       "deleteExamScheduleImage"
