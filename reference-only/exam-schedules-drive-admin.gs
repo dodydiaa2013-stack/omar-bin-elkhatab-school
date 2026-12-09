@@ -77,7 +77,8 @@ function getExamScheduleImagesForGrade_(grade) {
   images.sort(function(a, b) {
     return b.updatedAt - a.updatedAt;
   });
-  return images;
+  // يعرض النظام صورة واحدة فقط لكل صف، وهي الأحدث.
+  return images.slice(0, 1);
 }
 
 function getExamSchedulesForClient_() {
@@ -140,6 +141,24 @@ function isExamScheduleFile_(file, folder) {
     isImageMimeType(String(file.getMimeType() || "").toLowerCase());
 }
 
+function cleanupExamScheduleImages_(folder, keepFileId) {
+  const files = folder.getFiles();
+  let failed = 0;
+  while (files.hasNext()) {
+    const file = files.next();
+    if (file.isTrashed() || file.getId() === String(keepFileId || "")) continue;
+    if (!isImageMimeType(String(file.getMimeType() || "").toLowerCase())) continue;
+    try {
+      file.setTrashed(true);
+      if (!file.isTrashed()) failed++;
+    } catch (error) {
+      failed++;
+      console.error("تعذر نقل صورة جدول قديمة إلى المهملات: " + error.message);
+    }
+  }
+  return failed;
+}
+
 function uploadExamScheduleImage(p) {
   p = p || {};
   let createdFile = null;
@@ -169,9 +188,10 @@ function uploadExamScheduleImage(p) {
       throw new Error("لم يكتمل التحقق من حفظ صورة الجدول وصلاحية عرضها.");
     }
 
+    const cleanupFailures = cleanupExamScheduleImages_(folder, saved.getId());
     return examSchedulePostMessage_(p, {
       success: true,
-      message: "تم رفع جدول الامتحانات بنجاح.",
+      message: cleanupFailures ? "تم رفع الجدول، لكن تعذر تنظيف بعض الصور القديمة." : "تم رفع جدول الامتحانات بنجاح.",
       grade: grade,
       image: {
         id: saved.getId(),
@@ -234,10 +254,11 @@ function replaceExamScheduleImage(p) {
     if (!oldFile.isTrashed()) {
       throw new Error("تم حفظ الصورة الجديدة، لكن تعذر تأكيد حذف الصورة القديمة. راجع القائمة قبل إعادة المحاولة.");
     }
+    const cleanupFailures = cleanupExamScheduleImages_(folder, saved.getId());
 
     return examSchedulePostMessage_(p, {
       success: true,
-      message: "تم استبدال جدول الامتحانات بنجاح.",
+      message: cleanupFailures ? "تم استبدال الجدول، لكن تعذر تنظيف بعض الصور القديمة." : "تم استبدال جدول الامتحانات بنجاح.",
       grade: grade,
       oldFileId: oldFileId,
       image: {
@@ -284,9 +305,9 @@ function deleteExamScheduleImage(p) {
       throw new Error("الصورة المحددة لا تتبع مجلد الصف المختار.");
     }
 
-    file.setTrashed(true);
-    if (!file.isTrashed()) {
-      throw new Error("لم يتم تأكيد نقل صورة الجدول إلى سلة المهملات.");
+    const cleanupFailures = cleanupExamScheduleImages_(folder, "");
+    if (cleanupFailures) {
+      throw new Error("تعذر حذف كل صور الجدول. راجع مجلد الصف وحاول مرة أخرى.");
     }
 
     return examSchedulePostMessage_(p, {
