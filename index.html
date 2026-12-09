@@ -2930,8 +2930,13 @@ function toggleLiveEditing() {
             el.setAttribute('contenteditable','true'); el.setAttribute('inputmode','text'); el.setAttribute('tabindex','0'); el.setAttribute('autocapitalize','off');
             el.querySelectorAll('*').forEach(child => {
                 if (child.hasAttribute('data-page-edit-id')) return;
-                const managerName = el.getAttribute('data-page-edit-id') === 'footer-manager' && child.tagName === 'SPAN' && child.parentElement === el;
-                child.setAttribute('contenteditable', managerName ? 'true' : 'false');
+                const editId = el.getAttribute('data-page-edit-id');
+                const managerName = editId === 'footer-manager' && child.tagName === 'SPAN' && child.parentElement === el;
+                // Keep the fixed label bold/non-editable, but allow editing the text
+                // inside the address and working-hours spans.
+                const footerValue = (editId === 'footer-school-address' || editId === 'footer-working-hours') &&
+                    child.tagName === 'SPAN' && child.parentElement === el;
+                child.setAttribute('contenteditable', managerName || footerValue ? 'true' : 'false');
             });
             el.classList.add('outline-dashed','outline-2','outline-navy','p-0.5');
         } else {
