@@ -1321,7 +1321,7 @@
                         <i class="fa-solid fa-calendar-check text-gold"></i>
                         <span data-page-edit-id="exam-schedules-title">جداول الامتحانات</span>
                     </h2>
-                    <p class="text-sm text-slate-500 mt-2">تظهر صور الجداول تلقائيًا عند إضافتها إلى مجلد الصف المختص.</p>
+                    <p class="text-sm text-slate-500 mt-2">تظهر صورة واحدة لكل صف مباشرة داخل الموقع، ويمكن للإدارة استبدالها أو حذفها.</p>
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <article class="rounded-2xl border border-slate-200 bg-slate-50 p-4 md:p-5 space-y-4">
@@ -8178,9 +8178,9 @@ function ensureAdminPanel(g){
  if(panel)return panel;
  const box=document.getElementById(g.target);if(!box)return null;
  panel=document.createElement('div');panel.id='exam-'+g.key+'-management';panel.className='hidden mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 space-y-2';
- const label=document.createElement('label');label.htmlFor='exam-'+g.key+'-upload';label.className='inline-flex cursor-pointer items-center gap-2 rounded-lg bg-navy px-4 py-2 text-xs font-bold text-white';label.textContent='رفع صور لل'+g.title;
- const input=document.createElement('input');input.id='exam-'+g.key+'-upload';input.type='file';input.accept='image/jpeg,image/png,image/webp,image/gif';input.multiple=true;input.className='hidden';input.addEventListener('change',()=>upload(g.key,input));
- const status=document.createElement('p');status.id='exam-'+g.key+'-status';status.className='text-xs text-slate-600';status.textContent='يمكن رفع أكثر من صورة، بحد أقصى 4 ميجابايت للصورة.';
+ const label=document.createElement('label');label.htmlFor='exam-'+g.key+'-upload';label.className='inline-flex cursor-pointer items-center gap-2 rounded-lg bg-navy px-4 py-2 text-xs font-bold text-white';label.textContent='رفع / استبدال صورة الجدول';
+ const input=document.createElement('input');input.id='exam-'+g.key+'-upload';input.type='file';input.accept='image/jpeg,image/png,image/webp,image/gif';input.multiple=false;input.className='hidden';input.addEventListener('change',()=>upload(g.key,input));
+ const status=document.createElement('p');status.id='exam-'+g.key+'-status';status.className='text-xs text-slate-600';status.textContent='صورة واحدة فقط لكل صف، بحد أقصى 4 ميجابايت.';
  panel.append(label,input,status);box.insertAdjacentElement('afterend',panel);return panel;
 }
 function refreshAuthorization(){
@@ -8192,22 +8192,18 @@ window.refreshExamScheduleAuthorizationUI_=refreshAuthorization;
 function render(g,images){
  const box=document.getElementById(g.target);if(!box)return;
  box.replaceChildren();
- if(!Array.isArray(images)||!images.length){message(box,'لا توجد صورة مضافة حتى الآن');return;}
- box.className='rounded-xl bg-white p-2 flex flex-col gap-4';
- images.forEach((item,n)=>{
-  const url=String(item.url||'');if(!/^https:\/\//i.test(url))return;
-  const card=document.createElement('div');card.className='overflow-hidden rounded-xl border border-slate-200 bg-white';
-  const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.className='block w-full';
-  const img=document.createElement('img');img.src=url;img.alt=item.name||('جدول '+g.title);img.loading=n?'lazy':'eager';img.decoding='async';img.className='block w-full h-auto max-h-[1100px] object-contain';a.appendChild(img);card.appendChild(a);
-  if(driveReady&&admin()&&item.id){
-   const row=document.createElement('div');row.className='flex gap-2 border-t bg-slate-50 p-2';
-   const rep=document.createElement('button');rep.type='button';rep.className='flex-1 rounded-lg bg-amber-100 px-3 py-2 text-xs font-bold text-amber-900';rep.textContent='استبدال';rep.addEventListener('click',()=>replace(g.key,item.id));
-   const del=document.createElement('button');del.type='button';del.className='flex-1 rounded-lg bg-red-100 px-3 py-2 text-xs font-bold text-red-700';del.textContent='حذف';del.addEventListener('click',()=>remove(g.key,item.id));
-   row.append(rep,del);card.appendChild(row);
-  }
-  box.appendChild(card);
- });
- if(!box.children.length)message(box,'لا توجد صورة مضافة حتى الآن');
+ const item=Array.isArray(images)?images.find(x=>x&&/^https:\/\//i.test(String(x.url||''))):null;
+ if(!item){message(box,'لا توجد صورة مضافة حتى الآن');return;}
+ box.className='rounded-xl bg-white p-2';
+ const card=document.createElement('div');card.className='overflow-hidden rounded-xl border border-slate-200 bg-white';
+ const img=document.createElement('img');img.src=String(item.url);img.alt=item.name||('جدول '+g.title);img.loading='lazy';img.decoding='async';img.className='block w-full h-auto max-h-[1100px] object-contain';img.style.cursor='zoom-in';card.appendChild(img);
+ if(driveReady&&admin()&&item.id){
+  const row=document.createElement('div');row.className='flex gap-2 border-t bg-slate-50 p-2';
+  const rep=document.createElement('button');rep.type='button';rep.className='flex-1 rounded-lg bg-amber-100 px-3 py-2 text-xs font-bold text-amber-900';rep.textContent='استبدال';rep.addEventListener('click',()=>replace(g.key,item.id));
+  const del=document.createElement('button');del.type='button';del.className='flex-1 rounded-lg bg-red-100 px-3 py-2 text-xs font-bold text-red-700';del.textContent='حذف';del.addEventListener('click',()=>remove(g.key,item.id));
+  row.append(rep,del);card.appendChild(row);
+ }
+ box.appendChild(card);
 }
 
 function driveFetch(){
@@ -8230,7 +8226,7 @@ async function githubFallback(){
    const res=await fetch('https://api.github.com/repos/'+repo+'/contents/'+path+'?ref='+encodeURIComponent(githubRef),{headers:{Accept:'application/vnd.github+json'},cache:'no-store'});
    if(!res.ok)throw new Error('GitHub API '+res.status);
    const files=await res.json();
-   result[g.key]=(Array.isArray(files)?files:[]).filter(f=>f&&f.type==='file'&&extensions.test(f.name)&&f.download_url).sort((a,b)=>a.name.localeCompare(b.name,'ar')).map(f=>({id:f.sha,name:f.name,url:f.download_url}));
+   result[g.key]=(Array.isArray(files)?files:[]).filter(f=>f&&f.type==='file'&&extensions.test(f.name)&&f.download_url).sort((a,b)=>a.name.localeCompare(b.name,'ar')).slice(0,1).map(f=>({id:f.sha,name:f.name,url:f.download_url}));
   }catch(e){console.warn('[ExamSchedules] GitHub fallback failed:',e);result[g.key]=[];if(box)message(box,'تعذر تحميل الصور الآن. حاول تحديث الصفحة لاحقًا.');}
  }
  return result;
@@ -8259,17 +8255,24 @@ function post(action,fields){
  });
 }
 async function upload(grade,input){
- const files=Array.from(input.files||[]);if(!files.length)return;
- const g=grades.find(x=>x.key===grade);const status=document.getElementById('exam-'+grade+'-status');
+ const file=input.files&&input.files[0];if(!file)return;
+ const status=document.getElementById('exam-'+grade+'-status');
  if(!admin()){alert('يلزم تسجيل الدخول بحساب Google المصرح به وكلمة مرور المسؤول.');input.value='';return;}
  if(!driveReady){alert('خدمة Apps Script لم تُحدّث بدوال جداول الامتحانات بعد. لم يتم رفع أي ملف.');input.value='';return;}
- const allowed=['image/jpeg','image/png','image/webp','image/gif'];const bad=files.find(f=>!allowed.includes(f.type)||f.size>4*1024*1024);
- if(bad){if(status)status.textContent='الملف '+bad.name+' غير مسموح أو أكبر من 4 ميجابايت.';input.value='';return;}
+ const allowed=['image/jpeg','image/png','image/webp','image/gif'];
+ if(!allowed.includes(file.type)||file.size>4*1024*1024){if(status)status.textContent='الصورة غير مسموحة أو أكبر من 4 ميجابايت.';input.value='';return;}
  input.disabled=true;
  try{
-  for(let n=0;n<files.length;n++){const f=files[n];if(status)status.textContent='جارٍ رفع الصورة '+(n+1)+' من '+files.length+'...';const data=await prepareImageUploadData(f,photoAlbumReadFile);await post('uploadExamScheduleImage',{grade,fileName:f.name,mimeType:f.type,data});}
-  if(status)status.textContent='تم رفع الصور بنجاح.';await load(true);
- }catch(e){if(status)status.textContent=e.message||'تعذر رفع الصور.';}
+  if(status)status.textContent='جارٍ حفظ صورة الجدول...';
+  const data=await prepareImageUploadData(file,photoAlbumReadFile);
+  const current=Array.isArray(items[grade])?items[grade][0]:null;
+  const action=current&&current.id?'replaceExamScheduleImage':'uploadExamScheduleImage';
+  const fields={grade,fileName:file.name,mimeType:file.type,data};
+  if(current&&current.id)fields.imageId=current.id;
+  await post(action,fields);
+  if(status)status.textContent='تم حفظ صورة الجدول بنجاح.';
+  await load(true);
+ }catch(e){if(status)status.textContent=e.message||'تعذر رفع الصورة.';}
  finally{input.value='';input.disabled=false;}
 }
 async function replace(grade,imageId){
