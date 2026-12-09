@@ -7923,8 +7923,9 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       const firstGrid = document.getElementById('schedulesGrid');
       const secondGrid = document.getElementById('secondGradeSchedulesGrid');
       if (!firstGrid && !secondGrid) return { text: 'تعذر قراءة قوائم الفصول حاليًا. افتح قسم قوائم الفصول ثم اسألني عن العدد المعروض.', tab: 'schedules', label: 'قوائم الفصول' };
-      const firstCount = firstGrid ? firstGrid.children.length : 0;
-      const secondCount = secondGrid ? secondGrid.children.length : 0;
+      const countUploadedLists = grid => grid ? Array.from(grid.children).filter(card => card.querySelector('img[src]')).length : 0;
+      const firstCount = countUploadedLists(firstGrid);
+      const secondCount = countUploadedLists(secondGrid);
       if (!firstCount && !secondCount) return { text: 'لم تُحمّل بطاقات قوائم الفصول في الصفحة بعد؛ لا أستطيع تأكيد العدد. افتح قسم قوائم الفصول وحدّث القوائم ثم أعد السؤال.', tab: 'schedules', label: 'قوائم الفصول' };
       return { text: 'عدد قوائم الفصول المعروضة حاليًا: الصف الأول الثانوي ' + firstCount + ' قائمة، والصف الثاني الثانوي ' + secondCount + ' قائمة. الإجمالي ' + (firstCount + secondCount) + ' قائمة.', tab: 'schedules', label: 'قوائم الفصول' };
     }
