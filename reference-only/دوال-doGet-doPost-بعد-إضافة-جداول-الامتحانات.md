@@ -281,7 +281,7 @@ function doPost(e) {
       "replaceExamScheduleImage",
       "deleteExamScheduleImage"
     ].includes(action)) {
-      return photoAlbumPostMessage(p, {
+      return examSchedulePostMessage_(p, {
         success: false,
         message: message
       });
