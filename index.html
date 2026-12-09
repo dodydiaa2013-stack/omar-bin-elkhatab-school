@@ -300,6 +300,12 @@
     html[data-admin-entry="true"] #adminModal > [role="dialog"] > button[aria-label="إغلاق نافذة تسجيل الدخول"] {
         display: none !important;
     }
+
+    /* أدوات الزوار لا تظهر داخل رابط الإدارة، حتى قبل تسجيل الدخول. */
+    html[data-admin-entry="true"] #school-chatbot-launcher,
+    html[data-admin-entry="true"] #school-chatbot-panel {
+        display: none !important;
+    }
 </style>
 <script>
     // تعريف رابط خادم الإنتاج قبل سكربت التحميل المبكر لتجنب ReferenceError.
@@ -2839,6 +2845,9 @@ window.addEventListener('DOMContentLoaded', () => {
             }
 
             const canManage = hasDualAdminAuthorization();
+            // أظهر زر الرجوع لأعلى في رابط الإدارة بعد اكتمال التحققين فقط.
+            document.documentElement.toggleAttribute('data-admin-authenticated', canManage);
+            window.dispatchEvent(new Event('admin-auth-state-change'));
 
             const adminBadge = document.getElementById('adminBadge');
             if (adminBadge) adminBadge.classList.toggle('hidden', !canManage);
@@ -8145,8 +8154,14 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
   'use strict';
   const button = document.getElementById('back-to-top');
   if (!button) return;
-  const updateVisibility = () => { button.hidden = window.scrollY <= 350; };
+  const adminEntry = document.documentElement.getAttribute('data-admin-entry') === 'true';
+  const updateVisibility = () => {
+    const adminAuthorized = !adminEntry ||
+      document.documentElement.hasAttribute('data-admin-authenticated');
+    button.hidden = window.scrollY <= 350 || !adminAuthorized;
+  };
   window.addEventListener('scroll', updateVisibility, { passive: true });
+  window.addEventListener('admin-auth-state-change', updateVisibility);
   updateVisibility();
   button.addEventListener('click', () => {
     const reduceMotion = window.matchMedia &&
