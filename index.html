@@ -239,7 +239,8 @@
     html[data-current-tab="tablet"] #tab-home,
     html[data-current-tab="schedules"] #tab-home,
     html[data-current-tab="alerts"] #tab-home,
-    html[data-current-tab="student-queries"] #tab-home {
+    html[data-current-tab="student-queries"] #tab-home,
+    html[data-current-tab="exam-schedules"] #tab-home {
         color: #cbd5e1;
         border-bottom-color: transparent;
     }
@@ -250,7 +251,8 @@
     html[data-current-tab="tablet"] #tab-tablet,
     html[data-current-tab="schedules"] #tab-schedules,
     html[data-current-tab="alerts"] #tab-alerts,
-    html[data-current-tab="student-queries"] #tab-student-queries {
+    html[data-current-tab="student-queries"] #tab-student-queries,
+    html[data-current-tab="exam-schedules"] #tab-exam-schedules {
         color: #F59E0B;
         border-bottom-color: #F59E0B;
     }
@@ -260,12 +262,13 @@
     html[data-current-tab="tablet"] #content-tablet,
     html[data-current-tab="schedules"] #content-schedules,
     html[data-current-tab="alerts"] #content-alerts,
-    html[data-current-tab="student-queries"] #content-student-queries { display: block !important; }
+    html[data-current-tab="student-queries"] #content-student-queries,
+    html[data-current-tab="exam-schedules"] #content-exam-schedules { display: block !important; }
 
 </style>
 <script>
     (() => {
-        const validTabs = ['home', 'results', 'leaders', 'tablet', 'schedules', 'alerts', 'student-queries'];
+        const validTabs = ['home', 'results', 'leaders', 'tablet', 'schedules', 'exam-schedules', 'alerts', 'student-queries'];
         let tabId = 'home';
         try {
             // احتفظ بالقسم الموجود في رابط الصفحة، حتى عند تحديث الصفحة (Refresh).
@@ -498,7 +501,9 @@
                 <button onclick="switchTab('tablet')" id="tab-tablet" class="tab-btn px-5 py-3 font-bold text-sm border-b-4 border-transparent text-slate-300 hover:text-white flex items-center gap-2 whitespace-nowrap transition">
                     <i class="fa-solid fa-tablet-screen-button"></i><span data-page-edit-id="auto-21be9ba56301b173">التطوير التكنولوجي والتابلت</span></button>
                 <button onclick="switchTab('schedules')" id="tab-schedules" class="tab-btn px-5 py-3 font-bold text-sm border-b-4 border-transparent text-slate-300 hover:text-white flex items-center gap-2 whitespace-nowrap transition">
-                    <i class="fa-solid fa-calendar-days"></i><span data-page-edit-id="auto-539f0a245831829a">قوائم الفصول وجداول الامتحانات</span></button>
+                    <i class="fa-solid fa-list-ol"></i><span data-page-edit-id="auto-539f0a245831829a">قوائم الفصول</span></button>
+                <button onclick="switchTab('exam-schedules')" id="tab-exam-schedules" class="tab-btn px-5 py-3 font-bold text-sm border-b-4 border-transparent text-slate-300 hover:text-white flex items-center gap-2 whitespace-nowrap transition">
+                    <i class="fa-solid fa-calendar-check"></i><span data-page-edit-id="exam-schedules-tab-title">جداول الامتحانات</span></button>
                 <button onclick="switchTab('alerts')" id="tab-alerts" class="tab-btn px-5 py-3 font-bold text-sm border-b-4 border-transparent text-slate-300 hover:text-white flex items-center gap-2 whitespace-nowrap transition">
                     <i class="fa-solid fa-images"></i><span data-page-edit-id="auto-6b994fdf8db2b321">معرض الاخبار والصور والأنشطة</span></button>
                 <button onclick="switchTab('student-queries')" id="tab-student-queries" class="tab-btn px-5 py-3 font-bold text-sm border-b-4 border-transparent text-slate-300 hover:text-white flex items-center gap-2 whitespace-nowrap transition">
@@ -1303,6 +1308,49 @@
             </div>
         </section>
 
+        <!-- TAB: EXAMINATION SCHEDULES -->
+        <section id="content-exam-schedules" class="tab-content hidden space-y-6">
+            <div class="flex justify-start mb-3">
+                <button type="button" onclick="switchTab('home')" class="inline-flex items-center gap-2 bg-navy hover:bg-navy-light text-white font-bold text-sm px-4 py-2 rounded-lg shadow-sm transition focus:outline-none focus:ring-2 focus:ring-gold">
+                    <i class="fa-solid fa-house"></i><span>الرئيسية</span>
+                </button>
+            </div>
+
+            <div class="bg-white rounded-2xl p-5 md:p-6 border border-slate-200 shadow-sm space-y-6">
+                <div class="border-b border-slate-100 pb-4">
+                    <h2 class="text-2xl font-bold text-navy flex items-center gap-2">
+                        <i class="fa-solid fa-calendar-check text-gold"></i>
+                        <span data-page-edit-id="exam-schedules-title">جداول الامتحانات</span>
+                    </h2>
+                    <p class="text-sm text-slate-500 mt-2">اختر الصف للاطلاع على جدول الامتحانات.</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <article class="rounded-2xl border border-slate-200 bg-slate-50 p-4 md:p-5 space-y-4">
+                        <h3 class="text-lg md:text-xl font-extrabold text-navy flex items-center gap-2">
+                            <i class="fa-solid fa-graduation-cap text-gold"></i>
+                            <span data-page-edit-id="exam-first-grade-title">جدول امتحانات الصف الأول الثانوي</span>
+                        </h3>
+                        <div class="min-h-64 aspect-[3/4] rounded-xl border-2 border-dashed border-slate-300 bg-white flex flex-col items-center justify-center gap-3 text-center p-5" aria-label="مكان صورة جدول امتحانات الصف الأول الثانوي">
+                            <i class="fa-regular fa-image text-4xl text-slate-300" aria-hidden="true"></i>
+                            <p class="font-bold text-slate-500">سيتم إضافة صورة الجدول هنا</p>
+                        </div>
+                    </article>
+
+                    <article class="rounded-2xl border border-slate-200 bg-slate-50 p-4 md:p-5 space-y-4">
+                        <h3 class="text-lg md:text-xl font-extrabold text-navy flex items-center gap-2">
+                            <i class="fa-solid fa-graduation-cap text-gold"></i>
+                            <span data-page-edit-id="exam-second-grade-title">جدول امتحانات الصف الثاني الثانوي</span>
+                        </h3>
+                        <div class="min-h-64 aspect-[3/4] rounded-xl border-2 border-dashed border-slate-300 bg-white flex flex-col items-center justify-center gap-3 text-center p-5" aria-label="مكان صورة جدول امتحانات الصف الثاني الثانوي">
+                            <i class="fa-regular fa-image text-4xl text-slate-300" aria-hidden="true"></i>
+                            <p class="font-bold text-slate-500">سيتم إضافة صورة الجدول هنا</p>
+                        </div>
+                    </article>
+                </div>
+            </div>
+        </section>
+
         <!-- TAB 5: INDEPENDENT SCHOOL PHOTO ALBUMS -->
         <section id="content-alerts" class="tab-content hidden space-y-6">
             <div class="flex justify-start mb-3">
@@ -2077,7 +2125,7 @@ window.addEventListener('DOMContentLoaded', () => {
             }
         }
 
-        const VALID_TAB_IDS = ['home', 'results', 'leaders', 'tablet', 'schedules', 'alerts', 'student-queries'];
+        const VALID_TAB_IDS = ['home', 'results', 'leaders', 'tablet', 'schedules', 'exam-schedules', 'alerts', 'student-queries'];
 
         function initializeTabNavigation() {
             const decodeRequestedTab = () => {
