@@ -17,3 +17,11 @@
         justify-self: center;
     }
 }
+/* Preserve the existing tablet-and-desktop footer alignment in generated CSS. */
+@media (min-width: 768px) {
+    .footer-quick-links-column {
+        width: fit-content;
+        max-width: 100%;
+        justify-self: center;
+    }
+}
