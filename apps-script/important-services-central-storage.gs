@@ -77,7 +77,7 @@ function getImportantServicesStoreFile_() {
 function validateImportantServicesUrl_(value, isEmbed) {
   const url = String(value || "").trim();
   if (!url) return "";
-  if (url.length > 1000 || /[\\u0000-\\u0020\\\\]/.test(url)) {
+  if (url.length > 1000 || /[\u0000-\u0020\\]/.test(url)) {
     throw new Error("أحد روابط الخدمات غير صالح؛ يجب أن يكون عنوان HTTPS كاملًا.");
   }
 
@@ -99,16 +99,15 @@ function validateImportantServicesUrl_(value, isEmbed) {
 
   if (isEmbed) {
     const googleForms = host === "docs.google.com" &&
-      /^\\/forms\\/(?:d\\/e\\/|u\\/\\d+\\/d\\/e\\/)/i.test(parsed.pathname);
+      /^\/forms\/(?:d\/e\/|u\/\d+\/d\/e\/)/i.test(parsed.pathname);
     const microsoftFormsHost = host === "forms.office.com" || host.endsWith(".forms.office.com");
-    const microsoftFormsPath = /^\\/(?:Pages\\/ResponsePage\\.aspx|r\\/)/i.test(parsed.pathname);
+    const microsoftFormsPath = /^\/(?:Pages\/ResponsePage\.aspx|r\/)/i.test(parsed.pathname);
     if (!(googleForms || (microsoftFormsHost && microsoftFormsPath))) {
       throw new Error("التضمين مسموح فقط بروابط نماذج Google Forms أو Microsoft Forms.");
     }
   }
   return parsed.href;
 }
-
 function validateImportantServicesSettings_(input) {
   if (!input || typeof input !== "object" || Array.isArray(input)) {
     throw new Error("بيانات إعدادات الخدمات غير صالحة.");
@@ -152,6 +151,9 @@ function validateImportantServicesSettings_(input) {
     ids[id] = true;
     if (category !== "links" && category !== "forms") {
       throw new Error("نوع إحدى الخدمات غير مسموح.");
+    }
+    if (embedUrl && category !== "forms") {
+      throw new Error("تضمين النماذج مسموح داخل تبويب النماذج الإلكترونية فقط.");
     }
     if (!itemTitle || itemTitle.length > 120 || description.length > 500 ||
         !buttonLabel || buttonLabel.length > 60 || (!url && !embedUrl)) {
