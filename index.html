@@ -7683,6 +7683,12 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
   #school-chatbot-panel .scb-suggestions button{border:1px solid #cbd7e8;border-radius:999px;background:#fff;color:#17365f;padding:6px 9px;font:inherit;font-size:11px;cursor:pointer}
   #school-chatbot-panel .scb-suggestions-label{flex-basis:100%;font-size:11px;font-weight:800;color:#64748b;margin:5px 2px 0}
   #school-chatbot-panel .scb-open-result{display:block;margin-top:8px;border:0;border-radius:8px;background:#17365f;color:#fff;padding:7px 11px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+  #school-chatbot-panel .scb-image-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+  #school-chatbot-panel .scb-image-card{min-width:0;overflow:hidden;border:1px solid #dbe3ef;border-radius:10px;background:#fff;padding:6px}
+  #school-chatbot-panel .scb-image-preview{display:block;width:100%;overflow:hidden;border:0;border-radius:7px;background:#e8edf5;cursor:pointer}
+  #school-chatbot-panel .scb-image-preview img{display:block;width:100%;height:105px;object-fit:cover}
+  #school-chatbot-panel .scb-image-caption{margin-top:6px;color:#334155;font-size:10px;line-height:1.5;overflow-wrap:anywhere}
+  #school-chatbot-panel .scb-image-card .scb-open-result{width:100%;font-size:10px;padding:6px}
   #school-chatbot-panel .scb-feedback{display:flex;align-items:center;gap:6px;margin-top:8px;padding-top:7px;border-top:1px solid #e8edf4;font-size:10px;color:#64748b}
   #school-chatbot-panel .scb-feedback button{border:1px solid #d7dfeb;border-radius:7px;background:#fff;color:#334155;padding:4px 7px;font:inherit;cursor:pointer}
   #school-chatbot-panel .scb-feedback button[aria-pressed="true"]{background:#e7eef9;border-color:#7894bd;color:#10264d}
@@ -8076,7 +8082,47 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       };
     }
 
-    if (asksAlbum || asksImage) {
+    if (asksImage) {
+      const genericImageTerms = new Set(['صور','صوره','الصوره','الصور','اعرض','عرض','هات','عايز','عاوزه','موجوده','موجود','في','من','عن','المدرسه','مدرسه','معرض','البوم','البومات','نشاط','انشطه']);
+      const terms = [...new Set(words(question).filter(word => !genericImageTerms.has(word)))];
+      const photoResults = [];
+      albums.forEach(album => {
+        const sourceImages = Array.isArray(album.images)
+          ? album.images
+          : (Array.isArray(album.media) ? album.media.filter(item => item && item.type !== 'video') : []);
+        sourceImages.forEach((photo, index) => {
+          const url = getSafeHttpsUrl(photo && photo.url);
+          if (!url) return;
+          const name = String(photo.name || ('صورة ' + (index + 1)));
+          const albumTitle = String(album.title || 'ألبوم بدون عنوان');
+          const haystack = normalize(name + ' ' + albumTitle + ' ' + String(album.description || ''));
+          const score = terms.reduce((sum, term) => sum + (haystack.includes(term) ? (term.length > 3 ? 3 : 1) : 0), 0);
+          photoResults.push({ url, name, albumTitle, albumId: String(album.id || ''), score });
+        });
+      });
+      const rankedPhotos = photoResults.sort((a, b) => b.score - a.score);
+      const matches = terms.length
+        ? rankedPhotos.filter(photo => photo.score > 0).slice(0, 6)
+        : rankedPhotos.slice(0, 6);
+      if (!matches.length) {
+        return {
+          text: photoResults.length
+            ? 'لم أجد صورًا تطابق وصفك في الألبومات الحالية. جرّب اسم النشاط أو المناسبة أو اسم الألبوم.'
+            : 'لم أتمكن من قراءة روابط الصور من بيانات الألبومات حاليًا. يمكنك فتح معرض الصور والأنشطة لمراجعة الألبومات.',
+          tab: 'alerts',
+          label: 'معرض الصور والأنشطة'
+        };
+      }
+      return {
+        text: (terms.length ? 'وجدت الصور الأقرب لوصفك:' : 'دي بعض الصور المنشورة في ألبومات المدرسة:') +
+          '\\nعدد النتائج المعروضة: ' + matches.length + (photoResults.length > matches.length ? ' من أصل ' + photoResults.length + ' صورة متاحة.' : '.'),
+        tab: 'alerts',
+        label: 'معرض الصور والأنشطة',
+        images: matches
+      };
+    }
+
+    if (asksAlbum) {
       const summary = albums.slice(0, 8).map(album =>
         '• ' + String(album.title || 'ألبوم بدون عنوان') + ': ' + getImages(album) + ' صورة، ' + getVideos(album).length + ' فيديو'
       );
@@ -8242,36 +8288,46 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     addMessage('تم فتح قسم ' + label + ' لك. يمكنك الآن تصفح محتوياته.', 'bot');
   }
 
+  function resolveFollowUpQuestion(question, previousQuestion) {
+    const current = normalize(question);
+    const followUpStart = /^(طب|طيب|كمان|وكمان|وفيه|وفيها|وكم|وده|دي|ده|ماذا عن|وماذا عن|هل فيها|هل فيه)/;
+    if (!previousQuestion || !followUpStart.test(current)) return question;
+    // اربط الضمير بالسؤال السابق مع إبقاء نص سؤال الزائر الأصلي كما هو في سجل المحادثة.
+    return String(previousQuestion).trim() + '، ' + question;
+  }
+
   async function submitQuestion(question) {
     const clean = String(question || '').trim().slice(0, 240);
     if (!clean) return;
+    const previousUserQuestion = [...conversation].reverse().find(record => record.type === 'user')?.text || '';
+    const resolvedQuestion = resolveFollowUpQuestion(clean, previousUserQuestion);
     addMessage(clean, 'user');
     input.value = '';
 
     // طلب فتح القسم له الأولوية على البحث في بيانات الوسائط.
-    const asksToOpen = /(افتح|افتحلي|اذهب|روح|وديني|انتقل|اعرض لي القسم|اعرض القسم|دخول القسم)/.test(normalize(clean));
+    const asksToOpen = /(افتح|افتحلي|اذهب|روح|وديني|انتقل|اعرض لي القسم|اعرض القسم|دخول القسم)/.test(normalize(resolvedQuestion));
     if (!asksToOpen) {
-      const mediaAnswer = await answerMediaQuestion(clean);
+      const mediaAnswer = await answerMediaQuestion(resolvedQuestion);
       if (mediaAnswer) {
         addSearchAnswer(mediaAnswer);
         return;
       }
     }
 
-    const liveAnswer = answerLiveQuestion(clean);
+    const liveAnswer = answerLiveQuestion(resolvedQuestion);
     if (liveAnswer) {
       addSearchAnswer(liveAnswer);
       return;
     }
 
     // لا نفتح القسم لمجرد ذكر اسمه؛ نفتح فقط عندما يطلب الزائر الانتقال إليه صراحة.
-    const shortcut = asksToOpen ? getSectionShortcut(clean) : null;
+    const shortcut = asksToOpen ? getSectionShortcut(resolvedQuestion) : null;
     if (shortcut) {
       openChatbotSection(shortcut.tab, shortcut.label, shortcut.scrollTarget);
       return;
     }
 
-    const answer = answerQuestion(clean);
+    const answer = answerQuestion(resolvedQuestion);
     if (answer && typeof answer === 'object' && typeof answer.text === 'string') {
       addSearchAnswer(answer);
     } else {
@@ -8304,6 +8360,49 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
         });
         item.insertBefore(button, item.querySelector('.scb-feedback'));
       });
+    }
+    if (Array.isArray(result.images) && result.images.length) {
+      const gallery = document.createElement('div');
+      gallery.className = 'scb-image-results';
+      result.images.forEach(photo => {
+        const card = document.createElement('div');
+        card.className = 'scb-image-card';
+        const preview = document.createElement('button');
+        preview.type = 'button';
+        preview.className = 'scb-image-preview';
+        preview.setAttribute('aria-label', 'فتح ألبوم ' + photo.albumTitle);
+        const image = document.createElement('img');
+        image.src = photo.url;
+        image.alt = photo.name;
+        image.loading = 'lazy';
+        image.decoding = 'async';
+        image.onerror = () => { card.remove(); };
+        preview.appendChild(image);
+        preview.addEventListener('click', () => {
+          openChatbotSection('alerts', 'معرض الصور والأنشطة');
+          window.setTimeout(() => {
+            if (typeof window.openPhotoAlbum === 'function') window.openPhotoAlbum(photo.albumId);
+            else if (typeof openPhotoAlbum === 'function') openPhotoAlbum(photo.albumId);
+          }, 250);
+        });
+        const caption = document.createElement('div');
+        caption.className = 'scb-image-caption';
+        caption.textContent = photo.name + ' — ' + photo.albumTitle;
+        const openAlbum = document.createElement('button');
+        openAlbum.type = 'button';
+        openAlbum.className = 'scb-open-result';
+        openAlbum.textContent = 'فتح الألبوم';
+        openAlbum.addEventListener('click', () => {
+          openChatbotSection('alerts', 'معرض الصور والأنشطة');
+          window.setTimeout(() => {
+            if (typeof window.openPhotoAlbum === 'function') window.openPhotoAlbum(photo.albumId);
+            else if (typeof openPhotoAlbum === 'function') openPhotoAlbum(photo.albumId);
+          }, 250);
+        });
+        card.append(preview, caption, openAlbum);
+        gallery.appendChild(card);
+      });
+      item.insertBefore(gallery, item.querySelector('.scb-feedback'));
     }
     persistConversation();
     messages.scrollTop = messages.scrollHeight;
