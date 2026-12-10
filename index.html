@@ -3186,9 +3186,9 @@ window.addEventListener('DOMContentLoaded', () => {
         function deriveImportantServiceOriginalUrl_(raw) {
             const value = String(raw || '').trim();
             if (!value) return '';
-            const match = value.match(/<iframe\\b[^>]*\\bsrc\\s*=\\s*["']([^"']+)["'][^>]*>/i)
-                || value.match(/\\bsrc\\s*=\\s*["']([^"']+)["']/i);
-            const candidate = match ? (match[1] || match[2]) : value;
+            const match = value.match(/<iframe\b[^>]*\bsrc\s*=\s*["']([^"']+)["'][^>]*>/i)
+                || value.match(/\bsrc\s*=\s*["']([^"']+)["']/i);
+            const candidate = match ? match[1] : value;
             try {
                 const url = new URL(candidate);
                 if (url.protocol !== 'https:' || url.username || url.password || (url.port && url.port !== '443')) return '';
