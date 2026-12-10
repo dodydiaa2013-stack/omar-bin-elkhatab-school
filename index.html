@@ -514,6 +514,8 @@
                     <i class="fa-solid fa-images"></i><span data-page-edit-id="auto-6b994fdf8db2b321">معرض الاخبار والصور والأنشطة</span></button>
                 <button onclick="switchTab('student-queries')" id="tab-student-queries" class="tab-btn px-5 py-3 font-bold text-sm border-b-4 border-transparent text-slate-300 hover:text-white flex items-center gap-2 whitespace-nowrap transition">
                     <i class="fa-solid fa-magnifying-glass"></i><span data-page-edit-id="auto-9849dc26ebf4bac8">استعلامات طلابية</span></button>
+                <button onclick="switchTab('important-services')" id="tab-important-services" class="tab-btn px-5 py-3 font-bold text-sm border-b-4 border-transparent text-slate-300 hover:text-white flex items-center gap-2 whitespace-nowrap transition">
+                    <i class="fa-solid fa-link"></i><span>روابط وخدمات إلكترونية هامة</span></button>
             </div>
         </nav>
     </header>
@@ -1461,6 +1463,78 @@
             </div></div>
         </section>
 
+
+        <!-- TAB: IMPORTANT LINKS & ONLINE SERVICES -->
+        <section id="content-important-services" class="tab-content hidden space-y-6" dir="rtl">
+            <div class="flex justify-start mb-3">
+                <button type="button" onclick="switchTab('home')" class="inline-flex items-center gap-2 bg-navy hover:bg-navy-light text-white font-bold text-sm px-4 py-2 rounded-lg shadow-sm">
+                    <i class="fa-solid fa-house"></i> الرئيسية
+                </button>
+            </div>
+            <div class="rounded-2xl border border-slate-200 bg-white p-5 md:p-7 shadow-sm space-y-6">
+                <div class="text-center space-y-2">
+                    <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-blue-800 text-2xl"><i class="fa-solid fa-laptop-file"></i></div>
+                    <h2 class="text-2xl md:text-3xl font-extrabold text-navy">روابط وخدمات إلكترونية هامة</h2>
+                    <p class="mx-auto max-w-2xl text-sm leading-7 text-slate-500">خدمات وروابط إلكترونية تساعد الطلاب وأولياء الأمور على الوصول إلى الخدمات والنماذج المدرسية بسهولة.</p>
+                </div>
+                <div class="flex flex-wrap justify-center gap-2 border-b border-slate-100 pb-4" role="tablist" aria-label="أنواع الخدمات الإلكترونية">
+                    <button type="button" class="important-service-view rounded-xl bg-navy px-5 py-3 text-sm font-bold text-white shadow-sm" data-service-view="links" role="tab" aria-selected="true">
+                        <i class="fa-solid fa-link ml-1"></i> روابط إلكترونية هامة
+                    </button>
+                    <button type="button" class="important-service-view rounded-xl bg-slate-100 px-5 py-3 text-sm font-bold text-slate-700" data-service-view="forms" role="tab" aria-selected="false">
+                        <i class="fa-solid fa-rectangle-list ml-1"></i> نماذج وخدمات إلكترونية
+                    </button>
+                </div>
+                <div id="important-service-links" class="grid grid-cols-1 md:grid-cols-2 gap-4" role="tabpanel" aria-label="الروابط الإلكترونية"></div>
+                <div id="important-service-forms" class="hidden space-y-4" role="tabpanel" aria-label="النماذج الإلكترونية"></div>
+                <div id="important-services-empty" class="hidden rounded-xl border-2 border-dashed border-slate-200 bg-slate-50 p-8 text-center text-sm text-slate-500">
+                    لا توجد خدمات منشورة في هذا القسم حتى الآن.
+                </div>
+            </div>
+
+            <section id="important-services-preview-manager" class="hidden rounded-2xl border-2 border-amber-300 bg-amber-50 p-4 md:p-6 space-y-4" aria-label="معاينة إدارة الروابط والخدمات">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="text-lg font-extrabold text-navy flex items-center gap-2"><i class="fa-solid fa-screwdriver-wrench text-amber-600"></i> معاينة إدارة الروابط والخدمات</h3>
+                    <span class="rounded-full bg-amber-200 px-3 py-1 text-xs font-bold text-amber-900">وضع تجريبي</span>
+                </div>
+                <p class="rounded-lg bg-white/80 p-3 text-xs leading-6 text-amber-950">
+                    هذه لوحة تجريبية لمراجعة التصميم والتفاعل فقط. التغييرات هنا تُحفظ في متصفح المعاينة الحالي ولا تنتقل إلى أجهزة أخرى. لن يتم اعتماد الحفظ الدائم أو ربطه بإدارة الإنتاج قبل تجهيز نقطة حفظ آمنة والتحقق منها على Apps Script.
+                </p>
+                <form id="important-service-editor" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <input type="hidden" id="important-service-edit-id">
+                    <div class="space-y-1">
+                        <label for="important-service-type" class="block text-xs font-bold text-navy">نوع الخدمة</label>
+                        <select id="important-service-type" class="w-full rounded-lg border border-slate-300 bg-white p-3 text-sm">
+                            <option value="link">رابط إلكتروني مع شرح</option>
+                            <option value="form">نموذج Google أو Microsoft</option>
+                        </select>
+                    </div>
+                    <div class="space-y-1">
+                        <label for="important-service-title" class="block text-xs font-bold text-navy">اسم الخدمة</label>
+                        <input id="important-service-title" required maxlength="100" class="w-full rounded-lg border border-slate-300 bg-white p-3 text-sm" placeholder="مثال: بوابة التعليم الإلكتروني">
+                    </div>
+                    <div class="md:col-span-2 space-y-1">
+                        <label for="important-service-description" class="block text-xs font-bold text-navy">شرح وظيفة الرابط أو النموذج</label>
+                        <textarea id="important-service-description" maxlength="500" rows="2" class="w-full rounded-lg border border-slate-300 bg-white p-3 text-sm" placeholder="اكتب للطالب ما الذي سيجده عند فتح الخدمة..."></textarea>
+                    </div>
+                    <div class="md:col-span-2 space-y-1">
+                        <label for="important-service-url" id="important-service-url-label" class="block text-xs font-bold text-navy">رابط الخدمة</label>
+                        <textarea id="important-service-url" required rows="2" class="w-full rounded-lg border border-slate-300 bg-white p-3 text-sm" dir="ltr" placeholder="https://..."></textarea>
+                        <p id="important-service-url-help" class="text-xs leading-5 text-slate-500">أدخل رابطًا يبدأ بـ https://</p>
+                    </div>
+                    <div class="md:col-span-2 flex flex-wrap gap-2">
+                        <button type="submit" class="rounded-lg bg-navy px-5 py-3 text-sm font-bold text-white hover:bg-navy-light"><i class="fa-solid fa-floppy-disk ml-1"></i> حفظ في المعاينة</button>
+                        <button type="button" id="important-service-cancel-edit" class="hidden rounded-lg bg-slate-200 px-5 py-3 text-sm font-bold text-slate-700">إلغاء التعديل</button>
+                        <span id="important-service-editor-status" class="self-center text-xs text-slate-600" role="status" aria-live="polite"></span>
+                    </div>
+                </form>
+                <div class="border-t border-amber-200 pt-4 space-y-2">
+                    <h4 class="font-bold text-navy">الخدمات المضافة في هذه المعاينة</h4>
+                    <div id="important-service-admin-list" class="space-y-2"></div>
+                </div>
+            </section>
+        </section>
+
     </main>
 
     <!-- Footer -->
@@ -2122,7 +2196,7 @@ window.addEventListener('DOMContentLoaded', () => {
             }
         }
 
-        const VALID_TAB_IDS = ['home', 'results', 'leaders', 'tablet', 'schedules', 'exam-schedules', 'alerts', 'student-queries'];
+        const VALID_TAB_IDS = ['home', 'results', 'leaders', 'tablet', 'schedules', 'exam-schedules', 'alerts', 'student-queries', 'important-services'];
 
         function initializeTabNavigation() {
             const decodeRequestedTab = () => {
@@ -9020,6 +9094,211 @@ async function remove(grade,imageId){
 const tab=document.getElementById('tab-exam-schedules');if(tab)tab.addEventListener('click',()=>load(true));
 if((location.hash||'').replace(/^#/,'')==='exam-schedules'){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>load(true),{once:true});else load(true);}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',refreshAuthorization,{once:true});else refreshAuthorization();
+})();
+</script>
+
+
+<script id="important-links-services-preview">
+(() => {
+  'use strict';
+  const previewMode = location.hostname.endsWith('.vercel.app');
+  const storageKey = 'obkImportantServicesPreviewV1';
+  const manager = document.getElementById('important-services-preview-manager');
+  const linksBox = document.getElementById('important-service-links');
+  const formsBox = document.getElementById('important-service-forms');
+  const emptyBox = document.getElementById('important-services-empty');
+  const editor = document.getElementById('important-service-editor');
+  if (!linksBox || !formsBox || !editor) return;
+
+  const starterItems = [
+    { id:'demo-link-1', type:'link', title:'بوابة التعليم الإلكتروني', description:'أضف رابط البوابة التي يستخدمها الطلاب للوصول إلى الخدمات التعليمية.', url:'', visible:true },
+    { id:'demo-link-2', type:'link', title:'خدمات وزارة التربية والتعليم', description:'مساحة مخصصة لإضافة رابط الخدمات الرسمية مع توضيح طريقة الاستفادة منها.', url:'', visible:true },
+    { id:'demo-form-1', type:'form', title:'نموذج تسجيل بيانات الطالب', description:'يمكنك لاحقًا وضع نموذج Google Forms أو Microsoft Forms ليملأه الطالب داخل موقع المدرسة.', url:'', visible:true }
+  ];
+  let items = loadItems();
+  let activeView = 'links';
+
+  function loadItems() {
+    if (!previewMode) return starterItems.slice();
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey) || 'null');
+      return Array.isArray(saved) ? saved.filter(validStoredItem) : starterItems.slice();
+    } catch (_) { return starterItems.slice(); }
+  }
+  function validStoredItem(item) {
+    return item && typeof item === 'object' && ['link','form'].includes(item.type) &&
+      typeof item.title === 'string' && typeof item.description === 'string' &&
+      typeof item.url === 'string' && typeof item.visible === 'boolean';
+  }
+  function persist() {
+    if (!previewMode) return false;
+    try { localStorage.setItem(storageKey, JSON.stringify(items)); return true; }
+    catch (_) { return false; }
+  }
+  function node(tag, className, text) {
+    const el = document.createElement(tag);
+    if (className) el.className = className;
+    if (text !== undefined) el.textContent = text;
+    return el;
+  }
+  function icon(name, className) {
+    const el = node('i', 'fa-solid ' + name + (className ? ' ' + className : ''));
+    el.setAttribute('aria-hidden','true');
+    return el;
+  }
+  function safeLink(value) {
+    try {
+      const url = new URL(String(value || '').trim());
+      return url.protocol === 'https:' ? url.href : '';
+    } catch (_) { return ''; }
+  }
+  function embedUrl(value) {
+    let raw = String(value || '').trim();
+    const match = raw.match(/<iframe\b[^>]*\bsrc\s*=\s*["']([^"']+)["']/i);
+    if (match) raw = match[1].replace(/&amp;/g, '&');
+    try {
+      const url = new URL(raw);
+      const host = url.hostname.toLowerCase();
+      const allowed = host === 'docs.google.com' || host === 'forms.office.com' ||
+        host === 'forms.microsoft.com' || host === 'forms.office365.com';
+      if (url.protocol !== 'https:' || !allowed) return '';
+      if (host === 'docs.google.com' && /\/forms\//i.test(url.pathname)) {
+        url.searchParams.set('embedded','true');
+      }
+      if (host.startsWith('forms.') && /office\.com$|microsoft\.com$/.test(host)) {
+        url.searchParams.set('embed','true');
+      }
+      return url.href;
+    } catch (_) { return ''; }
+  }
+  function renderLink(item) {
+    const card = node('article','group flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md');
+    const top = node('div','flex items-start gap-3');
+    const badge = node('div','flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-xl text-blue-800');
+    badge.append(icon('fa-arrow-up-right-from-square'));
+    const copy = node('div','min-w-0 flex-1');
+    copy.append(node('h3','font-extrabold text-navy text-base',item.title),node('p','mt-2 text-sm leading-6 text-slate-600',item.description || ''));
+    top.append(badge,copy); card.append(top);
+    const action = item.url ? node('a','mt-auto inline-flex items-center justify-center gap-2 rounded-lg bg-navy px-4 py-3 text-sm font-bold text-white hover:bg-navy-light','فتح الخدمة') : node('span','mt-auto inline-flex items-center justify-center gap-2 rounded-lg bg-slate-100 px-4 py-3 text-xs font-bold text-slate-500','بانتظار إضافة الرابط من الإدارة');
+    const href = safeLink(item.url);
+    if (href && action.tagName === 'A') { action.href = href; action.target = '_blank'; action.rel = 'noopener noreferrer'; }
+    action.append(icon('fa-arrow-up-left-from-square','text-xs'));
+    card.append(action);
+    return card;
+  }
+  function renderForm(item) {
+    const card = node('article','overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm');
+    const heading = node('div','border-b border-slate-100 bg-slate-50 p-4');
+    heading.append(node('h3','font-extrabold text-navy',item.title),node('p','mt-1 text-sm leading-6 text-slate-600',item.description || ''));
+    card.append(heading);
+    const src = embedUrl(item.url);
+    if (src) {
+      const frame = document.createElement('iframe');
+      frame.src = src; frame.title = item.title; frame.loading = 'lazy';
+      frame.referrerPolicy = 'strict-origin-when-cross-origin';
+      frame.allow = 'camera; microphone; geolocation';
+      frame.allowFullscreen = true;
+      frame.className = 'block w-full min-h-[620px] border-0 bg-white';
+      frame.style.height = 'min(78vh, 900px)';
+      card.append(frame);
+    } else {
+      const placeholder = node('div','flex min-h-56 flex-col items-center justify-center gap-3 bg-slate-50 p-6 text-center');
+      const symbol = node('div','flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 text-2xl text-emerald-700');
+      symbol.append(icon('fa-rectangle-list'));
+      placeholder.append(symbol,node('p','max-w-lg text-sm leading-7 text-slate-600','سيظهر النموذج هنا داخل موقع المدرسة بعد إضافة رابط التضمين من لوحة الإدارة.'));
+      card.append(placeholder);
+    }
+    return card;
+  }
+  function renderAdminList() {
+    const list = document.getElementById('important-service-admin-list');
+    if (!list) return;
+    list.replaceChildren();
+    if (!items.length) { list.append(node('p','text-xs text-slate-500','لا توجد عناصر بعد.')); return; }
+    items.forEach(item => {
+      const row = node('div','flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-white p-3');
+      const info = node('div','min-w-0 flex-1');
+      info.append(node('p','text-sm font-bold text-navy',item.title),node('p','text-xs text-slate-500',item.type === 'form' ? 'نموذج إلكتروني' : 'رابط إلكتروني'));
+      const actions = node('div','flex flex-wrap gap-1');
+      const edit = node('button','rounded-md bg-blue-50 px-3 py-2 text-xs font-bold text-blue-800','تعديل');
+      edit.type='button'; edit.addEventListener('click',()=>editItem(item.id));
+      const visibility = node('button','rounded-md bg-slate-100 px-3 py-2 text-xs font-bold text-slate-700',item.visible ? 'إخفاء' : 'إظهار');
+      visibility.type='button'; visibility.addEventListener('click',()=>{item.visible=!item.visible; persist(); render();});
+      const del = node('button','rounded-md bg-red-50 px-3 py-2 text-xs font-bold text-red-700','حذف');
+      del.type='button'; del.addEventListener('click',()=>{if(confirm('هل تريد حذف هذه الخدمة من بيانات المعاينة؟')){items=items.filter(x=>x.id!==item.id);persist();render();}});
+      actions.append(edit,visibility,del); row.append(info,actions); list.append(row);
+    });
+  }
+  function render() {
+    linksBox.replaceChildren(); formsBox.replaceChildren();
+    const visible = items.filter(x=>x.visible);
+    visible.filter(x=>x.type==='link').forEach(x=>linksBox.append(renderLink(x)));
+    visible.filter(x=>x.type==='form').forEach(x=>formsBox.append(renderForm(x)));
+    const noItems = activeView==='links' ? !visible.some(x=>x.type==='link') : !visible.some(x=>x.type==='form');
+    emptyBox.classList.toggle('hidden',!noItems);
+    linksBox.classList.toggle('hidden',activeView!=='links');
+    formsBox.classList.toggle('hidden',activeView!=='forms');
+    renderAdminList();
+  }
+  function switchView(view) {
+    activeView = view === 'forms' ? 'forms' : 'links';
+    document.querySelectorAll('.important-service-view').forEach(button => {
+      const active = button.dataset.serviceView === activeView;
+      button.classList.toggle('bg-navy',active); button.classList.toggle('text-white',active);
+      button.classList.toggle('shadow-sm',active); button.classList.toggle('bg-slate-100',!active);
+      button.classList.toggle('text-slate-700',!active);
+      button.setAttribute('aria-selected',String(active));
+    });
+    render();
+  }
+  function updateTypeHelp() {
+    const isForm = document.getElementById('important-service-type').value === 'form';
+    document.getElementById('important-service-url-label').textContent = isForm ? 'رابط التضمين أو كود iframe' : 'رابط الخدمة';
+    document.getElementById('important-service-url-help').textContent = isForm
+      ? 'الصق رابط Google Forms أو Microsoft Forms أو كود iframe من خيار إرسال / تضمين. لا تُدخل رابط مشاركة مختصرًا لا يدعم التضمين.'
+      : 'أدخل رابطًا آمنًا يبدأ بـ https://';
+    document.getElementById('important-service-url').placeholder = isForm ? 'https://docs.google.com/forms/... أو كود iframe' : 'https://...';
+  }
+  function resetEditor() {
+    editor.reset(); document.getElementById('important-service-edit-id').value='';
+    document.getElementById('important-service-cancel-edit').classList.add('hidden');
+    updateTypeHelp();
+  }
+  function editItem(id) {
+    const item=items.find(x=>x.id===id); if(!item)return;
+    document.getElementById('important-service-edit-id').value=item.id;
+    document.getElementById('important-service-type').value=item.type;
+    document.getElementById('important-service-title').value=item.title;
+    document.getElementById('important-service-description').value=item.description;
+    document.getElementById('important-service-url').value=item.url;
+    document.getElementById('important-service-cancel-edit').classList.remove('hidden');
+    updateTypeHelp(); editor.scrollIntoView({behavior:'smooth',block:'center'});
+  }
+  document.querySelectorAll('.important-service-view').forEach(button=>button.addEventListener('click',()=>switchView(button.dataset.serviceView)));
+  document.getElementById('important-service-type').addEventListener('change',updateTypeHelp);
+  document.getElementById('important-service-cancel-edit').addEventListener('click',resetEditor);
+  editor.addEventListener('submit',event=>{
+    event.preventDefault();
+    const type=document.getElementById('important-service-type').value;
+    const title=document.getElementById('important-service-title').value.trim();
+    const description=document.getElementById('important-service-description').value.trim();
+    const raw=document.getElementById('important-service-url').value.trim();
+    const url=type==='form'?embedUrl(raw):safeLink(raw);
+    const status=document.getElementById('important-service-editor-status');
+    if(!title){status.textContent='اكتب اسم الخدمة أولًا.';return;}
+    if(!url){status.textContent=type==='form'?'تعذر التعرف على رابط تضمين Google أو Microsoft Forms. تأكد من نسخ رابط التضمين الصحيح.':'الرابط غير صالح؛ استخدم رابط HTTPS.';return;}
+    const id=document.getElementById('important-service-edit-id').value;
+    if(id){const existing=items.find(x=>x.id===id);if(existing)Object.assign(existing,{type,title,description,url});}
+    else items.push({id:(window.crypto&&crypto.randomUUID)?crypto.randomUUID():'service-'+Date.now(),type,title,description,url,visible:true});
+    if(!persist()){status.textContent='تعذر حفظ بيانات المعاينة في هذا المتصفح.';return;}
+    status.textContent='تم الحفظ في بيانات هذه المعاينة فقط.';
+    resetEditor(); render(); switchView(type==='form'?'forms':'links');
+  });
+
+  if (previewMode && manager) manager.classList.remove('hidden');
+  updateTypeHelp();
+  document.addEventListener('DOMContentLoaded',()=>{render();switchView('links');});
+  if (document.readyState !== 'loading') { render(); switchView('links'); }
 })();
 </script>
 
