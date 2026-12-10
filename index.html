@@ -2969,6 +2969,152 @@ window.addEventListener('DOMContentLoaded', () => {
         let importantServicesBusy = false;
         let importantServiceEditingId = '';
 
+        // معاينة OG اختيارية من الموقع الأصلي مباشرة؛ لا وسيط خارجي ولا بيانات مختلقة.
+        // تعمل فقط عندما يسمح الموقع المستهدف بطلب CORS من المتصفح.
+        const importantServicesOgCache = new Map();
+        let importantServicesOgObserver = null;
+
+        function isSafeImportantServicePreviewUrl_(value) {
+            try {
+                const url = new URL(String(value || ''));
+                const host = url.hostname.toLowerCase().replace(/^\\[|\\]$/g, '');
+                if (url.protocol !== 'https:' || url.username || url.password || (url.port && url.port !== '443')) return null;
+                if (!host || host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local') || host.endsWith('.internal')) return null;
+                // لا نطلب معاينة لعناوين IP مباشرة؛ نقتصر على أسماء النطاقات العامة.
+                if (/^(?:\\d{1,3}\\.){3}\\d{1,3}$/.test(host) || host.includes(':')) return null;
+                return url;
+            } catch (_) { return null; }
+        }
+
+        async function fetchImportantServiceOpenGraph_(rawUrl) {
+            const safeUrl = isSafeImportantServicePreviewUrl_(rawUrl);
+            if (!safeUrl) return null;
+            const cacheKey = safeUrl.href;
+            if (importantServicesOgCache.has(cacheKey)) return importantServicesOgCache.get(cacheKey);
+
+            const request = (async () => {
+                const controller = new AbortController();
+                const timeout = setTimeout(() => controller.abort(), 5000);
+                try {
+                    const response = await fetch(cacheKey, {
+                        method: 'GET',
+                        mode: 'cors',
+                        credentials: 'omit',
+                        redirect: 'follow',
+                        referrerPolicy: 'no-referrer',
+                        signal: controller.signal
+                    });
+                    if (!response.ok) return null;
+                    const finalUrl = isSafeImportantServicePreviewUrl_(response.url || cacheKey);
+                    if (!finalUrl) return null;
+                    const contentType = String(response.headers.get('content-type') || '').toLowerCase();
+                    if (!contentType.includes('text/html')) return null;
+                    const contentLength = Number(response.headers.get('content-length') || 0);
+                    if (contentLength > 512 * 1024 || !response.body || typeof response.body.getReader !== 'function') return null;
+
+                    const reader = response.body.getReader();
+                    const decoder = new TextDecoder('utf-8');
+                    let html = '';
+                    let bytes = 0;
+                    while (true) {
+                        const part = await reader.read();
+                        if (part.done) break;
+                        bytes += part.value ? part.value.byteLength : 0;
+                        if (bytes > 512 * 1024) {
+                            try { await reader.cancel(); } catch (_) {}
+                            return null;
+                        }
+                        html += decoder.decode(part.value || new Uint8Array(), { stream: true });
+                    }
+                    html += decoder.decode();
+                    const doc = new DOMParser().parseFromString(html, 'text/html');
+                    const readMeta = selector => {
+                        const node = doc.querySelector(selector);
+                        return String(node ? node.getAttribute('content') || '' : '').trim();
+                    };
+                    const title = readMeta('meta[property="og:title"]').slice(0, 240);
+                    const description = readMeta('meta[property="og:description"]').slice(0, 500);
+                    const rawImage = readMeta('meta[property="og:image"]');
+                    let image = '';
+                    if (rawImage) {
+                        try {
+                            const imageUrl = new URL(rawImage, finalUrl.href);
+                            if (imageUrl.protocol === 'https:' && !imageUrl.username && !imageUrl.password && (!imageUrl.port || imageUrl.port === '443')) image = imageUrl.href;
+                        } catch (_) {}
+                    }
+                    if (!title && !description && !image) return null;
+                    return { title, description, image };
+                } catch (_) {
+                    // CORS, timeout, non-HTML response, or blocked host: show the ordinary link.
+                    return null;
+                } finally {
+                    clearTimeout(timeout);
+                }
+            })();
+            importantServicesOgCache.set(cacheKey, request);
+            return request;
+        }
+
+        function applyImportantServiceOpenGraph_(container, metadata) {
+            if (!container || !metadata || !container.isConnected) return;
+            container.textContent = '';
+            if (metadata.image) {
+                const image = document.createElement('img');
+                image.src = metadata.image;
+                image.alt = metadata.title || 'صورة معاينة الرابط';
+                image.loading = 'lazy';
+                image.referrerPolicy = 'no-referrer';
+                image.className = 'w-full max-h-48 rounded-lg object-cover border border-slate-200';
+                image.addEventListener('error', () => image.remove(), { once: true });
+                container.appendChild(image);
+            }
+            if (metadata.title || metadata.description) {
+                const textBox = document.createElement('div');
+                textBox.className = 'min-w-0 space-y-1';
+                if (metadata.title) {
+                    const title = document.createElement('p');
+                    title.className = 'font-bold text-sm text-navy';
+                    title.textContent = metadata.title;
+                    textBox.appendChild(title);
+                }
+                if (metadata.description) {
+                    const description = document.createElement('p');
+                    description.className = 'text-xs leading-6 text-slate-600';
+                    description.textContent = metadata.description;
+                    textBox.appendChild(description);
+                }
+                container.appendChild(textBox);
+            }
+            if (container.childNodes.length) container.classList.remove('hidden');
+        }
+
+        function scheduleImportantServiceOgPreviews_(list) {
+            if (!list) return;
+            if (importantServicesOgObserver) {
+                importantServicesOgObserver.disconnect();
+                importantServicesOgObserver = null;
+            }
+            const nodes = Array.from(list.querySelectorAll('[data-important-service-og-preview]'));
+            const load = async node => {
+                if (!node || node.dataset.ogLoaded === 'true') return;
+                node.dataset.ogLoaded = 'true';
+                const metadata = await fetchImportantServiceOpenGraph_(node.dataset.ogUrl || '');
+                if (metadata) applyImportantServiceOpenGraph_(node, metadata);
+            };
+            if ('IntersectionObserver' in window) {
+                importantServicesOgObserver = new IntersectionObserver(entries => {
+                    entries.forEach(entry => {
+                        if (!entry.isIntersecting) return;
+                        importantServicesOgObserver.unobserve(entry.target);
+                        load(entry.target);
+                    });
+                }, { rootMargin: '180px 0px', threshold: 0.01 });
+                nodes.forEach(node => importantServicesOgObserver.observe(node));
+            } else {
+                nodes.slice(0, 8).forEach(load);
+            }
+        }
+
         function escapeImportantServiceText_(value) {
             return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
         }
@@ -3031,8 +3177,9 @@ window.addEventListener('DOMContentLoaded', () => {
                     const url = escapeImportantServiceText_(item.url || '');
                     const embed = normalizeImportantServiceEmbed_(item.embedUrl || '');
                     const formEmbed = importantServicesCategory === 'forms' && embed;
-                    return '<article class="rounded-2xl border border-slate-200 bg-slate-50 p-4 md:p-5 space-y-3 shadow-sm"><div class="flex items-start gap-3"><span class="shrink-0 rounded-xl bg-blue-100 text-blue-800 p-3"><i class="fa-solid '+(formEmbed?'fa-clipboard-list':'fa-link')+'"></i></span><div class="min-w-0"><h3 class="font-extrabold text-navy text-base">'+title+'</h3><p class="mt-1 text-sm leading-6 text-slate-600 whitespace-pre-wrap">'+description+'</p></div></div>'+(formEmbed?'<div class="overflow-hidden rounded-xl border border-slate-200 bg-white"><iframe src="'+escapeImportantServiceText_(embed)+'" title="'+title+'" loading="lazy" referrerpolicy="no-referrer" sandbox="allow-forms allow-scripts allow-same-origin allow-popups" class="w-full" style="height:620px;border:0"></iframe></div>':'')+(url?'<a href="'+url+'" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 rounded-lg bg-navy px-4 py-2.5 text-sm font-bold text-white">'+button+' <i class="fa-solid fa-arrow-up-left-from-square"></i></a>':'')+'</article>';
+                    return '<article class="rounded-2xl border border-slate-200 bg-slate-50 p-4 md:p-5 space-y-3 shadow-sm"><div class="flex items-start gap-3"><span class="shrink-0 rounded-xl bg-blue-100 text-blue-800 p-3"><i class="fa-solid '+(formEmbed?'fa-clipboard-list':'fa-link')+'"></i></span><div class="min-w-0"><h3 class="font-extrabold text-navy text-base">'+title+'</h3><p class="mt-1 text-sm leading-6 text-slate-600 whitespace-pre-wrap">'+description+'</p></div></div>'+(!formEmbed&&url?'<div class="hidden mt-2 space-y-2 rounded-xl border border-slate-200 bg-white p-2" data-important-service-og-preview data-og-url="'+url+'"></div>':'')+(formEmbed?'<div class="overflow-hidden rounded-xl border border-slate-200 bg-white"><iframe src="'+escapeImportantServiceText_(embed)+'" title="'+title+'" loading="lazy" referrerpolicy="no-referrer" sandbox="allow-forms allow-scripts allow-same-origin allow-popups" class="w-full" style="height:620px;border:0"></iframe></div>':'')+(url?'<a href="'+url+'" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 rounded-lg bg-navy px-4 py-2.5 text-sm font-bold text-white">'+button+' <i class="fa-solid fa-arrow-up-left-from-square"></i></a>':'')+'</article>';
                 }).join('') : '<div class="md:col-span-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center text-sm text-slate-500">لا توجد خدمات منشورة في هذا التبويب حاليًا.</div>';
+                scheduleImportantServiceOgPreviews_(publicList);
             }
             if (adminList) {
                 const all = (Array.isArray(state.items) ? state.items : []).slice().sort((a,b)=>(Number(a.order)||0)-(Number(b.order)||0));
