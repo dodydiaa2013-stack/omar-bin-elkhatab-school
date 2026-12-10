@@ -7679,6 +7679,9 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
   #school-chatbot-panel .scb-msg{max-width:94%;margin:0 0 10px;padding:10px 12px;border-radius:13px;font-size:13px;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere}
   #school-chatbot-panel .scb-bot{margin-left:auto;background:#fff;border:1px solid #e1e7f0}
   #school-chatbot-panel .scb-user{margin-right:auto;background:#e5eefb;color:#10264d}
+  #school-chatbot-panel .scb-evidence{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:8px;padding-top:7px;border-top:1px dashed #e2e8f0;color:#64748b;font-size:10px;line-height:1.6}
+  #school-chatbot-panel .scb-evidence strong{color:#475569;font-weight:700}
+  #school-chatbot-panel .scb-evidence-note{flex-basis:100%;color:#94a3b8;font-size:9px}
   #school-chatbot-panel .scb-suggestions{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
   #school-chatbot-panel .scb-suggestions button{border:1px solid #cbd7e8;border-radius:999px;background:#fff;color:#17365f;padding:6px 9px;font:inherit;font-size:11px;cursor:pointer}
   #school-chatbot-panel .scb-suggestions-label{flex-basis:100%;font-size:11px;font-weight:800;color:#64748b;margin:5px 2px 0}
@@ -7850,13 +7853,31 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     const body = document.createElement('div');
     body.textContent = record.text;
     item.appendChild(body);
+    if (record.sourceLabel || record.confidence) {
+      const evidence = document.createElement('div');
+      evidence.className = 'scb-evidence';
+      const source = document.createElement('span');
+      source.textContent = 'المصدر: ' + (record.sourceLabel || 'غير محدد');
+      const level = document.createElement('span');
+      level.textContent = 'مستوى الاستناد: ' + (record.confidence || 'غير متاح');
+      evidence.append(source, level);
+      const note = document.createElement('span');
+      note.className = 'scb-evidence-note';
+      note.textContent = 'مستوى الاستناد يوضح مدى ارتباط الرد بمصدر متاح، ولا يمثل ضمانًا مطلقًا لصحة كل معلومة.';
+      evidence.appendChild(note);
+      item.appendChild(evidence);
+    }
     appendFeedback(item, record);
     messages.appendChild(item);
     return item;
   }
 
-  function addMessage(text, type) {
+  function addMessage(text, type, evidence) {
     const record = { text: String(text), type: type === 'user' ? 'user' : 'bot' };
+    if (record.type === 'bot' && evidence) {
+      record.sourceLabel = evidence.sourceLabel || '';
+      record.confidence = evidence.confidence || '';
+    }
     conversation.push(record);
     renderRecord(record);
     persistConversation();
@@ -7953,8 +7974,9 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     const mission = readPageText('home-mission-text');
     const principalMessage = readPageText('principal-message');
     const principalSignature = readPageText('principal-signature') || 'مدير المدرسة';
-    if (/(رؤيه|رؤية|رساله|رسالة)/.test(q)) {
-      const asksVision = /(رؤيه|رؤية)/.test(q);
+    if (/(رؤيه|رؤية|رويه|رساله|رسالة)/.test(q)) {
+      // normalize() يحوّل ؤ إلى و وة إلى ه؛ لذلك تظهر «الرؤية» بصيغة «الرويه» بعد التطبيع.
+      const asksVision = /(رؤيه|رؤية|رويه)/.test(q);
       const asksMission = /(رساله|رسالة)/.test(q);
       if (asksVision && asksMission) {
         return { text: 'رؤية المدرسة: ' + (vision || 'غير متاحة حاليًا في الموقع.') + '\\n\\nرسالة المدرسة: ' + (mission || 'غير متاحة حاليًا في الموقع.'), tab: 'home', label: 'رؤية ورسالة المدرسة' };
@@ -8332,14 +8354,18 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     if (!asksToOpen) {
       const mediaAnswer = await answerMediaQuestion(resolvedQuestion);
       if (mediaAnswer) {
-        addSearchAnswer(mediaAnswer);
+        const mediaText = String(mediaAnswer.text || '');
+        const mediaLevel = /تعذر|لم أتمكن/.test(mediaText) ? 'منخفض' : /لم أجد/.test(mediaText) ? 'متوسط' : 'مرتفع';
+        addSearchAnswer({ ...mediaAnswer, sourceLabel: 'بيانات ألبومات معرض المدرسة', confidence: mediaLevel });
         return;
       }
     }
 
     const liveAnswer = answerLiveQuestion(resolvedQuestion);
     if (liveAnswer) {
-      addSearchAnswer(liveAnswer);
+      const liveText = String(liveAnswer.text || '');
+      const liveLevel = /غير ظاهرة|غير متاحة|تعذر|لا أستطيع/.test(liveText) ? 'منخفض' : 'مرتفع';
+      addSearchAnswer({ ...liveAnswer, sourceLabel: 'النصوص الحالية المنشورة في الموقع', confidence: liveLevel });
       return;
     }
 
@@ -8352,14 +8378,24 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
 
     const answer = answerQuestion(resolvedQuestion);
     if (answer && typeof answer === 'object' && typeof answer.text === 'string') {
-      addSearchAnswer(answer);
+      addSearchAnswer({ ...answer, sourceLabel: 'نصوص الموقع المنشورة (مطابقة نصية)', confidence: 'متوسط' });
     } else {
-      addMessage(answer, 'bot');
+      const answerText = String(answer || '');
+      const noSource = /لم أجد|لم يكتمل تحميل|اكتب سؤالك|حاول مرة أخرى/.test(answerText);
+      addMessage(answerText, 'bot', {
+        sourceLabel: noSource ? 'لم يتم العثور على مصدر مناسب' : 'غير محدد',
+        confidence: noSource ? 'غير متاح' : 'محدود'
+      });
     }
   }
 
   function addSearchAnswer(result) {
-    const record = { text: result.text, type: 'bot' };
+    const record = {
+      text: result.text,
+      type: 'bot',
+      sourceLabel: result.sourceLabel || '',
+      confidence: result.confidence || ''
+    };
     conversation.push(record);
     const item = renderRecord(record);
     if (result.tab && ['home','results','leaders','tablet','schedules','exam-schedules','alerts','student-queries'].includes(result.tab)) {
