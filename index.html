@@ -240,7 +240,8 @@
     html[data-current-tab="schedules"] #tab-home,
     html[data-current-tab="alerts"] #tab-home,
     html[data-current-tab="student-queries"] #tab-home,
-    html[data-current-tab="exam-schedules"] #tab-home {
+    html[data-current-tab="exam-schedules"] #tab-home,
+    html[data-current-tab="important-services"] #tab-home {
         color: #cbd5e1;
         border-bottom-color: transparent;
     }
@@ -252,7 +253,8 @@
     html[data-current-tab="schedules"] #tab-schedules,
     html[data-current-tab="alerts"] #tab-alerts,
     html[data-current-tab="student-queries"] #tab-student-queries,
-    html[data-current-tab="exam-schedules"] #tab-exam-schedules {
+    html[data-current-tab="exam-schedules"] #tab-exam-schedules,
+    html[data-current-tab="important-services"] #tab-important-services {
         color: #F59E0B;
         border-bottom-color: #F59E0B;
     }
@@ -263,12 +265,13 @@
     html[data-current-tab="schedules"] #content-schedules,
     html[data-current-tab="alerts"] #content-alerts,
     html[data-current-tab="student-queries"] #content-student-queries,
-    html[data-current-tab="exam-schedules"] #content-exam-schedules { display: block !important; }
+    html[data-current-tab="exam-schedules"] #content-exam-schedules,
+    html[data-current-tab="important-services"] #content-important-services { display: block !important; }
 
 </style>
 <script>
     (() => {
-        const validTabs = ['home', 'results', 'leaders', 'tablet', 'schedules', 'exam-schedules', 'alerts', 'student-queries'];
+        const validTabs = ['home', 'results', 'leaders', 'tablet', 'schedules', 'exam-schedules', 'alerts', 'student-queries', 'important-services'];
         let tabId = 'home';
         try {
             // احتفظ بالقسم الموجود في رابط الصفحة، حتى عند تحديث الصفحة (Refresh).
