@@ -263,12 +263,13 @@
     html[data-current-tab="schedules"] #content-schedules,
     html[data-current-tab="alerts"] #content-alerts,
     html[data-current-tab="student-queries"] #content-student-queries,
+    html[data-current-tab="important-services"] #content-important-services,
     html[data-current-tab="exam-schedules"] #content-exam-schedules { display: block !important; }
 
 </style>
 <script>
     (() => {
-        const validTabs = ['home', 'results', 'leaders', 'tablet', 'schedules', 'exam-schedules', 'alerts', 'student-queries'];
+        const validTabs = ['home', 'results', 'leaders', 'tablet', 'schedules', 'exam-schedules', 'alerts', 'student-queries', 'important-services'];
         let tabId = 'home';
         try {
             // احتفظ بالقسم الموجود في رابط الصفحة، حتى عند تحديث الصفحة (Refresh).
@@ -514,6 +515,8 @@
                     <i class="fa-solid fa-images"></i><span data-page-edit-id="auto-6b994fdf8db2b321">معرض الاخبار والصور والأنشطة</span></button>
                 <button onclick="switchTab('student-queries')" id="tab-student-queries" class="tab-btn px-5 py-3 font-bold text-sm border-b-4 border-transparent text-slate-300 hover:text-white flex items-center gap-2 whitespace-nowrap transition">
                     <i class="fa-solid fa-magnifying-glass"></i><span data-page-edit-id="auto-9849dc26ebf4bac8">استعلامات طلابية</span></button>
+                <button onclick="switchTab('important-services')" id="tab-important-services" class="tab-btn px-5 py-3 font-bold text-sm border-b-4 border-transparent text-slate-300 hover:text-white flex items-center gap-2 whitespace-nowrap transition">
+                    <i class="fa-solid fa-link"></i><span>روابط وخدمات إلكترونية هامة</span></button>
             </div>
         </nav>
     </header>
@@ -1313,6 +1316,61 @@
                 </div>
             </div>
         </section>
+
+        <!-- TAB: IMPORTANT SERVICES -->
+        <section id="content-important-services" class="tab-content hidden space-y-6" aria-labelledby="importantServicesHeading">
+            <div class="flex justify-start mb-3">
+                <button type="button" onclick="switchTab('home')" class="inline-flex items-center gap-2 bg-navy hover:bg-navy-light text-white font-bold text-sm px-4 py-2 rounded-lg shadow-sm transition focus:outline-none focus:ring-2 focus:ring-gold">
+                    <i class="fa-solid fa-house"></i><span>الرئيسية</span>
+                </button>
+            </div>
+            <div class="bg-white rounded-2xl p-5 md:p-7 border border-slate-200 shadow-sm space-y-5">
+                <div class="border-b border-slate-100 pb-4">
+                    <h2 id="importantServicesHeading" class="text-2xl md:text-3xl font-extrabold text-navy">روابط وخدمات إلكترونية هامة</h2>
+                    <p id="importantServicesIntro" class="mt-2 text-sm leading-7 text-slate-600">روابط الخدمات والمنصات والنماذج الإلكترونية التي تهم الطلاب وأولياء الأمور.</p>
+                </div>
+                <div class="flex flex-wrap gap-2" role="tablist" aria-label="تصنيف الخدمات الإلكترونية">
+                    <button type="button" id="importantServicesLinksTab" onclick="setImportantServicesCategory('links')" class="rounded-full bg-navy text-white px-4 py-2 text-sm font-bold">روابط وخدمات</button>
+                    <button type="button" id="importantServicesFormsTab" onclick="setImportantServicesCategory('forms')" class="rounded-full bg-slate-100 text-slate-700 px-4 py-2 text-sm font-bold">نماذج إلكترونية</button>
+                </div>
+                <div id="importantServicesStatus" class="rounded-xl bg-slate-50 border border-slate-200 p-3 text-xs text-slate-600" role="status" aria-live="polite">جارٍ تحميل الخدمات المنشورة...</div>
+                <div id="importantServicesList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+                <div id="importantServicesAdmin" class="hidden border-t-2 border-dashed border-amber-300 pt-5 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div><h3 class="text-lg font-extrabold text-navy">إدارة الروابط والخدمات</h3><p class="text-xs text-slate-500 mt-1">التعديلات هنا تُحفظ مركزيًا بعد اعتماد الخادم، وتظهر لجميع الزوار.</p></div>
+                        <button type="button" onclick="openImportantServiceEditor()" class="rounded-lg bg-navy text-gold px-4 py-2 text-xs font-bold"><i class="fa-solid fa-plus ml-1"></i>إضافة خدمة</button>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <label class="block text-xs font-bold text-slate-700">عنوان القسم<input id="importantServicesHeadingInput" maxlength="120" class="mt-1 w-full rounded-lg border border-slate-300 p-2.5 text-sm font-normal"></label>
+                        <label class="block text-xs font-bold text-slate-700">وصف القسم<input id="importantServicesIntroInput" maxlength="500" class="mt-1 w-full rounded-lg border border-slate-300 p-2.5 text-sm font-normal"></label>
+                        <label class="block text-xs font-bold text-slate-700">اسم تبويب الروابط<input id="importantServicesLinksTabInput" maxlength="60" class="mt-1 w-full rounded-lg border border-slate-300 p-2.5 text-sm font-normal"></label>
+                        <label class="block text-xs font-bold text-slate-700">اسم تبويب النماذج<input id="importantServicesFormsTabInput" maxlength="60" class="mt-1 w-full rounded-lg border border-slate-300 p-2.5 text-sm font-normal"></label>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" onclick="saveImportantServicesSettings()" class="rounded-lg bg-emerald-700 text-white px-4 py-2 text-xs font-bold">حفظ عناوين القسم</button>
+                        <button type="button" onclick="loadImportantServices(true)" class="rounded-lg bg-slate-100 text-slate-700 px-4 py-2 text-xs font-bold">إعادة تحميل البيانات</button>
+                    </div>
+                    <div id="importantServicesAdminList" class="space-y-2"></div>
+                    <p id="importantServicesAdminStatus" class="text-xs font-bold text-slate-600" role="status" aria-live="polite"></p>
+                </div>
+            </div>
+        </section>
+
+        <div id="importantServiceEditor" class="hidden fixed inset-0 z-[85] bg-slate-950/70 p-4 flex items-center justify-center" aria-hidden="true">
+            <div role="dialog" aria-modal="true" aria-labelledby="importantServiceEditorTitle" tabindex="-1" class="bg-white rounded-2xl shadow-2xl w-full max-w-xl p-5 space-y-3 max-h-[92vh] overflow-y-auto">
+                <div class="flex items-center justify-between gap-3"><h3 id="importantServiceEditorTitle" class="text-lg font-extrabold text-navy">إضافة خدمة</h3><button type="button" onclick="closeImportantServiceEditor()" class="text-slate-500 text-xl" aria-label="إغلاق">×</button></div>
+                <input id="importantServiceId" type="hidden">
+                <label class="block text-xs font-bold text-slate-700">نوع الخدمة<select id="importantServiceCategory" class="mt-1 w-full rounded-lg border border-slate-300 p-2.5 text-sm"><option value="links">رابط أو خدمة</option><option value="forms">نموذج إلكتروني</option></select></label>
+                <label class="block text-xs font-bold text-slate-700">اسم الخدمة<input id="importantServiceTitle" maxlength="120" required class="mt-1 w-full rounded-lg border border-slate-300 p-2.5 text-sm"></label>
+                <label class="block text-xs font-bold text-slate-700">الوصف<textarea id="importantServiceDescription" maxlength="500" rows="3" class="mt-1 w-full rounded-lg border border-slate-300 p-2.5 text-sm"></textarea></label>
+                <label class="block text-xs font-bold text-slate-700">رابط الخدمة (HTTPS)<input id="importantServiceUrl" type="url" maxlength="1000" dir="ltr" placeholder="https://..." class="mt-1 w-full rounded-lg border border-slate-300 p-2.5 text-sm"></label>
+                <label class="block text-xs font-bold text-slate-700">رابط التضمين أو كود iframe من Google Forms / Microsoft Forms<textarea id="importantServiceEmbed" maxlength="3000" rows="3" dir="ltr" placeholder="https://docs.google.com/forms/.../viewform?embedded=true أو الصق كود iframe" class="mt-1 w-full rounded-lg border border-slate-300 p-2.5 text-sm"></textarea></label>
+                <label class="block text-xs font-bold text-slate-700">نص زر الفتح<input id="importantServiceButtonLabel" maxlength="60" value="فتح الخدمة" class="mt-1 w-full rounded-lg border border-slate-300 p-2.5 text-sm"></label>
+                <label class="flex items-center gap-2 text-xs font-bold text-slate-700"><input id="importantServiceVisible" type="checkbox" checked> إظهار الخدمة للزوار</label>
+                <div class="flex justify-end gap-2 pt-2"><button type="button" onclick="closeImportantServiceEditor()" class="rounded-lg bg-slate-100 px-4 py-2 text-xs font-bold">إلغاء</button><button type="button" onclick="saveImportantServiceFromEditor()" class="rounded-lg bg-navy text-gold px-4 py-2 text-xs font-bold">حفظ الخدمة</button></div>
+                <p id="importantServiceEditorStatus" class="text-xs text-slate-600" role="status"></p>
+            </div>
+        </div>
 
         <!-- TAB: EXAMINATION SCHEDULES -->
         <section id="content-exam-schedules" class="tab-content hidden space-y-6">
@@ -2122,7 +2180,7 @@ window.addEventListener('DOMContentLoaded', () => {
             }
         }
 
-        const VALID_TAB_IDS = ['home', 'results', 'leaders', 'tablet', 'schedules', 'exam-schedules', 'alerts', 'student-queries'];
+        const VALID_TAB_IDS = ['home', 'results', 'leaders', 'tablet', 'schedules', 'exam-schedules', 'alerts', 'student-queries', 'important-services'];
 
         function initializeTabNavigation() {
             const decodeRequestedTab = () => {
@@ -2163,6 +2221,7 @@ window.addEventListener('DOMContentLoaded', () => {
                 window.history.pushState({ tabId }, '', '#' + tabId);
             }
             if (tabId === 'alerts') loadPhotoAlbums(false);
+            if (tabId === 'important-services') loadImportantServices();
 
 
             if (options.scroll !== false) {
@@ -2897,6 +2956,184 @@ window.addEventListener('DOMContentLoaded', () => {
             }
 
 
+        }
+
+        // الخدمات الإلكترونية: القراءة عامة، أما كل تغيير فيمر عبر تحقق الخادم المزدوج.
+        let importantServicesState = { title: 'روابط وخدمات إلكترونية هامة', intro: 'روابط الخدمات والمنصات والنماذج الإلكترونية التي تهم الطلاب وأولياء الأمور.', linksTabTitle: 'روابط وخدمات', formsTabTitle: 'نماذج إلكترونية', items: [] };
+        let importantServicesCategory = 'links';
+        let importantServicesLoaded = false;
+        let importantServicesBusy = false;
+        let importantServiceEditingId = '';
+
+        function escapeImportantServiceText_(value) {
+            return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+        }
+        function normalizeImportantServiceEmbed_(raw) {
+            const value = String(raw || '').trim();
+            if (!value) return '';
+            const match = value.match(/src\s*=\s*["']([^"']+)["']/i);
+            const candidate = match ? match[1] : value;
+            try {
+                const url = new URL(candidate, location.href);
+                const host = url.hostname.toLowerCase();
+                const allowed = host === 'docs.google.com' || host === 'forms.office.com' || host.endsWith('.forms.office.com');
+                if (url.protocol !== 'https:' || !allowed || url.username || url.password) return '';
+                return url.href;
+            } catch (_) { return ''; }
+        }
+        function setImportantServicesCategory(category) {
+            importantServicesCategory = category === 'forms' ? 'forms' : 'links';
+            const links = document.getElementById('importantServicesLinksTab');
+            const forms = document.getElementById('importantServicesFormsTab');
+            if (links) links.className = importantServicesCategory === 'links' ? 'rounded-full bg-navy text-white px-4 py-2 text-sm font-bold' : 'rounded-full bg-slate-100 text-slate-700 px-4 py-2 text-sm font-bold';
+            if (forms) forms.className = importantServicesCategory === 'forms' ? 'rounded-full bg-navy text-white px-4 py-2 text-sm font-bold' : 'rounded-full bg-slate-100 text-slate-700 px-4 py-2 text-sm font-bold';
+            renderImportantServices_();
+        }
+        function renderImportantServices_() {
+            const state = importantServicesState;
+            const heading = document.getElementById('importantServicesHeading');
+            const intro = document.getElementById('importantServicesIntro');
+            const linksTab = document.getElementById('importantServicesLinksTab');
+            const formsTab = document.getElementById('importantServicesFormsTab');
+            if (heading) heading.textContent = state.title || '';
+            if (intro) intro.textContent = state.intro || '';
+            if (linksTab) linksTab.textContent = state.linksTabTitle || 'روابط وخدمات';
+            if (formsTab) formsTab.textContent = state.formsTabTitle || 'نماذج إلكترونية';
+            const publicList = document.getElementById('importantServicesList');
+            const adminList = document.getElementById('importantServicesAdminList');
+            const canManage = typeof hasDualAdminAuthorization === 'function' && hasDualAdminAuthorization();
+            const adminPanel = document.getElementById('importantServicesAdmin');
+            if (adminPanel) adminPanel.classList.toggle('hidden', !canManage);
+            const visible = (Array.isArray(state.items) ? state.items : []).filter(item => item && item.visible === true && item.category === importantServicesCategory).sort((a,b)=>(Number(a.order)||0)-(Number(b.order)||0));
+            if (publicList) {
+                publicList.innerHTML = visible.length ? visible.map(item => {
+                    const title = escapeImportantServiceText_(item.title);
+                    const description = escapeImportantServiceText_(item.description);
+                    const button = escapeImportantServiceText_(item.buttonLabel || 'فتح الخدمة');
+                    const url = escapeImportantServiceText_(item.url || '');
+                    const embed = normalizeImportantServiceEmbed_(item.embedUrl || '');
+                    const formEmbed = importantServicesCategory === 'forms' && embed;
+                    return '<article class="rounded-2xl border border-slate-200 bg-slate-50 p-4 md:p-5 space-y-3 shadow-sm"><div class="flex items-start gap-3"><span class="shrink-0 rounded-xl bg-blue-100 text-blue-800 p-3"><i class="fa-solid '+(formEmbed?'fa-clipboard-list':'fa-link')+'"></i></span><div class="min-w-0"><h3 class="font-extrabold text-navy text-base">'+title+'</h3><p class="mt-1 text-sm leading-6 text-slate-600 whitespace-pre-wrap">'+description+'</p></div></div>'+(formEmbed?'<div class="overflow-hidden rounded-xl border border-slate-200 bg-white"><iframe src="'+escapeImportantServiceText_(embed)+'" title="'+title+'" loading="lazy" referrerpolicy="no-referrer" sandbox="allow-forms allow-scripts allow-same-origin allow-popups" class="w-full" style="height:620px;border:0"></iframe></div>':'')+(url?'<a href="'+url+'" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 rounded-lg bg-navy px-4 py-2.5 text-sm font-bold text-white">'+button+' <i class="fa-solid fa-arrow-up-left-from-square"></i></a>':'')+'</article>';
+                }).join('') : '<div class="md:col-span-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center text-sm text-slate-500">لا توجد خدمات منشورة في هذا التبويب حاليًا.</div>';
+            }
+            if (adminList) {
+                const all = (Array.isArray(state.items) ? state.items : []).slice().sort((a,b)=>(Number(a.order)||0)-(Number(b.order)||0));
+                adminList.innerHTML = all.length ? all.map((item,index) => '<div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white p-3"><div class="min-w-0"><div class="font-bold text-sm text-navy">'+escapeImportantServiceText_(item.title)+'</div><div class="text-[11px] text-slate-500">'+(item.category==='forms'?'نموذج إلكتروني':'رابط أو خدمة')+' · '+(item.visible?'ظاهر للزوار':'مخفي')+'</div></div><div class="flex flex-wrap gap-1"><button type="button" onclick="editImportantService(\''+escapeImportantServiceText_(item.id)+'\')" class="rounded bg-blue-50 text-blue-800 px-2 py-1 text-xs font-bold">تعديل</button><button type="button" onclick="moveImportantService(\''+escapeImportantServiceText_(item.id)+'\',-1)" class="rounded bg-slate-100 px-2 py-1 text-xs">↑</button><button type="button" onclick="moveImportantService(\''+escapeImportantServiceText_(item.id)+'\',1)" class="rounded bg-slate-100 px-2 py-1 text-xs">↓</button><button type="button" onclick="toggleImportantService(\''+escapeImportantServiceText_(item.id)+'\')" class="rounded bg-amber-50 text-amber-800 px-2 py-1 text-xs font-bold">'+(item.visible?'إخفاء':'إظهار')+'</button><button type="button" onclick="deleteImportantService(\''+escapeImportantServiceText_(item.id)+'\')" class="rounded bg-red-50 text-red-700 px-2 py-1 text-xs font-bold">حذف</button></div></div>').join('') : '<p class="text-xs text-slate-500">لم تتم إضافة خدمات بعد.</p>';
+            }
+            const fields = [['importantServicesHeadingInput',state.title],['importantServicesIntroInput',state.intro],['importantServicesLinksTabInput',state.linksTabTitle],['importantServicesFormsTabInput',state.formsTabTitle]];
+            fields.forEach(([id,value])=>{const el=document.getElementById(id);if(el && document.activeElement!==el)el.value=value||'';});
+            if (!canManage && adminPanel) adminPanel.classList.add('hidden');
+        }
+        function loadImportantServices(force) {
+            if (importantServicesBusy || (importantServicesLoaded && !force)) return;
+            importantServicesBusy = true;
+            const status = document.getElementById('importantServicesStatus');
+            if (status) { status.textContent = 'جارٍ تحميل الخدمات المنشورة...'; status.className='rounded-xl bg-slate-50 border border-slate-200 p-3 text-xs text-slate-600'; }
+            const callback = 'importantServicesCallback_' + Date.now() + '_' + Math.random().toString(36).slice(2);
+            const script = document.createElement('script');
+            let settled = false;
+            const finish = (ok, data) => {
+                if (settled) return; settled = true; importantServicesBusy = false; clearTimeout(timer); delete window[callback]; script.remove();
+                if (ok && data && data.success && data.settings) {
+                    importantServicesState = data.settings;
+                    importantServicesLoaded = true;
+                    if (status) status.textContent = 'تم تحميل الخدمات المنشورة.';
+                    renderImportantServices_();
+                } else {
+                    if (status) status.textContent = (data && data.message) || 'خدمة التخزين المركزي لم تُفعّل في Apps Script بعد؛ لم يتم حفظ أي بيانات محليًا.';
+                    if (status) status.className='rounded-xl bg-amber-50 border border-amber-200 p-3 text-xs text-amber-900';
+                    renderImportantServices_();
+                }
+            };
+            window[callback] = data => finish(true,data);
+            const timer = setTimeout(()=>finish(false,{message:'لم يصل رد من خدمة الخدمات الإلكترونية. يلزم تفعيل تحديث Apps Script أولًا.'}),15000);
+            script.onerror = ()=>finish(false,{message:'تعذر الاتصال بخدمة الخدمات الإلكترونية.'});
+            script.src = GOOGLE_SCRIPT_URL + '?action=importantServices&callback=' + encodeURIComponent(callback) + '&_=' + Date.now();
+            document.head.appendChild(script);
+        }
+        function postImportantServices_(settings) {
+            return new Promise((resolve,reject)=>{
+                if (!hasDualAdminAuthorization()) { reject(new Error('يلزم إكمال التحقق الإداري المزدوج.')); return; }
+                const nonce = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'services-'+Date.now()+'-'+Math.random().toString(36).slice(2);
+                let frame = document.getElementById('importantServicesPostFrame');
+                if (!frame) { frame=document.createElement('iframe'); frame.id='importantServicesPostFrame'; frame.name='importantServicesPostFrame'; frame.style.display='none'; document.body.appendChild(frame); }
+                const form=document.createElement('form'); form.method='POST'; form.action=GOOGLE_SCRIPT_URL; form.target=frame.name; form.style.display='none';
+                const fields={action:'saveImportantServices',origin:location.origin,nonce,token:googleUploadToken,adminSessionToken:window.adminSessionToken,settings:JSON.stringify(settings)};
+                Object.entries(fields).forEach(([name,value])=>{const input=document.createElement('input');input.type='hidden';input.name=name;input.value=String(value);form.appendChild(input);});
+                let done=false;
+                const cleanup=()=>{window.removeEventListener('message',onMessage);clearTimeout(timer);form.remove();};
+                const finish=(ok,value)=>{if(done)return;done=true;cleanup();ok?resolve(value):reject(value);};
+                const onMessage=event=>{
+                    if (!isTrustedAppsScriptMessage(event,frame.contentWindow)) return;
+                    const data=event.data;
+                    if(!data||data.type!=='importantServicesResult'||data.nonce!==nonce)return;
+                    if(data.result&&data.result.success)finish(true,data.result);
+                    else finish(false,new Error(data.result&&data.result.message||'تعذر حفظ الخدمات.'));
+                };
+                const timer=setTimeout(()=>finish(false,new Error('لم يصل تأكيد الحفظ من الخادم.')),30000);
+                window.addEventListener('message',onMessage);document.body.appendChild(form);form.submit();
+            });
+        }
+        async function saveImportantServicesSettings() {
+            if (!hasDualAdminAuthorization()) return alert('يلزم تسجيل الدخول المزدوج أولًا.');
+            const next=Object.assign({},importantServicesState,{
+                title:document.getElementById('importantServicesHeadingInput').value.trim(),
+                intro:document.getElementById('importantServicesIntroInput').value.trim(),
+                linksTabTitle:document.getElementById('importantServicesLinksTabInput').value.trim(),
+                formsTabTitle:document.getElementById('importantServicesFormsTabInput').value.trim()
+            });
+            try { const status=document.getElementById('importantServicesAdminStatus');if(status)status.textContent='جارٍ حفظ الإعدادات...';const result=await postImportantServices_(next);importantServicesState=next;renderImportantServices_();if(status)status.textContent=result.message||'تم حفظ إعدادات القسم.'; }
+            catch(error){const status=document.getElementById('importantServicesAdminStatus');if(status)status.textContent=error.message||'تعذر الحفظ.';}
+        }
+        function openImportantServiceEditor(item) {
+            if (!hasDualAdminAuthorization()) return alert('يلزم تسجيل الدخول المزدوج أولًا.');
+            const data=item||{};
+            importantServiceEditingId=data.id||'';
+            document.getElementById('importantServiceEditorTitle').textContent=data.id?'تعديل الخدمة':'إضافة خدمة';
+            document.getElementById('importantServiceId').value=data.id||'';
+            document.getElementById('importantServiceCategory').value=data.category||importantServicesCategory;
+            document.getElementById('importantServiceTitle').value=data.title||'';
+            document.getElementById('importantServiceDescription').value=data.description||'';
+            document.getElementById('importantServiceUrl').value=data.url||'';
+            document.getElementById('importantServiceEmbed').value=data.embedUrl||'';
+            document.getElementById('importantServiceButtonLabel').value=data.buttonLabel||'فتح الخدمة';
+            document.getElementById('importantServiceVisible').checked=data.visible!==false;
+            const modal=document.getElementById('importantServiceEditor');modal.classList.remove('hidden');modal.setAttribute('aria-hidden','false');
+            document.getElementById('importantServiceTitle').focus();
+        }
+        function closeImportantServiceEditor() {
+            const modal=document.getElementById('importantServiceEditor');if(modal){modal.classList.add('hidden');modal.setAttribute('aria-hidden','true');}
+        }
+        function editImportantService(id) { const item=importantServicesState.items.find(x=>x.id===id);if(item)openImportantServiceEditor(item); }
+        async function saveImportantServiceFromEditor() {
+            if (!hasDualAdminAuthorization()) return alert('يلزم تسجيل الدخول المزدوج أولًا.');
+            const title=document.getElementById('importantServiceTitle').value.trim();
+            const url=document.getElementById('importantServiceUrl').value.trim();
+            const rawEmbed=document.getElementById('importantServiceEmbed').value.trim();
+            const embedUrl=normalizeImportantServiceEmbed_(rawEmbed);
+            if(!title){document.getElementById('importantServiceEditorStatus').textContent='اكتب اسم الخدمة أولًا.';return;}
+            if(rawEmbed&&!embedUrl){document.getElementById('importantServiceEditorStatus').textContent='رابط التضمين يجب أن يكون HTTPS من Google Forms أو Microsoft Forms فقط.';return;}
+            if(url){try{const parsed=new URL(url);if(parsed.protocol!=='https:'||parsed.username||parsed.password)throw new Error();}catch(_){document.getElementById('importantServiceEditorStatus').textContent='رابط الخدمة يجب أن يبدأ بـ HTTPS.';return;}}
+            const id=importantServiceEditingId||('service-'+(window.crypto&&crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2)));
+            const existing=importantServicesState.items.find(x=>x.id===id);
+            const item={id,category:document.getElementById('importantServiceCategory').value==='forms'?'forms':'links',title,description:document.getElementById('importantServiceDescription').value.trim(),url,embedUrl,buttonLabel:document.getElementById('importantServiceButtonLabel').value.trim()||'فتح الخدمة',visible:document.getElementById('importantServiceVisible').checked,order:existing?existing.order:importantServicesState.items.length};
+            const next=Object.assign({},importantServicesState,{items:existing?importantServicesState.items.map(x=>x.id===id?item:x):importantServicesState.items.concat(item)});
+            try{document.getElementById('importantServiceEditorStatus').textContent='جارٍ حفظ الخدمة...';const result=await postImportantServices_(next);importantServicesState=next;closeImportantServiceEditor();renderImportantServices_();document.getElementById('importantServicesAdminStatus').textContent=result.message||'تم حفظ الخدمة.';}
+            catch(error){document.getElementById('importantServiceEditorStatus').textContent=error.message||'تعذر حفظ الخدمة.';}
+        }
+        async function saveImportantServicesMutation_(next) {
+            if(!hasDualAdminAuthorization())return alert('يلزم تسجيل الدخول المزدوج أولًا.');
+            const status=document.getElementById('importantServicesAdminStatus');
+            try{if(status)status.textContent='جارٍ حفظ التعديل...';const result=await postImportantServices_(next);importantServicesState=next;renderImportantServices_();if(status)status.textContent=result.message||'تم حفظ التعديل.';}
+            catch(error){if(status)status.textContent=error.message||'تعذر حفظ التعديل.';}
+        }
+        function toggleImportantService(id) { const next=Object.assign({},importantServicesState,{items:importantServicesState.items.map(x=>x.id===id?Object.assign({},x,{visible:!x.visible}):x)});saveImportantServicesMutation_(next); }
+        function deleteImportantService(id) { const item=importantServicesState.items.find(x=>x.id===id);if(!item||!confirm('هل تريد حذف الخدمة «'+item.title+'» نهائيًا؟'))return;saveImportantServicesMutation_(Object.assign({},importantServicesState,{items:importantServicesState.items.filter(x=>x.id!==id)})); }
+        function moveImportantService(id,direction) {
+            const items=importantServicesState.items.slice().sort((a,b)=>(Number(a.order)||0)-(Number(b.order)||0));
+            const index=items.findIndex(x=>x.id===id), nextIndex=index+direction;if(index<0||nextIndex<0||nextIndex>=items.length)return;
+            [items[index],items[nextIndex]]=[items[nextIndex],items[index]];items.forEach((x,i)=>x.order=i);
+            saveImportantServicesMutation_(Object.assign({},importantServicesState,{items}));
         }
 
         function updateDeveloperUI() {
