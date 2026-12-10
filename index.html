@@ -8275,7 +8275,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     }
 
     if (asksImage) {
-      const genericImageTerms = new Set(['صور','صوره','الصوره','الصور','اعرض','عرض','هات','عايز','عاوزه','موجوده','موجود','في','من','عن','المدرسه','مدرسه','معرض','البوم','البومات','نشاط','انشطه']);
+      const genericImageTerms = new Set(['صور','صوره','الصوره','الصور','اعرض','عرض','هات','عايز','عاوزه','موجوده','موجود','في','من','عن','المدرسه','مدرسه','معرض','البوم','البومات','نشاط','انشطه','معا','مع','كمان','ايضا','بالاضافه','لي','من فضلك']);
       const terms = [...new Set(words(question).filter(word => !genericImageTerms.has(word)))];
       const photoResults = [];
       albums.forEach(album => {
@@ -8538,9 +8538,17 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     const asksExamAndPhotos = /(جدول|جداول|امتحان|امتحانات)/.test(normalizedResolvedQuestion) && /(صور|صوره)/.test(normalizedResolvedQuestion);
     if (!asksToOpen && asksExamAndPhotos) {
       // افصل كلمات الجداول عن استعلام الصور حتى لا تُستخدم كمرشحات لأسماء الصور.
-      const mediaOnlyQuestion = String(resolvedQuestion).replace(/جداول|جدول|امتحانات|امتحان/g, ' ').trim() || 'اعرض الصور';
+      const mediaOnlyQuestion = String(resolvedQuestion)
+        .replace(/جداول|جدول|امتحانات|امتحان/g, ' ')
+        .replace(/معًا|معا|بالإضافة|ايضًا|أيضًا/g, ' ')
+        .trim() || 'اعرض الصور';
       const mediaAnswer = await answerMediaQuestion(mediaOnlyQuestion);
-      const scheduleAnswer = answerLiveQuestion(resolvedQuestion);
+      // لا تمرر كلمات الصور إلى محلل الجداول؛ وإلا فسيعاملها كسؤال عن عدد صور الجداول.
+      const scheduleOnlyQuestion = String(resolvedQuestion)
+        .replace(/صور|صوره|الصوره|الصور|معرض الصور|معرض|البوم|البومات|الالبوم|الالبومات/g, ' ')
+        .replace(/معًا|معا|بالإضافة|ايضًا|أيضًا/g, ' ')
+        .trim();
+      const scheduleAnswer = answerLiveQuestion(scheduleOnlyQuestion);
       if (mediaAnswer || scheduleAnswer) {
         const combinedText = [scheduleAnswer && scheduleAnswer.text, mediaAnswer && mediaAnswer.text].filter(Boolean).join('\n\n');
         const relatedSections = scheduleAnswer && scheduleAnswer.tab && scheduleAnswer.tab !== (mediaAnswer && mediaAnswer.tab)
