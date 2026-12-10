@@ -7701,6 +7701,10 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
   #school-chatbot-panel .scb-form{display:flex;gap:7px;padding:10px;border-top:1px solid #e5eaf1;background:#fff}
   #school-chatbot-panel .scb-form input{min-width:0;flex:1;border:1px solid #cbd5e1;border-radius:10px;padding:10px;font:inherit;font-size:13px}
   #school-chatbot-panel .scb-form button{border:0;border-radius:10px;background:#d9a441;color:#10264d;padding:0 14px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer}
+  #school-chatbot-panel .scb-voice-controls{display:flex;gap:6px;align-items:center;padding:0 10px 9px;background:#fff}
+  #school-chatbot-panel .scb-voice-controls button{border:1px solid #cbd5e1;border-radius:9px;background:#f8fafc;color:#1e293b;padding:7px 10px;font:inherit;font-size:11px;font-weight:700;cursor:pointer}
+  #school-chatbot-panel .scb-voice-controls button[aria-pressed="true"]{background:#e0f2fe;border-color:#38a3d8;color:#075985}
+  #school-chatbot-panel .scb-voice-status{font-size:10px;color:#64748b;min-width:0}
   @media(max-width:480px){
     #school-chatbot-launcher{left:12px;bottom:max(12px,env(safe-area-inset-bottom));width:62px;height:62px;padding:0;min-height:62px}
     #school-chatbot-panel{left:8px;bottom:calc(66px + env(safe-area-inset-bottom));width:calc(100vw - 16px);height:min(560px,calc(100dvh - 82px - env(safe-area-inset-bottom)));max-height:calc(100dvh - 82px);border-radius:16px}
@@ -7760,6 +7764,11 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       <input id="school-chatbot-input" type="text" maxlength="240" autocomplete="off" placeholder="اكتب سؤالك هنا..." aria-label="اكتب سؤالك">
       <button type="submit">إرسال</button>
     </form>
+    <div class="scb-voice-controls">
+      <button id="school-chatbot-mic" type="button" aria-pressed="false" title="ابدأ التحدث للمساعد">🎙️ تحدث</button>
+      <button id="school-chatbot-auto-voice" type="button" aria-pressed="false" title="تشغيل الردود الصوتية تلقائيًا">🔈 تفعيل الرد الصوتي</button>
+      <span id="school-chatbot-voice-status" class="scb-voice-status" role="status" aria-live="polite">يمكنك الكتابة أو التحدث.</span>
+    </div>
   </section>
 </div>
 <script id="school-chatbot-script">
@@ -7772,6 +7781,9 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
   const messages = document.getElementById('school-chatbot-messages');
   const form = document.getElementById('school-chatbot-form');
   const input = document.getElementById('school-chatbot-input');
+  const micButton = document.getElementById('school-chatbot-mic');
+  const autoVoiceButton = document.getElementById('school-chatbot-auto-voice');
+  const voiceStatus = document.getElementById('school-chatbot-voice-status');
   if (!launcher || !panel || !messages || !form || !input) return;
 
   const HISTORY_KEY = 'schoolChatbotConversationV1';
@@ -7823,6 +7835,86 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
   }
 
   let activeSpeechButton = null;
+  let autoSpeakReplies = false;
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let recognition = null;
+  let isListening = false;
+
+  function setVoiceStatus(message) {
+    if (voiceStatus) voiceStatus.textContent = message;
+  }
+
+  function stopListening() {
+    if (recognition && isListening) {
+      try { recognition.stop(); } catch (_) {}
+    }
+    isListening = false;
+    if (micButton) {
+      micButton.textContent = '🎙️ تحدث';
+      micButton.setAttribute('aria-pressed', 'false');
+    }
+  }
+
+  function startListening() {
+    if (!SpeechRecognition) {
+      setVoiceStatus('التحدث غير مدعوم في هذا المتصفح؛ يمكنك استخدام الكتابة.');
+      return;
+    }
+    if (isListening) { stopListening(); setVoiceStatus('تم إيقاف الاستماع.'); return; }
+    try {
+      recognition = new SpeechRecognition();
+      recognition.lang = 'ar-EG';
+      recognition.interimResults = true;
+      recognition.continuous = false;
+      recognition.maxAlternatives = 1;
+      let finalTranscript = '';
+      recognition.onstart = () => {
+        isListening = true;
+        micButton.textContent = '⏹ إيقاف الاستماع';
+        micButton.setAttribute('aria-pressed', 'true');
+        setVoiceStatus('أنا أستمع إليك الآن...');
+      };
+      recognition.onresult = event => {
+        let interim = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const transcript = event.results[i][0] && event.results[i][0].transcript || '';
+          if (event.results[i].isFinal) finalTranscript += transcript;
+          else interim += transcript;
+        }
+        if (interim) setVoiceStatus('سمعت: ' + interim);
+        if (finalTranscript.trim()) {
+          const spokenQuestion = finalTranscript.trim();
+          input.value = spokenQuestion;
+          setVoiceStatus('تم التعرف على سؤالك، جارٍ إرساله...');
+          stopListening();
+          submitQuestion(spokenQuestion);
+        }
+      };
+      recognition.onerror = event => {
+        stopListening();
+        setVoiceStatus(event.error === 'not-allowed' ? 'لم تسمح باستخدام الميكروفون.' : 'تعذر التعرف على الصوت. حاول مرة أخرى أو اكتب سؤالك.');
+      };
+      recognition.onend = () => {
+        isListening = false;
+        if (micButton) { micButton.textContent = '🎙️ تحدث'; micButton.setAttribute('aria-pressed', 'false'); }
+      };
+      recognition.start();
+    } catch (_) {
+      stopListening();
+      setVoiceStatus('تعذر تشغيل الميكروفون. تحقق من إذن المتصفح.');
+    }
+  }
+
+  function speakReplyIfEnabled(record) {
+    if (!autoSpeakReplies || !record || record.type !== 'bot' || !window.speechSynthesis || typeof window.SpeechSynthesisUtterance !== 'function') return;
+    stopSpeech();
+    const utterance = new window.SpeechSynthesisUtterance(String(record.text || ''));
+    utterance.lang = 'ar-EG';
+    utterance.rate = 0.95;
+    const voice = window.speechSynthesis.getVoices().find(item => /^ar(?:-|$)/i.test(item.lang || ''));
+    if (voice) utterance.voice = voice;
+    window.speechSynthesis.speak(utterance);
+  }
 
   function stopSpeech() {
     if (window.speechSynthesis) window.speechSynthesis.cancel();
@@ -7932,6 +8024,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     }
     conversation.push(record);
     renderRecord(record);
+    speakReplyIfEnabled(record);
     persistConversation();
     messages.scrollTop = messages.scrollHeight;
   }
@@ -8485,6 +8578,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     };
     conversation.push(record);
     const item = renderRecord(record);
+    speakReplyIfEnabled(record);
     if (result.tab && ['home','results','leaders','tablet','schedules','exam-schedules','alerts','student-queries'].includes(result.tab)) {
       const button = document.createElement('button');
       button.type = 'button';
@@ -8619,6 +8713,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
 
   function setOpen(open) {
     panel.dataset.open = open ? 'true' : 'false';
+    if (!open) { stopListening(); stopSpeech(); }
     launcher.setAttribute('aria-expanded', String(open));
     if (open) input.focus();
     else launcher.focus();
@@ -8676,8 +8771,16 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     if (suppressLauncherClick) { suppressLauncherClick = false; return; }
     setOpen(panel.dataset.open !== 'true');
   });
-  closeButton.addEventListener('click', () => { stopSpeech(); setOpen(false); });
-  clearButton.addEventListener('click', clearConversation);
+  closeButton.addEventListener('click', () => { stopListening(); stopSpeech(); setOpen(false); });
+  clearButton.addEventListener('click', () => { stopListening(); clearConversation(); });
+  if (micButton) micButton.addEventListener('click', startListening);
+  if (autoVoiceButton) autoVoiceButton.addEventListener('click', () => {
+    autoSpeakReplies = !autoSpeakReplies;
+    autoVoiceButton.setAttribute('aria-pressed', String(autoSpeakReplies));
+    autoVoiceButton.textContent = autoSpeakReplies ? '🔊 إيقاف الرد الصوتي' : '🔈 تفعيل الرد الصوتي';
+    setVoiceStatus(autoSpeakReplies ? 'سأقرأ إجاباتي بصوت مسموع.' : 'تم إيقاف الرد الصوتي التلقائي.');
+    if (!autoSpeakReplies) stopSpeech();
+  });
   restoreConversation();
   form.addEventListener('submit', event => {
     event.preventDefault();
