@@ -3154,13 +3154,13 @@ window.addEventListener('DOMContentLoaded', () => {
             const existing=importantServicesState.items.find(x=>x.id===id);
             const item={id,category:document.getElementById('importantServiceCategory').value==='forms'?'forms':'links',title,description:document.getElementById('importantServiceDescription').value.trim(),url,embedUrl,buttonLabel:document.getElementById('importantServiceButtonLabel').value.trim()||'فتح الخدمة',visible:document.getElementById('importantServiceVisible').checked,order:existing?existing.order:importantServicesState.items.length};
             const next=Object.assign({},importantServicesState,{items:existing?importantServicesState.items.map(x=>x.id===id?item:x):importantServicesState.items.concat(item)});
-            try{document.getElementById('importantServiceEditorStatus').textContent='جارٍ حفظ الخدمة...';const result=await postImportantServices_(next);importantServicesState=next;closeImportantServiceEditor();renderImportantServices_();document.getElementById('importantServicesAdminStatus').textContent=result.message||'تم حفظ الخدمة.';}
+            try{document.getElementById('importantServiceEditorStatus').textContent='جارٍ حفظ الخدمة...';const result=await postImportantServices_('saveImportantServices',next);importantServicesState=next;closeImportantServiceEditor();renderImportantServices_();document.getElementById('importantServicesAdminStatus').textContent=result.message||'تم حفظ الخدمة.';}
             catch(error){document.getElementById('importantServiceEditorStatus').textContent=error.message||'تعذر حفظ الخدمة.';}
         }
         async function saveImportantServicesMutation_(next) {
             if(!hasDualAdminAuthorization())return alert('يلزم تسجيل الدخول المزدوج أولًا.');
             const status=document.getElementById('importantServicesAdminStatus');
-            try{if(status)status.textContent='جارٍ حفظ التعديل...';const result=await postImportantServices_(next);importantServicesState=next;renderImportantServices_();if(status)status.textContent=result.message||'تم حفظ التعديل.';}
+            try{if(status)status.textContent='جارٍ حفظ التعديل...';const result=await postImportantServices_('saveImportantServices',next);importantServicesState=next;renderImportantServices_();if(status)status.textContent=result.message||'تم حفظ التعديل.';}
             catch(error){if(status)status.textContent=error.message||'تعذر حفظ التعديل.';}
         }
         function toggleImportantService(id) { const next=Object.assign({},importantServicesState,{items:importantServicesState.items.map(x=>x.id===id?Object.assign({},x,{visible:!x.visible}):x)});saveImportantServicesMutation_(next); }
