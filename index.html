@@ -3155,7 +3155,7 @@ window.addEventListener('DOMContentLoaded', () => {
                     return url.href;
                 }
 
-                if (host === 'forms.office.com' || host.endsWith('.forms.office.com')) {
+                if (host === 'forms.office.com' || host.endsWith('.forms.office.com') || host === 'forms.cloud.microsoft') {
                     if (!/^\/Pages\/ResponsePage\.aspx$/i.test(url.pathname)) return '';
                     url.searchParams.set('embed', 'true');
                     return url.href;
@@ -3411,7 +3411,7 @@ window.addEventListener('DOMContentLoaded', () => {
             const title=document.getElementById('importantServiceTitle').value.trim();
             const url=document.getElementById('importantServiceUrl').value.trim();
             const rawEmbed=document.getElementById('importantServiceEmbed').value.trim();
-            const embedUrl=normalizeImportantServiceEmbed_(rawEmbed);
+            const embedUrl=normalizeImportantServiceEmbed_(rawEmbed || (document.getElementById('importantServiceCategory').value === 'forms' ? url : ''));
             if(!title){document.getElementById('importantServiceEditorStatus').textContent='اكتب اسم الخدمة أولًا.';return;}
             if(!url){document.getElementById('importantServiceEditorStatus').textContent='أدخل الرابط الأصلي للخدمة؛ فهو ضروري لزر الفتح البديل.';return;}
             if(rawEmbed&&!embedUrl){document.getElementById('importantServiceEditorStatus').textContent='للتضمين استخدم رابط Google Forms بصيغة viewform أو Microsoft Forms بصيغة ResponsePage.aspx، أو كود iframe منهما. الروابط المختصرة تُحفظ كرابط فتح خارجي فقط.';return;}
