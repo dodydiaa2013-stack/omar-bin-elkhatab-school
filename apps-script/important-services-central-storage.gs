@@ -57,28 +57,34 @@ function getImportantServicesStoreFolder_() {
 }
 
 function getImportantServicesStoreFile_() {
-  const props = PropertiesService.getScriptProperties();
-  const folder = getImportantServicesStoreFolder_();
-  const savedId = String(props.getProperty(IMPORTANT_SERVICES_FILE_PROP_) || "").trim();
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const props = PropertiesService.getScriptProperties();
+    const folder = getImportantServicesStoreFolder_();
+    const savedId = String(props.getProperty(IMPORTANT_SERVICES_FILE_PROP_) || "").trim();
 
-  if (savedId) {
-    let file;
-    try { file = DriveApp.getFileById(savedId); } catch (error) {
-      throw new Error("تعذر الوصول إلى ملف بيانات الخدمات المحفوظ.");
+    if (savedId) {
+      let file;
+      try { file = DriveApp.getFileById(savedId); } catch (error) {
+        throw new Error("تعذر الوصول إلى ملف بيانات الخدمات المحفوظ.");
+      }
+      if (file.isTrashed() ||
+          String(file.getDescription() || "") !== IMPORTANT_SERVICES_FILE_MARKER_ ||
+          !isFolderInsideFolder(file, folder.getId())) {
+        throw new Error("ملف بيانات الخدمات لا يتبع مجلد التخزين المعتمد.");
+      }
+      return file;
     }
-    if (file.isTrashed() ||
-        String(file.getDescription() || "") !== IMPORTANT_SERVICES_FILE_MARKER_ ||
-        !isFolderInsideFolder(file, folder.getId())) {
-      throw new Error("ملف بيانات الخدمات لا يتبع مجلد التخزين المعتمد.");
-    }
+
+    const initial = JSON.stringify(importantServicesDefaults_());
+    const file = folder.createFile("important-services-v1.json", initial, MimeType.PLAIN_TEXT);
+    file.setDescription(IMPORTANT_SERVICES_FILE_MARKER_);
+    props.setProperty(IMPORTANT_SERVICES_FILE_PROP_, file.getId());
     return file;
+  } finally {
+    if (lock.hasLock()) lock.releaseLock();
   }
-
-  const initial = JSON.stringify(importantServicesDefaults_());
-  const file = folder.createFile("important-services-v1.json", initial, MimeType.PLAIN_TEXT);
-  file.setDescription(IMPORTANT_SERVICES_FILE_MARKER_);
-  props.setProperty(IMPORTANT_SERVICES_FILE_PROP_, file.getId());
-  return file;
 }
 
 function validateImportantServicesUrl_(value, isEmbed) {
@@ -242,10 +248,10 @@ function saveImportantServices_(p) {
       throw new Error("تعذر قراءة بيانات الخدمات المرسلة.");
     }
     const validated = validateImportantServicesSettings_(parsed);
+    const file = getImportantServicesStoreFile_();
     const lock = LockService.getScriptLock();
     lock.waitLock(20000);
     try {
-      const file = getImportantServicesStoreFile_();
       file.setContent(JSON.stringify(validated));
     } finally {
       if (lock.hasLock()) lock.releaseLock();
