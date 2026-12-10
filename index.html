@@ -7785,11 +7785,32 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     .replace(/ؤ/g, 'و')
     .replace(/[ئىي]/g, 'ي')
     .replace(/ة/g, 'ه')
+    // توحيد أشهر صيغ الكتابة العامية والأخطاء الشائعة دون تغيير نص السؤال المعروض.
+    .replace(/ازاى|ازايى/g, 'ازاي')
+    .replace(/عاوزة?|عايزه|عايزة/g, 'عايز')
+    .replace(/امتحنات|امتحاناتى/g, 'امتحانات')
+    .replace(/جداولات/g, 'جداول')
+    .replace(/صورر+/g, 'صور')
+    .replace(/فديوهات?|فيديوهات/g, 'فيديو')
     .replace(/[^\p{L}\p{N}\s]/gu, ' ')
     .replace(/\s+/g, ' ')
     .trim();
   const stopWords = new Set(['ما','ماذا','هل','من','في','عن','على','الى','إلى','هو','هي','هذا','هذه','ذلك','هناك','لي','مع','اريد','عايز','ممكن','لو','سمحت','فضلا','من فضلك','اين','فين','كيف','كم','ايه','ماهي','ماهو']);
-  const words = value => normalize(value).split(' ').map(word => word.startsWith('ال') && word.length > 4 ? word.slice(2) : word).filter(word => word.length > 1 && !stopWords.has(word));
+  const wordSynonyms = {
+    'نتيجه':['نتائج','درجات'], 'درجات':['نتيجة','نتائج'],
+    'جدول':['جداول','امتحان'], 'جداول':['جدول','امتحانات'],
+    'امتحان':['امتحانات','جدول'], 'امتحانات':['امتحان','جداول'],
+    'صوره':['صور','صورة'], 'صور':['صورة'],
+    'فيديو':['فيديوهات','مقطع'], 'فيديوهات':['فيديو','مقاطع'],
+    'البوم':['البومات','صور'], 'البومات':['البوم','صور'],
+    'فصل':['فصول','قائمة'], 'فصول':['فصل','قوائم']
+  };
+  const words = value => {
+    const base = normalize(value).split(' ')
+      .map(word => word.startsWith('ال') && word.length > 4 ? word.slice(2) : word)
+      .filter(word => word.length > 1 && !stopWords.has(word));
+    return [...new Set(base.flatMap(word => [word, ...(wordSynonyms[word] || [])]))];
+  };
 
   function persistConversation() {
     try { sessionStorage.setItem(HISTORY_KEY, JSON.stringify(conversation.slice(-60))); } catch (_) {}
@@ -8301,6 +8322,8 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     if (!clean) return;
     const previousUserQuestion = [...conversation].reverse().find(record => record.type === 'user')?.text || '';
     const resolvedQuestion = resolveFollowUpQuestion(clean, previousUserQuestion);
+    // أزل اقتراحات الإجابة السابقة عند بدء سؤال جديد حتى تظل مرتبطة بآخر رد فقط.
+    messages.querySelectorAll('.scb-suggestions').forEach(node => node.remove());
     addMessage(clean, 'user');
     input.value = '';
 
@@ -8404,8 +8427,60 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       });
       item.insertBefore(gallery, item.querySelector('.scb-feedback'));
     }
+    renderSuggestedQuestions(item, result);
     persistConversation();
     messages.scrollTop = messages.scrollHeight;
+  }
+
+  function renderSuggestedQuestions(item, result) {
+    const suggestions = [];
+    const text = normalize(result.text || '');
+    const tab = result.tab || '';
+    const add = value => { if (value && !suggestions.includes(value) && suggestions.length < 3) suggestions.push(value); };
+    if (tab === 'exam-schedules') {
+      add('هل جداول الصف الأول والثاني متاحة؟');
+      add('اعرض قسم جداول الامتحانات');
+    } else if (tab === 'schedules') {
+      add('كيف أصل إلى قوائم الفصول؟');
+      add('اعرض قسم قوائم الفصول');
+    } else if (tab === 'alerts' || Array.isArray(result.images) || Array.isArray(result.videos)) {
+      if (Array.isArray(result.images)) add('هل توجد فيديوهات في المعرض؟');
+      else if (Array.isArray(result.videos)) add('اعرض صورًا من المعرض');
+      else add('كم عدد الصور والفيديوهات؟');
+      add('ما الألبومات المتاحة؟');
+      add('اعرض معرض الصور والأنشطة');
+    } else if (tab === 'results' || /نتائج|درجات|نتيجه/.test(text)) {
+      add('كيف أستعلم عن النتيجة؟');
+      add('اعرض قسم نتائج الطلاب');
+    } else if (/رؤية|رسالة/.test(text)) {
+      add('ما رسالة المدرسة؟');
+      add('من مدير المدرسة؟');
+    } else if (/مدير المدرسة/.test(text)) {
+      add('ما كلمة مدير المدرسة؟');
+      add('ما عنوان المدرسة ومواعيد العمل؟');
+    } else if (tab === 'home') {
+      add('ما عنوان المدرسة؟');
+      add('ما مواعيد العمل؟');
+      add('ما رؤية ورسالة المدرسة؟');
+    } else if (tab === 'tablet' || tab === 'student-queries') {
+      add('ما الخدمات المتاحة في هذا القسم؟');
+      add('اعرض القسم المرتبط بالسؤال');
+    }
+    if (!suggestions.length) return;
+    const wrap = document.createElement('div');
+    wrap.className = 'scb-suggestions';
+    const label = document.createElement('span');
+    label.className = 'scb-suggestions-label';
+    label.textContent = 'قد يفيدك أيضًا:';
+    wrap.appendChild(label);
+    suggestions.forEach(question => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = question;
+      button.addEventListener('click', () => submitQuestion(question));
+      wrap.appendChild(button);
+    });
+    item.insertBefore(wrap, item.querySelector('.scb-feedback'));
   }
 
   function setOpen(open) {
