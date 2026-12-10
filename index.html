@@ -1376,6 +1376,18 @@
                 <label class="block text-xs font-bold text-slate-700">رابط الخدمة (HTTPS)<input id="importantServiceUrl" type="url" maxlength="1000" dir="ltr" placeholder="https://..." class="mt-1 w-full rounded-lg border border-slate-300 p-2.5 text-sm"></label>
                 <div class="flex flex-wrap items-center gap-2"><button type="button" id="importantServicePreviewButton" onclick="previewImportantServiceFromEditor_()" class="rounded-lg border border-blue-200 bg-blue-50 text-blue-800 px-3 py-2 text-xs font-bold">معاينة الرابط</button><span id="importantServicePreviewStatus" class="text-xs text-slate-600" role="status" aria-live="polite">يمكنك جلب معاينة العنوان والوصف والصورة قبل الحفظ.</span></div>
                 <div id="importantServicePreviewBox" class="hidden overflow-hidden rounded-xl border border-slate-200 bg-slate-50"></div>
+                <div id="importantServiceManualImageArea" class="rounded-xl border border-dashed border-blue-300 bg-blue-50/50 p-3 space-y-3">
+                    <div class="font-bold text-sm text-navy">الصورة التعريفية للخدمة</div>
+                    <p class="text-xs text-slate-600">يمكنك لصق صورة من الحافظة، أو اختيارها من جهازك، أو إدخال رابط صورة مباشر.</p>
+                    <input id="importantServiceImageUrl" type="url" maxlength="1000" dir="ltr" placeholder="https://example.com/image.jpg" oninput="previewImportantServiceImageUrl_()" class="w-full rounded-lg border border-slate-300 p-2.5 text-sm">
+                    <div class="flex flex-wrap gap-2">
+                        <label class="cursor-pointer rounded-lg bg-white border border-slate-300 px-3 py-2 text-xs font-bold text-slate-700">اختيار صورة من الجهاز<input id="importantServiceImageFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif" class="hidden" onchange="handleImportantServiceImageFile_(this.files&&this.files[0])"></label>
+                        <button type="button" onclick="clearImportantServiceImage_()" class="rounded-lg bg-white border border-slate-300 px-3 py-2 text-xs font-bold text-slate-700">إزالة الصورة اليدوية</button>
+                    </div>
+                    <div id="importantServiceImagePasteZone" tabindex="0" onpaste="handleImportantServiceImagePaste_(event)" ondragover="event.preventDefault()" ondrop="handleImportantServiceImageDrop_(event)" class="rounded-lg border border-dashed border-slate-300 bg-white p-3 text-center text-xs text-slate-500">اضغط هنا ثم الصق الصورة بـ Ctrl+V، أو اسحب الصورة وأفلتها هنا.</div>
+                    <div id="importantServiceImagePreview" class="hidden overflow-hidden rounded-lg border border-slate-200 bg-white"></div>
+                    <p id="importantServiceImageStatus" class="text-xs text-slate-600" role="status" aria-live="polite">الصورة اليدوية لها الأولوية على صورة المعاينة التلقائية.</p>
+                </div>
                 <label class="block text-xs font-bold text-slate-700">رابط التضمين أو كود iframe من Google Forms / Microsoft Forms<textarea id="importantServiceEmbed" maxlength="3000" rows="3" dir="ltr" placeholder="https://docs.google.com/forms/.../viewform?embedded=true أو الصق كود iframe" class="mt-1 w-full rounded-lg border border-slate-300 p-2.5 text-sm"></textarea></label>
                 <label class="block text-xs font-bold text-slate-700">نص زر الفتح<input id="importantServiceButtonLabel" maxlength="60" value="فتح الخدمة" class="mt-1 w-full rounded-lg border border-slate-300 p-2.5 text-sm"></label>
                 <label class="flex items-center gap-2 text-xs font-bold text-slate-700"><input id="importantServiceVisible" type="checkbox" checked> إظهار الخدمة للزوار</label>
@@ -3204,15 +3216,17 @@ window.addEventListener('DOMContentLoaded', () => {
                     const url = escapeImportantServiceText_(item.url || '');
                     const embed = normalizeImportantServiceEmbed_(item.embedUrl || '');
                     const formEmbed = importantServicesCategory === 'forms' && embed;
+                    const cardImage = item.customImage && item.customImage.url ? item.customImage.url : (item.preview && item.preview.image ? item.preview.image : '');
+                    const imageMarkup = cardImage ? '<img src="'+escapeImportantServiceText_(cardImage)+'" alt="'+title+'" loading="lazy" referrerpolicy="no-referrer" class="block w-full max-h-52 object-cover">' : '';
                     if (formEmbed) {
                         const embedHost = new URL(embed).hostname.toLowerCase();
                         const iframeSandbox = embedHost === 'forms.cloud.microsoft'
                             ? ''
                             : ' sandbox="allow-forms allow-scripts allow-same-origin allow-popups"';
-                        return '<article class="rounded-2xl border border-slate-200 bg-slate-50 p-4 md:p-5 space-y-3 shadow-sm"><div class="min-w-0"><h3 class="font-extrabold text-navy text-base">'+title+'</h3><p class="mt-1 text-sm leading-6 text-slate-600 whitespace-pre-wrap">'+description+'</p></div><div class="overflow-hidden rounded-xl border border-slate-200 bg-white"><iframe src="'+escapeImportantServiceText_(embed)+'" title="'+title+'" loading="lazy" referrerpolicy="no-referrer"'+iframeSandbox+' class="w-full" style="height:620px;border:0"></iframe></div>'+(url?'<a href="'+url+'" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 text-sm font-bold text-blue-800 underline">'+button+'</a>':'')+'</article>';
+                        return '<article class="overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 p-4 md:p-5 space-y-3 shadow-sm">'+imageMarkup+'<div class="min-w-0"><h3 class="font-extrabold text-navy text-base">'+title+'</h3><p class="mt-1 text-sm leading-6 text-slate-600 whitespace-pre-wrap">'+description+'</p></div><div class="overflow-hidden rounded-xl border border-slate-200 bg-white"><iframe src="'+escapeImportantServiceText_(embed)+'" title="'+title+'" loading="lazy" referrerpolicy="no-referrer"'+iframeSandbox+' class="w-full" style="height:620px;border:0"></iframe></div>'+(url?'<a href="'+url+'" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 text-sm font-bold text-blue-800 underline">'+button+'</a>':'')+'</article>';
                     }
                     if (url) {
-                        return '<article class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"><a href="'+url+'" target="_blank" rel="noopener noreferrer" class="group block p-4 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-300"><div class="space-y-2"><h3 class="font-extrabold text-base text-navy group-hover:text-blue-800">'+title+'</h3>'+(description?'<p class="text-sm leading-6 text-slate-600 whitespace-pre-wrap">'+description+'</p>':'')+'<span class="inline-flex items-center gap-2 pt-1 text-sm font-bold text-blue-800 underline">'+button+'<i class="fa-solid fa-arrow-up-right-from-square text-xs" aria-hidden="true"></i></span></div></a></article>';
+                        return '<article class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"><a href="'+url+'" target="_blank" rel="noopener noreferrer" class="group block transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-300">'+imageMarkup+'<div class="space-y-2 p-4"><h3 class="font-extrabold text-base text-navy group-hover:text-blue-800">'+title+'</h3>'+(description?'<p class="text-sm leading-6 text-slate-600 whitespace-pre-wrap">'+description+'</p>':'')+'<span class="inline-flex items-center gap-2 pt-1 text-sm font-bold text-blue-800 underline">'+button+'<i class="fa-solid fa-arrow-up-right-from-square text-xs" aria-hidden="true"></i></span></div></a></article>';
                     }
                     return '';
                 }).join('') : '<div class="md:col-span-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center text-sm text-slate-500">لا توجد خدمات منشورة في هذا التبويب حاليًا.</div>';
@@ -3461,11 +3475,78 @@ window.addEventListener('DOMContentLoaded', () => {
             }
         }
 
+        let importantServiceDraftCustomImage = null;
+        let importantServiceDraftImageFile = null;
+        let importantServiceDraftImageAction = 'keep';
+        let importantServiceDraftImageObjectUrl = '';
+        function showImportantServiceImagePreview_(url,message) {
+            const box=document.getElementById('importantServiceImagePreview');
+            const status=document.getElementById('importantServiceImageStatus');
+            if(!box)return;
+            box.textContent='';
+            if(url){const image=document.createElement('img');image.src=url;image.alt='معاينة الصورة التعريفية للخدمة';image.className='block max-h-48 w-full object-contain';image.referrerPolicy='no-referrer';box.appendChild(image);box.classList.remove('hidden');}
+            else box.classList.add('hidden');
+            if(status)status.textContent=message||'الصورة اليدوية لها الأولوية على صورة المعاينة التلقائية.';
+        }
+        function resetImportantServiceImageDraft_() {
+            if(importantServiceDraftImageObjectUrl)URL.revokeObjectURL(importantServiceDraftImageObjectUrl);
+            importantServiceDraftImageObjectUrl='';importantServiceDraftImageFile=null;importantServiceDraftCustomImage=null;importantServiceDraftImageAction='keep';
+            const file=document.getElementById('importantServiceImageFile');const url=document.getElementById('importantServiceImageUrl');
+            if(file)file.value='';if(url)url.value='';showImportantServiceImagePreview_('');
+        }
+        function previewImportantServiceImageUrl_() {
+            const raw=document.getElementById('importantServiceImageUrl').value.trim();
+            if(!raw){if(importantServiceDraftImageAction!=='upload')showImportantServiceImagePreview_('');return;}
+            try{const parsed=new URL(raw);if(parsed.protocol!=='https:'||parsed.username||parsed.password||(parsed.port&&parsed.port!=='443'))throw new Error();showImportantServiceImagePreview_(parsed.href,'معاينة الرابط الخارجي للصورة.');}
+            catch(_){showImportantServiceImagePreview_('','رابط الصورة يجب أن يكون HTTPS صحيحًا.');}
+            importantServiceDraftImageAction='keep';
+        }
+        function handleImportantServiceImageFile_(file) {
+            if(!file)return;
+            if(!/^image\/(png|jpeg|webp|gif)$/i.test(file.type)||file.size>2*1024*1024){const status=document.getElementById('importantServiceImageStatus');if(status)status.textContent='اختر صورة PNG أو JPG أو WEBP أو GIF، بحجم لا يتجاوز 2 ميجابايت.';return;}
+            if(importantServiceDraftImageObjectUrl)URL.revokeObjectURL(importantServiceDraftImageObjectUrl);
+            importantServiceDraftImageObjectUrl=URL.createObjectURL(file);importantServiceDraftImageFile=file;importantServiceDraftImageAction='upload';
+            document.getElementById('importantServiceImageUrl').value='';
+            showImportantServiceImagePreview_(importantServiceDraftImageObjectUrl,'الصورة جاهزة للرفع إلى مجلد صور الخدمات عند حفظ الخدمة.');
+        }
+        function handleImportantServiceImagePaste_(event) {
+            const items=event.clipboardData&&event.clipboardData.items?Array.from(event.clipboardData.items):[];
+            const imageItem=items.find(item=>item.type&&item.type.indexOf('image/')===0);
+            if(!imageItem)return;event.preventDefault();handleImportantServiceImageFile_(imageItem.getAsFile());
+        }
+        function handleImportantServiceImageDrop_(event) {
+            event.preventDefault();const file=event.dataTransfer&&event.dataTransfer.files&&event.dataTransfer.files[0];handleImportantServiceImageFile_(file);
+        }
+        function clearImportantServiceImage_() {
+            resetImportantServiceImageDraft_();importantServiceDraftImageAction='clear';
+            const status=document.getElementById('importantServiceImageStatus');if(status)status.textContent='سيتم حفظ الخدمة دون صورة يدوية، وستظهر صورة Open Graph إن توفرت.';
+        }
+        async function prepareImportantServiceCustomImage_(existing) {
+            if(importantServiceDraftImageAction==='clear')return null;
+            if(importantServiceDraftImageAction==='upload'&&importantServiceDraftImageFile){
+                const file=importantServiceDraftImageFile;
+                const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=()=>reject(new Error('تعذر قراءة ملف الصورة.'));reader.readAsDataURL(file);});
+                const result=await postImportantServices_('uploadImportantServiceImage',{dataUrl,fileName:file.name});
+                return result.customImage;
+            }
+            const rawUrl=document.getElementById('importantServiceImageUrl').value.trim();
+            if(rawUrl){let parsed;try{parsed=new URL(rawUrl);if(parsed.protocol!=='https:'||parsed.username||parsed.password||(parsed.port&&parsed.port!=='443'))throw new Error();}catch(_){throw new Error('رابط الصورة يجب أن يكون HTTPS صحيحًا.');}return {source:'external',url:parsed.href};}
+            return existing||null;
+        }
+
         function openImportantServiceEditor(item) {
             if (!hasDualAdminAuthorization()) return alert('يلزم تسجيل الدخول المزدوج أولًا.');
             const data=item||{};
             importantServiceDraftPreview = data.preview || null;
             importantServiceDraftPreviewUrl = data.url || '';
+            resetImportantServiceImageDraft_();
+            importantServiceDraftCustomImage = data.customImage || null;
+            if (data.customImage && data.customImage.source === 'external') {
+                document.getElementById('importantServiceImageUrl').value=data.customImage.url||'';
+                showImportantServiceImagePreview_(data.customImage.url,'الصورة اليدوية المحفوظة لهذه الخدمة.');
+            } else if (data.customImage && data.customImage.url) {
+                showImportantServiceImagePreview_(data.customImage.url,'الصورة المرفوعة المحفوظة لهذه الخدمة.');
+            }
             renderImportantServiceEditorPreview_(importantServiceDraftPreview, importantServiceDraftPreview ? 'المعاينة المحفوظة لهذه الخدمة.' : 'يمكنك جلب معاينة العنوان والوصف والصورة قبل الحفظ.');
             importantServiceEditingId=data.id||'';
             document.getElementById('importantServiceEditorTitle').textContent=data.id?'تعديل الخدمة':'إضافة خدمة';
@@ -3514,7 +3595,10 @@ window.addEventListener('DOMContentLoaded', () => {
                 importantServiceDraftPreview = preview;
                 importantServiceDraftPreviewUrl = url;
             }
-            const item={id,category:document.getElementById('importantServiceCategory').value==='forms'?'forms':'links',title,description:document.getElementById('importantServiceDescription').value.trim(),url,embedUrl,buttonLabel:document.getElementById('importantServiceButtonLabel').value.trim()||'فتح الخدمة',preview,visible:document.getElementById('importantServiceVisible').checked,order:existing?existing.order:importantServicesState.items.length};
+            let customImage;
+            try { customImage=await prepareImportantServiceCustomImage_(importantServiceDraftCustomImage); }
+            catch(imageError) { document.getElementById('importantServiceEditorStatus').textContent=imageError.message||'تعذر تجهيز الصورة.'; return; }
+            const item={id,category:document.getElementById('importantServiceCategory').value==='forms'?'forms':'links',title,description:document.getElementById('importantServiceDescription').value.trim(),url,embedUrl,buttonLabel:document.getElementById('importantServiceButtonLabel').value.trim()||'فتح الخدمة',preview,customImage,visible:document.getElementById('importantServiceVisible').checked,order:existing?existing.order:importantServicesState.items.length};
             const next=Object.assign({},importantServicesState,{items:existing?importantServicesState.items.map(x=>x.id===id?item:x):importantServicesState.items.concat(item)});
             try{document.getElementById('importantServiceEditorStatus').textContent='جارٍ حفظ الخدمة...';const result=await postImportantServices_('saveImportantServices',next);importantServicesState=next;closeImportantServiceEditor();renderImportantServices_();document.getElementById('importantServicesAdminStatus').textContent=(result.message||'تم حفظ الخدمة.')+previewNotice;}
             catch(error){document.getElementById('importantServiceEditorStatus').textContent=error.message||'تعذر حفظ الخدمة.';}
