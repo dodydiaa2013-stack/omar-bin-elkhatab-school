@@ -2977,7 +2977,7 @@ window.addEventListener('DOMContentLoaded', () => {
         function isSafeImportantServicePreviewUrl_(value) {
             try {
                 const url = new URL(String(value || ''));
-                const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+                const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, '').replace(/\.+$/g, '');
                 if (url.protocol !== 'https:' || url.username || url.password || (url.port && url.port !== '443')) return null;
                 if (!host || host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local') || host.endsWith('.internal')) return null;
                 // لا نطلب معاينة لعناوين IP مباشرة؛ نقتصر على أسماء النطاقات العامة.
@@ -3039,7 +3039,8 @@ window.addEventListener('DOMContentLoaded', () => {
                     if (rawImage) {
                         try {
                             const imageUrl = new URL(rawImage, finalUrl.href);
-                            if (imageUrl.protocol === 'https:' && !imageUrl.username && !imageUrl.password && (!imageUrl.port || imageUrl.port === '443')) image = imageUrl.href;
+                            const safeImageUrl = isSafeImportantServicePreviewUrl_(imageUrl.href);
+                            if (safeImageUrl) image = safeImageUrl.href;
                         } catch (_) {}
                     }
                     if (!title && !description && !image) return null;
