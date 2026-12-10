@@ -78,7 +78,7 @@ function validateImportantServicesUrl_(value, isEmbed) {
   var url = String(value || "").trim();
   if (!url) return "";
 
-  if (url.length > 1000 || /[\\u0000-\\u0020\\\\]/.test(url)) {
+  if (url.length > 1000 || /[\u0000-\u0020\\]/.test(url)) {
     throw new Error("أحد روابط الخدمات غير صالح؛ يجب أن يكون عنوان HTTPS كاملًا.");
   }
 
