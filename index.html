@@ -7724,7 +7724,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     </svg>
   </button>
   <section id="school-chatbot-panel" role="dialog" aria-label="مساعد زوار المدرسة" aria-modal="false">
-    <div class="scb-head"><div><strong>مساعد مدرسة عمر بن الخطاب ث بنين</strong><small>يبحث في المعلومات الظاهرة على هذه الصفحة</small></div><div class="scb-head-actions"><button class="scb-clear" type="button">مسح المحادثة</button><button class="scb-close" type="button" aria-label="إغلاق المحادثة">×</button></div></div>
+    <div class="scb-head"><div><strong>مساعد مدرسة عمر بن الخطاب ث بنين</strong><small>يجيب من محتوى أقسام الموقع ويحدّث معلوماته تلقائيًا</small></div><div class="scb-head-actions"><button class="scb-clear" type="button">مسح المحادثة</button><button class="scb-close" type="button" aria-label="إغلاق المحادثة">×</button></div></div>
     <div class="scb-messages" id="school-chatbot-messages" aria-live="polite">
       <div class="scb-msg scb-bot" data-welcome="true">أهلًا بك! أستطيع شرح أقسام الموقع وفتح القوائم والاستعلامات ومساعدتك في معرفة ما يتضمنه كل قسم.</div>
       <div class="scb-suggestions">
@@ -8006,7 +8006,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     }
 
     const phrase = normalizedQuestion;
-    const intentWords = /(اشرح|وضح|تفاصيل|معلومات|محتويات|بيحتوي|بيضم|ازاي|كيف|طريقه|ما|ماذا|هل|اين|فين)/.test(normalizedQuestion);
+    const intentWords = queryWords.some(word => ['اشرح','وضح','تفاصيل','معلومات','محتويات','بيحتوي','بيضم','ازاي','كيف','طريقه','ماذا','هل','اين','فين'].includes(word));
     const ranked = entries.map((entry, index) => {
       const normalizedText = normalize(entry.text);
       const normalizedHeading = normalize(entry.heading || '');
