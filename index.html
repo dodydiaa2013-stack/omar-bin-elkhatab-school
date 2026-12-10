@@ -8402,6 +8402,16 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     addMessage(clean, 'user');
     input.value = '';
 
+    // حدّث صور جداول الامتحانات من المصدر قبل الإجابة، حتى لو كان القسم مغلقًا.
+    if (/(جدول|جداول|امتحان|امتحانات)/.test(normalize(resolvedQuestion)) &&
+        typeof window.refreshExamSchedulesForChatbot === 'function') {
+      try {
+        await window.refreshExamSchedulesForChatbot();
+      } catch (error) {
+        console.warn('[SchoolChatbot] تعذر تحديث صور جداول الامتحانات قبل الإجابة:', error);
+      }
+    }
+
     // طلب فتح القسم له الأولوية على البحث في بيانات الوسائط.
     const normalizedResolvedQuestion = normalize(resolvedQuestion);
     const asksToOpen = /(افتح|افتحلي|اذهب|روح|وديني|انتقل|اعرض لي القسم|اعرض القسم|دخول القسم)/.test(normalizedResolvedQuestion);
@@ -8821,6 +8831,10 @@ async function load(force){
  })().finally(()=>{loadPromise=null;});
  return loadPromise;
 }
+// يتيح للمساعد طلب أحدث صور الجداول مباشرة قبل الإجابة، حتى لو لم يفتح الزائر القسم.
+window.refreshExamSchedulesForChatbot = function(){
+ return load(true);
+};
 function post(action,fields){
  return new Promise((resolve,reject)=>{
   const nonce='exam-'+Date.now()+'-'+Math.random().toString(36).slice(2);
