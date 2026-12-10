@@ -419,8 +419,11 @@
 
     <!-- 1. Government Top Bar -->
     <div class="bg-navy text-white text-xs md:text-sm py-2 px-4 shadow-inner border-b-2 border-gold flex flex-wrap justify-between items-center gap-2">
-        <div class="flex items-center gap-2 font-medium">
-<div id="school-notifications-widget" dir="rtl">
+        <div class="flex flex-wrap items-center gap-2 font-medium">
+<i class="fa-solid font-bold fa-landmark text-gold"></i>
+            <span data-page-edit-id="republic-header">جمهورية مصر العربية - وزارة التربية والتعليم والتعليم الفني | محافظة القاهرة - إدارة المستقبل التعليمية</span>
+            <span data-page-edit-id="academic-year" class="hidden md:inline-block bg-navy-light text-gold text-xs px-2 py-0.5 rounded border border-gold/30">العام الدراسي 2026 / 2027</span>
+            <div id="school-notifications-widget" dir="rtl">
   <section id="school-notifications-panel" role="dialog" aria-label="إشعارات المدرسة" aria-modal="false" aria-hidden="true">
     <div class="sn-head">
       <div><div class="sn-title">إشعارات المدرسة</div><small class="sn-subtitle">كل جديد يهم طلابنا وأولياء الأمور</small></div>
@@ -449,9 +452,7 @@
     <span id="school-notifications-count" aria-hidden="true">3</span>
   </button>
 </div>
-            <i class="fa-solid font-bold fa-landmark text-gold"></i>
-            <span data-page-edit-id="republic-header">جمهورية مصر العربية - وزارة التربية والتعليم والتعليم الفني | محافظة القاهرة - إدارة المستقبل التعليمية</span>
-            <span data-page-edit-id="academic-year" class="hidden md:inline-block bg-navy-light text-gold text-xs px-2 py-0.5 rounded border border-gold/30">العام الدراسي 2026 / 2027</span>
+
         </div>
         <div class="flex items-center gap-3">
             
@@ -473,7 +474,7 @@
 <!-- School notifications bell: visual prototype only; demo items are not live notifications. -->
 <style id="school-notifications-preview-styles">
   html[data-admin-entry="true"] #school-notifications-widget{display:none!important}
-  #school-notifications-widget{position:relative;z-index:10018;direction:rtl;font-family:inherit;display:inline-flex;flex-direction:column;align-items:flex-start;gap:0;width:auto;min-height:0;padding:0;margin:0;background:transparent;border:0;box-shadow:none}
+  #school-notifications-widget{position:relative;z-index:10018;direction:rtl;font-family:inherit;display:inline-flex;flex:0 0 100%;flex-direction:column;align-items:flex-start;gap:0;width:100%;min-height:0;padding:0;margin:0;background:transparent;border:0;box-shadow:none}
   #school-notifications-trigger{position:relative;display:grid;place-items:center;width:38px;height:38px;border:1px solid #d7b65c;border-radius:50%;background:#17365f;color:#ffe08a;box-shadow:0 2px 7px #02081755;cursor:pointer;transition:transform .18s ease,box-shadow .18s ease}
   #school-notifications-trigger:hover{transform:translateY(-1px);box-shadow:0 4px 10px #02081766}
   #school-notifications-trigger:focus-visible{outline:2px solid #ffe08a;outline-offset:2px} #school-notifications-panel button:focus-visible{outline:3px solid #17365f;outline-offset:3px}
