@@ -2221,7 +2221,7 @@ window.addEventListener('DOMContentLoaded', () => {
                 window.history.pushState({ tabId }, '', '#' + tabId);
             }
             if (tabId === 'alerts') loadPhotoAlbums(false);
-            if (tabId === 'important-services') loadImportantServices();
+            if (tabId === 'important-services') loadImportantServices(true);
 
 
             if (options.scroll !== false) {
@@ -3039,6 +3039,7 @@ window.addEventListener('DOMContentLoaded', () => {
                     importantServicesLoaded = true;
                     if (status) status.textContent = 'تم تحميل الخدمات المنشورة.';
                     renderImportantServices_();
+                    if (hasDualAdminAuthorization()) loadImportantServicesAdmin_();
                 } else {
                     if (status) status.textContent = (data && data.message) || 'خدمة التخزين المركزي لم تُفعّل في Apps Script بعد؛ لم يتم حفظ أي بيانات محليًا.';
                     if (status) status.className='rounded-xl bg-amber-50 border border-amber-200 p-3 text-xs text-amber-900';
@@ -3051,14 +3052,15 @@ window.addEventListener('DOMContentLoaded', () => {
             script.src = GOOGLE_SCRIPT_URL + '?action=importantServices&callback=' + encodeURIComponent(callback) + '&_=' + Date.now();
             document.head.appendChild(script);
         }
-        function postImportantServices_(settings) {
+        function postImportantServices_(action, settings) {
             return new Promise((resolve,reject)=>{
                 if (!hasDualAdminAuthorization()) { reject(new Error('يلزم إكمال التحقق الإداري المزدوج.')); return; }
                 const nonce = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'services-'+Date.now()+'-'+Math.random().toString(36).slice(2);
                 let frame = document.getElementById('importantServicesPostFrame');
                 if (!frame) { frame=document.createElement('iframe'); frame.id='importantServicesPostFrame'; frame.name='importantServicesPostFrame'; frame.style.display='none'; document.body.appendChild(frame); }
                 const form=document.createElement('form'); form.method='POST'; form.action=GOOGLE_SCRIPT_URL; form.target=frame.name; form.style.display='none';
-                const fields={action:'saveImportantServices',origin:location.origin,nonce,token:googleUploadToken,adminSessionToken:window.adminSessionToken,settings:JSON.stringify(settings)};
+                const fields={action,origin:location.origin,nonce,token:googleUploadToken,adminSessionToken:window.adminSessionToken};
+                if (settings) fields.settings=JSON.stringify(settings);
                 Object.entries(fields).forEach(([name,value])=>{const input=document.createElement('input');input.type='hidden';input.name=name;input.value=String(value);form.appendChild(input);});
                 let done=false;
                 const cleanup=()=>{window.removeEventListener('message',onMessage);clearTimeout(timer);form.remove();};
@@ -3068,11 +3070,21 @@ window.addEventListener('DOMContentLoaded', () => {
                     const data=event.data;
                     if(!data||data.type!=='importantServicesResult'||data.nonce!==nonce)return;
                     if(data.result&&data.result.success)finish(true,data.result);
-                    else finish(false,new Error(data.result&&data.result.message||'تعذر حفظ الخدمات.'));
+                    else finish(false,new Error(data.result&&data.result.message||'تعذر تنفيذ العملية.'));
                 };
-                const timer=setTimeout(()=>finish(false,new Error('لم يصل تأكيد الحفظ من الخادم.')),30000);
+                const timer=setTimeout(()=>finish(false,new Error('لم يصل تأكيد الخادم.')),30000);
                 window.addEventListener('message',onMessage);document.body.appendChild(form);form.submit();
             });
+        }
+        async function loadImportantServicesAdmin_() {
+            if (!hasDualAdminAuthorization()) return;
+            try {
+                const result=await postImportantServices_('getImportantServicesAdmin');
+                if(result&&result.settings){importantServicesState=result.settings;renderImportantServices_();}
+            } catch(error) {
+                const status=document.getElementById('importantServicesAdminStatus');
+                if(status)status.textContent=error.message||'تعذر تحميل عناصر الإدارة.';
+            }
         }
         async function saveImportantServicesSettings() {
             if (!hasDualAdminAuthorization()) return alert('يلزم تسجيل الدخول المزدوج أولًا.');
@@ -3082,7 +3094,7 @@ window.addEventListener('DOMContentLoaded', () => {
                 linksTabTitle:document.getElementById('importantServicesLinksTabInput').value.trim(),
                 formsTabTitle:document.getElementById('importantServicesFormsTabInput').value.trim()
             });
-            try { const status=document.getElementById('importantServicesAdminStatus');if(status)status.textContent='جارٍ حفظ الإعدادات...';const result=await postImportantServices_(next);importantServicesState=next;renderImportantServices_();if(status)status.textContent=result.message||'تم حفظ إعدادات القسم.'; }
+            try { const status=document.getElementById('importantServicesAdminStatus');if(status)status.textContent='جارٍ حفظ الإعدادات...';const result=await postImportantServices_('saveImportantServices',next);importantServicesState=next;renderImportantServices_();if(status)status.textContent=result.message||'تم حفظ إعدادات القسم.'; }
             catch(error){const status=document.getElementById('importantServicesAdminStatus');if(status)status.textContent=error.message||'تعذر الحفظ.';}
         }
         function openImportantServiceEditor(item) {
@@ -3142,6 +3154,10 @@ window.addEventListener('DOMContentLoaded', () => {
             if (bar) {
                 bar.style.display = googleVerified ? 'flex' : 'none';
                 bar.classList.toggle('hidden', !googleVerified);
+            }
+            if (typeof renderImportantServices_ === 'function') renderImportantServices_();
+            if (googleVerified && document.documentElement.getAttribute('data-current-tab') === 'important-services') {
+                loadImportantServices(true);
             }
         }
 
