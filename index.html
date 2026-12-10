@@ -3066,7 +3066,7 @@ window.addEventListener('DOMContentLoaded', () => {
                 image.alt = metadata.title || 'صورة معاينة الرابط';
                 image.loading = 'lazy';
                 image.referrerPolicy = 'no-referrer';
-                image.className = 'w-full max-h-48 rounded-lg object-cover border border-slate-200';
+                image.className = 'block w-full max-h-56 object-cover border-b border-slate-200';
                 image.addEventListener('error', () => image.remove(), { once: true });
                 container.appendChild(image);
             }
@@ -3075,13 +3075,13 @@ window.addEventListener('DOMContentLoaded', () => {
                 textBox.className = 'min-w-0 space-y-1';
                 if (metadata.title) {
                     const title = document.createElement('p');
-                    title.className = 'font-bold text-sm text-navy';
+                    title.className = 'px-4 pt-3 font-extrabold text-base text-navy group-hover:text-blue-800';
                     title.textContent = metadata.title;
                     textBox.appendChild(title);
                 }
                 if (metadata.description) {
                     const description = document.createElement('p');
-                    description.className = 'text-xs leading-6 text-slate-600';
+                    description.className = 'px-4 pb-4 text-sm leading-6 text-slate-600';
                     description.textContent = metadata.description;
                     textBox.appendChild(description);
                 }
@@ -3101,7 +3101,12 @@ window.addEventListener('DOMContentLoaded', () => {
                 if (!node || node.dataset.ogLoaded === 'true') return;
                 node.dataset.ogLoaded = 'true';
                 const metadata = await fetchImportantServiceOpenGraph_(node.dataset.ogUrl || '');
-                if (metadata) applyImportantServiceOpenGraph_(node, metadata);
+                const fallback = node.parentElement && node.parentElement.querySelector('[data-important-service-og-fallback]');
+                if (metadata) {
+                    applyImportantServiceOpenGraph_(node, metadata);
+                } else if (fallback) {
+                    fallback.classList.remove('hidden');
+                }
             };
             if ('IntersectionObserver' in window) {
                 const observer = new IntersectionObserver(entries => {
@@ -3180,7 +3185,13 @@ window.addEventListener('DOMContentLoaded', () => {
                     const url = escapeImportantServiceText_(item.url || '');
                     const embed = normalizeImportantServiceEmbed_(item.embedUrl || '');
                     const formEmbed = importantServicesCategory === 'forms' && embed;
-                    return '<article class="rounded-2xl border border-slate-200 bg-slate-50 p-4 md:p-5 space-y-3 shadow-sm"><div class="flex items-start gap-3"><span class="shrink-0 rounded-xl bg-blue-100 text-blue-800 p-3"><i class="fa-solid '+(formEmbed?'fa-clipboard-list':'fa-link')+'"></i></span><div class="min-w-0"><h3 class="font-extrabold text-navy text-base">'+title+'</h3><p class="mt-1 text-sm leading-6 text-slate-600 whitespace-pre-wrap">'+description+'</p></div></div>'+(!formEmbed&&url?'<div class="hidden mt-2 space-y-2 rounded-xl border border-slate-200 bg-white p-2" data-important-service-og-preview data-og-url="'+url+'"></div>':'')+(formEmbed?'<div class="overflow-hidden rounded-xl border border-slate-200 bg-white"><iframe src="'+escapeImportantServiceText_(embed)+'" title="'+title+'" loading="lazy" referrerpolicy="no-referrer" sandbox="allow-forms allow-scripts allow-same-origin allow-popups" class="w-full" style="height:620px;border:0"></iframe></div>':'')+(url?'<a href="'+url+'" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 rounded-lg bg-navy px-4 py-2.5 text-sm font-bold text-white">'+button+' <i class="fa-solid fa-arrow-up-left-from-square"></i></a>':'')+'</article>';
+                    if (formEmbed) {
+                        return '<article class="rounded-2xl border border-slate-200 bg-slate-50 p-4 md:p-5 space-y-3 shadow-sm"><div class="min-w-0"><h3 class="font-extrabold text-navy text-base">'+title+'</h3><p class="mt-1 text-sm leading-6 text-slate-600 whitespace-pre-wrap">'+description+'</p></div><div class="overflow-hidden rounded-xl border border-slate-200 bg-white"><iframe src="'+escapeImportantServiceText_(embed)+'" title="'+title+'" loading="lazy" referrerpolicy="no-referrer" sandbox="allow-forms allow-scripts allow-same-origin allow-popups" class="w-full" style="height:620px;border:0"></iframe></div>'+(url?'<a href="'+url+'" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 text-sm font-bold text-blue-800 underline">'+button+'</a>':'')+'</article>';
+                    }
+                    if (url) {
+                        return '<article class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"><a href="'+url+'" target="_blank" rel="noopener noreferrer" class="group block"><div class="hidden space-y-2" data-important-service-og-preview data-og-url="'+url+'"></div><span class="hidden break-all p-4 text-sm font-semibold text-blue-800 underline" data-important-service-og-fallback>'+url+'</span></a></article>';
+                    }
+                    return '';
                 }).join('') : '<div class="md:col-span-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center text-sm text-slate-500">لا توجد خدمات منشورة في هذا التبويب حاليًا.</div>';
                 scheduleImportantServiceOgPreviews_(publicList);
             }
