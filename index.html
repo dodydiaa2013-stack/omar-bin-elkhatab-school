@@ -311,9 +311,9 @@
 <script>
     // تعريف رابط خادم الإنتاج قبل سكربت التحميل المبكر لتجنب ReferenceError.
         const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzrTk0km_VUQvfzsHfZGXm-yHlb8muchjMSbV9450dKThQQIt0nXh0mMWoRqe1DNfIF/exec";
-        // خادم مستقل لقسم الخدمات في المعاينة؛ يظل فارغًا حتى تجهيز Apps Script تجريبي.
-        // لا تستخدم GOOGLE_SCRIPT_URL هنا حتى لا تتصل المعاينة بخادم الإنتاج.
-        const IMPORTANT_SERVICES_SCRIPT_URL = "";
+        // قسم الخدمات يستخدم نفس Apps Script الحالي ونفس جلسة الإدارة القائمة.
+        // لا يغيّر هذا الثابت وظائف الموقع الأخرى أو تدفق تسجيل الدخول.
+        const IMPORTANT_SERVICES_SCRIPT_URL = GOOGLE_SCRIPT_URL;
 </script>
 <script>
     // لا تُحمّل النصوص الديناميكية في صفحة الزوار؛ مصدر العرض هو HTML المنشور.
