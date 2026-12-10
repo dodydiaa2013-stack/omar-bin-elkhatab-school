@@ -1329,8 +1329,15 @@
             </div>
             <div class="bg-white rounded-2xl p-5 md:p-7 border border-slate-200 shadow-sm space-y-5">
                 <div class="border-b border-slate-100 pb-4">
-                    <h2 id="importantServicesHeading" class="text-2xl md:text-3xl font-extrabold text-navy">روابط وخدمات إلكترونية هامة</h2>
-                    <p id="importantServicesIntro" class="mt-2 text-sm leading-7 text-slate-600">روابط الخدمات والمنصات والنماذج الإلكترونية التي تهم الطلاب وأولياء الأمور.</p>
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h2 id="importantServicesHeading" class="text-2xl md:text-3xl font-extrabold text-navy">روابط وخدمات إلكترونية هامة</h2>
+                            <p id="importantServicesIntro" class="mt-2 text-sm leading-7 text-slate-600">روابط الخدمات والمنصات والنماذج الإلكترونية التي تهم الطلاب وأولياء الأمور.</p>
+                        </div>
+                        <button type="button" id="publicImportantServicesRefreshButton" onclick="refreshPublicImportantServices_()" class="inline-flex items-center gap-2 ms-auto shrink-0 self-start rounded-lg border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-bold text-blue-800 hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-blue-300" aria-label="تحديث بيانات الروابط والنماذج">
+                            <i class="fa-solid fa-rotate" aria-hidden="true"></i><span>تحديث البيانات</span>
+                        </button>
+                    </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-3" role="tablist" aria-label="تصنيف الخدمات الإلكترونية">
                     <button type="button" id="importantServicesLinksTab" onclick="setImportantServicesCategory('links')" class="rounded-full bg-navy text-white px-4 py-2 text-sm font-bold ml-1">روابط وخدمات</button>
@@ -3219,6 +3226,41 @@ window.addEventListener('DOMContentLoaded', () => {
             fields.forEach(([id,value])=>{const el=document.getElementById(id);if(el && document.activeElement!==el)el.value=value||'';});
             if (!canManage && adminPanel) adminPanel.classList.add('hidden');
         }
+        function refreshPublicImportantServices_() {
+            const button = document.getElementById('publicImportantServicesRefreshButton');
+            if (button && button.disabled) return;
+            if (button) {
+                button.disabled = true;
+                button.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i><span>جارٍ التحديث...</span>';
+            }
+            const status = document.getElementById('importantServicesStatus');
+            if (status) {
+                status.textContent = 'جارٍ تحديث الروابط والنماذج المنشورة...';
+                status.className = 'rounded-xl bg-slate-50 border border-slate-200 p-3 text-xs text-slate-600';
+            }
+            importantServicesLoaded = false;
+            loadImportantServices(true);
+            const startedAt = Date.now();
+            const check = () => {
+                if (!importantServicesBusy) {
+                    if (button) {
+                        button.disabled = false;
+                        button.innerHTML = '<i class="fa-solid fa-rotate" aria-hidden="true"></i><span>تحديث البيانات</span>';
+                    }
+                    return;
+                }
+                if (Date.now() - startedAt > 30000) {
+                    if (button) {
+                        button.disabled = false;
+                        button.innerHTML = '<i class="fa-solid fa-rotate" aria-hidden="true"></i><span>إعادة المحاولة</span>';
+                    }
+                    return;
+                }
+                setTimeout(check, 300);
+            };
+            setTimeout(check, 300);
+        }
+
         function loadImportantServices(force) {
             if (!IMPORTANT_SERVICES_SCRIPT_URL) {
                 const status = document.getElementById('importantServicesStatus');
