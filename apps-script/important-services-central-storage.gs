@@ -108,7 +108,7 @@ function validateImportantServicesUrl_(value, isEmbed) {
       host === "docs.google.com" &&
       /^\/forms\/(?:d\/e\/|u\/\d+\/d\/e\/)[^/]+\/viewform\/?$/i.test(path);
     var microsoftFormsHost =
-      host === "forms.office.com" || host.endsWith(".forms.office.com");
+      host === "forms.office.com" || host.endsWith(".forms.office.com") || host === "forms.cloud.microsoft";
     var microsoftFormsPath =
       /^\/Pages\/ResponsePage\.aspx$/i.test(path);
     var parameter = "";
