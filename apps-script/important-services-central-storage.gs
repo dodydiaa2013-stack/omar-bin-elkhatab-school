@@ -99,11 +99,15 @@ function validateImportantServicesUrl_(value, isEmbed) {
 
   if (isEmbed) {
     const googleForms = host === "docs.google.com" &&
-      /^\/forms\/(?:d\/e\/|u\/\d+\/d\/e\/)/i.test(parsed.pathname);
+      /^\/forms\/(?:d\/e\/|u\/\d+\/d\/e\/)[^/]+\/viewform\/?$/i.test(parsed.pathname);
     const microsoftFormsHost = host === "forms.office.com" || host.endsWith(".forms.office.com");
-    const microsoftFormsPath = /^\/(?:Pages\/ResponsePage\.aspx|r\/)/i.test(parsed.pathname);
-    if (!(googleForms || (microsoftFormsHost && microsoftFormsPath))) {
-      throw new Error("التضمين مسموح فقط بروابط نماذج Google Forms أو Microsoft Forms.");
+    const microsoftFormsPath = /^\/Pages\/ResponsePage\.aspx$/i.test(parsed.pathname);
+    if (googleForms) {
+      parsed.searchParams.set("embedded", "true");
+    } else if (microsoftFormsHost && microsoftFormsPath) {
+      parsed.searchParams.set("embed", "true");
+    } else {
+      throw new Error("التضمين مسموح فقط برابط عرض Google Forms أو Microsoft Forms المباشر.");
     }
   }
   return parsed.href;
@@ -156,8 +160,8 @@ function validateImportantServicesSettings_(input) {
       throw new Error("تضمين النماذج مسموح داخل تبويب النماذج الإلكترونية فقط.");
     }
     if (!itemTitle || itemTitle.length > 120 || description.length > 500 ||
-        !buttonLabel || buttonLabel.length > 60 || (!url && !embedUrl)) {
-      throw new Error("بيانات إحدى الخدمات ناقصة أو تتجاوز الحدود المسموحة.");
+        !buttonLabel || buttonLabel.length > 60 || !url) {
+      throw new Error("بيانات إحدى الخدمات ناقصة؛ يجب توفير الرابط الأصلي لزر الفتح البديل.");
     }
 
     return {
