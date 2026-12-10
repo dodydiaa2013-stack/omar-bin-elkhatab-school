@@ -2222,6 +2222,10 @@ window.addEventListener('DOMContentLoaded', () => {
             document.querySelectorAll('.tab-content').forEach(el => {
                 const active = el.id === 'content-' + tabId;
                 el.classList.toggle('hidden', !active);
+                // Keep the native hidden state synchronized with the utility class.
+                // This prevents a tab panel from remaining visually suppressed if
+                // another stylesheet or script changes its class list.
+                el.hidden = !active;
                 el.setAttribute('aria-hidden', active ? 'false' : 'true');
             });
             document.querySelectorAll('.tab-btn').forEach(btn => {
