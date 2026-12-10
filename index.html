@@ -3100,9 +3100,19 @@ window.addEventListener('DOMContentLoaded', () => {
             const load = async node => {
                 if (!node || node.dataset.ogLoaded === 'true') return;
                 node.dataset.ogLoaded = 'true';
-                const metadata = await fetchImportantServiceOpenGraph_(node.dataset.ogUrl || '');
+                let metadata = null;
+                try {
+                    metadata = JSON.parse(node.dataset.ogPreview || 'null');
+                } catch (_) {
+                    metadata = null;
+                }
+                const hasMetadata = metadata && (
+                    String(metadata.title || '').trim() ||
+                    String(metadata.description || '').trim() ||
+                    String(metadata.image || '').trim()
+                );
                 const fallback = node.parentElement && node.parentElement.querySelector('[data-important-service-og-fallback]');
-                if (metadata) {
+                if (hasMetadata) {
                     applyImportantServiceOpenGraph_(node, metadata);
                 } else if (fallback) {
                     fallback.classList.remove('hidden');
@@ -3189,7 +3199,7 @@ window.addEventListener('DOMContentLoaded', () => {
                         return '<article class="rounded-2xl border border-slate-200 bg-slate-50 p-4 md:p-5 space-y-3 shadow-sm"><div class="min-w-0"><h3 class="font-extrabold text-navy text-base">'+title+'</h3><p class="mt-1 text-sm leading-6 text-slate-600 whitespace-pre-wrap">'+description+'</p></div><div class="overflow-hidden rounded-xl border border-slate-200 bg-white"><iframe src="'+escapeImportantServiceText_(embed)+'" title="'+title+'" loading="lazy" referrerpolicy="no-referrer" sandbox="allow-forms allow-scripts allow-same-origin allow-popups" class="w-full" style="height:620px;border:0"></iframe></div>'+(url?'<a href="'+url+'" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 text-sm font-bold text-blue-800 underline">'+button+'</a>':'')+'</article>';
                     }
                     if (url) {
-                        return '<article class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"><a href="'+url+'" target="_blank" rel="noopener noreferrer" class="group block"><div class="hidden space-y-2" data-important-service-og-preview data-og-url="'+url+'"></div><span class="hidden break-all p-4 text-sm font-semibold text-blue-800 underline" data-important-service-og-fallback>'+url+'</span></a></article>';
+                        return '<article class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"><a href="'+url+'" target="_blank" rel="noopener noreferrer" class="group block"><div class="hidden space-y-2" data-important-service-og-preview data-og-preview="'+escapeImportantServiceText_(JSON.stringify(item.preview || null))+'"></div><span class="hidden break-all p-4 text-sm font-semibold text-blue-800 underline" data-important-service-og-fallback>'+url+'</span></a></article>';
                     }
                     return '';
                 }).join('') : '<div class="md:col-span-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center text-sm text-slate-500">لا توجد خدمات منشورة في هذا التبويب حاليًا.</div>';
@@ -3326,7 +3336,17 @@ window.addEventListener('DOMContentLoaded', () => {
             try{const parsed=new URL(url);if(parsed.protocol!=='https:'||parsed.username||parsed.password||parsed.port&&parsed.port!=='443')throw new Error();}catch(_){document.getElementById('importantServiceEditorStatus').textContent='رابط الخدمة يجب أن يكون عنوان HTTPS صحيحًا.';return;}
             const id=importantServiceEditingId||('service-'+(window.crypto&&crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2)));
             const existing=importantServicesState.items.find(x=>x.id===id);
-            const item={id,category:document.getElementById('importantServiceCategory').value==='forms'?'forms':'links',title,description:document.getElementById('importantServiceDescription').value.trim(),url,embedUrl,buttonLabel:document.getElementById('importantServiceButtonLabel').value.trim()||'فتح الخدمة',visible:document.getElementById('importantServiceVisible').checked,order:existing?existing.order:importantServicesState.items.length};
+            let preview = existing && existing.url === url ? (existing.preview || null) : null;
+            if (!preview && document.getElementById('importantServiceCategory').value !== 'forms') {
+                try {
+                    const previewResult = await postImportantServices_('previewImportantService', { url: url });
+                    preview = previewResult && previewResult.preview ? previewResult.preview : null;
+                } catch (_) {
+                    // إذا لم تتوفر المعاينة، نحفظ الرابط ليظهر كرابط عادي فقط.
+                    preview = null;
+                }
+            }
+            const item={id,category:document.getElementById('importantServiceCategory').value==='forms'?'forms':'links',title,description:document.getElementById('importantServiceDescription').value.trim(),url,embedUrl,buttonLabel:document.getElementById('importantServiceButtonLabel').value.trim()||'فتح الخدمة',preview,visible:document.getElementById('importantServiceVisible').checked,order:existing?existing.order:importantServicesState.items.length};
             const next=Object.assign({},importantServicesState,{items:existing?importantServicesState.items.map(x=>x.id===id?item:x):importantServicesState.items.concat(item)});
             try{document.getElementById('importantServiceEditorStatus').textContent='جارٍ حفظ الخدمة...';const result=await postImportantServices_('saveImportantServices',next);importantServicesState=next;closeImportantServiceEditor();renderImportantServices_();document.getElementById('importantServicesAdminStatus').textContent=result.message||'تم حفظ الخدمة.';}
             catch(error){document.getElementById('importantServiceEditorStatus').textContent=error.message||'تعذر حفظ الخدمة.';}
