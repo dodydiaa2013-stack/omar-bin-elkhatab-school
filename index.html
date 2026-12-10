@@ -9109,6 +9109,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 (() => {
   'use strict';
   const previewMode = location.hostname.endsWith('.vercel.app');
+  const adminPreview = previewMode && new URLSearchParams(location.search).get('servicesAdminPreview') === '1';
   const storageKey = 'obkImportantServicesPreviewV1';
   const manager = document.getElementById('important-services-preview-manager');
   const linksBox = document.getElementById('important-service-links');
@@ -9302,7 +9303,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     resetEditor(); render(); switchView(type==='form'?'forms':'links');
   });
 
-  if (previewMode && manager) manager.classList.remove('hidden');
+  if (adminPreview && manager) manager.classList.remove('hidden');
   updateTypeHelp();
   document.addEventListener('DOMContentLoaded',()=>{render();switchView('links');});
   if (document.readyState !== 'loading') { render(); switchView('links'); }
