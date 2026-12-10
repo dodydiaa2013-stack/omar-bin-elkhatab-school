@@ -288,8 +288,8 @@ function uploadImportantServiceImage_(p) {
     const bytes = Utilities.base64Decode(match[2]);
     if (!bytes.length || bytes.length > IMPORTANT_SERVICES_IMAGE_MAX_BYTES_) throw new Error("الحد الأقصى لحجم صورة الخدمة 2 ميجابايت.");
     const signatures = {
-      "image/png": bytes.length > 8 && bytes[0] === 137 && bytes[1] === 80 && bytes[2] === 78 && bytes[3] === 71,
-      "image/jpeg": bytes.length > 3 && bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255,
+      "image/png": bytes.length > 8 && bytes[0] === -119 && bytes[1] === 80 && bytes[2] === 78 && bytes[3] === 71,
+      "image/jpeg": bytes.length > 3 && bytes[0] === -1 && bytes[1] === -40 && bytes[2] === -1,
       "image/gif": bytes.length > 6 && bytes[0] === 71 && bytes[1] === 73 && bytes[2] === 70,
       "image/webp": bytes.length > 12 && bytes[0] === 82 && bytes[1] === 73 && bytes[2] === 70 && bytes[8] === 87 && bytes[9] === 69 && bytes[10] === 66 && bytes[11] === 80
     };
