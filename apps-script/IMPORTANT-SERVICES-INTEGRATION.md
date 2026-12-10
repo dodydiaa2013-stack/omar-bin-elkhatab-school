@@ -52,6 +52,9 @@ if (action === "getImportantServicesAdmin") {
 if (action === "saveImportantServices") {
   return saveImportantServices_(p);
 }
+if (action === "previewImportantService") {
+  return previewImportantService_(p);
+}
 ```
 
 ### 4) تعديل كتلة `catch` داخل `doPost(e)`
@@ -61,7 +64,8 @@ if (action === "saveImportantServices") {
 ```js
 if (
   action === "getImportantServicesAdmin" ||
-  action === "saveImportantServices"
+  action === "saveImportantServices" ||
+  action === "previewImportantService"
 ) {
   return importantServicesPostMessage_(p, {
     success: false,
@@ -121,4 +125,7 @@ if (
 - رابط الخدمة الأصلي أصبح إلزاميًا لكل عنصر، بما في ذلك النماذج، لضمان بقاء زر الفتح الخارجي متاحًا إذا منع المتصفح عرض iframe.
 - الواجهة والخادم يضيفان معامل التضمين إلى Google Forms (embedded=true) وMicrosoft Forms المباشر (embed=true).
 - لا تُحوّل روابط Microsoft المختصرة /r/ تلقائيًا؛ تبقى روابط فتح خارجي فقط.
-- معاينة OG الاختيارية أضيفت في واجهة الموقع فقط، ولا تحتاج تعديلًا إضافيًا في Apps Script أو مخزن Drive. يحاول المتصفح قراءة `og:title` و`og:description` و`og:image` مباشرة من الرابط عبر CORS، مع مهلة 5 ثوانٍ، وحد قراءة 512 KiB، ومن دون إرسال ملفات تعريف الارتباط أو مُحيل الصفحة، ومن دون اتباع تحويلات HTTP. لا تُقبل إلا صفحات HTTPS من أسماء نطاقات (لا عناوين IP أو localhost)، وتُعرض البيانات كنص آمن، وتُقبل صورة HTTPS من اسم نطاق عام فقط (مع رفض عناوين IP والنطاقات المحلية). إذا منع الموقع CORS أو لم يرسل بيانات OG أو لم تكن الاستجابة HTML، لا تظهر صورة بديلة ولا بيانات مصطنعة، ويظل زر الرابط العادي ظاهرًا. لا يوجد وسيط أو مزود خارجي أو خدمة مدفوعة.
+- معاينة Open Graph تُجلب من الخادم عبر مسار POST محمي باسم `previewImportantService`، وتُحفظ مع عنصر الخدمة داخل ملف JSON المركزي في Drive. يجب أن يكون المسار موصولًا في `doPost(e)` إلى `previewImportantService_(p)`، وأن تكون دوال المعاينة المساعدة موجودة في مصدر Apps Script الأصلي. لا تستبدل `doPost(e)` كاملة ولا تنشئ مشروعًا أو نشرًا جديدًا.
+- عقد الطلب: الواجهة ترسل `action=previewImportantService`، مع `settings` كنص JSON يحتوي `{"url":"https://..." }`، إضافة إلى حقول التحقق الإداري الحالية. يجب أن يعيد الخادم رسالة `importantServicesResult` متضمنة `result.success` و`result.preview` عند توافر البيانات، أو `result.message` عند الفشل.
+- في محرر الخدمة يوجد زر صريح «معاينة الرابط»، كما تُطلب المعاينة تلقائيًا عند الحفظ إذا لم توجد معاينة محفوظة للرابط الحالي. تظهر للمسؤول نتيجة المعاينة أو رسالة الخطأ الفعلية؛ ولا يُخفى فشل الطلب. إذا اكتمل الطلب بنجاح لكن الموقع لم يرسل بيانات OG، يُحفظ الرابط ويظهر كرابط عادي فقط، دون صورة أو عنوان أو وصف مختلق.
+- يجب أن تحتوي المعاينة على `title` و`description` و`image` وفق ما يتيحه الموقع المصدر، مع التحقق من رابط الصورة كعنوان HTTPS. لا تعرض الواجهة إلا القيم التي أعادها الخادم، وتتعامل مع النصوص باستخدام `textContent` لتجنب حقن HTML.
