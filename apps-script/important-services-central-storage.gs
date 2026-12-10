@@ -15,6 +15,10 @@ const IMPORTANT_SERVICES_FOLDER_MARKER_ = "OBK_IMPORTANT_SERVICES_STORE_V1";
 const IMPORTANT_SERVICES_FILE_MARKER_ = "OBK_IMPORTANT_SERVICES_DATA_V1";
 const IMPORTANT_SERVICES_MAX_ITEMS_ = 100;
 const IMPORTANT_SERVICES_MAX_JSON_CHARS_ = 80000;
+const IMPORTANT_SERVICES_IMAGES_FOLDER_PROP_ = "IMPORTANT_SERVICES_IMAGES_FOLDER_ID";
+const IMPORTANT_SERVICES_IMAGES_FOLDER_MARKER_ = "OBK_IMPORTANT_SERVICES_IMAGES_V1";
+const IMPORTANT_SERVICES_IMAGE_FILE_MARKER_ = "OBK_IMPORTANT_SERVICES_IMAGE_V1";
+const IMPORTANT_SERVICES_IMAGE_MAX_BYTES_ = 2 * 1024 * 1024;
 
 function importantServicesDefaults_() {
   return {
@@ -169,6 +173,22 @@ function validateImportantServicesSettings_(input) {
     const buttonLabel = String(item.buttonLabel || "فتح الخدمة").trim();
     const url = validateImportantServicesUrl_(item.url || "", false);
     const embedUrl = validateImportantServicesUrl_(item.embedUrl || "", true);
+    let customImage = null;
+    if (item.customImage && typeof item.customImage === "object" && !Array.isArray(item.customImage)) {
+      const source = String(item.customImage.source || "");
+      if (source === "external") {
+        const imageUrl = validateImportantServicesUrl_(item.customImage.url || "", false);
+        if (!imageUrl) throw new Error("رابط الصورة اليدوية غير صالح.");
+        customImage = { source: "external", url: imageUrl };
+      } else if (source === "drive") {
+        const fileId = String(item.customImage.fileId || "").trim();
+        if (!/^[A-Za-z0-9_-]{20,}$/.test(fileId)) throw new Error("معرّف صورة الخدمة غير صالح.");
+        getImportantServicesImageFile_(fileId);
+        customImage = { source: "drive", fileId: fileId, url: "https://drive.google.com/uc?export=view&id=" + encodeURIComponent(fileId) };
+      } else {
+        throw new Error("مصدر الصورة اليدوية غير معروف.");
+      }
+    }
     let preview = null;
     if (item.preview && typeof item.preview === "object" && !Array.isArray(item.preview)) {
       const previewTitle = String(item.preview.title || "").trim().slice(0, 240);
@@ -207,6 +227,7 @@ function validateImportantServicesSettings_(input) {
       embedUrl: embedUrl,
       buttonLabel: buttonLabel,
       preview: preview,
+      customImage: customImage,
       visible: item.visible === true,
       order: Math.max(0, Math.min(1000, Number.isInteger(Number(item.order)) ? Number(item.order) : index))
     };
@@ -223,6 +244,75 @@ function validateImportantServicesSettings_(input) {
     throw new Error("حجم بيانات الخدمات كبير جدًا؛ قلّل عدد الروابط أو الأوصاف.");
   }
   return result;
+}
+
+function getImportantServicesImagesFolder_() {
+  const props = PropertiesService.getScriptProperties();
+  const savedId = String(props.getProperty(IMPORTANT_SERVICES_IMAGES_FOLDER_PROP_) || "").trim();
+  if (savedId) {
+    let folder;
+    try { folder = DriveApp.getFolderById(savedId); } catch (error) { throw new Error("تعذر الوصول إلى مجلد صور الخدمات."); }
+    if (folder.isTrashed() || String(folder.getDescription() || "") !== IMPORTANT_SERVICES_IMAGES_FOLDER_MARKER_) {
+      throw new Error("مجلد صور الخدمات لا يطابق علامة التحقق؛ أوقفنا الوصول إليه.");
+    }
+    return folder;
+  }
+  const folder = DriveApp.createFolder("صور الخدمات الإلكترونية - موقع مدرسة عمر بن الخطاب");
+  folder.setDescription(IMPORTANT_SERVICES_IMAGES_FOLDER_MARKER_);
+  props.setProperty(IMPORTANT_SERVICES_IMAGES_FOLDER_PROP_, folder.getId());
+  return folder;
+}
+
+function getImportantServicesImageFile_(fileId) {
+  let file;
+  try { file = DriveApp.getFileById(fileId); } catch (error) { throw new Error("صورة الخدمة غير موجودة أو لا يمكن الوصول إليها."); }
+  const folder = getImportantServicesImagesFolder_();
+  if (file.isTrashed() || String(file.getDescription() || "") !== IMPORTANT_SERVICES_IMAGE_FILE_MARKER_ ||
+      !isFolderInsideFolder(file, folder.getId()) || !/^image\/(png|jpeg|webp|gif)$/i.test(file.getMimeType())) {
+    throw new Error("الصورة لا تتبع مخزن صور الخدمات المعتمد.");
+  }
+  return file;
+}
+
+function uploadImportantServiceImage_(p) {
+  p = p || {};
+  try {
+    validateImportantServicesAdminRequest_(p);
+    const raw = String(p.settings || "");
+    if (!raw || raw.length > 3000000) throw new Error("بيانات الصورة أكبر من الحد المسموح.");
+    let input;
+    try { input = JSON.parse(raw); } catch (error) { throw new Error("تعذر قراءة بيانات الصورة المرسلة."); }
+    const match = String(input.dataUrl || "").match(/^data:(image\/(?:png|jpeg|webp|gif));base64,([A-Za-z0-9+/=]+)$/i);
+    if (!match) throw new Error("نوع الصورة غير مسموح؛ استخدم PNG أو JPG أو WEBP أو GIF.");
+    const mimeType = match[1].toLowerCase();
+    const bytes = Utilities.base64Decode(match[2]);
+    if (!bytes.length || bytes.length > IMPORTANT_SERVICES_IMAGE_MAX_BYTES_) throw new Error("الحد الأقصى لحجم صورة الخدمة 2 ميجابايت.");
+    const signatures = {
+      "image/png": bytes.length > 8 && bytes[0] === 137 && bytes[1] === 80 && bytes[2] === 78 && bytes[3] === 71,
+      "image/jpeg": bytes.length > 3 && bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255,
+      "image/gif": bytes.length > 6 && bytes[0] === 71 && bytes[1] === 73 && bytes[2] === 70,
+      "image/webp": bytes.length > 12 && bytes[0] === 82 && bytes[1] === 73 && bytes[2] === 70 && bytes[8] === 87 && bytes[9] === 69 && bytes[10] === 66 && bytes[11] === 80
+    };
+    if (!signatures[mimeType]) throw new Error("محتوى الملف لا يطابق نوع الصورة المعلن.");
+    const safeName = String(input.fileName || "service-image").replace(/[^A-Za-z0-9._-]/g, "_").slice(0, 80) || "service-image";
+    const blob = Utilities.newBlob(bytes, mimeType, safeName);
+    const folder = getImportantServicesImagesFolder_();
+    const file = folder.createFile(blob);
+    try {
+      file.setDescription(IMPORTANT_SERVICES_IMAGE_FILE_MARKER_);
+      file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    } catch (sharingError) {
+      file.setTrashed(true);
+      throw new Error("تعذر إتاحة عرض الصورة للزوار؛ راجع سياسة مشاركة ملفات Drive.");
+    }
+    return importantServicesPostMessage_(p, {
+      success: true,
+      customImage: { source: "drive", fileId: file.getId(), url: "https://drive.google.com/uc?export=view&id=" + encodeURIComponent(file.getId()) },
+      message: "تم رفع صورة الخدمة."
+    });
+  } catch (error) {
+    return importantServicesPostMessage_(p, { success: false, message: error.message || "تعذر رفع صورة الخدمة." });
+  }
 }
 
 function readImportantServicesSettings_() {
