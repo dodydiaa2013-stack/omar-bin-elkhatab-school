@@ -3419,7 +3419,9 @@ window.addEventListener('DOMContentLoaded', () => {
             const id=importantServiceEditingId||('service-'+(window.crypto&&crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2)));
             const existing=importantServicesState.items.find(x=>x.id===id);
             const isLinkService = document.getElementById('importantServiceCategory').value !== 'forms';
-            let preview = isLinkService && existing && existing.url === url ? (existing.preview || null) : null;
+            let preview = isLinkService && importantServiceDraftPreviewUrl === url
+                ? (importantServiceDraftPreview || null)
+                : (isLinkService && existing && existing.url === url ? (existing.preview || null) : null);
             let previewNotice = '';
             if (isLinkService && (!preview || importantServiceDraftPreviewUrl !== url)) {
                 try {
