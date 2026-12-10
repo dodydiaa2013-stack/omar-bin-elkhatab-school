@@ -8120,6 +8120,9 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     const mission = readPageText('home-mission-text');
     const principalMessage = readPageText('principal-message');
     const principalSignature = readPageText('principal-signature') || 'مدير المدرسة';
+    if (/(اوائل|الاوائل|متفوقين|المتفوقين|الطلاب الاوائل)/.test(q)) {
+      return { text: 'قسم أوائل المدرسة موجود داخل صفحة Apps Script مستقلة. الصفحة المضمّنة لا تسمح للمساعد بقراءة بياناتها مباشرة، لذلك لن أخمّن أسماء الطلاب أو أرقامهم. يلزم توفير واجهة قراءة عامة وآمنة من Apps Script حتى أستطيع جلب الأوائل الحاليين وعرضهم عند كل سؤال.', tab: 'leaders', label: 'أوائل المدرسة', sourceLabel: 'مصدر أوائل المدرسة المضمّن', confidence: 'غير متاح' };
+    }
     if (/(رؤيه|رؤية|رويه|رساله|رسالة)/.test(q)) {
       // normalize() يحوّل ؤ إلى و وة إلى ه؛ لذلك تظهر «الرؤية» بصيغة «الرويه» بعد التطبيع.
       const asksVision = /(رؤيه|رؤية|رويه)/.test(q);
@@ -8485,6 +8488,27 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     return String(previousQuestion).trim() + '، ' + question;
   }
 
+  async function refreshQuestionSectionData(question) {
+    const q = normalize(question);
+    // تحديث قوائم الفصول من مصدرها قبل السؤال، دون قراءة بيانات الطلاب الخاصة أو عرضها.
+    if (/(قوائم|كشوف|فصول)/.test(q) && !/(نتيجه|درجات|طالب|اسم طالب)/.test(q)) {
+      const jobs = [];
+      if (typeof window.loadSchedulesFromDrive === 'function') jobs.push(window.loadSchedulesFromDrive());
+      if (typeof window.loadSecondGradeSchedulesFromDrive === 'function') jobs.push(window.loadSecondGradeSchedulesFromDrive());
+      if (jobs.length) await Promise.allSettled(jobs);
+    }
+    // تحديث صور ونشرات التابلت عند السؤال عنها، حتى لو لم يكن القسم مفتوحًا.
+    if (/(تابلت|نشرات|نشره|دعم فني|صور التابلت)/.test(q) && typeof window.fetchTabletGalleryImages === 'function') {
+      try {
+        const images = await window.fetchTabletGalleryImages();
+        if (typeof window.renderTabletGallery === 'function') await window.renderTabletGallery(images);
+      } catch (error) {
+        console.warn('[SchoolChatbot] تعذر تحديث معرض التابلت قبل الإجابة:', error);
+      }
+    }
+    if (typeof collectPageText === 'function') collectPageText(true);
+  }
+
   async function submitQuestion(question) {
     const clean = String(question || '').trim().slice(0, 240);
     if (!clean) return;
@@ -8494,6 +8518,9 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     messages.querySelectorAll('.scb-suggestions').forEach(node => node.remove());
     addMessage(clean, 'user');
     input.value = '';
+
+    try { await refreshQuestionSectionData(resolvedQuestion); }
+    catch (error) { console.warn('[SchoolChatbot] تعذر تحديث بيانات القسم قبل الإجابة:', error); }
 
     // حدّث صور جداول الامتحانات من المصدر قبل الإجابة، حتى لو كان القسم مغلقًا.
     if (/(جدول|جداول|امتحان|امتحانات)/.test(normalize(resolvedQuestion)) &&
