@@ -540,7 +540,35 @@
     {
       "id": "quick-exam-schedules-link",
       "text": "جداول الامتحانات"
+    },
+    {
+      "id": "important-services-admin-heading-label",
+      "text": "عنوان القسم"
+    },
+    {
+      "id": "important-services-admin-intro-label",
+      "text": "وصف القسم"
+    },
+    {
+      "id": "important-services-admin-links-tab-label",
+      "text": "اسم تبويب الروابط"
+    },
+    {
+      "id": "important-services-admin-forms-tab-label",
+      "text": "اسم تبويب النماذج"
+    },
+    {
+      "id": "important-services-admin-save-label",
+      "text": "حفظ عناوين القسم"
+    },
+    {
+      "id": "important-services-admin-reload-label",
+      "text": "إعادة تحميل البيانات"
+    },
+    {
+      "id": "quick-important-services-link",
+      "text": "روابط وخدمات إلكترونية هامة"
     }
   ],
-  "updatedAt": "2026-12-09T19:32:39.327Z"
+  "updatedAt": "2026-12-10T23:58:46.359Z"
 }
