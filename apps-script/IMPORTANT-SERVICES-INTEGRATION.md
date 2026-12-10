@@ -52,6 +52,9 @@ if (action === "getImportantServicesAdmin") {
 if (action === "saveImportantServices") {
   return saveImportantServices_(p);
 }
+if (action === "uploadImportantServiceImage") {
+  return uploadImportantServiceImage_(p);
+}
 if (action === "previewImportantService") {
   return previewImportantService_(p);
 }
@@ -65,6 +68,7 @@ if (action === "previewImportantService") {
 if (
   action === "getImportantServicesAdmin" ||
   action === "saveImportantServices" ||
+  action === "uploadImportantServiceImage" ||
   action === "previewImportantService"
 ) {
   return importantServicesPostMessage_(p, {
@@ -129,3 +133,22 @@ if (
 - عقد الطلب: الواجهة ترسل `action=previewImportantService`، مع `settings` كنص JSON يحتوي `{"url":"https://..." }`، إضافة إلى حقول التحقق الإداري الحالية. يجب أن يعيد الخادم رسالة `importantServicesResult` متضمنة `result.success` و`result.preview` عند توافر البيانات، أو `result.message` عند الفشل.
 - في محرر الخدمة يوجد زر صريح «معاينة الرابط»، كما تُطلب المعاينة تلقائيًا عند الحفظ إذا لم توجد معاينة محفوظة للرابط الحالي. تظهر للمسؤول نتيجة المعاينة أو رسالة الخطأ الفعلية؛ ولا يُخفى فشل الطلب. إذا اكتمل الطلب بنجاح لكن الموقع لم يرسل بيانات OG، يُحفظ الرابط ويظهر كرابط عادي فقط، دون صورة أو عنوان أو وصف مختلق.
 - يجب أن تحتوي المعاينة على `title` و`description` و`image` وفق ما يتيحه الموقع المصدر، مع التحقق من رابط الصورة كعنوان HTTPS. لا تعرض الواجهة إلا القيم التي أعادها الخادم، وتتعامل مع النصوص باستخدام `textContent` لتجنب حقن HTML.
+
+
+## إضافة الصور اليدوية للخدمات
+
+أضف التحديثات التالية إلى مشروع Apps Script الأصلي نفسه بعد مراجعة نسخة المعاينة:
+
+- استبدال محتوى ملف important-services-central-storage.gs بالنسخة المحدّثة في فرع المعاينة؛ يتضمن إنشاء مجلد مستقل لصور الخدمات والتحقق من الملفات ورفعها.
+- في كتلة doPost(e) أضف مسار uploadImportantServiceImage الذي يستدعي uploadImportantServiceImage_(p)، وأضف اسم المسار نفسه إلى قائمة مسارات الخدمات في catch لإرجاع الأخطاء إلى الواجهة.
+- لا تستبدل doPost أو doGet ولا تغيّر verifyAdminToken أو verifyAdminSession.
+- لا يلزم تغيير رابط النشر أو إعدادات OAuth أو إنشاء مشروع جديد. بعد اعتماد الكود، احفظ المصدر ثم حدّث الإصدار على عملية النشر الحالية نفسها فقط بعد موافقة المستخدم.
+
+### التخزين والمشاركة
+
+- مجلد صور الخدمات مستقل، ويُحفظ معرّفه في ScriptProperties باسم IMPORTANT_SERVICES_IMAGES_FOLDER_ID.
+- لا تتم مشاركة المجلد. كل صورة مرفوعة فقط تحصل على صلاحية «أي شخص لديه الرابط – مشاهد» كي تظهر للزوار؛ إذا كانت سياسة Drive تمنع ذلك يفشل الرفع بوضوح.
+- الصور المقبولة PNG/JPEG/WEBP/GIF وبحد أقصى 2 ميجابايت، مع فحص توقيع الملف.
+- يحفظ JSON بيانات customImage (المصدر والرابط ومعرّف ملف Drive عند الرفع) ولا يحفظ Base64.
+- الصور الخارجية تحفظ كرابط HTTPS ولا تُرفع إلى Drive.
+- عند عرض الزوار تكون أولوية الصورة اليدوية ثم صورة Open Graph. الخدمات الحالية بلا customImage تظل صالحة.
