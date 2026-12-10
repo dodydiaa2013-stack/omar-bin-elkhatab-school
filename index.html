@@ -7692,12 +7692,19 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
   #school-chatbot-panel .scb-image-preview img{display:block;width:100%;height:105px;object-fit:cover}
   #school-chatbot-panel .scb-image-caption{margin-top:6px;color:#334155;font-size:10px;line-height:1.5;overflow-wrap:anywhere}
   #school-chatbot-panel .scb-image-card .scb-open-result{width:100%;font-size:10px;padding:6px}
+  #school-chatbot-panel .scb-speech{display:flex;justify-content:flex-start;margin-top:8px}
+  #school-chatbot-panel .scb-speech button{border:1px solid #d7dfeb;border-radius:7px;background:#f8fafc;color:#334155;padding:5px 9px;font:inherit;font-size:10px;cursor:pointer}
+  #school-chatbot-panel .scb-speech button[aria-pressed="true"]{background:#e7eef9;border-color:#7894bd;color:#10264d}
   #school-chatbot-panel .scb-feedback{display:flex;align-items:center;gap:6px;margin-top:8px;padding-top:7px;border-top:1px solid #e8edf4;font-size:10px;color:#64748b}
   #school-chatbot-panel .scb-feedback button{border:1px solid #d7dfeb;border-radius:7px;background:#fff;color:#334155;padding:4px 7px;font:inherit;cursor:pointer}
   #school-chatbot-panel .scb-feedback button[aria-pressed="true"]{background:#e7eef9;border-color:#7894bd;color:#10264d}
   #school-chatbot-panel .scb-form{display:flex;gap:7px;padding:10px;border-top:1px solid #e5eaf1;background:#fff}
   #school-chatbot-panel .scb-form input{min-width:0;flex:1;border:1px solid #cbd5e1;border-radius:10px;padding:10px;font:inherit;font-size:13px}
   #school-chatbot-panel .scb-form button{border:0;border-radius:10px;background:#d9a441;color:#10264d;padding:0 14px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer}
+  #school-chatbot-panel .scb-voice-controls{display:flex;gap:6px;align-items:center;padding:0 10px 9px;background:#fff}
+  #school-chatbot-panel .scb-voice-controls button{border:1px solid #cbd5e1;border-radius:9px;background:#f8fafc;color:#1e293b;padding:7px 10px;font:inherit;font-size:11px;font-weight:700;cursor:pointer}
+  #school-chatbot-panel .scb-voice-controls button[aria-pressed="true"]{background:#e0f2fe;border-color:#38a3d8;color:#075985}
+  #school-chatbot-panel .scb-voice-status{font-size:10px;color:#64748b;min-width:0}
   @media(max-width:480px){
     #school-chatbot-launcher{left:12px;bottom:max(12px,env(safe-area-inset-bottom));width:62px;height:62px;padding:0;min-height:62px}
     #school-chatbot-panel{left:8px;bottom:calc(66px + env(safe-area-inset-bottom));width:calc(100vw - 16px);height:min(560px,calc(100dvh - 82px - env(safe-area-inset-bottom)));max-height:calc(100dvh - 82px);border-radius:16px}
@@ -7757,6 +7764,11 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       <input id="school-chatbot-input" type="text" maxlength="240" autocomplete="off" placeholder="اكتب سؤالك هنا..." aria-label="اكتب سؤالك">
       <button type="submit">إرسال</button>
     </form>
+    <div class="scb-voice-controls">
+      <button id="school-chatbot-mic" type="button" aria-pressed="false" title="ابدأ التحدث للمساعد">🎙️ تحدث</button>
+      <button id="school-chatbot-auto-voice" type="button" aria-pressed="false" title="تشغيل الردود الصوتية تلقائيًا">🔈 تفعيل الرد الصوتي</button>
+      <span id="school-chatbot-voice-status" class="scb-voice-status" role="status" aria-live="polite">يمكنك الكتابة أو التحدث.</span>
+    </div>
   </section>
 </div>
 <script id="school-chatbot-script">
@@ -7769,6 +7781,9 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
   const messages = document.getElementById('school-chatbot-messages');
   const form = document.getElementById('school-chatbot-form');
   const input = document.getElementById('school-chatbot-input');
+  const micButton = document.getElementById('school-chatbot-mic');
+  const autoVoiceButton = document.getElementById('school-chatbot-auto-voice');
+  const voiceStatus = document.getElementById('school-chatbot-voice-status');
   if (!launcher || !panel || !messages || !form || !input) return;
 
   const HISTORY_KEY = 'schoolChatbotConversationV1';
@@ -7819,6 +7834,134 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     try { sessionStorage.setItem(HISTORY_KEY, JSON.stringify(conversation.slice(-60))); } catch (_) {}
   }
 
+  let activeSpeechButton = null;
+  let autoSpeakReplies = false;
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let recognition = null;
+  let isListening = false;
+
+  function setVoiceStatus(message) {
+    if (voiceStatus) voiceStatus.textContent = message;
+  }
+
+  function stopListening() {
+    if (recognition && isListening) {
+      try { recognition.stop(); } catch (_) {}
+    }
+    isListening = false;
+    if (micButton) {
+      micButton.textContent = '🎙️ تحدث';
+      micButton.setAttribute('aria-pressed', 'false');
+    }
+  }
+
+  function startListening() {
+    if (!SpeechRecognition) {
+      setVoiceStatus('التحدث غير مدعوم في هذا المتصفح؛ يمكنك استخدام الكتابة.');
+      return;
+    }
+    if (isListening) { stopListening(); setVoiceStatus('تم إيقاف الاستماع.'); return; }
+    try {
+      recognition = new SpeechRecognition();
+      recognition.lang = 'ar-EG';
+      recognition.interimResults = true;
+      recognition.continuous = false;
+      recognition.maxAlternatives = 1;
+      let finalTranscript = '';
+      recognition.onstart = () => {
+        isListening = true;
+        micButton.textContent = '⏹ إيقاف الاستماع';
+        micButton.setAttribute('aria-pressed', 'true');
+        setVoiceStatus('أنا أستمع إليك الآن...');
+      };
+      recognition.onresult = event => {
+        let interim = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const transcript = event.results[i][0] && event.results[i][0].transcript || '';
+          if (event.results[i].isFinal) finalTranscript += transcript;
+          else interim += transcript;
+        }
+        if (interim) setVoiceStatus('سمعت: ' + interim);
+        if (finalTranscript.trim()) {
+          const spokenQuestion = finalTranscript.trim();
+          input.value = spokenQuestion;
+          setVoiceStatus('تم التعرف على سؤالك، جارٍ إرساله...');
+          stopListening();
+          submitQuestion(spokenQuestion);
+        }
+      };
+      recognition.onerror = event => {
+        stopListening();
+        setVoiceStatus(event.error === 'not-allowed' ? 'لم تسمح باستخدام الميكروفون.' : 'تعذر التعرف على الصوت. حاول مرة أخرى أو اكتب سؤالك.');
+      };
+      recognition.onend = () => {
+        isListening = false;
+        if (micButton) { micButton.textContent = '🎙️ تحدث'; micButton.setAttribute('aria-pressed', 'false'); }
+      };
+      recognition.start();
+    } catch (_) {
+      stopListening();
+      setVoiceStatus('تعذر تشغيل الميكروفون. تحقق من إذن المتصفح.');
+    }
+  }
+
+  function speakReplyIfEnabled(record) {
+    if (!autoSpeakReplies || !record || record.type !== 'bot' || !window.speechSynthesis || typeof window.SpeechSynthesisUtterance !== 'function') return;
+    stopSpeech();
+    const utterance = new window.SpeechSynthesisUtterance(String(record.text || ''));
+    utterance.lang = 'ar-EG';
+    utterance.rate = 0.95;
+    const voice = window.speechSynthesis.getVoices().find(item => /^ar(?:-|$)/i.test(item.lang || ''));
+    if (voice) utterance.voice = voice;
+    window.speechSynthesis.speak(utterance);
+  }
+
+  function stopSpeech() {
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
+    if (activeSpeechButton) {
+      activeSpeechButton.textContent = '🔊 استمع للإجابة';
+      activeSpeechButton.setAttribute('aria-pressed', 'false');
+    }
+    activeSpeechButton = null;
+  }
+
+  function appendSpeechControl(item, record) {
+    if (record.type !== 'bot' || !window.speechSynthesis || typeof window.SpeechSynthesisUtterance !== 'function') return;
+    const wrapper = document.createElement('div');
+    wrapper.className = 'scb-speech';
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = '🔊 استمع للإجابة';
+    button.setAttribute('aria-pressed', 'false');
+    button.addEventListener('click', () => {
+      if (activeSpeechButton === button) {
+        stopSpeech();
+        return;
+      }
+      stopSpeech();
+      const utterance = new window.SpeechSynthesisUtterance(String(record.text || ''));
+      utterance.lang = 'ar-EG';
+      utterance.rate = 0.95;
+      utterance.pitch = 1;
+      const arabicVoice = window.speechSynthesis.getVoices().find(voice => /^ar(?:-|$)/i.test(voice.lang || ''));
+      if (arabicVoice) utterance.voice = arabicVoice;
+      activeSpeechButton = button;
+      button.textContent = 'إيقاف القراءة';
+      button.setAttribute('aria-pressed', 'true');
+      const reset = () => {
+        if (activeSpeechButton !== button) return;
+        button.textContent = '🔊 استمع للإجابة';
+        button.setAttribute('aria-pressed', 'false');
+        activeSpeechButton = null;
+      };
+      utterance.onend = reset;
+      utterance.onerror = reset;
+      window.speechSynthesis.speak(utterance);
+    });
+    wrapper.appendChild(button);
+    item.appendChild(wrapper);
+  }
+
   function appendFeedback(item, record) {
     if (record.type !== 'bot') return;
     const feedback = document.createElement('div');
@@ -7867,6 +8010,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       evidence.appendChild(note);
       item.appendChild(evidence);
     }
+    appendSpeechControl(item, record);
     appendFeedback(item, record);
     messages.appendChild(item);
     return item;
@@ -7880,6 +8024,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     }
     conversation.push(record);
     renderRecord(record);
+    speakReplyIfEnabled(record);
     persistConversation();
     messages.scrollTop = messages.scrollHeight;
   }
@@ -7890,6 +8035,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
   }
 
   function clearConversation() {
+    stopSpeech();
     conversation = [];
     messages.querySelectorAll('[data-chat-message="true"]').forEach(item => item.remove());
     try { sessionStorage.removeItem(HISTORY_KEY); } catch (_) {}
@@ -7974,6 +8120,9 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     const mission = readPageText('home-mission-text');
     const principalMessage = readPageText('principal-message');
     const principalSignature = readPageText('principal-signature') || 'مدير المدرسة';
+    if (/(اوائل|الاوائل|متفوقين|المتفوقين|الطلاب الاوائل)/.test(q)) {
+      return { text: 'قسم أوائل المدرسة موجود داخل صفحة Apps Script مستقلة. الصفحة المضمّنة لا تسمح للمساعد بقراءة بياناتها مباشرة، لذلك لن أخمّن أسماء الطلاب أو أرقامهم. يلزم توفير واجهة قراءة عامة وآمنة من Apps Script حتى أستطيع جلب الأوائل الحاليين وعرضهم عند كل سؤال.', tab: 'leaders', label: 'أوائل المدرسة', sourceLabel: 'مصدر أوائل المدرسة المضمّن', confidence: 'غير متاح' };
+    }
     if (/(رؤيه|رؤية|رويه|رساله|رسالة)/.test(q)) {
       // normalize() يحوّل ؤ إلى و وة إلى ه؛ لذلك تظهر «الرؤية» بصيغة «الرويه» بعد التطبيع.
       const asksVision = /(رؤيه|رؤية|رويه)/.test(q);
@@ -8339,6 +8488,27 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     return String(previousQuestion).trim() + '، ' + question;
   }
 
+  async function refreshQuestionSectionData(question) {
+    const q = normalize(question);
+    // تحديث قوائم الفصول من مصدرها قبل السؤال، دون قراءة بيانات الطلاب الخاصة أو عرضها.
+    if (/(قوائم|كشوف|فصول)/.test(q) && !/(نتيجه|درجات|طالب|اسم طالب)/.test(q)) {
+      const jobs = [];
+      if (typeof window.loadSchedulesFromDrive === 'function') jobs.push(window.loadSchedulesFromDrive());
+      if (typeof window.loadSecondGradeSchedulesFromDrive === 'function') jobs.push(window.loadSecondGradeSchedulesFromDrive());
+      if (jobs.length) await Promise.allSettled(jobs);
+    }
+    // تحديث صور ونشرات التابلت عند السؤال عنها، حتى لو لم يكن القسم مفتوحًا.
+    if (/(تابلت|نشرات|نشره|دعم فني|صور التابلت)/.test(q) && typeof window.fetchTabletGalleryImages === 'function') {
+      try {
+        const images = await window.fetchTabletGalleryImages();
+        if (typeof window.renderTabletGallery === 'function') await window.renderTabletGallery(images);
+      } catch (error) {
+        console.warn('[SchoolChatbot] تعذر تحديث معرض التابلت قبل الإجابة:', error);
+      }
+    }
+    if (typeof collectPageText === 'function') collectPageText(true);
+  }
+
   async function submitQuestion(question) {
     const clean = String(question || '').trim().slice(0, 240);
     if (!clean) return;
@@ -8349,8 +8519,45 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     addMessage(clean, 'user');
     input.value = '';
 
+    try { await refreshQuestionSectionData(resolvedQuestion); }
+    catch (error) { console.warn('[SchoolChatbot] تعذر تحديث بيانات القسم قبل الإجابة:', error); }
+
+    // حدّث صور جداول الامتحانات من المصدر قبل الإجابة، حتى لو كان القسم مغلقًا.
+    if (/(جدول|جداول|امتحان|امتحانات)/.test(normalize(resolvedQuestion)) &&
+        typeof window.refreshExamSchedulesForChatbot === 'function') {
+      try {
+        await window.refreshExamSchedulesForChatbot();
+      } catch (error) {
+        console.warn('[SchoolChatbot] تعذر تحديث صور جداول الامتحانات قبل الإجابة:', error);
+      }
+    }
+
     // طلب فتح القسم له الأولوية على البحث في بيانات الوسائط.
-    const asksToOpen = /(افتح|افتحلي|اذهب|روح|وديني|انتقل|اعرض لي القسم|اعرض القسم|دخول القسم)/.test(normalize(resolvedQuestion));
+    const normalizedResolvedQuestion = normalize(resolvedQuestion);
+    const asksToOpen = /(افتح|افتحلي|اذهب|روح|وديني|انتقل|اعرض لي القسم|اعرض القسم|دخول القسم)/.test(normalizedResolvedQuestion);
+    const asksExamAndPhotos = /(جدول|جداول|امتحان|امتحانات)/.test(normalizedResolvedQuestion) && /(صور|صوره)/.test(normalizedResolvedQuestion);
+    if (!asksToOpen && asksExamAndPhotos) {
+      // افصل كلمات الجداول عن استعلام الصور حتى لا تُستخدم كمرشحات لأسماء الصور.
+      const mediaOnlyQuestion = String(resolvedQuestion).replace(/جداول|جدول|امتحانات|امتحان/g, ' ').trim() || 'اعرض الصور';
+      const mediaAnswer = await answerMediaQuestion(mediaOnlyQuestion);
+      const scheduleAnswer = answerLiveQuestion(resolvedQuestion);
+      if (mediaAnswer || scheduleAnswer) {
+        const combinedText = [scheduleAnswer && scheduleAnswer.text, mediaAnswer && mediaAnswer.text].filter(Boolean).join('\n\n');
+        const relatedSections = scheduleAnswer && scheduleAnswer.tab && scheduleAnswer.tab !== (mediaAnswer && mediaAnswer.tab)
+          ? [{ tab: scheduleAnswer.tab, label: scheduleAnswer.label || 'جداول الامتحانات' }]
+          : [];
+        addSearchAnswer({
+          ...(mediaAnswer || {}),
+          text: combinedText || 'وجدت محتوى مرتبطًا بالجداول والصور.',
+          tab: (mediaAnswer && mediaAnswer.tab) || (scheduleAnswer && scheduleAnswer.tab) || 'alerts',
+          label: (mediaAnswer && mediaAnswer.label) || (scheduleAnswer && scheduleAnswer.label) || 'المحتوى المطلوب',
+          relatedSections,
+          sourceLabel: 'نصوص جداول الامتحانات وبيانات ألبومات المعرض',
+          confidence: mediaAnswer && scheduleAnswer ? 'متوسط' : 'منخفض'
+        });
+        return;
+      }
+    }
     if (!asksToOpen) {
       const mediaAnswer = await answerMediaQuestion(resolvedQuestion);
       if (mediaAnswer) {
@@ -8398,6 +8605,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     };
     conversation.push(record);
     const item = renderRecord(record);
+    speakReplyIfEnabled(record);
     if (result.tab && ['home','results','leaders','tablet','schedules','exam-schedules','alerts','student-queries'].includes(result.tab)) {
       const button = document.createElement('button');
       button.type = 'button';
@@ -8405,6 +8613,17 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       button.textContent = 'فتح ' + (result.label || 'القسم');
       button.addEventListener('click', () => openChatbotSection(result.tab, result.label || 'القسم', result.tab === 'home' && /تواصل/.test(result.label || '') ? 'home-contact' : ''));
       item.insertBefore(button, item.querySelector('.scb-feedback'));
+    }
+    if (Array.isArray(result.relatedSections)) {
+      result.relatedSections.forEach(section => {
+        if (!section || !['home','results','leaders','tablet','schedules','exam-schedules','alerts','student-queries'].includes(section.tab)) return;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'scb-open-result';
+        button.textContent = 'فتح ' + (section.label || 'القسم الآخر');
+        button.addEventListener('click', () => openChatbotSection(section.tab, section.label || 'القسم الآخر'));
+        item.insertBefore(button, item.querySelector('.scb-feedback'));
+      });
     }
     if (Array.isArray(result.videos)) {
       result.videos.forEach(video => {
@@ -8521,6 +8740,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
 
   function setOpen(open) {
     panel.dataset.open = open ? 'true' : 'false';
+    if (!open) { stopListening(); stopSpeech(); }
     launcher.setAttribute('aria-expanded', String(open));
     if (open) input.focus();
     else launcher.focus();
@@ -8578,8 +8798,16 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     if (suppressLauncherClick) { suppressLauncherClick = false; return; }
     setOpen(panel.dataset.open !== 'true');
   });
-  closeButton.addEventListener('click', () => setOpen(false));
-  clearButton.addEventListener('click', clearConversation);
+  closeButton.addEventListener('click', () => { stopListening(); stopSpeech(); setOpen(false); });
+  clearButton.addEventListener('click', () => { stopListening(); clearConversation(); });
+  if (micButton) micButton.addEventListener('click', startListening);
+  if (autoVoiceButton) autoVoiceButton.addEventListener('click', () => {
+    autoSpeakReplies = !autoSpeakReplies;
+    autoVoiceButton.setAttribute('aria-pressed', String(autoSpeakReplies));
+    autoVoiceButton.textContent = autoSpeakReplies ? '🔊 إيقاف الرد الصوتي' : '🔈 تفعيل الرد الصوتي';
+    setVoiceStatus(autoSpeakReplies ? 'سأقرأ إجاباتي بصوت مسموع.' : 'تم إيقاف الرد الصوتي التلقائي.');
+    if (!autoSpeakReplies) stopSpeech();
+  });
   restoreConversation();
   form.addEventListener('submit', event => {
     event.preventDefault();
@@ -8733,6 +8961,10 @@ async function load(force){
  })().finally(()=>{loadPromise=null;});
  return loadPromise;
 }
+// يتيح للمساعد طلب أحدث صور الجداول مباشرة قبل الإجابة، حتى لو لم يفتح الزائر القسم.
+window.refreshExamSchedulesForChatbot = function(){
+ return load(true);
+};
 function post(action,fields){
  return new Promise((resolve,reject)=>{
   const nonce='exam-'+Date.now()+'-'+Math.random().toString(36).slice(2);
