@@ -3182,6 +3182,21 @@ window.addEventListener('DOMContentLoaded', () => {
                 return '';
             } catch (_) { return ''; }
         }
+
+        function deriveImportantServiceOriginalUrl_(raw) {
+            const value = String(raw || '').trim();
+            if (!value) return '';
+            const match = value.match(/<iframe\\b[^>]*\\bsrc\\s*=\\s*["']([^"']+)["'][^>]*>/i)
+                || value.match(/\\bsrc\\s*=\\s*["']([^"']+)["']/i);
+            const candidate = match ? (match[1] || match[2]) : value;
+            try {
+                const url = new URL(candidate);
+                if (url.protocol !== 'https:' || url.username || url.password || (url.port && url.port !== '443')) return '';
+                url.searchParams.delete('embedded');
+                url.searchParams.delete('embed');
+                return url.href;
+            } catch (_) { return ''; }
+        }
         function setImportantServicesCategory(category) {
             importantServicesCategory = category === 'forms' ? 'forms' : 'links';
             const links = document.getElementById('importantServicesLinksTab');
@@ -3568,20 +3583,24 @@ window.addEventListener('DOMContentLoaded', () => {
         async function saveImportantServiceFromEditor() {
             if (!hasDualAdminAuthorization()) return alert('يلزم تسجيل الدخول المزدوج أولًا.');
             const title=document.getElementById('importantServiceTitle').value.trim();
-            const url=document.getElementById('importantServiceUrl').value.trim();
+            let url=document.getElementById('importantServiceUrl').value.trim();
             const rawEmbed=document.getElementById('importantServiceEmbed').value.trim();
-            const embedUrl=normalizeImportantServiceEmbed_(rawEmbed || (document.getElementById('importantServiceCategory').value === 'forms' ? url : ''));
+            const category=document.getElementById('importantServiceCategory').value;
+            // احتفظ بالتحويل الحالي، مع السماح باشتقاق رابط الفتح من iframe عند ترك خانته فارغة.
+            const embedUrl=normalizeImportantServiceEmbed_(rawEmbed) || normalizeImportantServiceEmbed_(category === 'forms' ? url : '');
             if(!title){document.getElementById('importantServiceEditorStatus').textContent='اكتب اسم الخدمة أولًا.';return;}
-            if(!url){document.getElementById('importantServiceEditorStatus').textContent='أدخل الرابط الأصلي للخدمة؛ فهو ضروري لزر الفتح البديل.';return;}
-            if(rawEmbed&&!embedUrl){document.getElementById('importantServiceEditorStatus').textContent='للتضمين استخدم رابط Google Forms بصيغة viewform أو Microsoft Forms بصيغة ResponsePage.aspx، أو كود iframe منهما. الروابط المختصرة تُحفظ كرابط فتح خارجي فقط.';return;}
-            try{const parsed=new URL(url);if(parsed.protocol!=='https:'||parsed.username||parsed.password||parsed.port&&parsed.port!=='443')throw new Error();}catch(_){document.getElementById('importantServiceEditorStatus').textContent='رابط الخدمة يجب أن يكون عنوان HTTPS صحيحًا.';return;}
+            if(!url && rawEmbed) url=deriveImportantServiceOriginalUrl_(rawEmbed);
+            if(!url){document.getElementById('importantServiceEditorStatus').textContent='أدخل رابط الخدمة الأصلي أو كود iframe يحتوي على رابط HTTPS صالح.';return;}
+            try{const parsed=new URL(url);if(parsed.protocol!=='https:'||parsed.username||parsed.password||parsed.port&&parsed.port!=='443')throw new Error();url=parsed.href;}catch(_){document.getElementById('importantServiceEditorStatus').textContent='رابط الخدمة يجب أن يكون عنوان HTTPS صحيحًا.';return;}
             const id=importantServiceEditingId||('service-'+(window.crypto&&crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2)));
             const existing=importantServicesState.items.find(x=>x.id===id);
             const isLinkService = document.getElementById('importantServiceCategory').value !== 'forms';
             let preview = isLinkService && importantServiceDraftPreviewUrl === url
                 ? (importantServiceDraftPreview || null)
                 : (isLinkService && existing && existing.url === url ? (existing.preview || null) : null);
-            let previewNotice = '';
+            let previewNotice = category === 'forms' && !embedUrl
+                ? ' لم يتوفر تضمين آمن لهذا الرابط؛ سيظل زر الفتح الخارجي متاحًا.'
+                : '';
             if (isLinkService && (!preview || importantServiceDraftPreviewUrl !== url)) {
                 try {
                     document.getElementById('importantServiceEditorStatus').textContent='جارٍ جلب معاينة الرابط...';
@@ -3598,7 +3617,7 @@ window.addEventListener('DOMContentLoaded', () => {
             let customImage;
             try { customImage=await prepareImportantServiceCustomImage_(importantServiceDraftCustomImage); }
             catch(imageError) { document.getElementById('importantServiceEditorStatus').textContent=imageError.message||'تعذر تجهيز الصورة.'; return; }
-            const item={id,category:document.getElementById('importantServiceCategory').value==='forms'?'forms':'links',title,description:document.getElementById('importantServiceDescription').value.trim(),url,embedUrl,buttonLabel:document.getElementById('importantServiceButtonLabel').value.trim()||'فتح الخدمة',preview,customImage,visible:document.getElementById('importantServiceVisible').checked,order:existing?existing.order:importantServicesState.items.length};
+            const item={id,category:category==='forms'?'forms':'links',title,description:document.getElementById('importantServiceDescription').value.trim(),url,embedUrl,buttonLabel:document.getElementById('importantServiceButtonLabel').value.trim()||'فتح الخدمة',preview,customImage,visible:document.getElementById('importantServiceVisible').checked,order:existing?existing.order:importantServicesState.items.length};
             const next=Object.assign({},importantServicesState,{items:existing?importantServicesState.items.map(x=>x.id===id?item:x):importantServicesState.items.concat(item)});
             try{document.getElementById('importantServiceEditorStatus').textContent='جارٍ حفظ الخدمة...';const result=await postImportantServices_('saveImportantServices',next);importantServicesState=next;closeImportantServiceEditor();renderImportantServices_();document.getElementById('importantServicesAdminStatus').textContent=(result.message||'تم حفظ الخدمة.')+previewNotice;}
             catch(error){document.getElementById('importantServiceEditorStatus').textContent=error.message||'تعذر حفظ الخدمة.';}
