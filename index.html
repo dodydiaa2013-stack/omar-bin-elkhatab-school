@@ -3034,11 +3034,11 @@ window.addEventListener('DOMContentLoaded', () => {
             if (!IMPORTANT_SERVICES_SCRIPT_URL) {
                 const status = document.getElementById('importantServicesStatus');
                 if (status) {
-                    status.textContent = 'القسم جاهز، لكن خادم التخزين التجريبي لم يُربط بعد. لم يتم الاتصال بخادم الإنتاج.';
+                    status.textContent = 'تعذر الاتصال بخدمة الخدمات الإلكترونية حاليًا.';
                     status.className = 'rounded-xl bg-amber-50 border border-amber-200 p-3 text-xs text-amber-900';
                 }
                 const list = document.getElementById('importantServicesList');
-                if (list) list.innerHTML = '<div class="md:col-span-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center text-sm text-slate-600">سيتم عرض الخدمات بعد ربط خادم الاختبار المستقل.</div>';
+                if (list) list.innerHTML = '<div class="md:col-span-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center text-sm text-slate-600">سيتم عرض الخدمات عند استعادة الاتصال بالخادم.</div>';
                 return;
             }
             if (importantServicesBusy || (importantServicesLoaded && !force)) return;
@@ -3068,14 +3068,14 @@ window.addEventListener('DOMContentLoaded', () => {
                 }
             };
             window[callback] = data => finish(true,data);
-            const timer = setTimeout(()=>finish(false,{message:'لم يصل رد من خادم الخدمات الإلكترونية. يلزم ربط واجهة الموقع بإجراءات Apps Script التجريبية أولًا.'}),15000);
+            const timer = setTimeout(()=>finish(false,{message:'لم يصل رد من خادم الخدمات الإلكترونية. يرجى المحاولة مرة أخرى.'}),15000);
             script.onerror = ()=>finish(false,{message:'تعذر الاتصال بخدمة الخدمات الإلكترونية.'});
             script.src = IMPORTANT_SERVICES_SCRIPT_URL + '?action=importantServices&callback=' + encodeURIComponent(callback) + '&_=' + Date.now();
             document.head.appendChild(script);
         }
         function postImportantServices_(action, settings) {
             return new Promise((resolve,reject)=>{
-                if (!IMPORTANT_SERVICES_SCRIPT_URL) { reject(new Error('لم يتم ربط خادم الاختبار المستقل لقسم الخدمات بعد؛ لم نرسل أي طلب إلى خادم الإنتاج.')); return; }
+                if (!IMPORTANT_SERVICES_SCRIPT_URL) { reject(new Error('رابط خادم الخدمات غير متاح.')); return; }
                 if (!hasDualAdminAuthorization()) { reject(new Error('يلزم إكمال التحقق الإداري المزدوج.')); return; }
                 const nonce = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'services-'+Date.now()+'-'+Math.random().toString(36).slice(2);
                 let frame = document.getElementById('importantServicesPostFrame');
