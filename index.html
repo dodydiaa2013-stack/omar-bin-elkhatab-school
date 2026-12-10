@@ -3102,14 +3102,15 @@ window.addEventListener('DOMContentLoaded', () => {
                 if (metadata) applyImportantServiceOpenGraph_(node, metadata);
             };
             if ('IntersectionObserver' in window) {
-                importantServicesOgObserver = new IntersectionObserver(entries => {
+                const observer = new IntersectionObserver(entries => {
                     entries.forEach(entry => {
                         if (!entry.isIntersecting) return;
-                        importantServicesOgObserver.unobserve(entry.target);
+                        observer.unobserve(entry.target);
                         load(entry.target);
                     });
                 }, { rootMargin: '180px 0px', threshold: 0.01 });
-                nodes.forEach(node => importantServicesOgObserver.observe(node));
+                importantServicesOgObserver = observer;
+                nodes.forEach(node => observer.observe(node));
             } else {
                 nodes.slice(0, 8).forEach(load);
             }
