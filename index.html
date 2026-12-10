@@ -7974,8 +7974,9 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     const mission = readPageText('home-mission-text');
     const principalMessage = readPageText('principal-message');
     const principalSignature = readPageText('principal-signature') || 'مدير المدرسة';
-    if (/(رؤيه|رؤية|رساله|رسالة)/.test(q)) {
-      const asksVision = /(رؤيه|رؤية)/.test(q);
+    if (/(رؤيه|رؤية|رويه|رساله|رسالة)/.test(q)) {
+      // normalize() يحوّل ؤ إلى و وة إلى ه؛ لذلك تظهر «الرؤية» بصيغة «الرويه» بعد التطبيع.
+      const asksVision = /(رؤيه|رؤية|رويه)/.test(q);
       const asksMission = /(رساله|رسالة)/.test(q);
       if (asksVision && asksMission) {
         return { text: 'رؤية المدرسة: ' + (vision || 'غير متاحة حاليًا في الموقع.') + '\\n\\nرسالة المدرسة: ' + (mission || 'غير متاحة حاليًا في الموقع.'), tab: 'home', label: 'رؤية ورسالة المدرسة' };
