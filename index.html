@@ -8005,6 +8005,38 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       return 'محتوى الموقع لم يكتمل تحميله بعد. حاول مرة أخرى بعد فتح الصفحة أو القسم المطلوب.';
     }
 
+    // أسئلة التعريف العام بالموقع تحتاج عرض خريطة مختصرة للأقسام، لا مطابقة كلمة بكلمة.
+    if (/(فكره|نبذه|عرفني|محتوي|محتويات|اقسام|عن الموقع|الموقع بيقدم|الموقع فيه)/.test(normalizedQuestion)) {
+      const sectionLabels = {
+        home: 'الرئيسية والتواصل مع المدرسة',
+        results: 'نتائج الطلاب وأوائل المدرسة',
+        leaders: 'أوائل المدرسة',
+        tablet: 'التطوير التكنولوجي والتابلت والدعم الفني',
+        schedules: 'قوائم الفصول',
+        'student-queries': 'الاستعلامات الطلابية ومنصة البرمجة وكود الطالب',
+        'exam-schedules': 'جداول الامتحانات',
+        alerts: 'معرض الأخبار والصور والأنشطة'
+      };
+      const order = ['home','results','leaders','tablet','schedules','student-queries','exam-schedules','alerts'];
+      const overview = [];
+      for (const tab of order) {
+        const group = entries.filter(entry => entry.tab === tab);
+        if (!group.length) continue;
+        const headings = [...new Set(group.map(entry => entry.heading).filter(Boolean))];
+        const usefulHeadings = headings.filter(heading => !group.some(entry => normalize(entry.text) === normalize(heading)));
+        const sample = group.find(entry => entry.text && !headings.some(heading => normalize(entry.text) === normalize(heading)));
+        const detail = usefulHeadings.slice(0, 3).join('، ') || (sample ? sample.text.slice(0, 150) : 'معلومات وتعريفات خاصة بالقسم');
+        overview.push('• ' + (sectionLabels[tab] || tab) + ': ' + detail);
+      }
+      if (overview.length) {
+        return {
+          text: 'دي نبذة مختصرة عن موقع المدرسة والأقسام المتاحة فيه:\\n' + overview.join('\\n') + '\\n\\nتقدر تسألني بعد كده عن أي قسم بالتحديد، أو تطلب معلومة موجودة فيه.',
+          tab: '',
+          label: 'نبذة عن الموقع'
+        };
+      }
+    }
+
     const phrase = normalizedQuestion;
     const intentWords = queryWords.some(word => ['اشرح','وضح','تفاصيل','معلومات','محتويات','بيحتوي','بيضم','ازاي','كيف','طريقه','ماذا','هل','اين','فين'].includes(word));
     const ranked = entries.map((entry, index) => {
