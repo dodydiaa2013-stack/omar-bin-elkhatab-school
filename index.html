@@ -516,7 +516,7 @@
                 <button onclick="switchTab('student-queries')" id="tab-student-queries" class="tab-btn px-5 py-3 font-bold text-sm border-b-4 border-transparent text-slate-300 hover:text-white flex items-center gap-2 whitespace-nowrap transition">
                     <i class="fa-solid fa-magnifying-glass"></i><span data-page-edit-id="auto-9849dc26ebf4bac8">استعلامات طلابية</span></button>
                 <button onclick="switchTab('important-services')" id="tab-important-services" class="tab-btn px-5 py-3 font-bold text-sm border-b-4 border-transparent text-slate-300 hover:text-white flex items-center gap-2 whitespace-nowrap transition">
-                    <i class="fa-solid fa-link"></i><span>روابط وخدمات إلكترونية هامة</span></button>
+                    <i class="fa-solid fa-link"></i><span id="importantServicesMainTabTitle">روابط وخدمات إلكترونية هامة</span></button>
             </div>
         </nav>
     </header>
@@ -2996,6 +2996,8 @@ window.addEventListener('DOMContentLoaded', () => {
             const linksTab = document.getElementById('importantServicesLinksTab');
             const formsTab = document.getElementById('importantServicesFormsTab');
             if (heading) heading.textContent = state.title || '';
+            const mainTabTitle = document.getElementById('importantServicesMainTabTitle');
+            if (mainTabTitle) mainTabTitle.textContent = state.title || 'روابط وخدمات إلكترونية هامة';
             if (intro) intro.textContent = state.intro || '';
             if (linksTab) linksTab.textContent = state.linksTabTitle || 'روابط وخدمات';
             if (formsTab) formsTab.textContent = state.formsTabTitle || 'نماذج إلكترونية';
