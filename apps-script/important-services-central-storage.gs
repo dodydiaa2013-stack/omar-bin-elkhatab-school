@@ -75,43 +75,64 @@ function getImportantServicesStoreFile_() {
 }
 
 function validateImportantServicesUrl_(value, isEmbed) {
-  const url = String(value || "").trim();
+  var url = String(value || "").trim();
   if (!url) return "";
+
   if (url.length > 1000 || /[\u0000-\u0020\\]/.test(url)) {
     throw new Error("أحد روابط الخدمات غير صالح؛ يجب أن يكون عنوان HTTPS كاملًا.");
   }
 
-  let parsed;
-  try { parsed = new URL(url); } catch (error) {
-    throw new Error("أحد روابط الخدمات غير صالح.");
+  var match = url.match(/^https:\/\/([^\/?#]+)(\/[^?#]*)?(\?[^#]*)?(#.*)?$/i);
+  if (!match) {
+    throw new Error("أحد روابط الخدمات غير صالح؛ يجب استخدام HTTPS.");
   }
-  const host = String(parsed.hostname || "").toLowerCase();
-  const labels = host.split(".");
-  const validHost = labels.length >= 2 && labels.every(function(label) {
-    return /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label);
+
+  var authority = match[1];
+  var path = match[2] || "/";
+  var hostMatch = authority.match(/^([a-z0-9.-]+)(?::([0-9]{1,5}))?$/i);
+  if (!hostMatch) throw new Error("أحد روابط الخدمات غير صالح.");
+
+  var host = hostMatch[1].toLowerCase();
+  var port = hostMatch[2] || "";
+  var labels = host.split(".");
+  var validHost = labels.length >= 2 && labels.every(function(label) {
+    return /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(label);
   });
 
-  if (parsed.protocol !== "https:" || !validHost ||
-      (parsed.port && parsed.port !== "443") ||
-      parsed.username || parsed.password) {
+  if (!validHost || (port && port !== "443")) {
     throw new Error("أحد روابط الخدمات غير صالح؛ يجب أن يكون عنوان HTTPS آمنًا.");
   }
 
   if (isEmbed) {
-    const googleForms = host === "docs.google.com" &&
-      /^\/forms\/(?:d\/e\/|u\/\d+\/d\/e\/)[^/]+\/viewform\/?$/i.test(parsed.pathname);
-    const microsoftFormsHost = host === "forms.office.com" || host.endsWith(".forms.office.com");
-    const microsoftFormsPath = /^\/Pages\/ResponsePage\.aspx$/i.test(parsed.pathname);
-    if (googleForms) {
-      parsed.searchParams.set("embedded", "true");
-    } else if (microsoftFormsHost && microsoftFormsPath) {
-      parsed.searchParams.set("embed", "true");
+    var googleForms =
+      host === "docs.google.com" &&
+      /^\/forms\/(?:d\/e\/|u\/\d+\/d\/e\/)[^/]+\/viewform\/?$/i.test(path);
+    var microsoftFormsHost =
+      host === "forms.office.com" || host.endsWith(".forms.office.com");
+    var microsoftFormsPath =
+      /^\/Pages\/ResponsePage\.aspx$/i.test(path);
+    var parameter = "";
+
+    if (googleForms) parameter = "embedded";
+    else if (microsoftFormsHost && microsoftFormsPath) parameter = "embed";
+    else throw new Error("التضمين مسموح فقط برابط عرض Google Forms أو Microsoft Forms المباشر.");
+
+    var hashIndex = url.indexOf("#");
+    var fragment = hashIndex >= 0 ? url.substring(hashIndex) : "";
+    var base = hashIndex >= 0 ? url.substring(0, hashIndex) : url;
+    var parameterPattern = new RegExp("([?&])" + parameter + "=[^&]*", "i");
+
+    if (parameterPattern.test(base)) {
+      base = base.replace(parameterPattern, "$1" + parameter + "=true");
     } else {
-      throw new Error("التضمين مسموح فقط برابط عرض Google Forms أو Microsoft Forms المباشر.");
+      base += (base.indexOf("?") >= 0 ? "&" : "?") + parameter + "=true";
     }
+    url = base + fragment;
   }
-  return parsed.href;
+
+  return url;
 }
+
 function validateImportantServicesSettings_(input) {
   if (!input || typeof input !== "object" || Array.isArray(input)) {
     throw new Error("بيانات إعدادات الخدمات غير صالحة.");
@@ -148,6 +169,19 @@ function validateImportantServicesSettings_(input) {
     const buttonLabel = String(item.buttonLabel || "فتح الخدمة").trim();
     const url = validateImportantServicesUrl_(item.url || "", false);
     const embedUrl = validateImportantServicesUrl_(item.embedUrl || "", true);
+    let preview = null;
+    if (item.preview && typeof item.preview === "object" && !Array.isArray(item.preview)) {
+      const previewTitle = String(item.preview.title || "").trim().slice(0, 240);
+      const previewDescription = String(item.preview.description || "").trim().slice(0, 500);
+      const previewImage = validateImportantServicesUrl_(item.preview.image || "", false);
+      if (previewTitle || previewDescription || previewImage) {
+        preview = {
+          title: previewTitle,
+          description: previewDescription,
+          image: previewImage
+        };
+      }
+    }
 
     if (!/^[A-Za-z0-9_-]{1,80}$/.test(id) || ids[id]) {
       throw new Error("معرّف إحدى الخدمات غير صالح أو مكرر.");
@@ -172,6 +206,7 @@ function validateImportantServicesSettings_(input) {
       url: url,
       embedUrl: embedUrl,
       buttonLabel: buttonLabel,
+      preview: preview,
       visible: item.visible === true,
       order: Math.max(0, Math.min(1000, Number.isInteger(Number(item.order)) ? Number(item.order) : index))
     };
