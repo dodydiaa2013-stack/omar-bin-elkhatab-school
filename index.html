@@ -8248,6 +8248,12 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     addMessage(clean, 'user');
     input.value = '';
 
+    const mediaAnswer = await answerMediaQuestion(clean);
+    if (mediaAnswer) {
+      addSearchAnswer(mediaAnswer);
+      return;
+    }
+
     const liveAnswer = answerLiveQuestion(clean);
     if (liveAnswer) {
       addSearchAnswer(liveAnswer);
@@ -8259,12 +8265,6 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     const shortcut = asksToOpen ? getSectionShortcut(clean) : null;
     if (shortcut) {
       openChatbotSection(shortcut.tab, shortcut.label, shortcut.scrollTarget);
-      return;
-    }
-
-    const mediaAnswer = await answerMediaQuestion(clean);
-    if (mediaAnswer) {
-      addSearchAnswer(mediaAnswer);
       return;
     }
 
