@@ -225,9 +225,11 @@ function importantServicesPostMessage_(p, result) {
   if (!ALLOWED_PAGE_ORIGINS.includes(origin)) {
     return jsonOutput({ success: false, message: "مصدر الطلب غير مسموح." });
   }
+  const requestedNonce = String(p.nonce || "");
+  const safeNonce = /^[A-Za-z0-9_-]{10,120}$/.test(requestedNonce) ? requestedNonce : "";
   const payload = JSON.stringify({
     type: "importantServicesResult",
-    nonce: String(p.nonce || ""),
+    nonce: safeNonce,
     result: result || {}
   }).replace(/</g, "\\u003c");
 
@@ -238,14 +240,33 @@ function importantServicesPostMessage_(p, result) {
   ).setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
 
+function validateImportantServicesAdminRequest_(p) {
+  p = p || {};
+  const origin = String(p.origin || "");
+  const nonce = String(p.nonce || "");
+  const token = String(p.token || "").trim();
+  const sessionToken = String(p.adminSessionToken || "").trim();
+
+  if (!ALLOWED_PAGE_ORIGINS.includes(origin)) {
+    throw new Error("مصدر الطلب غير مسموح.");
+  }
+  if (!/^[A-Za-z0-9_-]{10,120}$/.test(nonce)) {
+    throw new Error("رقم الطلب غير صالح.");
+  }
+  if (!token || token.length > 10000 ||
+      !sessionToken || sessionToken.length > 256) {
+    throw new Error("بيانات جلسة المسؤول غير مكتملة.");
+  }
+
+  // Reuse the exact two checks already used by the current admin workflow.
+  verifyAdminToken(token);
+  verifyAdminSession(sessionToken);
+}
+
 function getImportantServicesAdmin_(p) {
   p = p || {};
   try {
-    if (!ALLOWED_PAGE_ORIGINS.includes(String(p.origin || ""))) {
-      throw new Error("مصدر الطلب غير مسموح.");
-    }
-    verifyAdminToken(p.token || "");
-    verifyAdminSession(p.adminSessionToken || "");
+    validateImportantServicesAdminRequest_(p);
     return importantServicesPostMessage_(p, {
       success: true,
       settings: readImportantServicesSettings_()
@@ -261,16 +282,7 @@ function getImportantServicesAdmin_(p) {
 function saveImportantServices_(p) {
   p = p || {};
   try {
-    if (!ALLOWED_PAGE_ORIGINS.includes(String(p.origin || ""))) {
-      throw new Error("مصدر الطلب غير مسموح.");
-    }
-    const token = String(p.token || "").trim();
-    const sessionToken = String(p.adminSessionToken || "").trim();
-    if (!token || token.length > 10000 || !sessionToken || sessionToken.length > 256) {
-      throw new Error("بيانات جلسة المسؤول غير مكتملة.");
-    }
-    verifyAdminToken(token);
-    verifyAdminSession(sessionToken);
+    validateImportantServicesAdminRequest_(p);
 
     const raw = String(p.settings || "");
     if (!raw || raw.length > IMPORTANT_SERVICES_MAX_JSON_CHARS_) {
