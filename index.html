@@ -3336,9 +3336,11 @@ window.addEventListener('DOMContentLoaded', () => {
             try{const parsed=new URL(url);if(parsed.protocol!=='https:'||parsed.username||parsed.password||parsed.port&&parsed.port!=='443')throw new Error();}catch(_){document.getElementById('importantServiceEditorStatus').textContent='رابط الخدمة يجب أن يكون عنوان HTTPS صحيحًا.';return;}
             const id=importantServiceEditingId||('service-'+(window.crypto&&crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2)));
             const existing=importantServicesState.items.find(x=>x.id===id);
-            let preview = existing && existing.url === url ? (existing.preview || null) : null;
-            if (!preview && document.getElementById('importantServiceCategory').value !== 'forms') {
+            const isLinkService = document.getElementById('importantServiceCategory').value !== 'forms';
+            let preview = isLinkService && existing && existing.url === url ? (existing.preview || null) : null;
+            if (isLinkService && !preview) {
                 try {
+                    document.getElementById('importantServiceEditorStatus').textContent='جارٍ جلب معاينة الرابط...';
                     const previewResult = await postImportantServices_('previewImportantService', { url: url });
                     preview = previewResult && previewResult.preview ? previewResult.preview : null;
                 } catch (_) {
