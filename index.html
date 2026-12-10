@@ -2153,6 +2153,27 @@
         let isDeveloperLoggedIn = false;
         let isLiveEditing = false;
 
+        // While editing page text, clicking a control's editable label must not
+        // activate its parent button/link or trigger section navigation.
+        // Capture phase prevents inline onclick handlers and delegated handlers
+        // from running, while pointer focus and caret placement remain available.
+        document.addEventListener('click', function(event) {
+            if (!isLiveEditing) return;
+            const target = event.target instanceof Element
+                ? event.target
+                : (event.target && event.target.parentElement);
+            if (!target) return;
+
+            const editableLabel = target.closest('[data-page-edit-id][contenteditable="true"]');
+            if (!editableLabel) return;
+
+            const interactiveControl = editableLabel.closest('a, button, [role="button"], [onclick]');
+            if (!interactiveControl) return;
+
+            event.preventDefault();
+            event.stopPropagation();
+        }, true);
+
         
 window.addEventListener('DOMContentLoaded', () => {
     initLocalStorage();
