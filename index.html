@@ -1329,9 +1329,9 @@
                     <h2 id="importantServicesHeading" class="text-2xl md:text-3xl font-extrabold text-navy">روابط وخدمات إلكترونية هامة</h2>
                     <p id="importantServicesIntro" class="mt-2 text-sm leading-7 text-slate-600">روابط الخدمات والمنصات والنماذج الإلكترونية التي تهم الطلاب وأولياء الأمور.</p>
                 </div>
-                <div class="flex flex-wrap gap-2" role="tablist" aria-label="تصنيف الخدمات الإلكترونية">
-                    <button type="button" id="importantServicesLinksTab" onclick="setImportantServicesCategory('links')" class="rounded-full bg-navy text-white px-4 py-2 text-sm font-bold">روابط وخدمات</button>
-                    <button type="button" id="importantServicesFormsTab" onclick="setImportantServicesCategory('forms')" class="rounded-full bg-slate-100 text-slate-700 px-4 py-2 text-sm font-bold">نماذج إلكترونية</button>
+                <div class="flex flex-wrap items-center gap-3" role="tablist" aria-label="تصنيف الخدمات الإلكترونية">
+                    <button type="button" id="importantServicesLinksTab" onclick="setImportantServicesCategory('links')" class="rounded-full bg-navy text-white px-4 py-2 text-sm font-bold ml-1">روابط وخدمات</button>
+                    <button type="button" id="importantServicesFormsTab" onclick="setImportantServicesCategory('forms')" class="rounded-full bg-slate-100 text-slate-700 px-4 py-2 text-sm font-bold mr-1">نماذج إلكترونية</button>
                 </div>
                 <div id="importantServicesStatus" class="rounded-xl bg-slate-50 border border-slate-200 p-3 text-xs text-slate-600" role="status" aria-live="polite">جارٍ تحميل الخدمات المنشورة...</div>
                 <div id="importantServicesList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
@@ -3045,13 +3045,17 @@ window.addEventListener('DOMContentLoaded', () => {
                     renderImportantServices_();
                     if (hasDualAdminAuthorization()) loadImportantServicesAdmin_();
                 } else {
-                    if (status) status.textContent = (data && data.message) || 'خدمة التخزين المركزي لم تُفعّل في Apps Script بعد؛ لم يتم حفظ أي بيانات محليًا.';
+                    importantServicesLoaded = false;
+                    if (status) status.textContent = (data && data.message) || 'تعذر تحميل الخدمات من الخادم.';
                     if (status) status.className='rounded-xl bg-amber-50 border border-amber-200 p-3 text-xs text-amber-900';
-                    renderImportantServices_();
+                    const publicList = document.getElementById('importantServicesList');
+                    if (publicList) publicList.innerHTML = '<div class="md:col-span-2 rounded-xl border border-amber-200 bg-amber-50 p-5 text-center text-sm leading-7 text-amber-900">لم نتمكن من تحميل الخدمات الآن. هذا لا يعني أنه لا توجد خدمات منشورة. يرجى المحاولة لاحقًا.</div>';
+                    const adminPanel = document.getElementById('importantServicesAdmin');
+                    if (adminPanel) adminPanel.classList.add('hidden');
                 }
             };
             window[callback] = data => finish(true,data);
-            const timer = setTimeout(()=>finish(false,{message:'لم يصل رد من خدمة الخدمات الإلكترونية. يلزم تفعيل تحديث Apps Script أولًا.'}),15000);
+            const timer = setTimeout(()=>finish(false,{message:'لم يصل رد من خادم الخدمات الإلكترونية. يلزم ربط واجهة الموقع بإجراءات Apps Script التجريبية أولًا.'}),15000);
             script.onerror = ()=>finish(false,{message:'تعذر الاتصال بخدمة الخدمات الإلكترونية.'});
             script.src = GOOGLE_SCRIPT_URL + '?action=importantServices&callback=' + encodeURIComponent(callback) + '&_=' + Date.now();
             document.head.appendChild(script);
