@@ -90,14 +90,16 @@ function getImportantServicesStoreFile_() {
 function validateImportantServicesUrl_(value, isEmbed) {
   const url = String(value || "").trim();
   if (!url) return "";
-  if (url.length > 1000 || !/^https:\/\//i.test(url) || /[\u0000-\u0020]/.test(url)) {
-    throw new Error("أحد روابط الخدمات غير صالح؛ يجب أن يبدأ بـ HTTPS.");
+  const parsed = url.match(/^https:\/\/([A-Za-z0-9.-]+)(?::([0-9]{1,5}))?(?:[/?#]|$)/i);
+  if (url.length > 1000 || !parsed || /[\u0000-\u0020]/.test(url) ||
+      parsed[1].indexOf("..") !== -1 || parsed[1].charAt(0) === "." ||
+      parsed[1].charAt(parsed[1].length - 1) === "." ||
+      /@/.test(url.split("/")[2] || "")) {
+    throw new Error("أحد روابط الخدمات غير صالح؛ يجب أن يكون عنوان HTTPS كاملًا.");
   }
-  if (isEmbed && !/^https:\/\/(docs\.google\.com|forms\.office\.com)(?::443)?(?:\/|$)/i.test(url)) {
+  if (isEmbed &&
+      !/^(docs\.google\.com|forms\.office\.com)$/i.test(parsed[1])) {
     throw new Error("التضمين مسموح فقط لنماذج Google Forms أو Microsoft Forms.");
-  }
-  if (/^https:\/\/[^/]*@/i.test(url)) {
-    throw new Error("الروابط التي تحتوي على بيانات دخول داخل العنوان غير مسموحة.");
   }
   return url;
 }
@@ -118,7 +120,10 @@ function validateImportantServicesSettings_(input) {
     throw new Error("عنوان القسم أو وصفه أو أسماء تبويباته غير صالحة.");
   }
 
-  const incoming = Array.isArray(input.items) ? input.items : [];
+  if (!Array.isArray(input.items)) {
+    throw new Error("قائمة الخدمات غير صالحة.");
+  }
+  const incoming = input.items;
   if (incoming.length > IMPORTANT_SERVICES_MAX_ITEMS_) {
     throw new Error("لا يمكن إضافة أكثر من 100 خدمة.");
   }
