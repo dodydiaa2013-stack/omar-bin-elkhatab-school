@@ -3372,8 +3372,40 @@ window.addEventListener('DOMContentLoaded', () => {
             if (!hasDualAdminAuthorization()) return;
             const button = document.getElementById('importantServicePreviewButton');
             const status = document.getElementById('importantServicePreviewStatus');
+            const box = document.getElementById('importantServicePreviewBox');
             const url = document.getElementById('importantServiceUrl').value.trim();
+            const category = document.getElementById('importantServiceCategory').value;
+            const rawEmbed = document.getElementById('importantServiceEmbed').value.trim();
             if (button) button.disabled = true;
+
+            // Microsoft Forms يحتاج معاينة النموذج نفسه داخل iframe، وليس معاينة Open Graph للرابط.
+            const microsoftEmbed = category === 'forms'
+                ? normalizeImportantServiceEmbed_(rawEmbed || url)
+                : '';
+            let microsoftHost = '';
+            try { microsoftHost = microsoftEmbed ? new URL(microsoftEmbed).hostname.toLowerCase() : ''; } catch (_) {}
+            if (microsoftHost === 'forms.cloud.microsoft' || microsoftHost === 'forms.office.com' || microsoftHost.endsWith('.forms.office.com')) {
+                try {
+                    if (!box) throw new Error('تعذر العثور على مساحة المعاينة.');
+                    box.textContent = '';
+                    const frame = document.createElement('iframe');
+                    frame.src = microsoftEmbed;
+                    frame.title = document.getElementById('importantServiceTitle').value.trim() || 'معاينة Microsoft Forms';
+                    frame.loading = 'eager';
+                    frame.referrerPolicy = 'no-referrer';
+                    frame.className = 'w-full bg-white';
+                    frame.style.cssText = 'height:620px;border:0';
+                    box.appendChild(frame);
+                    box.classList.remove('hidden');
+                    if (status) status.textContent = 'تتم معاينة استبيان Microsoft Forms مباشرة. إذا لم يظهر، تحقق من إعدادات السماح بالتضمين في Microsoft Forms.';
+                } catch (error) {
+                    if (status) status.textContent = 'تعذر عرض معاينة Microsoft Forms: ' + (error.message || 'خطأ غير معروف');
+                } finally {
+                    if (button) button.disabled = false;
+                }
+                return;
+            }
+
             if (status) status.textContent = 'جارٍ جلب معاينة الرابط من الخادم...';
             try {
                 const preview = await requestImportantServicePreview_(url);
