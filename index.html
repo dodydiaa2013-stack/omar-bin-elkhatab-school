@@ -3155,7 +3155,7 @@ window.addEventListener('DOMContentLoaded', () => {
                     return url.href;
                 }
 
-                if (host === 'forms.office.com' || host.endsWith('.forms.office.com')) {
+                if (host === 'forms.office.com' || host.endsWith('.forms.office.com') || host === 'forms.cloud.microsoft') {
                     if (!/^\/Pages\/ResponsePage\.aspx$/i.test(url.pathname)) return '';
                     url.searchParams.set('embed', 'true');
                     return url.href;
