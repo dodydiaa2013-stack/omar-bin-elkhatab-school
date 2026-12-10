@@ -7922,6 +7922,22 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     const hours = document.querySelector('[data-page-edit-id="footer-working-hours"]')?.innerText?.trim();
     const readPageText = id => document.querySelector('[data-page-edit-id="' + id + '"]')?.innerText?.trim();
     const principal = readPageText('principal-name') || readPageText('footer-manager')?.replace(/^مدير المدرسة:\s*/, '');
+    const vision = readPageText('home-vision-text');
+    const mission = readPageText('home-mission-text');
+    const principalMessage = readPageText('principal-message');
+    const principalSignature = readPageText('principal-signature') || 'مدير المدرسة';
+    if (/(رؤيه|رؤية|رساله|رسالة)/.test(q)) {
+      const asksVision = /(رؤيه|رؤية)/.test(q);
+      const asksMission = /(رساله|رسالة)/.test(q);
+      if (asksVision && asksMission) {
+        return { text: 'رؤية المدرسة: ' + (vision || 'غير متاحة حاليًا في الموقع.') + '\\n\\nرسالة المدرسة: ' + (mission || 'غير متاحة حاليًا في الموقع.'), tab: 'home', label: 'رؤية ورسالة المدرسة' };
+      }
+      if (asksVision) return { text: vision ? 'رؤية المدرسة: ' + vision : 'رؤية المدرسة غير ظاهرة حاليًا في الموقع.', tab: 'home', label: 'رؤية ورسالة المدرسة' };
+      return { text: mission ? 'رسالة المدرسة: ' + mission : 'رسالة المدرسة غير ظاهرة حاليًا في الموقع.', tab: 'home', label: 'رؤية ورسالة المدرسة' };
+    }
+    if (/(كلمه|كلمة).*(مدير|المدرسه)|((مدير|المدرسه).*(كلمه|كلمة))/.test(q)) {
+      return { text: principalMessage ? 'كلمة مدير المدرسة ' + (principal || '') + ':\\n' + principalMessage + '\\n\\n' + principalSignature + (principal ? ': ' + principal : '') : 'كلمة مدير المدرسة غير ظاهرة حاليًا في الموقع.', tab: 'home', label: 'كلمة مدير المدرسة' };
+    }
     const developmentTitle = readPageText('support-responsibles-title') || 'مسؤولو التطوير:';
     const developmentNames = ['support-diaa-name', 'support-mona-name']
       .map(readPageText).filter(Boolean).map(name => name.replace(/^•\s*/, ''));
@@ -7988,6 +8004,83 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       const galleryCount = gallery ? gallery.children.length : 0;
       if (!albumCount && !galleryCount) return { text: 'لم تُحمّل عناصر المعرض في الصفحة بعد؛ افتح معرض الصور والأنشطة أولًا ثم أعد السؤال.', tab: 'alerts', label: 'معرض الصور والأنشطة' };
       return { text: 'المعروض حاليًا: ' + albumCount + ' ألبومًا في معرض الصور والأنشطة، و' + galleryCount + ' عنصرًا في معرض صور التابلت. هذا عدّ للمحتوى المحمّل حاليًا فقط.', tab: 'alerts', label: 'معرض الصور والأنشطة' };
+    }
+    return null;
+  }
+
+  async function answerMediaQuestion(question) {
+    const q = normalize(question);
+    const asksMedia = /(البوم|البومات|صور|صوره|فيديو|فيديوهات|مقاطع|معرض|انشطه)/.test(q);
+    if (!asksMedia) return null;
+
+    const asksVideo = /(فيديو|فيديوهات|مقطع|مقاطع)/.test(q);
+    const asksCount = /(عدد|كام|كم|احصاء|احصائيه)/.test(q);
+    const asksAlbum = /(البوم|البومات|معرض)/.test(q);
+    const asksImage = /(صور|صوره)/.test(q);
+
+    let albums;
+    try {
+      albums = await fetchPhotoAlbumsSnapshot();
+      photoAlbumsCache = Array.isArray(albums) ? albums : [];
+      photoAlbumsLoadedOnce = true;
+    } catch (error) {
+      return { text: 'تعذر الاتصال ببيانات معرض الصور والفيديوهات الآن. حاول مرة أخرى بعد قليل.', tab: 'alerts', label: 'معرض الصور والأنشطة' };
+    }
+
+    const getImages = album => Array.isArray(album.images) ? album.images.length : Math.max(0, Number(album.imageCount) || 0);
+    const getVideos = album => Array.isArray(album.media)
+      ? album.media.filter(item => item && item.type === 'video')
+      : (Array.isArray(album.videos) ? album.videos : []);
+    const imageTotal = albums.reduce((sum, album) => sum + getImages(album), 0);
+    const videoTotal = albums.reduce((sum, album) => sum + getVideos(album).length, 0);
+
+    if (asksCount) {
+      if (asksVideo && !asksImage) {
+        return { text: 'إجمالي الفيديوهات المسجلة في ألبومات معرض المدرسة: ' + videoTotal + ' فيديو، موزعة على ' + albums.filter(a => getVideos(a).length).length + ' ألبوم.\\nتم جلب الأعداد من بيانات الألبومات، وليس من البطاقات الظاهرة فقط.', tab: 'alerts', label: 'معرض الصور والفيديوهات' };
+      }
+      if (asksImage && !asksVideo) {
+        return { text: 'إجمالي الصور المسجلة في ألبومات معرض المدرسة: ' + imageTotal + ' صورة، موزعة على ' + albums.filter(a => getImages(a)).length + ' ألبوم.\\nلا يشمل هذا العدد معرض صور التابلت المنفصل.', tab: 'alerts', label: 'معرض الصور والأنشطة' };
+      }
+      return { text: 'ملخص معرض الألبومات: ' + albums.length + ' ألبومًا، و' + imageTotal + ' صورة، و' + videoTotal + ' فيديو. الأعداد مأخوذة من بيانات الألبومات المحفوظة.', tab: 'alerts', label: 'معرض الصور والأنشطة' };
+    }
+
+    if (asksVideo) {
+      const videos = [];
+      albums.forEach(album => getVideos(album).forEach((video, index) => {
+        const id = String(video && (video.driveFileId || video.id || video.fileId) || '');
+        if (!/^[A-Za-z0-9_-]{10,200}$/.test(id)) return;
+        videos.push({
+          id,
+          name: String(video.name || ('فيديو ' + (index + 1))),
+          albumTitle: String(album.title || 'ألبوم بدون عنوان')
+        });
+      }));
+      if (!videos.length) return { text: 'لا توجد فيديوهات مسجلة حاليًا في بيانات ألبومات المعرض.', tab: 'alerts', label: 'معرض الصور والأنشطة' };
+      const terms = [...new Set(words(question).filter(word => !['فيديو','فيديوهات','مقطع','مقاطع','هات','اعرض','شغل','شاهد','عايز','عاوز','من','في','عن','المدرسه','المدرسة'].includes(word)))];
+      const ranked = videos.map(video => {
+        const haystack = normalize(video.name + ' ' + video.albumTitle);
+        const score = terms.reduce((sum, term) => sum + (haystack.includes(term) ? (term.length > 3 ? 3 : 1) : 0), 0);
+        return { ...video, score };
+      }).sort((a,b) => b.score-a.score);
+      const matches = (terms.length && ranked.some(item => item.score > 0))
+        ? ranked.filter(item => item.score > 0).slice(0, 4)
+        : ranked.slice(0, 4);
+      const intro = terms.length && !matches.some(item => item.score > 0)
+        ? 'لم أجد تطابقًا واضحًا مع الكلمات التي ذكرتها، لكن هذه بعض الفيديوهات المتاحة:'
+        : 'وجدت الفيديوهات التالية في ألبومات المدرسة:';
+      return {
+        text: intro + '\\n' + matches.map((video, index) => (index + 1) + '. ' + video.name + ' — ألبوم: ' + video.albumTitle).join('\\n'),
+        tab: 'alerts',
+        label: 'معرض الصور والأنشطة',
+        videos: matches
+      };
+    }
+
+    if (asksAlbum || asksImage) {
+      const summary = albums.slice(0, 8).map(album =>
+        '• ' + String(album.title || 'ألبوم بدون عنوان') + ': ' + getImages(album) + ' صورة، ' + getVideos(album).length + ' فيديو'
+      );
+      return { text: 'الألبومات المتاحة: ' + albums.length + '.\\n' + (summary.join('\\n') || 'لا توجد ألبومات منشورة حاليًا.'), tab: 'alerts', label: 'معرض الصور والأنشطة' };
     }
     return null;
   }
@@ -8149,11 +8242,21 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     addMessage('تم فتح قسم ' + label + ' لك. يمكنك الآن تصفح محتوياته.', 'bot');
   }
 
-  function submitQuestion(question) {
+  async function submitQuestion(question) {
     const clean = String(question || '').trim().slice(0, 240);
     if (!clean) return;
     addMessage(clean, 'user');
     input.value = '';
+
+    // طلب فتح القسم له الأولوية على البحث في بيانات الوسائط.
+    const asksToOpen = /(افتح|افتحلي|اذهب|روح|وديني|انتقل|اعرض لي القسم|اعرض القسم|دخول القسم)/.test(normalize(clean));
+    if (!asksToOpen) {
+      const mediaAnswer = await answerMediaQuestion(clean);
+      if (mediaAnswer) {
+        addSearchAnswer(mediaAnswer);
+        return;
+      }
+    }
 
     const liveAnswer = answerLiveQuestion(clean);
     if (liveAnswer) {
@@ -8162,7 +8265,6 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     }
 
     // لا نفتح القسم لمجرد ذكر اسمه؛ نفتح فقط عندما يطلب الزائر الانتقال إليه صراحة.
-    const asksToOpen = /(افتح|افتحلي|اذهب|روح|وديني|انتقل|اعرض لي القسم|اعرض القسم|دخول القسم)/.test(normalize(clean));
     const shortcut = asksToOpen ? getSectionShortcut(clean) : null;
     if (shortcut) {
       openChatbotSection(shortcut.tab, shortcut.label, shortcut.scrollTarget);
@@ -8188,6 +8290,20 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       button.textContent = 'فتح ' + (result.label || 'القسم');
       button.addEventListener('click', () => openChatbotSection(result.tab, result.label || 'القسم', result.tab === 'home' && /تواصل/.test(result.label || '') ? 'home-contact' : ''));
       item.insertBefore(button, item.querySelector('.scb-feedback'));
+    }
+    if (Array.isArray(result.videos)) {
+      result.videos.forEach(video => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'scb-open-result';
+        button.textContent = '▶ تشغيل: ' + video.name;
+        button.addEventListener('click', () => {
+          openChatbotSection('alerts', 'معرض الصور والأنشطة');
+          const url = 'https://drive.google.com/file/d/' + encodeURIComponent(video.id) + '/preview';
+          window.setTimeout(() => openPhotoAlbumVideoViewer(url, video.name, 'medium'), 250);
+        });
+        item.insertBefore(button, item.querySelector('.scb-feedback'));
+      });
     }
     persistConversation();
     messages.scrollTop = messages.scrollHeight;
