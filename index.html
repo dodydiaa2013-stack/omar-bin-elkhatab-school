@@ -8248,10 +8248,14 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     addMessage(clean, 'user');
     input.value = '';
 
-    const mediaAnswer = await answerMediaQuestion(clean);
-    if (mediaAnswer) {
-      addSearchAnswer(mediaAnswer);
-      return;
+    // طلب فتح القسم له الأولوية على البحث في بيانات الوسائط.
+    const asksToOpen = /(افتح|افتحلي|اذهب|روح|وديني|انتقل|اعرض لي القسم|اعرض القسم|دخول القسم)/.test(normalize(clean));
+    if (!asksToOpen) {
+      const mediaAnswer = await answerMediaQuestion(clean);
+      if (mediaAnswer) {
+        addSearchAnswer(mediaAnswer);
+        return;
+      }
     }
 
     const liveAnswer = answerLiveQuestion(clean);
@@ -8261,7 +8265,6 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     }
 
     // لا نفتح القسم لمجرد ذكر اسمه؛ نفتح فقط عندما يطلب الزائر الانتقال إليه صراحة.
-    const asksToOpen = /(افتح|افتحلي|اذهب|روح|وديني|انتقل|اعرض لي القسم|اعرض القسم|دخول القسم)/.test(normalize(clean));
     const shortcut = asksToOpen ? getSectionShortcut(clean) : null;
     if (shortcut) {
       openChatbotSection(shortcut.tab, shortcut.label, shortcut.scrollTarget);
