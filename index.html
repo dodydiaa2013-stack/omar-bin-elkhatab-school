@@ -8407,7 +8407,9 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     const asksToOpen = /(افتح|افتحلي|اذهب|روح|وديني|انتقل|اعرض لي القسم|اعرض القسم|دخول القسم)/.test(normalizedResolvedQuestion);
     const asksExamAndPhotos = /(جدول|جداول|امتحان|امتحانات)/.test(normalizedResolvedQuestion) && /(صور|صوره)/.test(normalizedResolvedQuestion);
     if (!asksToOpen && asksExamAndPhotos) {
-      const mediaAnswer = await answerMediaQuestion(resolvedQuestion);
+      // افصل كلمات الجداول عن استعلام الصور حتى لا تُستخدم كمرشحات لأسماء الصور.
+      const mediaOnlyQuestion = String(resolvedQuestion).replace(/جداول|جدول|امتحانات|امتحان/g, ' ').trim() || 'اعرض الصور';
+      const mediaAnswer = await answerMediaQuestion(mediaOnlyQuestion);
       const scheduleAnswer = answerLiveQuestion(resolvedQuestion);
       if (mediaAnswer || scheduleAnswer) {
         const combinedText = [scheduleAnswer && scheduleAnswer.text, mediaAnswer && mediaAnswer.text].filter(Boolean).join('\n\n');
