@@ -180,6 +180,17 @@ function validateImportantServicesSettings_(input) {
 }
 
 function readImportantServicesSettings_() {
+  const props = PropertiesService.getScriptProperties();
+  const folderId = String(props.getProperty(IMPORTANT_SERVICES_FOLDER_PROP_) || "").trim();
+  const fileId = String(props.getProperty(IMPORTANT_SERVICES_FILE_PROP_) || "").trim();
+
+  // القراءة العامة لا تنشئ ملفات أو مجلدات في Drive.
+  // يبدأ إنشاء المخزن فقط عند أول حفظ إداري موثّق.
+  if (!folderId && !fileId) return importantServicesDefaults_();
+  if (!folderId || !fileId) {
+    throw new Error("إعدادات مخزن الخدمات غير مكتملة؛ أوقفنا القراءة لحماية البيانات.");
+  }
+
   const file = getImportantServicesStoreFile_();
   const raw = String(file.getBlob().getDataAsString("UTF-8") || "").trim();
   if (!raw) return importantServicesDefaults_();
