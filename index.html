@@ -7780,7 +7780,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
   const normalize = value => String(value || '')
     .toLowerCase()
     .normalize('NFKD')
-    .replace(/[\\u064B-\\u065F\\u0670\\u0640]/g, '')
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
     .replace(/[أإآٱ]/g, 'ا')
     .replace(/ؤ/g, 'و')
     .replace(/[ئىي]/g, 'ي')
@@ -7788,13 +7788,12 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     // توحيد أشهر صيغ الكتابة العامية والأخطاء الشائعة دون تغيير نص السؤال المعروض.
     .replace(/ازاى|ازايى/g, 'ازاي')
     .replace(/عاوزة?|عايزه|عايزة/g, 'عايز')
-    .replace(/المدرسه/g, 'المدرسة')
     .replace(/امتحنات|امتحاناتى/g, 'امتحانات')
     .replace(/جداولات/g, 'جداول')
     .replace(/صورر+/g, 'صور')
     .replace(/فديوهات?|فيديوهات/g, 'فيديو')
-    .replace(/[^\\p{L}\\p{N}\\s]/gu, ' ')
-    .replace(/\\s+/g, ' ')
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+    .replace(/\s+/g, ' ')
     .trim();
   const stopWords = new Set(['ما','ماذا','هل','من','في','عن','على','الى','إلى','هو','هي','هذا','هذه','ذلك','هناك','لي','مع','اريد','عايز','ممكن','لو','سمحت','فضلا','من فضلك','اين','فين','كيف','كم','ايه','ماهي','ماهو']);
   const wordSynonyms = {
