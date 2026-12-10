@@ -7849,38 +7849,71 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     input.focus();
   }
 
-  function isSearchable(element) {
-    if (!element || element.closest('#school-chatbot, #devControlBar, [aria-hidden="true"], [inert], [id*="admin" i], [class*="admin" i]')) return false;
+  // يبني قاعدة معرفة من محتوى الموقع العام كله، وليس من القسم المفتوح فقط.
+  // يظل محتوى الأقسام المخفية متاحًا للبحث، مع استبعاد أدوات الإدارة والنماذج الخاصة.
+  let pageKnowledgeCache = null;
+  let pageKnowledgeRefreshTimer = null;
+
+  function isPublicKnowledgeElement(element) {
+    if (!element || element.closest(
+      '#school-chatbot, #devControlBar, #adminModal, [id*="admin" i], [class*="admin" i], script, style, noscript'
+    )) return false;
+
     const tab = element.closest('.tab-content');
-    if (tab) {
-      let current = element;
-      while (current && current !== tab) {
-        if (current.hidden || current.getAttribute('aria-hidden') === 'true' || current.classList.contains('hidden')) return false;
-        if (window.getComputedStyle(current).display === 'none') return false;
-        current = current.parentElement;
-      }
-      return true;
+    let current = element;
+    while (current && current !== tab) {
+      if (current.hidden || current.hasAttribute('inert') ||
+          current.getAttribute('aria-hidden') === 'true' ||
+          current.classList.contains('hidden')) return false;
+      current = current.parentElement;
     }
-    return element.getClientRects().length > 0 && window.getComputedStyle(element).visibility !== 'hidden';
+    if (!tab && (element.closest('[hidden], [inert], [aria-hidden="true"]'))) return false;
+    return true;
   }
 
-  function collectPageText() {
+  function collectPageText(forceRefresh) {
+    if (pageKnowledgeCache && !forceRefresh) return pageKnowledgeCache;
     const root = document.getElementById('main-content');
     if (!root) return [];
-    const selector = 'h1,h2,h3,h4,h5,p,li,a,td,th,summary';
+
+    const selector = 'h1,h2,h3,h4,h5,h6,p,li,a,td,th,summary,figcaption,label,blockquote';
     const candidates = [
       ...Array.from(root.querySelectorAll(selector)),
-      ...Array.from(document.querySelectorAll('header h1,header p,footer p,footer a'))
-    ].filter(isSearchable);
+      ...Array.from(document.querySelectorAll('header h1,header p,footer h1,footer h2,footer h3,footer p,footer a'))
+    ].filter(isPublicKnowledgeElement);
+
     const results = [];
+    const seen = new Set();
     for (const element of candidates) {
-      const text = (element.innerText || element.textContent || '').replace(/\s+/g, ' ').trim();
-      if (text.length < 18 || text.length > 900) continue;
-      const heading = element.closest('section,article')?.querySelector('h2,h3,h4')?.innerText?.trim() || '';
-      const tab = element.closest('.tab-content')?.id?.replace(/^content-/, '') || '';
+      const text = String(element.innerText || element.textContent || '').replace(/\s+/g, ' ').trim();
+      if (text.length < 12 || text.length > 1200) continue;
+      const tabElement = element.closest('.tab-content');
+      const tab = tabElement?.id?.replace(/^content-/, '') || '';
+      const section = element.closest('section,article,[data-section]');
+      const headingElement = section?.querySelector('h2,h3,h4,h5') ||
+        (tabElement ? tabElement.querySelector('h1,h2,h3,h4') : null);
+      const heading = String(headingElement?.innerText || headingElement?.textContent || '').replace(/\s+/g, ' ').trim();
+      const key = normalize(text) + '|' + tab;
+      if (seen.has(key)) continue;
+      seen.add(key);
       results.push({ text, heading, tab });
     }
+    pageKnowledgeCache = results;
     return results;
+  }
+
+  // أي تحديث في الأقسام العامة يبطل نسخة المعرفة السابقة؛ تُقرأ البيانات الجديدة عند السؤال التالي.
+  const knowledgeRoot = document.getElementById('main-content');
+  if (knowledgeRoot && typeof MutationObserver === 'function') {
+    const knowledgeObserver = new MutationObserver(() => {
+      pageKnowledgeCache = null;
+      if (pageKnowledgeRefreshTimer) window.clearTimeout(pageKnowledgeRefreshTimer);
+      pageKnowledgeRefreshTimer = window.setTimeout(() => {
+        pageKnowledgeRefreshTimer = null;
+        collectPageText(true);
+      }, 250);
+    });
+    knowledgeObserver.observe(knowledgeRoot, { childList: true, subtree: true, characterData: true });
   }
 
   function answerLiveQuestion(question) {
@@ -7962,79 +7995,74 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
   function answerQuestion(question) {
     const liveAnswer = answerLiveQuestion(question);
     if (liveAnswer) return liveAnswer;
+
     const normalizedQuestion = normalize(question);
     const queryWords = [...new Set(words(question))];
-    if (!queryWords.length) return 'اكتب سؤالك بكلمات أكثر حتى أستطيع البحث في الموقع.';
-
-    if (/(كود الطالب|الحصول على كود|استخراج كود)/.test(normalizedQuestion) && /(كيف|ازاي|احصل|اقدر|طريقه)/.test(normalizedQuestion)) {
-      return { text: 'للحصول على كود الطالب، افتح قسم «الاستعلامات الطلابية» واختر خدمة كود الطالب، ثم أدخل البيانات المطلوبة داخل النموذج الرسمي. حفاظًا على الخصوصية، لا ترسل الرقم القومي أو أي بيانات شخصية في المحادثة.', tab: 'student-queries', label: 'الاستعلامات الطلابية' };
-    }
-    if (/(استعلم|الاستعلام|اعرف|اظهر)/.test(normalizedQuestion) && /(نتيجه|نتائج|درجات)/.test(normalizedQuestion)) {
-      return { text: 'للاستعلام عن النتيجة، افتح قسم «نتائج الطلاب» واستخدم النموذج المخصص وأدخل البيانات المطلوبة داخله فقط. لا تكتب الرقم القومي أو بيانات الطالب هنا في المحادثة.', tab: 'results', label: 'نتائج الطلاب' };
-    }
-    if (/(مساعده|مشكله|دعم)/.test(normalizedQuestion) && /(تابلت|جهاز|شبكه|سيرفر)/.test(normalizedQuestion)) {
-      return { text: 'للمساعدة في التابلت أو شبكة المدرسة، افتح قسم «التطوير التكنولوجي والتابلت»؛ ستجد الإرشادات والمعلومات المنشورة للدعم الفني. لا تشارك كلمات المرور أو بيانات الدخول في المحادثة.', tab: 'tablet', label: 'التطوير التكنولوجي والتابلت' };
-    }
-
-    if (/(اقسام الموقع|اقسام المدرسه|اشرح.*اقسام|ماذا يوجد في الموقع|الموقع فيه ايه|محتويات الموقع)/.test(normalizedQuestion)) {
-      return 'أقسام الموقع وخدماتها:\n' +
-        '• الرئيسية: نبذة عن المدرسة، كلمة مدير المدرسة، وروابط سريعة للخدمات المهمة والتواصل.\n' +
-        '• نتائج الطلاب: نموذج للاستعلام عن النتيجة التفصيلية باستخدام البيانات المطلوبة داخل النموذج.\n' +
-        '• أوائل المدرسة: عرض قائمة الطلاب الأوائل للصف الأول الثانوي وفق المجموع المسجل.\n' +
-        '• التطوير التكنولوجي والتابلت: إرشادات شبكة المدرسة والسيرفر، دعم التابلت، ونشرات ودلائل الاستخدام.\n' +
-        '• قوائم الفصول: قوائم فصول الصف الأول (1/1 إلى 1/8) والصف الثاني (2/1 إلى 2/6)، مع تحديث القوائم المعروضة.\n' +
-        '• معرض الصور والأنشطة: ألبومات الندوات وورش العمل والتدريبات والاجتماعات والفعاليات المدرسية.\n' +
-        '• الاستعلامات الطلابية: خدمات منصة البرمجة والحصول على كود الطالب.\n' +
-        '• التواصل: إرسال الاستفسارات والملاحظات إلى المدرسة.\n' +
-        'يمكنني فتح أي قسم لك؛ اكتب اسمه أو اضغط أحد الاختصارات.';
-    }
-
-    if (/(اشرح|ماذا يوجد|محتويات|بيحتوي|بيضم)/.test(normalizedQuestion) && /(قوائم|فصول)/.test(normalizedQuestion)) {
-      return 'قسم قوائم الفصول يعرض قوائم الصف الأول الثانوي للفصول 1/1 إلى 1/8، وقوائم الصف الثاني الثانوي للفصول 2/1 إلى 2/6. يمكنك تحديث القوائم المعروضة من داخل القسم. افتح قسم «قوائم الفصول» من شريط التنقل.';
-    }
-    if (/(اشرح|ماذا يوجد|محتويات|بيحتوي|بيضم)/.test(normalizedQuestion) && /(استعلام|برمجه|كود الطالب)/.test(normalizedQuestion)) {
-      return 'قسم الاستعلامات الطلابية يضم خدمتين: منصة البرمجة، وخدمة الحصول على كود الطالب. افتح القسم واختر النموذج المناسب، وأدخل بياناتك داخله فقط ولا ترسلها في المحادثة.';
-    }
-    if (/(اشرح|ماذا يوجد|محتويات|بيحتوي|بيضم)/.test(normalizedQuestion) && /(تابلت|تطوير تكنولوجي|السيرفر|الشبكه|الدعم الفني)/.test(normalizedQuestion)) {
-      return 'قسم التطوير التكنولوجي والتابلت يضم إرشادات الاتصال بشبكة المدرسة والسيرفر أثناء الامتحانات، وتعليمات التعامل مع التابلت والمنظومة الإلكترونية، وطرق طلب الدعم الفني، بالإضافة إلى معرض نشرات ودلائل التابلت.';
-    }
-    if (/(اشرح|ماذا يوجد|محتويات|بيحتوي|بيضم)/.test(normalizedQuestion) && /(معرض|صور|البومات|انشطه|فعاليات|ندوات|ورش العمل)/.test(normalizedQuestion)) {
-      return 'معرض الصور والأنشطة يضم ألبومات الندوات وورش العمل والتدريبات والاجتماعات والفعاليات المدرسية، ويمكن تصفح الألبومات والصور المنشورة.';
-    }
-    if (/(اشرح|ماذا يوجد|محتويات|بيحتوي|بيضم)/.test(normalizedQuestion) && /(نتائج|النتيجه|درجات)/.test(normalizedQuestion)) {
-      return 'قسم نتائج الطلاب يتيح الاستعلام عن النتيجة التفصيلية والدرجات والنسبة المئوية والتقدير العام من خلال النموذج المخصص. أدخل بيانات الطالب داخل النموذج فقط ولا ترسلها في المحادثة.';
-    }
-    if (/(اشرح|ماذا يوجد|محتويات|بيحتوي|بيضم)/.test(normalizedQuestion) && /(اوائل|متفوقين)/.test(normalizedQuestion)) {
-      return 'قسم أوائل المدرسة يعرض قائمة العشرة الأوائل للصف الأول الثانوي مرتبة حسب المجموع الكلي المسجل.';
-    }
-    if (/(اشرح|ماذا يوجد|محتويات|بيحتوي|بيضم)/.test(normalizedQuestion) && /(الرئيسيه|الصفحه الرئيسيه)/.test(normalizedQuestion)) {
-      return 'الصفحة الرئيسية تعرض نبذة المدرسة وكلمة مدير المدرسة وروابط مختصرة لأهم الخدمات مثل النتائج والقوائم، كما تضم معلومات التواصل وموقع المدرسة.';
-    }
+    if (!queryWords.length) return 'اكتب سؤالك بتفاصيل أكثر حتى أبحث لك في محتوى الموقع.';
 
     const entries = collectPageText();
+    if (!entries.length) {
+      return 'محتوى الموقع لم يكتمل تحميله بعد. حاول مرة أخرى بعد فتح الصفحة أو القسم المطلوب.';
+    }
+
+    const phrase = normalizedQuestion;
+    const intentWords = /(اشرح|وضح|تفاصيل|معلومات|محتويات|بيحتوي|بيضم|ازاي|كيف|طريقه|ما|ماذا|هل|اين|فين)/.test(normalizedQuestion);
     const ranked = entries.map((entry, index) => {
       const normalizedText = normalize(entry.text);
+      const normalizedHeading = normalize(entry.heading || '');
       let score = 0;
+      let matched = 0;
       for (const word of queryWords) {
-        if (normalizedText.includes(word)) score += word.length > 3 ? 3 : 1;
+        const inText = normalizedText.includes(word);
+        const inHeading = normalizedHeading.includes(word);
+        if (inText || inHeading) {
+          matched++;
+          score += word.length >= 5 ? 4 : word.length >= 3 ? 2 : 1;
+          if (inHeading) score += 3;
+        }
       }
-      const phrase = normalize(question);
-      if (phrase.length > 5 && normalizedText.includes(phrase)) score += 8;
-      return { ...entry, score, index };
+      if (phrase.length >= 7 && normalizedText.includes(phrase)) score += 12;
+      if (phrase.length >= 5 && normalizedHeading.includes(phrase)) score += 8;
+      // فضّل الإجابة التي تغطي معظم كلمات السؤال بدل التطابق العرضي مع كلمة واحدة.
+      score += matched / Math.max(1, queryWords.length) * 4;
+      if (entry.tab && /(نتيجه|درجات)/.test(normalizedQuestion) && entry.tab === 'results') score += 2;
+      return { ...entry, score, matched, index };
     }).filter(entry => entry.score > 0)
-      .sort((a, b) => b.score - a.score || a.index - b.index);
-    if (!ranked.length || ranked[0].score < 2) {
-      return 'لم أجد إجابة واضحة عن هذا السؤال في المعلومات الظاهرة حاليًا على الموقع. يمكنك تصفح أقسام الموقع أو التواصل مع المدرسة للاستفسار.';
+      .sort((a, b) => b.score - a.score || b.matched - a.matched || a.index - b.index);
+
+    if (!ranked.length || ranked[0].score < 4 ||
+        (ranked[0].matched === 1 && queryWords.length > 2 && ranked[0].score < 7)) {
+      return 'لم أجد معلومة مؤكدة تجيب عن سؤالك في محتوى الموقع الحالي. جرّب صياغة السؤال بكلمات مختلفة، أو افتح القسم المرتبط بالسؤال.';
     }
-    const selected = ranked.slice(0, 3).filter((entry, index, list) =>
-      list.findIndex(item => normalize(item.text) === normalize(entry.text)) === index
-    );
-    const answer = selected.map(item => item.text).join('\n');
-    const heading = selected.find(item => item.heading)?.heading;
+
+    const selected = [];
+    const used = new Set();
+    for (const entry of ranked) {
+      const key = normalize(entry.text);
+      if (used.has(key)) continue;
+      used.add(key);
+      selected.push(entry);
+      if (selected.length === 3) break;
+    }
+
+    const bestTab = selected.find(entry => entry.tab)?.tab || '';
+    const bestHeading = selected.find(entry => entry.heading)?.heading || '';
+    const intro = intentWords
+      ? 'بحسب المعلومات المنشورة على الموقع'
+      : 'وجدت في الموقع المعلومات التالية';
+    const details = selected.map(entry => {
+      const text = entry.text;
+      return entry.heading && normalize(entry.heading) !== normalize(text)
+        ? entry.heading + ': ' + text
+        : text;
+    });
+    const response = intro + (bestHeading ? ' ضمن قسم «' + bestHeading + '»' : '') +
+      ':\n' + details.join('\n');
+
     return {
-      text: (heading ? 'وجدت هذه المعلومات في قسم ' + heading + ':\n' : 'وجدت في الموقع:\n') + answer,
-      tab: selected.find(item => item.tab)?.tab || '',
-      label: heading || 'القسم الذي يحتوي على المعلومة'
+      text: response,
+      tab: bestTab,
+      label: bestHeading || 'القسم المرتبط بالسؤال'
     };
   }
 
@@ -8094,16 +8122,21 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     if (!clean) return;
     addMessage(clean, 'user');
     input.value = '';
+
     const liveAnswer = answerLiveQuestion(clean);
     if (liveAnswer) {
       addSearchAnswer(liveAnswer);
       return;
     }
-    const shortcut = getSectionShortcut(clean);
+
+    // لا نفتح القسم لمجرد ذكر اسمه؛ نفتح فقط عندما يطلب الزائر الانتقال إليه صراحة.
+    const asksToOpen = /(افتح|افتحلي|اذهب|روح|وديني|انتقل|اعرض لي القسم|اعرض القسم|دخول القسم)/.test(normalize(clean));
+    const shortcut = asksToOpen ? getSectionShortcut(clean) : null;
     if (shortcut) {
       openChatbotSection(shortcut.tab, shortcut.label, shortcut.scrollTarget);
       return;
     }
+
     const answer = answerQuestion(clean);
     if (answer && typeof answer === 'object' && typeof answer.text === 'string') {
       addSearchAnswer(answer);
