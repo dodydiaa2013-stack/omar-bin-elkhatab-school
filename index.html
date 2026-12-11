@@ -1997,8 +1997,7 @@
                         event.target === viewer ||
                         event.target === content ||
                         event.target === header ||
-                        event.target === stage
-                    ) {
+                        event.target === stage                    ) {
                         closeSchoolImageViewer();
                     }
                 });
@@ -3259,7 +3258,7 @@ window.addEventListener('DOMContentLoaded', () => {
                         const iframeSandbox = embedHost === 'forms.cloud.microsoft'
                             ? ''
                             : ' sandbox="allow-forms allow-scripts allow-same-origin allow-popups"';
-                        return '<article class="overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 p-4 md:p-5 space-y-3 shadow-sm">'+imageMarkup+'<div class="min-w-0"><h3 class="font-extrabold text-navy text-base">'+title+'</h3><p class="mt-1 text-sm leading-6 text-slate-600 whitespace-pre-wrap">'+description+'</p></div><div class="overflow-hidden rounded-xl border border-slate-200 bg-white"><iframe src="'+escapeImportantServiceText_(embed)+'" title="'+title+'" loading="lazy" referrerpolicy="no-referrer"'+iframeSandbox+' class="w-full" style="height:620px;border:0"></iframe></div>'+(url?'<a href="'+url+'" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 text-sm font-bold text-blue-800 underline">'+button+'</a>':'')+'</article>';
+                        return '<article class="overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 p-4 md:p-5 space-y-3 shadow-sm">'+imageMarkup+'<div class="min-w-0"><h3 class="font-extrabold text-navy text-base">'+title+'</h3><p class="mt-1 text-sm leading-6 text-slate-600 whitespace-pre-wrap">'+description+'</p></div><div class="overflow-x-auto rounded-xl border border-slate-200 bg-white" style="max-width:100%;-webkit-overflow-scrolling:touch"><iframe src="'+escapeImportantServiceText_(embed)+'" title="'+title+'" loading="lazy" referrerpolicy="no-referrer"'+iframeSandbox+' class="block w-full" style="width:100%;min-width:320px;height:620px;border:0;box-sizing:border-box"></iframe></div>'+(url?'<a href="'+url+'" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 text-sm font-bold text-blue-800 underline">'+button+'</a>':'')+'</article>';
                     }
                     if (url) {
                         return '<article class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"><a href="'+url+'" target="_blank" rel="noopener noreferrer" class="group block transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-300">'+imageMarkup+'<div class="space-y-2 p-4"><h3 class="font-extrabold text-base text-navy group-hover:text-blue-800">'+title+'</h3>'+(description?'<p class="text-sm leading-6 text-slate-600 whitespace-pre-wrap">'+description+'</p>':'')+'<span class="inline-flex items-center gap-2 pt-1 text-sm font-bold text-blue-800 underline">'+button+'<i class="fa-solid fa-arrow-up-right-from-square text-xs" aria-hidden="true"></i></span></div></a></article>';
@@ -3997,8 +3996,7 @@ function updateTextPreservingMarkup(element, savedText) {
             if ((node.textContent || '').length) { flush(node); segmentIndex++; used = false; }
             else if (pending.length) flush(node);
         }
-    }
-    flush(null);
+    }    flush(null);
     return true;
 }
 
@@ -5997,8 +5995,7 @@ async function deleteScheduleImage(cls) {
             CLASSES.forEach(className => {
                 const item = driveSchedules && driveSchedules[className];
                 if (item && item.id && scheduleBulkSelection.has(String(item.id))) {
-                    selected.push({ className: className, fileId: String(item.id) });
-                }
+                    selected.push({ className: className, fileId: String(item.id) });                }
             });
             return selected;
         }
@@ -7997,8 +7994,7 @@ async function deletePhotoAlbumImage(imageId) {
                 previewImage.src = 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(String(v.driveFileId || v.id || v.fileId)) + '&sz=w640';
                 previewImage.alt = '';
                 previewImage.loading = 'lazy';
-                previewImage.decoding = 'async';
-                previewImage.className = 'absolute inset-0 h-full w-full object-cover';
+                previewImage.decoding = 'async';                previewImage.className = 'absolute inset-0 h-full w-full object-cover';
                 previewImage.onerror = () => { previewImage.style.display = 'none'; };
                 const playOverlay = document.createElement('span');
                 playOverlay.className = 'absolute inset-0 flex items-center justify-center bg-black/20 transition group-hover:bg-black/35';
