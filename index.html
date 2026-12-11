@@ -1997,7 +1997,8 @@
                         event.target === viewer ||
                         event.target === content ||
                         event.target === header ||
-                        event.target === stage                    ) {
+                        event.target === stage
+                    ) {
                         closeSchoolImageViewer();
                     }
                 });
@@ -3996,7 +3997,8 @@ function updateTextPreservingMarkup(element, savedText) {
             if ((node.textContent || '').length) { flush(node); segmentIndex++; used = false; }
             else if (pending.length) flush(node);
         }
-    }    flush(null);
+    }
+    flush(null);
     return true;
 }
 
@@ -5995,7 +5997,8 @@ async function deleteScheduleImage(cls) {
             CLASSES.forEach(className => {
                 const item = driveSchedules && driveSchedules[className];
                 if (item && item.id && scheduleBulkSelection.has(String(item.id))) {
-                    selected.push({ className: className, fileId: String(item.id) });                }
+                    selected.push({ className: className, fileId: String(item.id) });
+                }
             });
             return selected;
         }
@@ -7994,7 +7997,8 @@ async function deletePhotoAlbumImage(imageId) {
                 previewImage.src = 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(String(v.driveFileId || v.id || v.fileId)) + '&sz=w640';
                 previewImage.alt = '';
                 previewImage.loading = 'lazy';
-                previewImage.decoding = 'async';                previewImage.className = 'absolute inset-0 h-full w-full object-cover';
+                previewImage.decoding = 'async';
+                previewImage.className = 'absolute inset-0 h-full w-full object-cover';
                 previewImage.onerror = () => { previewImage.style.display = 'none'; };
                 const playOverlay = document.createElement('span');
                 playOverlay.className = 'absolute inset-0 flex items-center justify-center bg-black/20 transition group-hover:bg-black/35';
