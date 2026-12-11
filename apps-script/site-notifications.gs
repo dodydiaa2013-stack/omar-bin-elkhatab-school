@@ -39,6 +39,11 @@ function getNotificationsStoreFile_() {
 }
 
 function readNotificationsStore_() {
+  // طلبات القراءة العامة لا تنشئ مجلدًا أو ملفًا في Drive؛ الإنشاء يحدث عند أول نشر فعلي فقط.
+  const props = PropertiesService.getScriptProperties();
+  if (!props.getProperty(NOTIFICATIONS_FOLDER_PROP_) || !props.getProperty(NOTIFICATIONS_FILE_PROP_)) {
+    return {version:1,notifications:[]};
+  }
   const raw = String(getNotificationsStoreFile_().getBlob().getDataAsString("UTF-8") || "");
   if (raw.length > NOTIFICATIONS_MAX_JSON_CHARS_) throw new Error("تجاوز ملف الإشعارات الحجم الآمن المحدد.");
   let data;
