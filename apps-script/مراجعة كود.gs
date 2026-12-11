@@ -3833,6 +3833,16 @@ function savePageChanges(p) {
 
     if (actuallyChangedPageItems.length) {
       const firstChanged = actuallyChangedPageItems[0];
+      let pageTabIds = {};
+      try {
+        const parsedPageTabIds = JSON.parse(String(p.pageTabIds || "{}"));
+        if (parsedPageTabIds && typeof parsedPageTabIds === "object" && !Array.isArray(parsedPageTabIds)) {
+          pageTabIds = parsedPageTabIds;
+        }
+      } catch (ignored) {}
+      const notificationTabId = String(
+        pageTabIds[firstChanged.id] || p.pageTabId || "home"
+      );
       const pageChangeFingerprint = Utilities.base64EncodeWebSafe(
         Utilities.computeDigest(
           Utilities.DigestAlgorithm.SHA_256,
@@ -3853,7 +3863,7 @@ function savePageChanges(p) {
           : "تم نشر تحديثات جديدة في " + actuallyChangedPageItems.length + " مواضع من موقع المدرسة.",
         contentType: "announcement",
         target: {
-          tabId: String(p.pageTabId || "home"),
+          tabId: notificationTabId,
           pageEditId: firstChanged.id
         }
       });
