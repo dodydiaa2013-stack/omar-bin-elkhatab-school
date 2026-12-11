@@ -3535,6 +3535,7 @@ function savePageChanges(p) {
 
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
+  let actuallyChangedPageItems = [];
 
   try {
     // نقرأ أحدث نسخة من GitHub بعد الحصول على القفل.
@@ -3546,6 +3547,13 @@ function savePageChanges(p) {
         "تعذر تأكيد النسخة الحالية من ملف GitHub؛ أوقفنا الحفظ دون إنشاء ملف جديد."
       );
     }
+
+    const previousTextById = new Map(
+      current.payload.changes.map(function(item) { return [item.id, item.text]; })
+    );
+    actuallyChangedPageItems = cleanChanges.filter(function(item) {
+      return previousTextById.get(item.id) !== item.text;
+    });
 
     const merged = new Map();
 
@@ -3679,6 +3687,34 @@ function savePageChanges(p) {
       );
     }
 
+    if (actuallyChangedPageItems.length) {
+      const firstChanged = actuallyChangedPageItems[0];
+      const pageChangeFingerprint = Utilities.base64EncodeWebSafe(
+        Utilities.computeDigest(
+          Utilities.DigestAlgorithm.SHA_256,
+          String(p.nonce || "") + "|" + actuallyChangedPageItems.map(function(item) {
+            return item.id + "|" + item.text;
+          }).join("\n"),
+          Utilities.Charset.UTF_8
+        )
+      ).replace(/=+$/g, "");
+
+      // حرر القفل قبل الكتابة في مخزن الإشعارات لأنه يستخدم ScriptLock نفسه.
+      if (lock.hasLock()) lock.releaseLock();
+      publishNotificationSafely_({
+        idempotencyKey: "page-text-update:" + pageChangeFingerprint,
+        title: "تحديث جديد في محتوى الموقع",
+        description: actuallyChangedPageItems.length === 1
+          ? "تم نشر تحديث جديد في أحد أقسام موقع المدرسة."
+          : "تم نشر تحديثات جديدة في " + actuallyChangedPageItems.length + " مواضع من موقع المدرسة.",
+        contentType: "announcement",
+        target: {
+          tabId: String(p.pageTabId || "home"),
+          pageEditId: firstChanged.id
+        }
+      });
+    }
+
     return pageChangesPostMessage(p, {
       success: true,
       environment: "PRODUCTION",
@@ -3700,7 +3736,7 @@ function savePageChanges(p) {
     });
 
   } finally {
-    lock.releaseLock();
+    if (lock.hasLock()) lock.releaseLock();
   }
 }
 
