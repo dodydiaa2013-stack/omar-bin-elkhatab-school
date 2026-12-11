@@ -590,22 +590,35 @@
                                 const images=await fetchTabletGalleryImages();
                                 await renderTabletGallery(images);
                                 const mediaId=String(target.mediaId);
-                                setTimeout(()=>{
-                                    const cards=Array.from(document.querySelectorAll('#tabletGallery [data-notification-media-id]'));
-                                    const card=cards.find(el=>el.dataset.notificationMediaId===mediaId);
-                                    if(!card)return;
+                                const cards=Array.from(document.querySelectorAll('#tabletGallery [data-notification-media-id]'));
+                                const card=cards.find(el=>el.dataset.notificationMediaId===mediaId);
+                                if(card){
                                     card.scrollIntoView({behavior:'smooth',block:'center'});
                                     const opener=card.querySelector('button');
                                     if(opener)opener.click();
-                                },120);
+                                }
                                 return;
                             }catch(error){status.textContent=error.message||'تعذر فتح النشرة المرتبطة بالإشعار.';return;}
                         }
+                        if(tab==='schedules'){
+                            if(typeof loadSchedulesFromDrive==='function')await loadSchedulesFromDrive();
+                            if(typeof loadSecondGradeSchedulesFromDrive==='function')await loadSecondGradeSchedulesFromDrive();
+                        }
+                        if(tab==='exam-schedules'&&typeof window.refreshExamSchedulesForChatbot==='function'){
+                            try{await window.refreshExamSchedulesForChatbot();}catch(error){console.warn('[Notifications] تعذر تحديث الجداول قبل فتح الإشعار.',error);}
+                        }
                         const id=String(target.elementId||target.anchorId||'');
-                        if(id)setTimeout(()=>{
-                            const el=document.getElementById(id);
-                            if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.focus({preventScroll:true});}
-                        },tab==='schedules'||tab==='exam-schedules'?450:250);
+                        if(id){
+                            let el=null;
+                            for(let attempt=0;attempt<25&&!el;attempt++){
+                                el=document.getElementById(id);
+                                if(!el)await new Promise(resolve=>setTimeout(resolve,100));
+                            }
+                            if(el){
+                                el.scrollIntoView({behavior:'smooth',block:'center'});
+                                if(typeof el.focus==='function')el.focus({preventScroll:true});
+                            }
+                        }
                     }
                     function updateCount(value){
                         unread=Math.max(0,Number(value)||0);
