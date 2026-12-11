@@ -493,6 +493,27 @@
                         <div style="padding:10px 12px;text-align:center;background:#f8fafc;border-top:1px solid #e8edf2;color:#64748b;font-size:11px">يتم عرض آخر 30 إشعارًا</div>
                     </div>
                 </details>
+                <style id="site-notifications-responsive">
+                    @media (max-width: 767px) {
+                        #siteNotificationsPreview[open] > div {
+                            position: fixed !important;
+                            top: calc(env(safe-area-inset-top, 0px) + 68px) !important;
+                            left: 10px !important;
+                            right: 10px !important;
+                            width: auto !important;
+                            max-width: none !important;
+                            max-height: calc(100vh - 80px) !important;
+                            max-height: calc(100dvh - 80px) !important;
+                            z-index: 10000 !important;
+                        }
+                        #siteNotificationsList {
+                            flex: 1 1 auto;
+                            min-height: 0;
+                            overflow-y: auto;
+                            -webkit-overflow-scrolling: touch;
+                        }
+                    }
+                </style>
                 <script id="site-notifications-client">
                 (() => {
                     'use strict';
@@ -4187,13 +4208,18 @@ async function saveAllPageChanges() {
     form.action = GOOGLE_SCRIPT_URL;
     form.target = 'pageChangesUploadFrame';
     form.style.display = 'none';
+    const pageTabIds = {};
+    changes.forEach(item => {
+        const element = Array.from(document.querySelectorAll('[data-page-edit-id]'))
+            .find(el => el.getAttribute('data-page-edit-id') === String(item.id));
+        const section = element && element.closest('.tab-content');
+        pageTabIds[String(item.id)] = section && section.id.startsWith('content-')
+            ? section.id.slice(8)
+            : 'home';
+    });
     const firstChangedId = String(changes[0] && changes[0].id || '');
-    const firstChangedElement = Array.from(document.querySelectorAll('[data-page-edit-id]')).find(el => el.getAttribute('data-page-edit-id') === firstChangedId);
-    const firstChangedSection = firstChangedElement && firstChangedElement.closest('.tab-content');
-    const pageTabId = firstChangedSection && firstChangedSection.id.startsWith('content-')
-        ? firstChangedSection.id.slice(8)
-        : 'home';
-    const fields = { action:'savePageChanges', environment:'PRODUCTION', googleUploadToken:googleUploadToken, adminSessionToken:window.adminSessionToken, nonce:nonce, origin:location.origin, pageTabId:pageTabId, pageEditId:firstChangedId, changes:payload };
+    const pageTabId = pageTabIds[firstChangedId] || 'home';
+    const fields = { action:'savePageChanges', environment:'PRODUCTION', googleUploadToken:googleUploadToken, adminSessionToken:window.adminSessionToken, nonce:nonce, origin:location.origin, pageTabId:pageTabId, pageTabIds:JSON.stringify(pageTabIds), pageEditId:firstChangedId, changes:payload };
     Object.entries(fields).forEach(([name,value]) => {
         const input=document.createElement('input'); input.type='hidden'; input.name=name; input.value=value; form.appendChild(input);
     });
