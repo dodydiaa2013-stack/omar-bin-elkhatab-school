@@ -467,27 +467,33 @@
                         <span aria-hidden="true" title="يوجد إشعار جديد" style="position:absolute;top:5px;left:3px;width:8px;height:8px;border-radius:50%;background:#ef4444;border:1.5px solid #0B132B;box-shadow:0 0 0 2px rgba(239,68,68,.16)"></span>
                         
                     </summary>
-                    <div dir="rtl" class="absolute left-0 top-full mt-3 w-80 max-w-[calc(100vw-2rem)] rounded-xl overflow-hidden bg-white text-navy border border-slate-200 shadow-2xl z-50">
-                        <div class="flex items-center justify-between gap-3 bg-navy text-white px-4 py-3">
-                            <span class="font-extrabold text-sm"><i class="fa-solid fa-bell text-gold ml-2" aria-hidden="true"></i>الإشعارات</span>
-                            <span class="rounded-full bg-gold text-navy text-[10px] font-bold px-2.5 py-1">٣ إشعارات جديدة</span>
+                    <div dir="rtl" style="position:absolute;left:0;top:100%;margin-top:12px;width:320px;max-width:calc(100vw - 2rem);background:#ffffff;color:#172033;border:1px solid #dbe2ea;border-radius:14px;overflow:hidden;box-shadow:0 16px 40px rgba(0,0,0,.24);z-index:9999;font-family:Arial,sans-serif">
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:#0B132B;color:#ffffff;padding:14px 15px">
+                            <strong style="display:block;font-size:16px;line-height:1.5;font-weight:800;color:#ffffff">الإشعارات</strong>
+                            <span style="display:inline-block;white-space:nowrap;border-radius:999px;background:#F4C542;color:#172033;padding:5px 10px;font-size:12px;line-height:1.4;font-weight:800">٣ إشعارات جديدة</span>
                         </div>
-                        <a href="#alerts" onclick="event.preventDefault(); this.closest('details').removeAttribute('open'); switchTab('alerts')" class="flex items-start gap-3 p-3 border-b border-slate-100 hover:bg-amber-50 transition">
-                            <span class="w-9 h-9 shrink-0 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center"><i class="fa-solid fa-images" aria-hidden="true"></i></span>
-                            <span class="min-w-0 flex-1"><strong class="block text-sm">ألبوم صور جديد</strong><span class="block text-xs text-slate-500 mt-1">تمت إضافة صور جديدة إلى معرض المدرسة.</span></span>
-                            <i class="fa-solid fa-angle-left text-slate-400 mt-1" aria-hidden="true"></i>
+                        <a href="#alerts" onclick="event.preventDefault(); this.closest('details').removeAttribute('open'); switchTab('alerts')" style="display:flex;align-items:flex-start;gap:11px;padding:13px 14px;text-decoration:none;color:#172033;background:#ffffff;border-bottom:1px solid #e8edf2">
+                            <span style="width:36px;height:36px;flex:none;border-radius:9px;background:#fff7e6;color:#a16207;display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-images" aria-hidden="true"></i></span>
+                            <span style="display:block;min-width:0;flex:1">
+                                <strong style="display:block;font-size:14px;line-height:1.6;font-weight:800;color:#172033">ألبوم صور جديد</strong>
+                                <span style="display:block;margin-top:3px;font-size:13px;line-height:1.7;font-weight:400;color:#526071">تمت إضافة صور جديدة إلى معرض المدرسة.</span>
+                            </span>
                         </a>
-                        <a href="#exam-schedules" onclick="event.preventDefault(); this.closest('details').removeAttribute('open'); switchTab('exam-schedules')" class="flex items-start gap-3 p-3 border-b border-slate-100 hover:bg-amber-50 transition">
-                            <span class="w-9 h-9 shrink-0 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center"><i class="fa-solid fa-calendar-days" aria-hidden="true"></i></span>
-                            <span class="min-w-0 flex-1"><strong class="block text-sm">جدول امتحانات جديد</strong><span class="block text-xs text-slate-500 mt-1">تم نشر جدول امتحانات أحد الصفوف.</span></span>
-                            <i class="fa-solid fa-angle-left text-slate-400 mt-1" aria-hidden="true"></i>
+                        <a href="#exam-schedules" onclick="event.preventDefault(); this.closest('details').removeAttribute('open'); switchTab('exam-schedules')" style="display:flex;align-items:flex-start;gap:11px;padding:13px 14px;text-decoration:none;color:#172033;background:#ffffff;border-bottom:1px solid #e8edf2">
+                            <span style="width:36px;height:36px;flex:none;border-radius:9px;background:#eff6ff;color:#1d4ed8;display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-calendar-days" aria-hidden="true"></i></span>
+                            <span style="display:block;min-width:0;flex:1">
+                                <strong style="display:block;font-size:14px;line-height:1.6;font-weight:800;color:#172033">جدول امتحانات جديد</strong>
+                                <span style="display:block;margin-top:3px;font-size:13px;line-height:1.7;font-weight:400;color:#526071">تم نشر جدول امتحانات أحد الصفوف.</span>
+                            </span>
                         </a>
-                        <a href="#alerts" onclick="event.preventDefault(); this.closest('details').removeAttribute('open'); switchTab('alerts')" class="flex items-start gap-3 p-3 hover:bg-amber-50 transition">
-                            <span class="w-9 h-9 shrink-0 rounded-lg bg-sky-50 text-sky-700 flex items-center justify-center"><i class="fa-solid fa-circle-play" aria-hidden="true"></i></span>
-                            <span class="min-w-0 flex-1"><strong class="block text-sm">فيديو جديد</strong><span class="block text-xs text-slate-500 mt-1">تمت إضافة فيديو إلى قسم الأنشطة.</span></span>
-                            <i class="fa-solid fa-angle-left text-slate-400 mt-1" aria-hidden="true"></i>
+                        <a href="#alerts" onclick="event.preventDefault(); this.closest('details').removeAttribute('open'); switchTab('alerts')" style="display:flex;align-items:flex-start;gap:11px;padding:13px 14px;text-decoration:none;color:#172033;background:#ffffff;border-bottom:1px solid #e8edf2">
+                            <span style="width:36px;height:36px;flex:none;border-radius:9px;background:#f0f9ff;color:#0369a1;display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-circle-play" aria-hidden="true"></i></span>
+                            <span style="display:block;min-width:0;flex:1">
+                                <strong style="display:block;font-size:14px;line-height:1.6;font-weight:800;color:#172033">فيديو جديد</strong>
+                                <span style="display:block;margin-top:3px;font-size:13px;line-height:1.7;font-weight:400;color:#526071">تمت إضافة فيديو إلى قسم الأنشطة.</span>
+                            </span>
                         </a>
-                        <button type="button" onclick="this.closest('details').removeAttribute('open'); switchTab('alerts')" class="w-full text-center text-sm font-bold text-navy py-3 hover:bg-slate-50 transition">عرض كل الإشعارات</button>
+                        <button type="button" onclick="this.closest('details').removeAttribute('open'); switchTab('alerts')" style="display:block;width:100%;padding:13px;text-align:center;background:#f8fafc;color:#172033;font-size:14px;line-height:1.5;font-weight:800;border:0;cursor:pointer">عرض كل الإشعارات</button>
                     </div>
                 </details>
                 <div class="w-full md:w-auto flex-1 md:flex-none items-center justify-center gap-3 md:gap-6 bg-navy/60 p-2 md:p-3 rounded-xl border border-slate-600 flex">
