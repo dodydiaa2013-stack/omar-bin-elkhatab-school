@@ -2096,7 +2096,7 @@ function doPost(e) {
     });
 
   } catch (error) {
-    if (action === "markNotificationRead" || action === "markAllNotificationsRead") {
+    if (action === "markNotificationRead" || action === "markAllNotificationsRead" || action === "deleteAllNotifications") {
       return notificationPostMessage_(p, {success:false,message:error.message||"تعذر تحديث الإشعار."});
     }
 
