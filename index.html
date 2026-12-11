@@ -474,54 +474,146 @@
                 <details id="siteNotificationsPreview" class="relative shrink-0">
                     <summary aria-label="فتح إشعارات الموقع" title="الإشعارات" class="relative list-none cursor-pointer w-10 h-10 md:w-11 md:h-11 flex items-center justify-center text-gold transition focus:outline-none focus:ring-0 focus-visible:outline-none [&::-webkit-details-marker]:hidden">
                         <span aria-hidden="true" style="display:block;font-family:Arial,sans-serif;font-size:23px;line-height:1;color:#F4C542">🔔</span>
-                        <span aria-hidden="true" title="يوجد إشعار جديد" style="position:absolute;top:5px;left:3px;width:8px;height:8px;border-radius:50%;background:#ef4444;border:1.5px solid #0B132B;box-shadow:0 0 0 2px rgba(239,68,68,.16)"></span>
-                        
+                        <span id="siteNotificationsDot" aria-hidden="true" style="display:none;position:absolute;top:5px;left:3px;width:8px;height:8px;border-radius:50%;background:#ef4444;border:1.5px solid #0B132B"></span>
+                        <span id="siteNotificationsCount" aria-live="polite" style="display:none;position:absolute;top:-3px;right:-5px;min-width:18px;height:18px;padding:0 4px;border-radius:999px;background:#dc2626;color:#fff;border:1.5px solid #0B132B;font:700 10px/15px Arial,sans-serif;text-align:center"></span>
                     </summary>
-                    <div dir="rtl" style="position:absolute;left:0;top:100%;margin-top:12px;width:320px;max-width:calc(100vw - 2rem);background:#ffffff;color:#172033;border:1px solid #dbe2ea;border-radius:14px;overflow:hidden;box-shadow:0 16px 40px rgba(0,0,0,.24);z-index:9999;font-family:Arial,sans-serif">
-                        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:#0B132B;color:#ffffff;padding:14px 15px">
-                            <strong style="display:block;font-size:16px;line-height:1.5;font-weight:800;color:#ffffff">الإشعارات</strong>
-                            <span style="display:inline-block;white-space:nowrap;border-radius:999px;background:#F4C542;color:#172033;padding:5px 10px;font-size:12px;line-height:1.4;font-weight:800">٣ إشعارات جديدة</span>
+                    <div dir="rtl" style="position:absolute;left:0;top:100%;margin-top:12px;width:340px;max-width:calc(100vw - 2rem);max-height:min(70vh,520px);display:flex;flex-direction:column;background:#fff;color:#172033;border:1px solid #dbe2ea;border-radius:14px;overflow:hidden;box-shadow:0 16px 40px rgba(0,0,0,.24);z-index:9999;font-family:Arial,sans-serif">
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:#0B132B;color:#fff;padding:14px 15px">
+                            <strong style="font-size:16px;line-height:1.5;font-weight:800">الإشعارات</strong>
+                            <span id="siteNotificationsHeaderCount" style="white-space:nowrap;border-radius:999px;background:#F4C542;color:#172033;padding:5px 10px;font-size:12px;font-weight:800">جارٍ التحميل...</span>
                         </div>
-                        <a href="#alerts" onclick="event.preventDefault(); this.closest('details').removeAttribute('open'); switchTab('alerts')" style="display:flex;align-items:flex-start;gap:11px;padding:13px 14px;text-decoration:none;color:#172033;background:#ffffff;border-bottom:1px solid #e8edf2">
-                            <span style="width:36px;height:36px;flex:none;border-radius:9px;background:#fff7e6;color:#a16207;display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-images" aria-hidden="true"></i></span>
-                            <span style="display:block;min-width:0;flex:1">
-                                <strong style="display:block;font-size:14px;line-height:1.6;font-weight:800;color:#172033">ألبوم صور جديد</strong>
-                                <span style="display:block;margin-top:3px;font-size:13px;line-height:1.7;font-weight:400;color:#526071">تمت إضافة صور جديدة إلى معرض المدرسة.</span>
-                            </span>
-                        </a>
-                        <a href="#exam-schedules" onclick="event.preventDefault(); this.closest('details').removeAttribute('open'); switchTab('exam-schedules')" style="display:flex;align-items:flex-start;gap:11px;padding:13px 14px;text-decoration:none;color:#172033;background:#ffffff;border-bottom:1px solid #e8edf2">
-                            <span style="width:36px;height:36px;flex:none;border-radius:9px;background:#eff6ff;color:#1d4ed8;display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-calendar-days" aria-hidden="true"></i></span>
-                            <span style="display:block;min-width:0;flex:1">
-                                <strong style="display:block;font-size:14px;line-height:1.6;font-weight:800;color:#172033">جدول امتحانات جديد</strong>
-                                <span style="display:block;margin-top:3px;font-size:13px;line-height:1.7;font-weight:400;color:#526071">تم نشر جدول امتحانات أحد الصفوف.</span>
-                            </span>
-                        </a>
-                        <a href="#alerts" onclick="event.preventDefault(); this.closest('details').removeAttribute('open'); switchTab('alerts')" style="display:flex;align-items:flex-start;gap:11px;padding:13px 14px;text-decoration:none;color:#172033;background:#ffffff;border-bottom:1px solid #e8edf2">
-                            <span style="width:36px;height:36px;flex:none;border-radius:9px;background:#f0f9ff;color:#0369a1;display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-circle-play" aria-hidden="true"></i></span>
-                            <span style="display:block;min-width:0;flex:1">
-                                <strong style="display:block;font-size:14px;line-height:1.6;font-weight:800;color:#172033">فيديو جديد</strong>
-                                <span style="display:block;margin-top:3px;font-size:13px;line-height:1.7;font-weight:400;color:#526071">تمت إضافة فيديو إلى قسم الأنشطة.</span>
-                            </span>
-                        </a>
-                        <button type="button" onclick="this.closest('details').removeAttribute('open'); switchTab('alerts')" style="display:block;width:100%;padding:13px;text-align:center;background:#f8fafc;color:#172033;font-size:14px;line-height:1.5;font-weight:800;border:0;cursor:pointer">عرض كل الإشعارات</button>
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;background:#f8fafc;border-bottom:1px solid #e8edf2">
+                            <span id="siteNotificationsStatus" role="status" aria-live="polite" style="font-size:11px;color:#64748b">آخر الإشعارات المنشورة</span>
+                            <button id="siteNotificationsMarkAll" type="button" style="border:0;background:transparent;color:#1d4ed8;font:700 12px Arial,sans-serif;cursor:pointer;padding:5px" disabled>تحديد الكل كمقروء</button>
+                        </div>
+                        <div id="siteNotificationsList" style="overflow-y:auto;overscroll-behavior:contain"><p style="margin:0;padding:22px 14px;text-align:center;color:#64748b;font-size:13px">جارٍ تحميل الإشعارات...</p></div>
+                        <div style="padding:10px 12px;text-align:center;background:#f8fafc;border-top:1px solid #e8edf2;color:#64748b;font-size:11px">يتم عرض آخر 30 إشعارًا</div>
                     </div>
                 </details>
-                <script>
-                    (() => {
-                        const notifications = document.getElementById('siteNotificationsPreview');
-                        if (!notifications || notifications.dataset.outsideCloseBound === 'true') return;
-                        notifications.dataset.outsideCloseBound = 'true';
-                        document.addEventListener('click', (event) => {
-                            if (notifications.open && !notifications.contains(event.target)) {
-                                notifications.removeAttribute('open');
-                            }
+                <script id="site-notifications-client">
+                (() => {
+                    'use strict';
+                    const root=document.getElementById('siteNotificationsPreview');
+                    if(!root||root.dataset.initialized==='true')return;
+                    root.dataset.initialized='true';
+                    const list=document.getElementById('siteNotificationsList');
+                    const dot=document.getElementById('siteNotificationsDot');
+                    const badge=document.getElementById('siteNotificationsCount');
+                    const header=document.getElementById('siteNotificationsHeaderCount');
+                    const status=document.getElementById('siteNotificationsStatus');
+                    const markAll=document.getElementById('siteNotificationsMarkAll');
+                    const allowedTabs=new Set(['home','results','leaders','tablet','schedules','exam-schedules','alerts','student-queries','important-services']);
+                    let unread=0,requestId=0;
+                    function getVisitorId(){
+                        const key="school_site_notifications_visitor_v1";
+                        try{
+                            let value=localStorage.getItem(key);
+                            if(!value){value="visitor_"+(window.crypto&&crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+"_"+Math.random().toString(36).slice(2));localStorage.setItem(key,value);}
+                            return value;
+                        }catch(_){return "visitor_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2);}
+                    }
+                    const visitorId=getVisitorId();
+                    function trustedAppsScriptOrigin(origin){
+                        return origin==="https://script.google.com" ||
+                               origin==="https://script.googleusercontent.com" ||
+                               origin.endsWith(".googleusercontent.com");
+                    }
+                    function jsonp(action){
+                        return new Promise((resolve,reject)=>{
+                            const cb='schoolNotifications_'+Date.now()+'_'+Math.random().toString(36).slice(2).replace(/[^a-zA-Z0-9_]/g,'');
+                            const script=document.createElement('script');let done=false;
+                            const cleanup=()=>{if(done)return;done=true;clearTimeout(timer);script.remove();delete window[cb];};
+                            const timer=setTimeout(()=>{cleanup();reject(new Error('انتهت مهلة تحميل الإشعارات.'));},15000);
+                            window[cb]=data=>{cleanup();resolve(data);};
+                            script.onerror=()=>{cleanup();reject(new Error('تعذر الاتصال بخدمة الإشعارات.'));};
+                            script.src=GOOGLE_SCRIPT_URL+'?action='+encodeURIComponent(action)+'&visitorId='+encodeURIComponent(visitorId)+'&callback='+encodeURIComponent(cb)+'&_='+Date.now();
+                            document.body.appendChild(script);
                         });
-                        document.addEventListener('keydown', (event) => {
-                            if (event.key === 'Escape' && notifications.open) {
-                                notifications.removeAttribute('open');
-                            }
+                    }
+                    function post(action,fields){
+                        return new Promise((resolve,reject)=>{
+                            const nonce='site-notification-'+Date.now()+'-'+Math.random().toString(36).slice(2);
+                            const frame=document.createElement('iframe'),form=document.createElement('form');
+                            const target='siteNotificationFrame_'+nonce.replace(/[^a-zA-Z0-9_]/g,'');
+                            frame.name=target;frame.title='notification update';frame.style.display='none';
+                            form.method='POST';form.action=GOOGLE_SCRIPT_URL;form.target=target;form.style.display='none';
+                            Object.entries(Object.assign({action,nonce,origin:location.origin,visitorId},fields||{})).forEach(([k,v])=>{
+                                const input=document.createElement('input');input.type='hidden';input.name=k;input.value=String(v==null?'':v);form.appendChild(input);
+                            });
+                            let settled=false;
+                            const finish=(ok,value)=>{if(settled)return;settled=true;clearTimeout(timer);window.removeEventListener('message',onMessage);frame.remove();form.remove();ok?resolve(value):reject(value);};
+                            const onMessage=e=>{
+                                if(!trustedAppsScriptOrigin(e.origin))return;
+                                const m=e.data;if(!m||m.type!=='siteNotificationResult'||m.nonce!==nonce)return;
+                                m.result&&m.result.success?finish(true,m.result):finish(false,new Error(m.result&&m.result.message||'تعذر تحديث الإشعار.'));
+                            };
+                            const timer=setTimeout(()=>finish(false,new Error('لم يصل تأكيد تحديث الإشعار.')),90000);
+                            window.addEventListener('message',onMessage);
+                            document.body.append(frame,form);form.submit();
                         });
-                    })();
+                    }
+                    function targetFor(item){
+                        let target=item&&item.target;
+                        if(typeof target==='string'){try{target=JSON.parse(target);}catch(_){target={tabId:target};}}
+                        if(target&&typeof target==='object')return target;
+                        const type=String(item.contentType||item.type||'').toLowerCase();
+                        return {tabId:type.includes('exam')?'exam-schedules':(type.includes('service')||type.includes('link')?'important-services':'alerts')};
+                    }
+                    function openTarget(item){
+                        const target=targetFor(item);
+                        if(target.url&&/^https:\/\//i.test(String(target.url))){window.open(String(target.url),'_blank','noopener,noreferrer');return;}
+                        const tab=String(target.tabId||target.sectionId||'alerts');
+                        if(!allowedTabs.has(tab))return;
+                        if(typeof switchTab==='function')switchTab(tab);
+                        const id=String(target.elementId||target.anchorId||'');
+                        if(id)setTimeout(()=>{const el=document.getElementById(id);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.focus({preventScroll:true});}},250);
+                    }
+                    function updateCount(value){
+                        unread=Math.max(0,Number(value)||0);
+                        dot.style.display=badge.style.display=unread?'block':'none';
+                        badge.textContent=unread>99?'99+':String(unread);
+                        header.textContent=unread?unread+' إشعار غير مقروء':'لا توجد إشعارات جديدة';
+                        markAll.disabled=!unread;markAll.style.opacity=unread? '1':'.45';
+                    }
+                    function rowFor(item){
+                        const id=String(item.id||item.notificationId||'');
+                        const read=item.isRead===true||item.read===true;
+                        const row=document.createElement('div');
+                        row.style.cssText='display:flex;align-items:flex-start;gap:10px;padding:12px 13px;border-bottom:1px solid #e8edf2;background:'+(read?'#fff':'#fffdf4');
+                        const icon=document.createElement('span');icon.style.cssText='width:34px;height:34px;flex:none;border-radius:9px;background:#fff7e6;color:#a16207;display:flex;align-items:center;justify-content:center';
+                        const glyph=document.createElement('i');const type=String(item.contentType||item.type||'').toLowerCase();
+                        glyph.className='fa-solid '+(type.includes('exam')?'fa-calendar-days':type.includes('video')?'fa-circle-play':type.includes('service')?'fa-link':'fa-images');icon.appendChild(glyph);
+                        const body=document.createElement('div');body.style.cssText='min-width:0;flex:1';
+                        const open=document.createElement('button');open.type='button';open.textContent=String(item.title||'إشعار جديد');open.style.cssText='display:block;width:100%;padding:0;border:0;background:transparent;text-align:right;color:#172033;font:800 13px/1.6 Arial,sans-serif;cursor:pointer';
+                        open.addEventListener('click',async()=>{if(id&&!read){try{await post('markNotificationRead',{notificationId:id});}catch(e){console.warn('[Notifications]',e);}}openTarget(item);refresh(false);});
+                        const desc=document.createElement('p');desc.textContent=String(item.message||item.description||'');desc.style.cssText='margin:3px 0 0;color:#526071;font:400 12px/1.65 Arial,sans-serif';
+                        const date=document.createElement('span');const d=new Date(item.createdAt||item.timestamp||item.date||'');date.textContent=Number.isNaN(d.getTime())?'':new Intl.DateTimeFormat('ar-EG',{dateStyle:'short',timeStyle:'short'}).format(d);date.style.cssText='display:block;margin-top:5px;color:#94a3b8;font:400 10px Arial,sans-serif';
+                        body.append(open,desc,date);row.append(icon,body);
+                        if(!read){const mark=document.createElement('button');mark.type='button';mark.textContent='مقروء';mark.title='تحديد الإشعار كمقروء';mark.style.cssText='flex:none;border:0;background:transparent;color:#1d4ed8;font:700 11px Arial,sans-serif;cursor:pointer;padding:4px';mark.addEventListener('click',async()=>{mark.disabled=true;try{await post('markNotificationRead',{notificationId:id});await refresh(false);}catch(e){mark.disabled=false;status.textContent=e.message;}});row.appendChild(mark);}
+                        return row;
+                    }
+                    async function refresh(showLoading){
+                        const seq=++requestId;if(showLoading)status.textContent='جارٍ تحديث الإشعارات...';
+                        try{
+                            const [itemsResult,countResult]=await Promise.all([jsonp('getNotifications'),jsonp('getUnreadCount')]);
+                            if(seq!==requestId)return;
+                            if(!itemsResult||itemsResult.success===false)throw new Error(itemsResult&&itemsResult.message||'تعذر جلب الإشعارات.');
+                            const items=Array.isArray(itemsResult.notifications)?itemsResult.notifications.slice(0,30):(Array.isArray(itemsResult.items)?itemsResult.items.slice(0,30):[]);
+                            const count=countResult&&(countResult.count!=null?countResult.count:countResult.unreadCount);
+                            updateCount(count==null?items.filter(x=>!(x.isRead===true||x.read===true)).length:count);
+                            list.replaceChildren();
+                            if(!items.length){const empty=document.createElement('p');empty.textContent='لا توجد إشعارات منشورة حتى الآن.';empty.style.cssText='margin:0;padding:24px 14px;text-align:center;color:#64748b;font-size:13px';list.appendChild(empty);}
+                            else items.forEach(item=>list.appendChild(rowFor(item)));
+                            status.textContent='آخر '+items.length+' إشعارًا';
+                        }catch(e){if(seq!==requestId)return;status.textContent=e.message||'تعذر تحميل الإشعارات.';if(showLoading||!list.children.length){list.replaceChildren();const error=document.createElement('p');error.textContent='تعذر تحميل الإشعارات الآن. حاول لاحقًا.';error.style.cssText='margin:0;padding:22px 14px;text-align:center;color:#64748b;font-size:13px';list.appendChild(error);}updateCount(0);}
+                    }
+                    markAll.addEventListener('click',async()=>{if(!unread)return;markAll.disabled=true;try{await post('markAllNotificationsRead',{});await refresh(false);}catch(e){status.textContent=e.message;markAll.disabled=false;}});
+                    root.addEventListener('toggle',()=>{if(root.open)refresh(true);});
+                    document.addEventListener('click',e=>{if(root.open&&!root.contains(e.target))root.removeAttribute('open');});
+                    document.addEventListener('keydown',e=>{if(e.key==='Escape'&&root.open)root.removeAttribute('open');});
+                    refresh(true);
+                    window.setInterval(()=>refresh(false),60000);
+                })();
                 </script>
                 <div class="w-full md:w-auto flex-1 md:flex-none items-center justify-center gap-3 md:gap-6 bg-navy/60 p-2 md:p-3 rounded-xl border border-slate-600 flex">
                     <div class="text-center px-1 md:px-2">
