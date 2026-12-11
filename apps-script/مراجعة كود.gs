@@ -7394,7 +7394,7 @@ function saveImportantServices_(p) {
       const formFingerprint = Utilities.base64EncodeWebSafe(
         Utilities.computeDigest(
           Utilities.DigestAlgorithm.SHA_256,
-          String(item.id) + "|" + String(item.url),
+          String(p.nonce) + "|" + String(item.id) + "|" + String(item.url),
           Utilities.Charset.UTF_8
         )
       ).replace(/=+$/g, "");
@@ -7411,7 +7411,7 @@ function saveImportantServices_(p) {
       const linksFingerprint = Utilities.base64EncodeWebSafe(
         Utilities.computeDigest(
           Utilities.DigestAlgorithm.SHA_256,
-          newlyPublishedLinks.map(function(item) { return String(item.id) + "|" + String(item.url); }).sort().join("\n"),
+          String(p.nonce) + "|" + newlyPublishedLinks.map(function(item) { return String(item.id) + "|" + String(item.url); }).sort().join("\n"),
           Utilities.Charset.UTF_8
         )
       ).replace(/=+$/g, "");
