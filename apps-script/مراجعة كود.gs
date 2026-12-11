@@ -7331,15 +7331,35 @@ function saveImportantServices_(p) {
     }
     const validated = validateImportantServicesSettings_(parsed);
 
-    // Lock covers reading/creating the Drive objects and replacing the JSON file.
+    // احفظ نسخة السابق للمقارنة حتى لا يصدر إشعار إلا عند نشر نموذج جديد/تغيير رابطه.
     const lock = LockService.getScriptLock();
     lock.waitLock(20000);
     let servicesChanged = false;
     let servicesFingerprint = "";
+    let newlyPublishedForms = [];
     try {
       const file = getImportantServicesStoreFile_();
       const nextJson = JSON.stringify(validated);
       const previousJson = String(file.getBlob().getDataAsString("UTF-8") || "");
+      let previousItems = [];
+      try {
+        const previousSettings = previousJson ? JSON.parse(previousJson) : null;
+        previousItems = previousSettings && Array.isArray(previousSettings.items) ? previousSettings.items : [];
+      } catch (_) {
+        previousItems = [];
+      }
+
+      const previousVisibleForms = new Map();
+      previousItems.forEach(function(item) {
+        if (item && item.category === "forms" && item.visible === true && item.id) {
+          previousVisibleForms.set(String(item.id), String(item.url || ""));
+        }
+      });
+      newlyPublishedForms = validated.items.filter(function(item) {
+        if (!item || item.category !== "forms" || item.visible !== true || !item.url) return false;
+        return previousVisibleForms.get(String(item.id)) !== String(item.url);
+      });
+
       servicesChanged = previousJson !== nextJson;
       file.setContent(nextJson);
       if (servicesChanged) {
@@ -7351,7 +7371,26 @@ function saveImportantServices_(p) {
       if (lock.hasLock()) lock.releaseLock();
     }
 
-    if (servicesChanged) {
+    // إشعار مستقل لكل نموذج جديد أو لكل رابط نموذج تم تغييره ونشره.
+    newlyPublishedForms.forEach(function(item) {
+      const formFingerprint = Utilities.base64EncodeWebSafe(
+        Utilities.computeDigest(
+          Utilities.DigestAlgorithm.SHA_256,
+          String(item.id) + "|" + String(item.url),
+          Utilities.Charset.UTF_8
+        )
+      ).replace(/=+$/g, "");
+      publishNotificationSafely_({
+        idempotencyKey: "published-form:" + formFingerprint,
+        title: "نموذج إلكتروني جديد: " + String(item.title || "نموذج المدرسة").slice(0, 85),
+        description: "تم نشر نموذج إلكتروني جديد بالمدرسة. اضغط على الإشعار لفتح النموذج.",
+        contentType: "form",
+        target: { url: item.url }
+      });
+    });
+
+    // لا نكرر إشعارًا عامًا إذا كان التحديث نفسه قد نشر نموذجًا وأصدر إشعاره الخاص.
+    if (servicesChanged && !newlyPublishedForms.length) {
       publishNotificationSafely_({
         idempotencyKey: "important-services:" + servicesFingerprint,
         title: "تحديث الروابط والخدمات الإلكترونية",
