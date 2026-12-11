@@ -8872,14 +8872,14 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       const nav = document.getElementById('tab-' + tab);
       const publicHeadings = Array.from(tabElement.querySelectorAll('h1,h2,h3,h4'))
         .filter(isPublicKnowledgeElement)
-        .map(element => String(element.innerText || element.textContent || '').replace(/\\s+/g, ' ').trim())
+        .map(element => String(element.innerText || element.textContent || '').replace(/\s+/g, ' ').trim())
         .filter(Boolean);
       const publicParagraphs = Array.from(tabElement.querySelectorAll('p'))
         .filter(isPublicKnowledgeElement)
-        .map(element => String(element.innerText || element.textContent || '').replace(/\\s+/g, ' ').trim())
+        .map(element => String(element.innerText || element.textContent || '').replace(/\s+/g, ' ').trim())
         .filter(text => text.length >= 12);
       const heading = publicHeadings[0] || '';
-      const navLabel = String(nav?.innerText || nav?.textContent || '').replace(/\\s+/g, ' ').trim();
+      const navLabel = String(nav?.innerText || nav?.textContent || '').replace(/\s+/g, ' ').trim();
       const label = navLabel || heading || tab.replace(/-/g, ' ');
       return {
         tab,
