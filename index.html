@@ -9307,15 +9307,19 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
         console.warn('[SchoolChatbot] تعذر تحديث معرض التابلت قبل الإجابة:', error);
       }
     }
-    // حدّث الخدمات الإلكترونية المنشورة قبل بناء إجابة المعرفة، حتى لو كان تبويبها مغلقًا.
-    // التحميل مرة واحدة لكل جلسة، مع انتظار الطلب الجاري لتجنب إجابة من بيانات قديمة أو فارغة.
-    if (typeof loadImportantServices === 'function' &&
+    // حدّث الخدمات الإلكترونية المنشورة عند السؤال عنها أو عند طلب نبذة عامة عن الموقع،
+    // حتى لو كان تبويبها مغلقًا. تُعاد المزامنة كل دقيقة لتجنب البيانات القديمة دون تأخير بقية الأسئلة.
+    const needsServicesKnowledge = /(خدمات|نماذج|روابط|الكتروني|منصه|اقسام|محتوي|نبذه|فكره|الموقع بيقدم|الموقع فيه|الموقع يحتوي)/.test(q);
+    if (needsServicesKnowledge && typeof loadImportantServices === 'function' &&
         typeof IMPORTANT_SERVICES_SCRIPT_URL !== 'undefined' && IMPORTANT_SERVICES_SCRIPT_URL) {
-      if (!importantServicesLoaded && !importantServicesBusy) loadImportantServices(true);
+      const lastServicesRefresh = Number(window.__schoolChatbotServicesLoadedAt) || 0;
+      const servicesDataStale = !importantServicesLoaded || Date.now() - lastServicesRefresh > 60000;
+      if (servicesDataStale && !importantServicesBusy) loadImportantServices(true);
       const servicesWaitStarted = Date.now();
       while (importantServicesBusy && Date.now() - servicesWaitStarted < 17000) {
         await new Promise(resolve => setTimeout(resolve, 100));
       }
+      if (importantServicesLoaded) window.__schoolChatbotServicesLoadedAt = Date.now();
     }
     if (typeof collectPageText === 'function') collectPageText(true);
   }
