@@ -8140,6 +8140,7 @@ async function deletePhotoAlbumImage(imageId) {
                 viewer.setAttribute('aria-modal', 'true');
                 viewer.setAttribute('aria-label', 'مشاهدة فيديو الألبوم');
                 viewer.innerHTML = `
+                    <button type="button" id="photoAlbumVideoViewerFullscreenClose" class="absolute right-3 top-3 z-20 inline-flex min-h-12 items-center justify-center rounded-xl border border-white/30 bg-red-700 px-4 py-3 text-sm font-extrabold text-white shadow-xl" style="top:max(12px, env(safe-area-inset-top)); right:max(12px, env(safe-area-inset-right));" aria-label="إغلاق الفيديو والخروج من ملء الشاشة">إغلاق الفيديو ✕</button>
                     <section class="relative flex w-full flex-col rounded-xl bg-slate-950 p-3 shadow-2xl" style="max-width:min(100%, 56rem)">
                         <header class="mb-3 flex flex-wrap items-center justify-between gap-2 text-white">
                             <p id="photoAlbumVideoViewerTitle" class="min-w-0 flex-1 truncate text-sm font-bold"></p>
@@ -8178,6 +8179,8 @@ async function deletePhotoAlbumImage(imageId) {
                     button.addEventListener('click', () => setSize(button.dataset.videoSize));
                 });
                 viewer.querySelector('#photoAlbumVideoViewerClose').addEventListener('click', closePhotoAlbumVideoViewer);
+                // زر عائم مستقل يظل ظاهرًا أعلى العارض حتى عند تكبيره على الهاتف.
+                viewer.querySelector('#photoAlbumVideoViewerFullscreenClose').addEventListener('click', closePhotoAlbumVideoViewer);
                 fullscreenButton.addEventListener('click', async () => {
                     try {
                         if (document.fullscreenElement === viewer || document.webkitFullscreenElement === viewer) {
