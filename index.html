@@ -461,6 +461,16 @@
             </div>
             <!-- Notification bell preview: visual-only demo, not connected to Apps Script yet -->
             <div class="w-full md:w-auto flex items-center justify-center gap-2">
+                <style>
+                    #siteNotificationsPreview > summary,
+                    #siteNotificationsPreview > summary:focus,
+                    #siteNotificationsPreview > summary:focus-visible,
+                    #siteNotificationsPreview > summary:active {
+                        outline: none !important;
+                        box-shadow: none !important;
+                        border-color: transparent !important;
+                    }
+                </style>
                 <details id="siteNotificationsPreview" class="relative shrink-0">
                     <summary aria-label="فتح إشعارات الموقع" title="الإشعارات" class="relative list-none cursor-pointer w-10 h-10 md:w-11 md:h-11 flex items-center justify-center text-gold transition focus:outline-none focus:ring-0 focus-visible:outline-none [&::-webkit-details-marker]:hidden">
                         <span aria-hidden="true" style="display:block;font-family:Arial,sans-serif;font-size:23px;line-height:1;color:#F4C542">🔔</span>
