@@ -518,15 +518,20 @@
                     }
                     const visitorId=getVisitorId();
                     const hiddenNotificationsKey='school_site_notifications_hidden_v1_'+visitorId;
+                    const hiddenNotificationIdsMemory=new Set();
                     function getHiddenNotificationIds(){
                         try{
                             const saved=JSON.parse(localStorage.getItem(hiddenNotificationsKey)||'[]');
-                            return new Set(Array.isArray(saved)?saved.map(String).slice(-1000):[]);
-                        }catch(_){return new Set();}
+                            const ids=new Set(Array.isArray(saved)?saved.map(String).slice(-1000):[]);
+                            hiddenNotificationIdsMemory.forEach(id=>ids.add(id));
+                            return ids;
+                        }catch(_){return new Set(hiddenNotificationIdsMemory);}
                     }
                     function saveHiddenNotificationIds(ids){
-                        try{localStorage.setItem(hiddenNotificationsKey,JSON.stringify(Array.from(ids).slice(-1000)));}
-                        catch(_){status.textContent='تعذر حفظ قائمة الإشعارات المحذوفة على هذا الجهاز.';}
+                        hiddenNotificationIdsMemory.clear();
+                        Array.from(ids).slice(-1000).forEach(id=>hiddenNotificationIdsMemory.add(String(id)));
+                        try{localStorage.setItem(hiddenNotificationsKey,JSON.stringify(Array.from(hiddenNotificationIdsMemory)));}
+                        catch(_){status.textContent='تعذر حفظ الحذف بعد إغلاق الصفحة؛ سيظل الإخفاء فعالًا حتى مغادرتها.';}
                     }
                     function hideNotificationForThisVisitor(id){
                         if(!id)return;
