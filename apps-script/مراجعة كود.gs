@@ -1916,6 +1916,10 @@ function doPost(e) {
   const action = p.action || "";
 
   try {
+    if (action === "publishExternalResultNotification") {
+      return jsonOutput(publishExternalResultNotification_(p));
+    }
+
     if (action === "markNotificationRead") {
       assertNotificationPostRequest_(p);
       return notificationPostMessage_(p, markNotificationRead(p));
@@ -2204,6 +2208,84 @@ function doPost(e) {
 
 
 
+
+
+
+/**
+ * بوابة داخلية لإشعارات مشروع النتائج المنفصل.
+ * لا تقبل نصوصًا أو روابط يرسلها العميل؛ نوع الحدث والوجهة محددان هنا.
+ * يجب ضبط SITE_RESULTS_WEBHOOK_SECRET في Script Properties للمشروعين.
+ */
+function publishExternalResultNotification_(p) {
+  p = p || {};
+  const props = PropertiesService.getScriptProperties();
+  const secret = String(props.getProperty("SITE_RESULTS_WEBHOOK_SECRET") || "");
+  if (secret.length < 32) throw new Error("لم يتم إعداد سر الربط الداخلي لإشعارات النتائج.");
+
+  const eventType = String(p.eventType || "");
+  const events = {
+    results_available: {
+      title: "نتيجة الصف الأول الثانوي متاحة الآن",
+      description: "تم إتاحة خدمة الاستعلام عن نتيجة الصف الأول الثانوي. اضغط للانتقال إلى صفحة النتائج.",
+      contentType: "results",
+      target: { tabId: "results" }
+    },
+    leaders_available: {
+      title: "تم إعلان أوائل الصف الأول الثانوي",
+      description: "تم نشر قائمة أوائل الصف الأول الثانوي. اضغط لعرض الأوائل مباشرة.",
+      contentType: "leaders",
+      target: { tabId: "leaders" }
+    },
+    results_updated: {
+      title: "تم تحديث بيانات نتيجة الصف الأول الثانوي",
+      description: "تم تحديث بيانات النتائج وإعادة التحقق منها. اضغط لفتح صفحة الاستعلام.",
+      contentType: "results",
+      target: { tabId: "results" }
+    },
+    leaders_updated: {
+      title: "تم تحديث قائمة أوائل الصف الأول الثانوي",
+      description: "تم تحديث ترتيب أو بيانات قائمة الأوائل. اضغط لعرض القائمة مباشرة.",
+      contentType: "leaders",
+      target: { tabId: "leaders" }
+    }
+  };
+  const event = events[eventType];
+  if (!event) throw new Error("نوع إشعار النتائج غير مسموح.");
+
+  const timestamp = String(p.timestamp || "");
+  const nonce = String(p.nonce || "");
+  const fingerprint = String(p.fingerprint || "");
+  const signature = String(p.signature || "");
+  const timestampNumber = Number(timestamp);
+  if (!/^\\d{13}$/.test(timestamp) || !Number.isFinite(timestampNumber) ||
+      Math.abs(Date.now() - timestampNumber) > 5 * 60 * 1000) {
+    throw new Error("انتهت صلاحية طلب إشعار النتائج.");
+  }
+  if (!/^[A-Za-z0-9_-]{16,120}$/.test(nonce)) throw new Error("رقم طلب إشعار النتائج غير صالح.");
+  if (!/^[A-Fa-f0-9]{64}$/.test(fingerprint)) throw new Error("بصمة بيانات النتائج غير صالحة.");
+
+  const signedText = [timestamp, nonce, eventType, fingerprint].join("|");
+  const expected = Utilities.base64EncodeWebSafe(
+    Utilities.computeHmacSha256Signature(signedText, secret)
+  ).replace(/=+$/g, "");
+  if (signature.length !== expected.length) throw new Error("توقيع طلب إشعار النتائج غير صحيح.");
+  let mismatch = 0;
+  for (let i = 0; i < expected.length; i++) mismatch |= expected.charCodeAt(i) ^ signature.charCodeAt(i);
+  if (mismatch !== 0) throw new Error("توقيع طلب إشعار النتائج غير صحيح.");
+
+  const cache = CacheService.getScriptCache();
+  const replayKey = "RESULTS_WEBHOOK_NONCE_" + nonce;
+  if (cache.get(replayKey)) throw new Error("تم استخدام طلب إشعار النتائج من قبل.");
+  cache.put(replayKey, "1", 600);
+
+  return publishNotification({
+    idempotencyKey: "external-results:" + eventType + ":" + fingerprint,
+    title: event.title,
+    description: event.description,
+    contentType: event.contentType,
+    target: event.target
+  });
+}
 
 function uploadGalleryImage(p) {
   p = p || {};
