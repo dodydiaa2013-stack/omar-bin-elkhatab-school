@@ -559,14 +559,37 @@
                         const type=String(item.contentType||item.type||'').toLowerCase();
                         return {tabId:type.includes('exam')?'exam-schedules':(type.includes('service')||type.includes('link')?'important-services':'alerts')};
                     }
-                    function openTarget(item){
+                    async function openTarget(item){
                         const target=targetFor(item);
                         if(target.url&&/^https:\/\//i.test(String(target.url))){window.open(String(target.url),'_blank','noopener,noreferrer');return;}
                         const tab=String(target.tabId||target.sectionId||'alerts');
                         if(!allowedTabs.has(tab))return;
                         if(typeof switchTab==='function')switchTab(tab);
+                        if(tab==='alerts'&&target.albumId){
+                            try{
+                                await loadPhotoAlbums(true);
+                                const album=photoAlbumsCache.find(x=>String(x.id)===String(target.albumId));
+                                if(!album){status.textContent='الألبوم المرتبط بالإشعار لم يعد متاحًا.';return;}
+                                await openPhotoAlbum(target.albumId);
+                                if(target.mediaId){
+                                    const mediaId=String(target.mediaId);
+                                    setTimeout(()=>{
+                                        const cards=Array.from(document.querySelectorAll('#photoAlbumImagesGrid [data-notification-media-id]'));
+                                        const card=cards.find(el=>el.dataset.notificationMediaId===mediaId);
+                                        if(!card)return;
+                                        card.scrollIntoView({behavior:'smooth',block:'center'});
+                                        const opener=card.querySelector('.photo-album-image-preview,.photo-album-video-open');
+                                        if(opener)opener.click();
+                                    },120);
+                                }
+                                return;
+                            }catch(error){status.textContent=error.message||'تعذر فتح المحتوى المرتبط بالإشعار.';return;}
+                        }
                         const id=String(target.elementId||target.anchorId||'');
-                        if(id)setTimeout(()=>{const el=document.getElementById(id);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.focus({preventScroll:true});}},250);
+                        if(id)setTimeout(()=>{
+                            const el=document.getElementById(id);
+                            if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.focus({preventScroll:true});}
+                        },tab==='schedules'||tab==='exam-schedules'?450:250);
                     }
                     function updateCount(value){
                         unread=Math.max(0,Number(value)||0);
@@ -585,7 +608,7 @@
                         glyph.className='fa-solid '+(type.includes('exam')?'fa-calendar-days':type.includes('form')?'fa-clipboard-list':type.includes('video')?'fa-circle-play':type.includes('service')?'fa-link':'fa-images');icon.appendChild(glyph);
                         const body=document.createElement('div');body.style.cssText='min-width:0;flex:1';
                         const open=document.createElement('button');open.type='button';open.textContent=String(item.title||'إشعار جديد');open.style.cssText='display:block;width:100%;padding:0;border:0;background:transparent;text-align:right;color:#172033;font:800 13px/1.6 Arial,sans-serif;cursor:pointer';
-                        open.addEventListener('click',async()=>{if(id&&!read){try{await post('markNotificationRead',{notificationId:id});}catch(e){console.warn('[Notifications]',e);}}openTarget(item);refresh(false);});
+                        open.addEventListener('click',async()=>{if(id&&!read){try{await post('markNotificationRead',{notificationId:id});}catch(e){console.warn('[Notifications]',e);}}await openTarget(item);refresh(false);});
                         const desc=document.createElement('p');desc.textContent=String(item.message||item.description||'');desc.style.cssText='margin:3px 0 0;color:#526071;font:400 12px/1.65 Arial,sans-serif';
                         const date=document.createElement('span');const d=new Date(item.createdAt||item.timestamp||item.date||'');date.textContent=Number.isNaN(d.getTime())?'':new Intl.DateTimeFormat('ar-EG',{dateStyle:'short',timeStyle:'short'}).format(d);date.style.cssText='display:block;margin-top:5px;color:#94a3b8;font:400 10px Arial,sans-serif';
                         body.append(open,desc,date);row.append(icon,body);
@@ -3415,10 +3438,10 @@ window.addEventListener('DOMContentLoaded', () => {
                         const iframeSandbox = embedHost === 'forms.cloud.microsoft'
                             ? ''
                             : ' sandbox="allow-forms allow-scripts allow-same-origin allow-popups"';
-                        return '<article class="overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 p-4 md:p-5 space-y-3 shadow-sm">'+imageMarkup+'<div class="min-w-0"><h3 class="font-extrabold text-navy text-base">'+title+'</h3><p class="mt-1 text-sm leading-6 text-slate-600 whitespace-pre-wrap">'+description+'</p></div><div class="overflow-x-auto rounded-xl border border-slate-200 bg-white" style="max-width:100%;-webkit-overflow-scrolling:touch"><iframe src="'+escapeImportantServiceText_(embed)+'" title="'+title+'" loading="lazy" referrerpolicy="no-referrer"'+iframeSandbox+' class="block w-full" style="width:100%;min-width:320px;height:620px;border:0;box-sizing:border-box"></iframe></div>'+(url?'<a href="'+url+'" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 text-sm font-bold text-blue-800 underline">'+button+'</a>':'')+'</article>';
+                        return '<article id="important-service-'+escapeImportantServiceText_(item.id)+'" class="overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 p-4 md:p-5 space-y-3 shadow-sm">'+imageMarkup+'<div class="min-w-0"><h3 class="font-extrabold text-navy text-base">'+title+'</h3><p class="mt-1 text-sm leading-6 text-slate-600 whitespace-pre-wrap">'+description+'</p></div><div class="overflow-x-auto rounded-xl border border-slate-200 bg-white" style="max-width:100%;-webkit-overflow-scrolling:touch"><iframe src="'+escapeImportantServiceText_(embed)+'" title="'+title+'" loading="lazy" referrerpolicy="no-referrer"'+iframeSandbox+' class="block w-full" style="width:100%;min-width:320px;height:620px;border:0;box-sizing:border-box"></iframe></div>'+(url?'<a href="'+url+'" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 text-sm font-bold text-blue-800 underline">'+button+'</a>':'')+'</article>';
                     }
                     if (url) {
-                        return '<article class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"><a href="'+url+'" target="_blank" rel="noopener noreferrer" class="group block transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-300">'+imageMarkup+'<div class="space-y-2 p-4"><h3 class="font-extrabold text-base text-navy group-hover:text-blue-800">'+title+'</h3>'+(description?'<p class="text-sm leading-6 text-slate-600 whitespace-pre-wrap">'+description+'</p>':'')+'<span class="inline-flex items-center gap-2 pt-1 text-sm font-bold text-blue-800 underline">'+button+'<i class="fa-solid fa-arrow-up-right-from-square text-xs" aria-hidden="true"></i></span></div></a></article>';
+                        return '<article id="important-service-'+escapeImportantServiceText_(item.id)+'" class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"><a href="'+url+'" target="_blank" rel="noopener noreferrer" class="group block transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-300">'+imageMarkup+'<div class="space-y-2 p-4"><h3 class="font-extrabold text-base text-navy group-hover:text-blue-800">'+title+'</h3>'+(description?'<p class="text-sm leading-6 text-slate-600 whitespace-pre-wrap">'+description+'</p>':'')+'<span class="inline-flex items-center gap-2 pt-1 text-sm font-bold text-blue-800 underline">'+button+'<i class="fa-solid fa-arrow-up-right-from-square text-xs" aria-hidden="true"></i></span></div></a></article>';
                     }
                     return '';
                 }).join('') : '<div class="md:col-span-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center text-sm text-slate-500">لا توجد خدمات منشورة في هذا التبويب حاليًا.</div>';
@@ -5674,6 +5697,7 @@ function renderSchedules() {
         const fileId = item && item.id ? item.id : '';
 
         const card = document.createElement('div');
+        card.id = 'schedule-card-' + cls.replace('/', '-');
         card.className = "bg-slate-50 border border-slate-200 rounded-xl overflow-hidden shadow-sm hover:shadow-md transition";
 
         let imageContent = '';
@@ -7611,6 +7635,7 @@ async function refreshPhotoAlbums(button) {
                 if (!safeImageUrl) return;
                 const card = document.createElement('div');
                 card.className = 'relative rounded-xl overflow-hidden border border-slate-200 bg-slate-50 group';
+                card.dataset.notificationMediaId = id;
                 card.innerHTML = `
                     <button type="button" class="photo-album-image-preview block w-full cursor-zoom-in" aria-label="عرض الصورة داخل الموقع">
                         <img decoding="async" src="${photoAlbumEscape(safeImageUrl)}" alt="${photoAlbumEscape(image.name || 'صورة نشاط')}" loading="${index < 2 ? 'eager' : 'lazy'}" fetchpriority="${index === 0 ? 'high' : 'auto'}" class="w-full h-36 sm:h-44 object-cover">
@@ -8171,13 +8196,14 @@ async function deletePhotoAlbumImage(imageId) {
                 if (!id) return;
                 const card = document.createElement('article');
                 card.className = 'rounded-xl overflow-hidden border border-violet-200 bg-white';
+                card.dataset.notificationMediaId = id;
                 let videoUrl = '';
                 const driveId = String(v.driveFileId || v.id || v.fileId || '');
                 if (!/^[A-Za-z0-9_-]{10,200}$/.test(driveId)) return;
                 videoUrl = 'https://drive.google.com/file/d/' + encodeURIComponent(driveId) + '/preview';
                 const previewButton = document.createElement('button');
                 previewButton.type = 'button';
-                previewButton.className = 'relative block w-full overflow-hidden bg-slate-950 aspect-video group';
+                previewButton.className = 'photo-album-video-open relative block w-full overflow-hidden bg-slate-950 aspect-video group';
                 previewButton.setAttribute('aria-label', 'تشغيل ' + (v.name || 'فيديو الألبوم')) ;
                 const previewImage = document.createElement('img');
                 previewImage.src = 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(String(v.driveFileId || v.id || v.fileId)) + '&sz=w640';
