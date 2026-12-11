@@ -73,6 +73,15 @@ function getNotificationTarget(target) {
   if (NOTIFICATIONS_ALLOWED_TABS_.includes(tabId)) safe.tabId = tabId;
   const elementId = String(value.elementId || value.anchorId || "").trim();
   if (elementId && /^[A-Za-z0-9_-]{1,120}$/.test(elementId)) safe.elementId = elementId;
+  // معرفات المحتوى الداخلي تسمح فقط بأحرف ومعرّفات Google Drive الآمنة.
+  ["albumId","mediaId","imageId","categoryId","serviceId"].forEach(function(key) {
+    const id = String(value[key] || "").trim();
+    if (id && /^[A-Za-z0-9_-]{1,200}$/.test(id)) safe[key] = id;
+  });
+  const className = String(value.className || "").trim();
+  if (/^[12]\\/[1-8]$/.test(className)) safe.className = className;
+  const grade = String(value.grade || "").trim();
+  if (grade === "first" || grade === "second") safe.grade = grade;
   const url = String(value.url || "").trim();
   if (/^https:\/\/[^\s"'<>]{1,1500}$/i.test(url)) safe.url = url;
   if (!safe.tabId && !safe.url) safe.tabId = "alerts";
