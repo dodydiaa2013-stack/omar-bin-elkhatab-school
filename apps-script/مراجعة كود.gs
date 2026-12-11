@@ -2400,6 +2400,12 @@ function uploadGalleryImage(p) {
     );
 
     
+    // تحرير القفل قبل إنشاء الإشعار؛ لأن مخزن الإشعارات يستخدم ScriptLock نفسه.
+    if (lockAcquired) {
+      lock.releaseLock();
+      lockAcquired = false;
+    }
+
     // يُسجل الإشعار بعد حفظ الصورة وضبط صلاحية عرضها بنجاح.
     publishNotificationSafely_({
       idempotencyKey: "gallery-image:" + file.getId(),
