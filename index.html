@@ -8193,21 +8193,59 @@ async function deletePhotoAlbumImage(imageId) {
                             right: max(12px, env(safe-area-inset-right)) !important;
                         }
                         @media (orientation: landscape) and (max-height: 500px) {
-                            #photoAlbumVideoViewer:fullscreen > section,
-                            #photoAlbumVideoViewer:-webkit-full-screen > section {
-                                padding-top: max(4px, env(safe-area-inset-top)) !important;
-                                padding-bottom: max(4px, env(safe-area-inset-bottom)) !important;
+                            /* طبّق تخطيط الهاتف الأفقي حتى لو لم يضغط الزائر زر ملء الشاشة. */
+                            #photoAlbumVideoViewer {
+                                align-items: stretch !important;
+                                justify-content: stretch !important;
+                                overflow: hidden !important;
+                                padding: 0 !important;
                             }
+                            #photoAlbumVideoViewer > section {
+                                display: flex !important;
+                                flex: 1 1 auto !important;
+                                width: 100% !important;
+                                height: 100% !important;
+                                min-width: 0 !important;
+                                min-height: 0 !important;
+                                max-width: none !important;
+                                max-height: none !important;
+                                overflow: hidden !important;
+                                border-radius: 0 !important;
+                                box-sizing: border-box !important;
+                                padding: max(4px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(4px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)) !important;
+                            }
+                            #photoAlbumVideoViewerStage {
+                                flex: 1 1 0% !important;
+                                width: 100% !important;
+                                height: auto !important;
+                                min-height: 0 !important;
+                                aspect-ratio: auto !important;
+                            }
+                            #photoAlbumVideoViewerFrame {
+                                display: block !important;
+                                width: 100% !important;
+                                height: 100% !important;
+                                min-height: 0 !important;
+                            }
+                            #photoAlbumVideoViewer > section > header,
                             #photoAlbumVideoViewer:fullscreen > section > header,
                             #photoAlbumVideoViewer:-webkit-full-screen > section > header {
                                 flex: 0 0 auto !important;
                                 margin-bottom: 4px !important;
                                 gap: 4px !important;
                             }
+                            #photoAlbumVideoViewer > section > header button,
                             #photoAlbumVideoViewer:fullscreen > section > header button,
                             #photoAlbumVideoViewer:-webkit-full-screen > section > header button {
                                 padding: 4px 7px !important;
                                 font-size: 10px !important;
+                            }
+                            #photoAlbumVideoViewerFullscreenClose {
+                                top: max(6px, env(safe-area-inset-top)) !important;
+                                right: max(6px, env(safe-area-inset-right)) !important;
+                                min-height: 40px !important;
+                                padding: 8px 10px !important;
+                                font-size: 11px !important;
                             }
                         }
                     </style>
