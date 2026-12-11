@@ -7475,15 +7475,34 @@ function getImportantServiceImageForPublic_(fileId) {
   }
 
   const file = getImportantServicesImageFile_(fileId);
-  const blob = file.getBlob();
+
+  // استخدم صورة Drive المصغّرة المناسبة لبطاقات الموقع لتقليل النقل،
+  // مع الرجوع إلى الأصل إذا لم تتوفر صورة مصغّرة صالحة.
+  let blob = null;
+  try {
+    blob = file.getThumbnail();
+  } catch (thumbnailError) {
+    blob = null;
+  }
+
+  let mimeType = blob
+    ? String(blob.getContentType() || "").toLowerCase()
+    : "";
+  if (!blob || !/^image\/(png|jpeg|webp|gif)$/i.test(mimeType)) {
+    blob = file.getBlob();
+    mimeType = String(file.getMimeType() || "").toLowerCase();
+  }
+
   const bytes = blob.getBytes();
-  if (!bytes || !bytes.length || bytes.length > IMPORTANT_SERVICES_IMAGE_MAX_BYTES_) {
-    throw new Error("حجم صورة الخدمة غير صالح.");
+  if (!bytes || !bytes.length ||
+      bytes.length > IMPORTANT_SERVICES_IMAGE_MAX_BYTES_ ||
+      !/^image\/(png|jpeg|webp|gif)$/i.test(mimeType)) {
+    throw new Error("حجم أو نوع صورة الخدمة غير صالح.");
   }
 
   return {
     success: true,
-    mimeType: file.getMimeType(),
+    mimeType: mimeType,
     data: Utilities.base64Encode(bytes)
   };
 }
