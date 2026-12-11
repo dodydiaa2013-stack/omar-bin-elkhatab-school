@@ -608,10 +608,11 @@
                             try{await window.refreshExamSchedulesForChatbot();}catch(error){console.warn('[Notifications] تعذر تحديث الجداول قبل فتح الإشعار.',error);}
                         }
                         const id=String(target.elementId||target.anchorId||'');
-                        if(id){
+                        const pageEditId=String(target.pageEditId||'');
+                        if(id||pageEditId){
                             let el=null;
                             for(let attempt=0;attempt<25&&!el;attempt++){
-                                el=document.getElementById(id);
+                                el=id?document.getElementById(id):Array.from(document.querySelectorAll('[data-page-edit-id]')).find(node=>node.getAttribute('data-page-edit-id')===pageEditId);
                                 if(!el)await new Promise(resolve=>setTimeout(resolve,100));
                             }
                             if(el){
@@ -4042,7 +4043,13 @@ async function saveAllPageChanges() {
     form.action = GOOGLE_SCRIPT_URL;
     form.target = 'pageChangesUploadFrame';
     form.style.display = 'none';
-    const fields = { action:'savePageChanges', environment:'PRODUCTION', googleUploadToken:googleUploadToken, adminSessionToken:window.adminSessionToken, nonce:nonce, origin:location.origin, changes:payload };
+    const firstChangedId = String(changes[0] && changes[0].id || '');
+    const firstChangedElement = Array.from(document.querySelectorAll('[data-page-edit-id]')).find(el => el.getAttribute('data-page-edit-id') === firstChangedId);
+    const firstChangedSection = firstChangedElement && firstChangedElement.closest('.tab-content');
+    const pageTabId = firstChangedSection && firstChangedSection.id.startsWith('content-')
+        ? firstChangedSection.id.slice(8)
+        : 'home';
+    const fields = { action:'savePageChanges', environment:'PRODUCTION', googleUploadToken:googleUploadToken, adminSessionToken:window.adminSessionToken, nonce:nonce, origin:location.origin, pageTabId:pageTabId, pageEditId:firstChangedId, changes:payload };
     Object.entries(fields).forEach(([name,value]) => {
         const input=document.createElement('input'); input.type='hidden'; input.name=name; input.value=value; form.appendChild(input);
     });
