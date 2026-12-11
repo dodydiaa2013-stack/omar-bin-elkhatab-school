@@ -6348,6 +6348,7 @@ function renderSecondGradeSchedules() {
         const fileId = item && item.id ? item.id : '';
 
         const card = document.createElement('div');
+        card.id = 'second-grade-schedule-card-' + cls.replace('/', '-');
         card.className = "bg-slate-50 border border-slate-200 rounded-xl overflow-hidden shadow-sm hover:shadow-md transition";
 
         let imageContent = '';
