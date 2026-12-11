@@ -79,7 +79,7 @@ function getNotificationTarget(target) {
     if (id && /^[A-Za-z0-9_-]{1,200}$/.test(id)) safe[key] = id;
   });
   const className = String(value.className || "").trim();
-  if (/^[12]\\/[1-8]$/.test(className)) safe.className = className;
+  if (/^[12]\/[1-8]$/.test(className)) safe.className = className;
   const grade = String(value.grade || "").trim();
   if (grade === "first" || grade === "second") safe.grade = grade;
   const url = String(value.url || "").trim();
