@@ -3366,9 +3366,21 @@ window.addEventListener('DOMContentLoaded', () => {
                 await new Promise(resolve => setTimeout(resolve, 100));
             }
             if (importantServicesLoaded) {
+                const publicItems = Array.isArray(importantServicesState.items) ? importantServicesState.items
+                    .filter(item => item && item.visible === true)
+                    .map(item => ({
+                        title: String(item.title || '').trim(),
+                        description: String(item.description || '').trim(),
+                        category: item.category === 'forms' ? 'forms' : 'links',
+                        url: String(item.url || '').trim(),
+                        embedUrl: String(item.embedUrl || '').trim()
+                    })) : [];
+                // لقطة قراءة عامة فقط؛ لا تكشف بيانات الإدارة أو العناصر المخفية.
+                window.__schoolChatbotPublicServices = { loaded: true, items: publicItems };
                 window.__schoolChatbotServicesLoadedAt = Date.now();
                 return true;
             }
+            window.__schoolChatbotPublicServices = { loaded: false, items: [] };
             return false;
         };
 
@@ -8960,6 +8972,25 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
 
   function answerLiveQuestion(question) {
     const q = normalize(question);
+
+    // أسئلة النماذج تُجاب من قائمة الخدمات المنشورة التي جرى تحديثها من الخادم قبل الإجابة.
+    if (/نماذج/.test(q) && /(ما|ايه|اي|الموجود|المتاح|عندكم|فيه|فيها|قائمه|عدد)/.test(q)) {
+      const serviceSnapshot = window.__schoolChatbotPublicServices;
+      if (!serviceSnapshot || serviceSnapshot.loaded !== true) {
+        return { text: 'تعذر تحميل قائمة النماذج الإلكترونية من الخادم الآن، لذلك لا أستطيع تأكيد النماذج المتاحة. حاول مرة أخرى بعد قليل.', tab: 'important-services', label: 'النماذج الإلكترونية', sourceLabel: 'الخدمات المنشورة', confidence: 'غير متاح' };
+      }
+      const forms = serviceSnapshot.items.filter(item => item && item.category === 'forms' && item.title);
+      if (!forms.length) {
+        return { text: 'راجعت تبويب «نماذج إلكترونية» في الخدمات المنشورة، ولا توجد نماذج ظاهرة للزوار حاليًا.', tab: 'important-services', label: 'النماذج الإلكترونية', sourceLabel: 'قائمة النماذج المنشورة', confidence: 'مرتفع' };
+      }
+      const details = forms.map((item, index) => {
+        const description = item.description ? ' — ' + item.description : '';
+        const link = item.url || item.embedUrl;
+        return (index + 1) + '. ' + item.title + description + (link ? '\nالرابط: ' + link : '');
+      });
+      return { text: 'النماذج الإلكترونية المنشورة حاليًا (' + forms.length + '):\n' + details.join('\n\n'), tab: 'important-services', label: 'النماذج الإلكترونية', sourceLabel: 'قائمة النماذج المنشورة', confidence: 'مرتفع' };
+    }
+
     const address = document.querySelector('[data-page-edit-id="footer-school-address"]')?.innerText?.trim();
     const hours = document.querySelector('[data-page-edit-id="footer-working-hours"]')?.innerText?.trim();
     const readPageText = id => document.querySelector('[data-page-edit-id="' + id + '"]')?.innerText?.trim();
