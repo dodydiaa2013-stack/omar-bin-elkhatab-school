@@ -486,7 +486,7 @@
                             <span id="siteNotificationsStatus" role="status" aria-live="polite" style="font-size:11px;color:#64748b">آخر الإشعارات المنشورة</span>
                             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
                                 <button id="siteNotificationsMarkAll" type="button" style="border:0;background:transparent;color:#1d4ed8;font:700 12px Arial,sans-serif;cursor:pointer;padding:5px" disabled>تحديد الكل كمقروء</button>
-                                <button id="siteNotificationsDeleteAll" type="button" hidden style="border:1px solid #fecaca;border-radius:7px;background:#fff;color:#b91c1c;font:700 12px Arial,sans-serif;cursor:pointer;padding:6px 8px">حذف جميع الإشعارات</button>
+                                <button id="siteNotificationsDeleteAll" type="button" style="border:1px solid #fecaca;border-radius:7px;background:#fff;color:#b91c1c;font:700 12px Arial,sans-serif;cursor:pointer;padding:6px 8px">حذف جميع الإشعارات</button>
                             </div>
                         </div>
                         <div id="siteNotificationsList" style="overflow-y:auto;overscroll-behavior:contain"><p style="margin:0;padding:22px 14px;text-align:center;color:#64748b;font-size:13px">جارٍ تحميل الإشعارات...</p></div>
@@ -517,11 +517,22 @@
                         }catch(_){return "visitor_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2);}
                     }
                     const visitorId=getVisitorId();
-                    function updateDeleteAllVisibility(){
-                        let authorized=false;
-                        try{authorized=typeof hasDualAdminAuthorization==='function'&&hasDualAdminAuthorization();}catch(_){}
-                        deleteAll.hidden=!authorized;
-                        deleteAll.style.display=authorized?'inline-flex':'none';
+                    const hiddenNotificationsKey='school_site_notifications_hidden_v1_'+visitorId;
+                    function getHiddenNotificationIds(){
+                        try{
+                            const saved=JSON.parse(localStorage.getItem(hiddenNotificationsKey)||'[]');
+                            return new Set(Array.isArray(saved)?saved.map(String).slice(-1000):[]);
+                        }catch(_){return new Set();}
+                    }
+                    function saveHiddenNotificationIds(ids){
+                        try{localStorage.setItem(hiddenNotificationsKey,JSON.stringify(Array.from(ids).slice(-1000)));}
+                        catch(_){status.textContent='تعذر حفظ قائمة الإشعارات المحذوفة على هذا الجهاز.';}
+                    }
+                    function hideNotificationForThisVisitor(id){
+                        if(!id)return;
+                        const hidden=getHiddenNotificationIds();
+                        hidden.add(String(id));
+                        saveHiddenNotificationIds(hidden);
                     }
                     function trustedAppsScriptOrigin(origin){
                         return origin==="https://script.google.com" ||
@@ -653,44 +664,48 @@
                         const date=document.createElement('span');const d=new Date(item.createdAt||item.timestamp||item.date||'');date.textContent=Number.isNaN(d.getTime())?'':new Intl.DateTimeFormat('ar-EG',{dateStyle:'short',timeStyle:'short'}).format(d);date.style.cssText='display:block;margin-top:5px;color:#94a3b8;font:400 10px Arial,sans-serif';
                         body.append(open,desc,date);row.append(icon,body);
                         if(!read){const mark=document.createElement('button');mark.type='button';mark.textContent='مقروء';mark.title='تحديد الإشعار كمقروء';mark.style.cssText='flex:none;border:0;background:transparent;color:#1d4ed8;font:700 11px Arial,sans-serif;cursor:pointer;padding:4px';mark.addEventListener('click',async()=>{mark.disabled=true;try{await post('markNotificationRead',{notificationId:id});await refresh(false);}catch(e){mark.disabled=false;status.textContent=e.message;}});row.appendChild(mark);}
+                        const remove=document.createElement('button');
+                        remove.type='button';remove.dataset.notificationId=id;remove.textContent='حذف';remove.title='إخفاء هذا الإشعار من قائمتك فقط';
+                        remove.style.cssText='flex:none;border:0;background:transparent;color:#b91c1c;font:700 11px Arial,sans-serif;cursor:pointer;padding:4px';
+                        remove.addEventListener('click',()=>{hideNotificationForThisVisitor(id);refresh(false);});
+                        row.appendChild(remove);
                         return row;
                     }
                     async function refresh(showLoading){
                         const seq=++requestId;if(showLoading)status.textContent='جارٍ تحديث الإشعارات...';
                         try{
-                            const [itemsResult,countResult]=await Promise.all([jsonp('getNotifications'),jsonp('getUnreadCount')]);
+                            const itemsResult=await jsonp('getNotifications');
                             if(seq!==requestId)return;
                             if(!itemsResult||itemsResult.success===false)throw new Error(itemsResult&&itemsResult.message||'تعذر جلب الإشعارات.');
-                            const items=Array.isArray(itemsResult.notifications)?itemsResult.notifications.slice(0,30):(Array.isArray(itemsResult.items)?itemsResult.items.slice(0,30):[]);
-                            const count=countResult&&(countResult.count!=null?countResult.count:countResult.unreadCount);
-                            updateCount(count==null?items.filter(x=>!(x.isRead===true||x.read===true)).length:count);
+                            const allItems=Array.isArray(itemsResult.notifications)?itemsResult.notifications.slice(0,30):(Array.isArray(itemsResult.items)?itemsResult.items.slice(0,30):[]);
+                            const hidden=getHiddenNotificationIds();
+                            const items=allItems.filter(item=>!hidden.has(String(item.id||item.notificationId||'')));
+                            updateCount(items.filter(x=>!(x.isRead===true||x.read===true)).length);
+                            deleteAll.disabled=!items.length;
+                            deleteAll.style.opacity=items.length?'1':'.45';
                             list.replaceChildren();
-                            if(!items.length){const empty=document.createElement('p');empty.textContent='لا توجد إشعارات منشورة حتى الآن.';empty.style.cssText='margin:0;padding:24px 14px;text-align:center;color:#64748b;font-size:13px';list.appendChild(empty);}
+                            if(!items.length){const empty=document.createElement('p');empty.textContent=allItems.length?'قائمتك خالية. الإشعارات ما زالت متاحة لباقي الزوار.':'لا توجد إشعارات منشورة حتى الآن.';empty.style.cssText='margin:0;padding:24px 14px;text-align:center;color:#64748b;font-size:13px';list.appendChild(empty);}
                             else items.forEach(item=>list.appendChild(rowFor(item)));
-                            status.textContent='آخر '+items.length+' إشعارًا';
+                            status.textContent='آخر '+items.length+' إشعارًا في قائمتك';
                         }catch(e){if(seq!==requestId)return;status.textContent=e.message||'تعذر تحميل الإشعارات.';if(showLoading||!list.children.length){list.replaceChildren();const error=document.createElement('p');error.textContent='تعذر تحميل الإشعارات الآن. حاول لاحقًا.';error.style.cssText='margin:0;padding:22px 14px;text-align:center;color:#64748b;font-size:13px';list.appendChild(error);}updateCount(0);}
                     }
                     markAll.addEventListener('click',async()=>{if(!unread)return;markAll.disabled=true;try{await post('markAllNotificationsRead',{});await refresh(false);}catch(e){status.textContent=e.message;markAll.disabled=false;}});
-                    deleteAll.addEventListener('click',async()=>{
-                        if(typeof hasDualAdminAuthorization!=='function'||!hasDualAdminAuthorization()){
-                            updateDeleteAllVisibility();
-                            status.textContent='يجب تسجيل الدخول بصلاحيات الإدارة لحذف الإشعارات.';
-                            return;
-                        }
-                        if(!confirm('سيتم حذف جميع الإشعارات من قائمة الموقع لجميع الزوار. لن يتم حذف الصور أو الفيديوهات أو أي محتوى منشور. هل تريد المتابعة؟'))return;
-                        deleteAll.disabled=true;
-                        try{
-                            const result=await post('deleteAllNotifications',{
-                                token:googleUploadToken,
-                                adminSessionToken:window.adminSessionToken
-                            });
-                            await refresh(false);
-                            status.textContent='تم حذف جميع الإشعارات. العدد المحذوف: '+Number(result.deletedCount||0)+'.';
-                        }catch(e){status.textContent=e.message||'تعذر حذف الإشعارات.';}
-                        finally{deleteAll.disabled=false;updateDeleteAllVisibility();}
+                    deleteAll.addEventListener('click',()=>{
+                        const visibleRows=Array.from(list.children).filter(el=>el.querySelector('button[title^="إخفاء هذا الإشعار"]'));
+                        if(!visibleRows.length)return;
+                        if(!confirm('سيتم إخفاء جميع الإشعارات من قائمتك على هذا الجهاز فقط. ستظل ظاهرة لباقي الزوار. هل تريد المتابعة؟'))return;
+                        const hidden=getHiddenNotificationIds();
+                        visibleRows.forEach(row=>{
+                            const title=row.querySelector('button[title="إخفاء هذا الإشعار من قائمتك فقط"]');
+                            const itemId=title&&title.dataset.notificationId;
+                            if(itemId)hidden.add(itemId);
+                        });
+                        // استخدم معرّفات العناصر المخزنة على أزرار الحذف لتجنب أي حذف عام.
+                        saveHiddenNotificationIds(hidden);
+                        refresh(false);
+                        status.textContent='تم إخفاء جميع الإشعارات من قائمتك فقط.';
                     });
-                    updateDeleteAllVisibility();
-                    root.addEventListener('toggle',()=>{if(root.open){updateDeleteAllVisibility();refresh(true);}});
+                    root.addEventListener('toggle',()=>{if(root.open)refresh(true);});
                     document.addEventListener('click',e=>{if(root.open&&!root.contains(e.target))root.removeAttribute('open');});
                     document.addEventListener('keydown',e=>{if(e.key==='Escape'&&root.open)root.removeAttribute('open');});
                     refresh(true);
