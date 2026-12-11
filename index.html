@@ -533,9 +533,8 @@
                                 const m=e.data;if(!m||m.type!=='siteNotificationResult'||m.nonce!==nonce)return;
                                 m.result&&m.result.success?finish(true,m.result):finish(false,new Error(m.result&&m.result.message||'تعذر تحديث الإشعار.'));
                             };
-                            const timer=setTimeout(()=>finish(false,new Error('لم يصل تأكيد تحديث الإشعار.')),20000);
+                            const timer=setTimeout(()=>finish(false,new Error('لم يصل تأكيد تحديث الإشعار.')),90000);
                             window.addEventListener('message',onMessage);
-                            frame.addEventListener('load',()=>setTimeout(()=>{if(!settled)finish(true,{success:true,submitted:true});},900),{once:true});
                             document.body.append(frame,form);form.submit();
                         });
                     }
