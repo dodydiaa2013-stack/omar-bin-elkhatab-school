@@ -1128,7 +1128,7 @@ function createPhotoAlbum(p) {
       title: "ألبوم صور جديد",
       description: "تم نشر ألبوم صور جديد بعنوان " + String(metadata.title || title).slice(0, 80) + ".",
       contentType: "image",
-      target: { tabId: "alerts" }
+      target: { tabId: "alerts", albumId: albumFolder.getId(), categoryId: categoryId }
     });
 
     return photoAlbumPostMessage(p, {
@@ -1269,7 +1269,7 @@ function uploadPhotoAlbumImage(p) {
       title: "صور جديدة في ألبومات المدرسة",
       description: "تمت إضافة صور جديدة إلى ألبوم " + String(albumFolder.getName()).slice(0, 80) + ".",
       contentType: "image",
-      target: { tabId: "alerts" }
+      target: { tabId: "alerts", albumId: albumFolder.getId(), mediaId: file.getId() }
     });
 
     return photoAlbumPostMessage(p, {
@@ -1411,7 +1411,7 @@ function replacePhotoAlbumImage(p) {
       title: "تحديث صور ألبومات المدرسة",
       description: "تم استبدال صورة في ألبوم " + String(albumFolder.getName()).slice(0, 80) + ".",
       contentType: "image",
-      target: { tabId: "alerts" }
+      target: { tabId: "alerts", albumId: albumFolder.getId(), mediaId: newFile.getId() }
     });
 
     return photoAlbumPostMessage(p, {
@@ -1567,7 +1567,7 @@ function uploadPhotoAlbumVideo(p) {
       title: "فيديو جديد في معرض المدرسة",
       description: "تم نشر فيديو جديد ضمن ألبوم " + String(album.getName()).slice(0, 80) + ".",
       contentType: "video",
-      target: { tabId: "alerts" }
+      target: { tabId: "alerts", albumId: album.getId(), mediaId: savedFile.getId() }
     });
 
     return photoAlbumPostMessage(p, {
@@ -2631,6 +2631,16 @@ function uploadScheduleImage(p) {
 
     console.log("تشخيص رفع الفصل " + className + ": " + JSON.stringify(timings));
     console.log("إجمالي زمن العملية: " + (Date.now() - startedAt) + " ms");
+
+    // تحرير القفل قبل إنشاء الإشعار لأن مخزن الإشعارات يستخدم ScriptLock نفسه.
+    if (lockAcquired) { lock.releaseLock(); lockAcquired = false; }
+    publishNotificationSafely_({
+      idempotencyKey: "class-schedule:" + newFile.getId(),
+      title: "قائمة فصل دراسي جديدة",
+      description: "تم نشر قائمة الفصل " + className + ".",
+      contentType: "schedule",
+      target: { tabId: "schedules", className: className, elementId: "schedule-card-" + className.replace("/", "-") }
+    });
 
     return scheduleUploadPostMessage(p, result);
 
@@ -4935,6 +4945,15 @@ function uploadSecondGradeScheduleImage(p) {
     console.log("تشخيص رفع الفصل " + className + ": " + JSON.stringify(timings));
     console.log("إجمالي زمن العملية: " + (Date.now() - startedAt) + " ms");
 
+    if (lockAcquired) { lock.releaseLock(); lockAcquired = false; }
+    publishNotificationSafely_({
+      idempotencyKey: "second-grade-schedule:" + newFile.getId(),
+      title: "قائمة فصل جديدة للصف الثاني",
+      description: "تم نشر قائمة الفصل " + className + ".",
+      contentType: "schedule",
+      target: { tabId: "schedules", className: className, elementId: "second-grade-schedule-card-" + className.replace("/", "-") }
+    });
+
     return secondGradeScheduleUploadPostMessage(p, result);
 
   } catch (error) {
@@ -6618,7 +6637,7 @@ function uploadExamScheduleImage(p) {
       title: "جدول امتحانات جديد",
       description: "تم نشر جدول امتحانات جديد للصف " + grade + ".",
       contentType: "exam",
-      target: { tabId: "exam-schedules" }
+      target: { tabId: "exam-schedules", grade: grade, elementId: grade === "second" ? "exam-second-grade-images" : "exam-first-grade-images" }
     });
 
     return examSchedulePostMessage_(p, {
