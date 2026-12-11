@@ -459,16 +459,80 @@
                     </p>
                 </div>
             </div>
-            <!-- Quick Stats/Motto -->
-            <div class="w-full md:w-auto flex items-center justify-center gap-3 md:gap-6 bg-navy/60 p-2 md:p-3 rounded-xl border border-slate-600">
-                <div class="text-center px-1 md:px-2">
-                    <div data-page-edit-id="motto-tablet-title" class="text-gold font-bold text-sm md:text-lg">التابلت المدرسي</div>
-                    <div data-page-edit-id="motto-tablet-description" class="text-[10px] md:text-xs text-slate-300">منظومة رقمية حديثة</div>
-                </div>
-                <div class="h-8 w-px bg-slate-600"></div>
-                <div class="text-center px-1 md:px-2">
-                    <div data-page-edit-id="motto-dev-title" class="text-gold font-bold text-sm md:text-lg">قسم التطوير</div>
-                    <div data-page-edit-id="motto-dev-description" class="text-[10px] md:text-xs text-slate-300">دعم تقني متكامل</div>
+            <!-- Notification bell preview: visual-only demo, not connected to Apps Script yet -->
+            <div class="w-full md:w-auto flex items-center justify-center gap-2">
+                <style>
+                    #siteNotificationsPreview > summary,
+                    #siteNotificationsPreview > summary:focus,
+                    #siteNotificationsPreview > summary:focus-visible,
+                    #siteNotificationsPreview > summary:active {
+                        outline: none !important;
+                        box-shadow: none !important;
+                        border-color: transparent !important;
+                    }
+                </style>
+                <details id="siteNotificationsPreview" class="relative shrink-0">
+                    <summary aria-label="فتح إشعارات الموقع" title="الإشعارات" class="relative list-none cursor-pointer w-10 h-10 md:w-11 md:h-11 flex items-center justify-center text-gold transition focus:outline-none focus:ring-0 focus-visible:outline-none [&::-webkit-details-marker]:hidden">
+                        <span aria-hidden="true" style="display:block;font-family:Arial,sans-serif;font-size:23px;line-height:1;color:#F4C542">🔔</span>
+                        <span aria-hidden="true" title="يوجد إشعار جديد" style="position:absolute;top:5px;left:3px;width:8px;height:8px;border-radius:50%;background:#ef4444;border:1.5px solid #0B132B;box-shadow:0 0 0 2px rgba(239,68,68,.16)"></span>
+                        
+                    </summary>
+                    <div dir="rtl" style="position:absolute;left:0;top:100%;margin-top:12px;width:320px;max-width:calc(100vw - 2rem);background:#ffffff;color:#172033;border:1px solid #dbe2ea;border-radius:14px;overflow:hidden;box-shadow:0 16px 40px rgba(0,0,0,.24);z-index:9999;font-family:Arial,sans-serif">
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:#0B132B;color:#ffffff;padding:14px 15px">
+                            <strong style="display:block;font-size:16px;line-height:1.5;font-weight:800;color:#ffffff">الإشعارات</strong>
+                            <span style="display:inline-block;white-space:nowrap;border-radius:999px;background:#F4C542;color:#172033;padding:5px 10px;font-size:12px;line-height:1.4;font-weight:800">٣ إشعارات جديدة</span>
+                        </div>
+                        <a href="#alerts" onclick="event.preventDefault(); this.closest('details').removeAttribute('open'); switchTab('alerts')" style="display:flex;align-items:flex-start;gap:11px;padding:13px 14px;text-decoration:none;color:#172033;background:#ffffff;border-bottom:1px solid #e8edf2">
+                            <span style="width:36px;height:36px;flex:none;border-radius:9px;background:#fff7e6;color:#a16207;display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-images" aria-hidden="true"></i></span>
+                            <span style="display:block;min-width:0;flex:1">
+                                <strong style="display:block;font-size:14px;line-height:1.6;font-weight:800;color:#172033">ألبوم صور جديد</strong>
+                                <span style="display:block;margin-top:3px;font-size:13px;line-height:1.7;font-weight:400;color:#526071">تمت إضافة صور جديدة إلى معرض المدرسة.</span>
+                            </span>
+                        </a>
+                        <a href="#exam-schedules" onclick="event.preventDefault(); this.closest('details').removeAttribute('open'); switchTab('exam-schedules')" style="display:flex;align-items:flex-start;gap:11px;padding:13px 14px;text-decoration:none;color:#172033;background:#ffffff;border-bottom:1px solid #e8edf2">
+                            <span style="width:36px;height:36px;flex:none;border-radius:9px;background:#eff6ff;color:#1d4ed8;display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-calendar-days" aria-hidden="true"></i></span>
+                            <span style="display:block;min-width:0;flex:1">
+                                <strong style="display:block;font-size:14px;line-height:1.6;font-weight:800;color:#172033">جدول امتحانات جديد</strong>
+                                <span style="display:block;margin-top:3px;font-size:13px;line-height:1.7;font-weight:400;color:#526071">تم نشر جدول امتحانات أحد الصفوف.</span>
+                            </span>
+                        </a>
+                        <a href="#alerts" onclick="event.preventDefault(); this.closest('details').removeAttribute('open'); switchTab('alerts')" style="display:flex;align-items:flex-start;gap:11px;padding:13px 14px;text-decoration:none;color:#172033;background:#ffffff;border-bottom:1px solid #e8edf2">
+                            <span style="width:36px;height:36px;flex:none;border-radius:9px;background:#f0f9ff;color:#0369a1;display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-circle-play" aria-hidden="true"></i></span>
+                            <span style="display:block;min-width:0;flex:1">
+                                <strong style="display:block;font-size:14px;line-height:1.6;font-weight:800;color:#172033">فيديو جديد</strong>
+                                <span style="display:block;margin-top:3px;font-size:13px;line-height:1.7;font-weight:400;color:#526071">تمت إضافة فيديو إلى قسم الأنشطة.</span>
+                            </span>
+                        </a>
+                        <button type="button" onclick="this.closest('details').removeAttribute('open'); switchTab('alerts')" style="display:block;width:100%;padding:13px;text-align:center;background:#f8fafc;color:#172033;font-size:14px;line-height:1.5;font-weight:800;border:0;cursor:pointer">عرض كل الإشعارات</button>
+                    </div>
+                </details>
+                <script>
+                    (() => {
+                        const notifications = document.getElementById('siteNotificationsPreview');
+                        if (!notifications || notifications.dataset.outsideCloseBound === 'true') return;
+                        notifications.dataset.outsideCloseBound = 'true';
+                        document.addEventListener('click', (event) => {
+                            if (notifications.open && !notifications.contains(event.target)) {
+                                notifications.removeAttribute('open');
+                            }
+                        });
+                        document.addEventListener('keydown', (event) => {
+                            if (event.key === 'Escape' && notifications.open) {
+                                notifications.removeAttribute('open');
+                            }
+                        });
+                    })();
+                </script>
+                <div class="w-full md:w-auto flex-1 md:flex-none items-center justify-center gap-3 md:gap-6 bg-navy/60 p-2 md:p-3 rounded-xl border border-slate-600 flex">
+                    <div class="text-center px-1 md:px-2">
+                        <div data-page-edit-id="motto-tablet-title" class="text-gold font-bold text-sm md:text-lg">التابلت المدرسي</div>
+                        <div data-page-edit-id="motto-tablet-description" class="text-[10px] md:text-xs text-slate-300">منظومة رقمية حديثة</div>
+                    </div>
+                    <div class="h-8 w-px bg-slate-600"></div>
+                    <div class="text-center px-1 md:px-2">
+                        <div data-page-edit-id="motto-dev-title" class="text-gold font-bold text-sm md:text-lg">قسم التطوير</div>
+                        <div data-page-edit-id="motto-dev-description" class="text-[10px] md:text-xs text-slate-300">دعم تقني متكامل</div>
+                    </div>
                 </div>
             </div>
         </div>
