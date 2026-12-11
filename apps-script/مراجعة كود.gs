@@ -2257,7 +2257,7 @@ function publishExternalResultNotification_(p) {
   const fingerprint = String(p.fingerprint || "");
   const signature = String(p.signature || "");
   const timestampNumber = Number(timestamp);
-  if (!/^\\d{13}$/.test(timestamp) || !Number.isFinite(timestampNumber) ||
+  if (!/^\d{13}$/.test(timestamp) || !Number.isFinite(timestampNumber) ||
       Math.abs(Date.now() - timestampNumber) > 5 * 60 * 1000) {
     throw new Error("انتهت صلاحية طلب إشعار النتائج.");
   }
