@@ -229,38 +229,3 @@ function publishNotificationSafely_(data) {
     return {success:false,notificationSkipped:true};
   }
 }
-
-
-// حذف جميع الإشعارات المنشورة، بصلاحية إدارة مزدوجة فقط.
-function deleteAllNotifications(data) {
-  data = data || {};
-
-  const token = String(data.token || "").trim();
-  const adminSessionToken = String(data.adminSessionToken || "").trim();
-
-  if (!token || token.length > 10000 ||
-      !adminSessionToken || adminSessionToken.length > 256) {
-    throw new Error("بيانات صلاحية الإدارة غير مكتملة.");
-  }
-
-  // لا يكفي إخفاء الزر في الواجهة؛ يجب التحقق من الصلاحية على الخادم.
-  verifyAdminToken(token);
-  verifyAdminSession(adminSessionToken);
-
-  const lock = LockService.getScriptLock();
-  lock.waitLock(20000);
-
-  try {
-    const store = readNotificationsStore_();
-    const deletedCount = store.notifications.length;
-
-    if (deletedCount > 0) {
-      store.notifications = [];
-      writeNotificationsStore_(store);
-    }
-
-    return {success:true, deletedCount:deletedCount};
-  } finally {
-    lock.releaseLock();
-  }
-}
