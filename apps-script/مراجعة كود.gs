@@ -7331,6 +7331,10 @@ function saveImportantServices_(p) {
     }
     const validated = validateImportantServicesSettings_(parsed);
 
+    const isGoogleFormUrl_ = function(url) {
+      return /^https:\/\/(?:forms\.gle\/|docs\.google\.com\/forms(?:\/|$)|forms\.google\.com\/)/i.test(String(url || "").trim());
+    };
+
     // قارن الروابط المنشورة السابقة بالجديدة؛ لا نرسل إشعارًا بسبب الترتيب أو الوصف أو الحذف.
     const lock = LockService.getScriptLock();
     lock.waitLock(20000);
@@ -7359,12 +7363,16 @@ function saveImportantServices_(p) {
       });
 
       newlyPublishedForms = validated.items.filter(function(item) {
-        if (!item || item.category !== "forms" || item.visible !== true || !item.url) return false;
+        if (!item || item.visible !== true || !item.url) return false;
+        const isForm = item.category === "forms" || isGoogleFormUrl_(item.url);
+        if (!isForm) return false;
         const old = previousVisible.get(String(item.id));
-        return !old || old.category !== "forms" || old.url !== String(item.url);
+        const wasForm = old && (old.category === "forms" || isGoogleFormUrl_(old.url));
+        return !wasForm || old.url !== String(item.url);
       });
       newlyPublishedLinks = validated.items.filter(function(item) {
-        if (!item || item.category !== "links" || item.visible !== true || !item.url) return false;
+        if (!item || item.category !== "links" || item.visible !== true || !item.url ||
+            isGoogleFormUrl_(item.url)) return false;
         const old = previousVisible.get(String(item.id));
         return !old || old.category !== "links" || old.url !== String(item.url);
       });
@@ -7374,7 +7382,6 @@ function saveImportantServices_(p) {
       if (lock.hasLock()) lock.releaseLock();
     }
 
-    // إشعار مستقل لكل نموذج جديد أو لكل رابط نموذج تم تغييره ونشره.
     newlyPublishedForms.forEach(function(item) {
       const formFingerprint = Utilities.base64EncodeWebSafe(
         Utilities.computeDigest(
@@ -7392,7 +7399,6 @@ function saveImportantServices_(p) {
       });
     });
 
-    // إشعار واحد عند نشر رابط خدمة جديد/تغيير وجهته، وليس عند الترتيب أو الوصف أو الحذف.
     if (newlyPublishedLinks.length) {
       const linksFingerprint = Utilities.base64EncodeWebSafe(
         Utilities.computeDigest(
