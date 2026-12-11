@@ -585,6 +585,22 @@
                                 return;
                             }catch(error){status.textContent=error.message||'تعذر فتح المحتوى المرتبط بالإشعار.';return;}
                         }
+                        if(tab==='tablet'&&target.mediaId){
+                            try{
+                                const images=await fetchTabletGalleryImages();
+                                await renderTabletGallery(images);
+                                const mediaId=String(target.mediaId);
+                                setTimeout(()=>{
+                                    const cards=Array.from(document.querySelectorAll('#tabletGallery [data-notification-media-id]'));
+                                    const card=cards.find(el=>el.dataset.notificationMediaId===mediaId);
+                                    if(!card)return;
+                                    card.scrollIntoView({behavior:'smooth',block:'center'});
+                                    const opener=card.querySelector('button');
+                                    if(opener)opener.click();
+                                },120);
+                                return;
+                            }catch(error){status.textContent=error.message||'تعذر فتح النشرة المرتبطة بالإشعار.';return;}
+                        }
                         const id=String(target.elementId||target.anchorId||'');
                         if(id)setTimeout(()=>{
                             const el=document.getElementById(id);
@@ -4816,6 +4832,10 @@ async function renderTabletGallery(imagesOverride) {
                 : '';
 
             const div = document.createElement('div');
+            if (fileId) {
+                div.id = 'tablet-gallery-image-' + fileId;
+                div.dataset.notificationMediaId = String(fileId);
+            }
             div.className = 'relative group rounded-xl overflow-hidden border border-slate-200 shadow-sm bg-slate-100';
 
             const imagePreview = document.createElement('button');
