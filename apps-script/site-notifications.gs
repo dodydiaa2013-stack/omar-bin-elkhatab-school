@@ -3,7 +3,7 @@ const NOTIFICATIONS_FILE_PROP_ = "SITE_NOTIFICATIONS_FILE_ID_V1";
 const NOTIFICATIONS_FOLDER_MARKER_ = "OBK_SITE_NOTIFICATIONS_FOLDER_V1";
 const NOTIFICATIONS_FILE_MARKER_ = "OBK_SITE_NOTIFICATIONS_DATA_V1";
 const NOTIFICATIONS_MAX_ITEMS_ = 30;
-const NOTIFICATIONS_MAX_JSON_CHARS_ = 120000;
+const NOTIFICATIONS_MAX_JSON_CHARS_ = 2000000;
 const NOTIFICATIONS_ALLOWED_TABS_ = ["home","results","leaders","tablet","schedules","exam-schedules","alerts","student-queries","important-services"];
 
 function getNotificationsStoreFolder_() {
@@ -146,7 +146,7 @@ function markNotificationRead(data) {
     if (!Array.isArray(item.readBy)) item.readBy=[];
     if (!item.readBy.includes(visitorId)) {
       item.readBy.push(visitorId);
-      if (item.readBy.length>2000) item.readBy=item.readBy.slice(-2000);
+      if (item.readBy.length>1000) item.readBy=item.readBy.slice(-1000);
       writeNotificationsStore_(store);
     }
     return {success:true,notificationId:notificationId};
@@ -164,7 +164,7 @@ function markAllNotificationsRead(data) {
       if (!Array.isArray(item.readBy)) item.readBy=[];
       if (!item.readBy.includes(visitorId)) {
         item.readBy.push(visitorId);
-        if (item.readBy.length>2000) item.readBy=item.readBy.slice(-2000);
+        if (item.readBy.length>1000) item.readBy=item.readBy.slice(-1000);
       }
     });
     writeNotificationsStore_(store);
