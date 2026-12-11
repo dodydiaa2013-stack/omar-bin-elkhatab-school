@@ -2325,6 +2325,127 @@ function doPost(e) {
   }
 }
 
+function uploadGalleryImage(p) {
+  p = p || {};
+
+  const nonce = String(p.nonce || "");
+  const validNonce = /^[A-Za-z0-9_-]{10,120}$/.test(nonce);
+  const lock = LockService.getScriptLock();
+  let lockAcquired = false;
+
+  try {
+    if (!validNonce) {
+      throw new Error("رقم طلب الرفع غير صالح.");
+    }
+
+    const token = p.token || "";
+    const fileName = getSafeFileName(p.fileName);
+    const mimeType = p.mimeType || "";
+    const data = p.data || "";
+
+    if (!token || !data) {
+      throw new Error("بيانات الرفع غير مكتملة");
+    }
+
+    verifyAdminToken(token);
+    verifyAdminSession(p.adminSessionToken || "");
+
+    // منع إنشاء ملف مكرر لنفس الطلب.
+    lock.waitLock(25000);
+    lockAcquired = true;
+    cleanupOldGalleryUploadResults_();
+    const props = PropertiesService.getScriptProperties();
+    const resultKey = "GALLERY_UPLOAD_RESULT_" + nonce;
+    const previous = props.getProperty(resultKey);
+
+    if (previous) {
+      const saved = JSON.parse(previous);
+
+      if (
+        saved.savedAt &&
+        Date.now() - saved.savedAt < 10 * 60 * 1000
+      ) {
+        return galleryUploadPostMessage(p, saved.result);
+      }
+
+      props.deleteProperty(resultKey);
+    }
+
+    const bytes = decodeImageData(data, mimeType);
+    const blob = Utilities.newBlob(bytes, mimeType, fileName);
+    const file = getFolder().createFile(blob);
+
+    setPublicImage(file);
+
+    const result = {
+      success: true,
+      message: "تم رفع الصورة وحفظها بنجاح",
+      fileName: file.getName(),
+      fileId: file.getId(),
+      image: {
+        id: file.getId(),
+        name: file.getName(),
+        url: getImageUrl(file.getId())
+      },
+      time: new Date().toISOString()
+    };
+
+    // حفظ نتيجة الطلب قبل إرسال تأكيد المتصفح.
+    props.setProperty(
+      resultKey,
+      JSON.stringify({
+        savedAt: Date.now(),
+        result: result
+      })
+    );
+
+    
+    // يُسجل الإشعار بعد حفظ الصورة وضبط صلاحية عرضها بنجاح.
+    publishNotificationSafely_({
+      idempotencyKey: "gallery-image:" + file.getId(),
+      title: "صورة جديدة في معرض الأنشطة",
+      description: "تم نشر صورة جديدة في معرض أنشطة المدرسة.",
+      contentType: "image",
+      target: {
+        tabId: "tablet",
+        mediaId: file.getId(),
+        elementId: "tablet-gallery-image-" + file.getId()
+      }
+    });
+
+    return galleryUploadPostMessage(p, result);
+
+  } catch (error) {
+    const result = {
+      success: false,
+      message: error.message || "تعذر رفع الصورة"
+    };
+
+    // حفظ نتيجة الفشل أيضًا لمنع إعادة تنفيذ الطلب نفسه.
+    if (lockAcquired && validNonce) {
+      try {
+        PropertiesService.getScriptProperties().setProperty(
+          "GALLERY_UPLOAD_RESULT_" + nonce,
+          JSON.stringify({
+            savedAt: Date.now(),
+            result: result
+          })
+        );
+      } catch (saveError) {
+        console.error("تعذر حفظ نتيجة الرفع: " + saveError.message);
+      }
+    }
+
+    return galleryUploadPostMessage(p, result);
+
+  } finally {
+    if (lockAcquired) {
+      lock.releaseLock();
+    }
+  }
+}
+
+
 function replaceGalleryImage(p) {
   p = p || {};
 
