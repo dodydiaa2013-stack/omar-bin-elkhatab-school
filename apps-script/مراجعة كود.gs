@@ -2279,7 +2279,7 @@ function publishExternalResultNotification_(p) {
   cache.put(replayKey, "1", 600);
 
   return publishNotification({
-    idempotencyKey: "external-results:" + eventType + ":" + fingerprint,
+    idempotencyKey: "external-results:" + eventType + ":" + nonce,
     title: event.title,
     description: event.description,
     contentType: event.contentType,
