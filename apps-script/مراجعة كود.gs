@@ -1406,6 +1406,14 @@ function replacePhotoAlbumImage(p) {
     // حذف الصورة القديمة بعد نجاح إنشاء الجديدة.
     oldFile.setTrashed(true);
 
+    publishNotificationSafely_({
+      idempotencyKey: "album-image-replacement:" + newFile.getId(),
+      title: "تحديث صور ألبومات المدرسة",
+      description: "تم استبدال صورة في ألبوم " + String(albumFolder.getName()).slice(0, 80) + ".",
+      contentType: "image",
+      target: { tabId: "alerts" }
+    });
+
     return photoAlbumPostMessage(p, {
       success: true,
       message: "تم استبدال الصورة بنجاح",
