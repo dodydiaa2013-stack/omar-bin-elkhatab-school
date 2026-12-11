@@ -2420,7 +2420,21 @@ function replaceGalleryImage(p) {
       savedAt: Date.now(),
       result: result
     }));
-   
+
+    // تحرير القفل قبل إنشاء الإشعار؛ لأن مخزن الإشعارات يستخدم ScriptLock نفسه.
+    if (lockAcquired) {
+      lock.releaseLock();
+      lockAcquired = false;
+    }
+
+    publishNotificationSafely_({
+      idempotencyKey: "gallery-replacement:" + newFile.getId(),
+      title: "تحديث صور معرض المدرسة",
+      description: "تم تحديث صورة في معرض الأخبار والصور والأنشطة.",
+      contentType: "image",
+      target: { tabId: "alerts" }
+    });
+
     return galleryUploadPostMessage(p, result);
 
   } catch (error) {
