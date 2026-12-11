@@ -1790,6 +1790,21 @@ function doGet(e) {
     catch (error) { return outputWithCallback({success:false,message:error.message||"تعذر حساب الإشعارات غير المقروءة."},p.callback); }
   }
 
+  // صورة خدمة منشورة: تُقرأ من Drive الخاص عبر الخادم بعد التحقق من النشر.
+  if (action === "importantServiceImage") {
+    try {
+      return outputWithCallback(
+        getImportantServiceImageForPublic_(p.fileId),
+        p.callback
+      );
+    } catch (error) {
+      return outputWithCallback({
+        success: false,
+        message: error && error.message ? error.message : "تعذر تحميل صورة الخدمة."
+      }, p.callback);
+    }
+  }
+
   // روابط وخدمات إلكترونية هامة — قراءة الخدمات المنشورة للزوار
   if (action === "importantServices") {
     try {
@@ -7441,6 +7456,38 @@ function readImportantServicesSettings_() {
     if (lock.hasLock()) lock.releaseLock();
   }
 }
+
+function getImportantServiceImageForPublic_(fileId) {
+  fileId = String(fileId || "").trim();
+  if (!/^[A-Za-z0-9_-]{20,}$/.test(fileId)) {
+    throw new Error("معرّف صورة الخدمة غير صالح.");
+  }
+
+  // لا نُقدّم إلا صورة مرتبطة بخدمة منشورة للزوار حاليًا.
+  const publicResult = getImportantServicesPublic_();
+  const isPublished = publicResult.settings.items.some(function(item) {
+    return item && item.visible === true &&
+      item.customImage && item.customImage.source === "drive" &&
+      String(item.customImage.fileId || "") === fileId;
+  });
+  if (!isPublished) {
+    throw new Error("الصورة غير مرتبطة بخدمة منشورة.");
+  }
+
+  const file = getImportantServicesImageFile_(fileId);
+  const blob = file.getBlob();
+  const bytes = blob.getBytes();
+  if (!bytes || !bytes.length || bytes.length > IMPORTANT_SERVICES_IMAGE_MAX_BYTES_) {
+    throw new Error("حجم صورة الخدمة غير صالح.");
+  }
+
+  return {
+    success: true,
+    mimeType: file.getMimeType(),
+    data: Utilities.base64Encode(bytes)
+  };
+}
+
 
 function getImportantServicesPublic_() {
   const settings = readImportantServicesSettings_();
