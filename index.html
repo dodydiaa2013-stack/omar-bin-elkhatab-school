@@ -8986,9 +8986,9 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       const details = forms.map((item, index) => {
         const description = item.description ? ' — ' + item.description : '';
         const link = item.url || item.embedUrl;
-        return (index + 1) + '. ' + item.title + description + (link ? '\\nالرابط: ' + link : '');
+        return (index + 1) + '. ' + item.title + description + (link ? '\nالرابط: ' + link : '');
       });
-      return { text: 'النماذج الإلكترونية المنشورة حاليًا (' + forms.length + '):\\n' + details.join('\\n\\n'), tab: 'important-services', label: 'النماذج الإلكترونية', sourceLabel: 'قائمة النماذج المنشورة', confidence: 'مرتفع' };
+      return { text: 'النماذج الإلكترونية المنشورة حاليًا (' + forms.length + '):\n' + details.join('\n\n'), tab: 'important-services', label: 'النماذج الإلكترونية', sourceLabel: 'قائمة النماذج المنشورة', confidence: 'مرتفع' };
     }
 
     const address = document.querySelector('[data-page-edit-id="footer-school-address"]')?.innerText?.trim();
