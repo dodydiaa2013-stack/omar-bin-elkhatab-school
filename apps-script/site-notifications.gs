@@ -73,6 +73,8 @@ function getNotificationTarget(target) {
   if (NOTIFICATIONS_ALLOWED_TABS_.includes(tabId)) safe.tabId = tabId;
   const elementId = String(value.elementId || value.anchorId || "").trim();
   if (elementId && /^[A-Za-z0-9_-]{1,120}$/.test(elementId)) safe.elementId = elementId;
+  const pageEditId = String(value.pageEditId || "").trim();
+  if (pageEditId && /^[A-Za-z0-9_-]{1,200}$/.test(pageEditId)) safe.pageEditId = pageEditId;
   // معرفات المحتوى الداخلي تسمح فقط بأحرف ومعرّفات Google Drive الآمنة.
   ["albumId","mediaId","imageId","categoryId","serviceId"].forEach(function(key) {
     const id = String(value[key] || "").trim();
