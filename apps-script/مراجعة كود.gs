@@ -1925,11 +1925,6 @@ function doPost(e) {
       return notificationPostMessage_(p, markAllNotificationsRead(p));
     }
 
-    if (action === "deleteAllNotifications") {
-      assertNotificationPostRequest_(p);
-      return notificationPostMessage_(p, deleteAllNotifications(p));
-    }
-
     if (action === "adminLogin") {
       return adminLogin(p);
     }
@@ -2096,7 +2091,7 @@ function doPost(e) {
     });
 
   } catch (error) {
-    if (action === "markNotificationRead" || action === "markAllNotificationsRead" || action === "deleteAllNotifications") {
+    if (action === "markNotificationRead" || action === "markAllNotificationsRead") {
       return notificationPostMessage_(p, {success:false,message:error.message||"تعذر تحديث الإشعار."});
     }
 
