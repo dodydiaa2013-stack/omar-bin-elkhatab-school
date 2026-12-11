@@ -8888,7 +8888,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       const tab = String(tabElement.id || '').replace(/^content-/, '');
       if (!tab) return null;
       const nav = document.getElementById('tab-' + tab);
-      const publicHeadings = Array.from(tabElement.querySelectorAll('h1,h2,h3,h4'))
+      const publicHeadings = Array.from(tabElement.querySelectorAll('h1,h2,h3,h4,h5,h6'))
         .filter(isPublicKnowledgeElement)
         .map(element => String(element.innerText || element.textContent || '').replace(/\s+/g, ' ').trim())
         .filter(Boolean);
