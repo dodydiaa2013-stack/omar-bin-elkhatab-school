@@ -8923,6 +8923,41 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     knowledgeObserver.observe(knowledgeRoot, { childList: true, subtree: true, characterData: true });
   }
 
+  // أجب عن الأسئلة التي لها مصدر محدد قبل البحث النصي العام؛ لا تستبدل المطلوب بنبذة عشوائية.
+  function answerSpecificSiteQuestion(question) {
+    const q = normalize(question);
+    if (/^(افتح|افتحلي|اذهب|روح|وديني|انتقل|اعرض القسم)/.test(q)) return null;
+
+    const asksPrincipalMessage = /(كلمه).*(مدير|مدرسه)|((مدير|مدرسه).*(كلمه))/.test(q);
+    if (asksPrincipalMessage) {
+      const messageElement = document.querySelector('.principal-message-text[data-page-edit-id="principal-message"]') ||
+        document.querySelector('[data-page-edit-id="principal-message"]');
+      const message = String(messageElement?.innerText || messageElement?.textContent || '').replace(/\s+/g, ' ').trim();
+      const nameElement = document.querySelector('[data-page-edit-id="principal-name"]');
+      const name = String(nameElement?.innerText || nameElement?.textContent || '').trim();
+      if (!message) {
+        return { text: 'لم أتمكن من العثور على نص كلمة مدير المدرسة في المحتوى المحمّل حاليًا بالموقع.', tab: 'home', label: 'كلمة مدير المدرسة', sourceLabel: 'قسم كلمة مدير المدرسة', confidence: 'غير متاح' };
+      }
+      return { text: 'كلمة مدير المدرسة' + (name ? ' ' + name : '') + ':\n' + message, tab: 'home', label: 'كلمة مدير المدرسة', sourceLabel: 'النص المنشور لكلمة مدير المدرسة', confidence: 'مرتفع' };
+    }
+
+    const asksContact = /(تواصل|التواصل|اتصل|رابط.*(مدرسه|تواصل)|(مدرسه|تواصل).*(رابط|وسيله))/.test(q);
+    if (asksContact) {
+      const section = document.getElementById('home-contact');
+      const form = section?.querySelector('form');
+      const directLinks = section ? Array.from(section.querySelectorAll('a[href^="tel:"],a[href^="mailto:"]')) : [];
+      if (directLinks.length) {
+        const links = directLinks.map(link => (link.innerText || link.textContent || link.href).trim()).filter(Boolean);
+        return { text: 'وسائل التواصل المنشورة: ' + links.join('، '), tab: 'home', label: 'التواصل مع المدرسة', sourceLabel: 'روابط التواصل المنشورة', confidence: 'مرتفع' };
+      }
+      if (form) {
+        return { text: 'نعم، يوجد قسم «تواصل معنا» في أسفل الصفحة الرئيسية، ويحتوي على نموذج لإرسال استفسارك إلى المدرسة. لا يظهر في الموقع رابط هاتف أو بريد مباشر منشور؛ استخدم نموذج التواصل الموجود بالقسم.', tab: 'home', label: 'التواصل مع المدرسة', sourceLabel: 'نموذج التواصل بالصفحة الرئيسية', confidence: 'مرتفع', scrollTarget: 'home-contact' };
+      }
+      return { text: 'لم أجد وسيلة تواصل مباشرة أو نموذج تواصل ظاهرًا في المحتوى الحالي للموقع.', tab: 'home', label: 'التواصل مع المدرسة', sourceLabel: 'محتوى الصفحة الرئيسية', confidence: 'غير متاح' };
+    }
+    return null;
+  }
+
   function answerLiveQuestion(question) {
     const q = normalize(question);
     const address = document.querySelector('[data-page-edit-id="footer-school-address"]')?.innerText?.trim();
@@ -8947,7 +8982,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       return { text: mission ? 'رسالة المدرسة: ' + mission : 'رسالة المدرسة غير ظاهرة حاليًا في الموقع.', tab: 'home', label: 'رؤية ورسالة المدرسة' };
     }
     if (/(كلمه|كلمة).*(مدير|المدرسه)|((مدير|المدرسه).*(كلمه|كلمة))/.test(q)) {
-      return { text: principalMessage ? 'كلمة مدير المدرسة ' + (principal || '') + ':\\n' + principalMessage + '\\n\\n' + principalSignature + (principal ? ': ' + principal : '') : 'كلمة مدير المدرسة غير ظاهرة حاليًا في الموقع.', tab: 'home', label: 'كلمة مدير المدرسة' };
+      return { text: principalMessage ? 'كلمة مدير المدرسة ' + (principal || '') + ':\n' + principalMessage + '\\n\\n' + principalSignature + (principal ? ': ' + principal : '') : 'كلمة مدير المدرسة غير ظاهرة حاليًا في الموقع.', tab: 'home', label: 'كلمة مدير المدرسة' };
     }
     const developmentTitle = readPageText('support-responsibles-title') || 'مسؤولو التطوير:';
     const developmentNames = ['support-diaa-name', 'support-mona-name']
@@ -9165,7 +9200,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       }
       if (overview.length) {
         return {
-          text: 'دي نبذة مختصرة عن موقع المدرسة والأقسام المتاحة فيه:\\n' + overview.join('\\n') + '\\n\\nتقدر تسألني عن أي قسم أو تطلب فتحه مباشرة.',
+          text: 'دي نبذة مختصرة عن موقع المدرسة والأقسام المتاحة فيه:\n' + overview.join('\\n') + '\\n\\nتقدر تسألني عن أي قسم أو تطلب فتحه مباشرة.',
           tab: '',
           label: 'نبذة عن الموقع'
         };
@@ -9198,7 +9233,8 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       .sort((a, b) => b.score - a.score || b.matched - a.matched || a.index - b.index);
 
     if (!ranked.length || ranked[0].score < 4 ||
-        (ranked[0].matched === 1 && queryWords.length > 2 && ranked[0].score < 7)) {
+        (ranked[0].matched < 2 && queryWords.length > 2 &&
+          !(phrase.length >= 7 && normalize(ranked[0].text).includes(phrase)))) {
       return 'لم أجد معلومة مؤكدة تجيب عن سؤالك في محتوى الموقع الحالي. جرّب صياغة السؤال بكلمات مختلفة، أو افتح القسم المرتبط بالسؤال.';
     }
 
@@ -9400,6 +9436,12 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
         addSearchAnswer({ ...mediaAnswer, sourceLabel: 'بيانات ألبومات معرض المدرسة', confidence: mediaLevel });
         return;
       }
+    }
+
+    const targetedAnswer = answerSpecificSiteQuestion(resolvedQuestion);
+    if (targetedAnswer) {
+      addSearchAnswer(targetedAnswer);
+      return;
     }
 
     const liveAnswer = answerLiveQuestion(resolvedQuestion);
