@@ -256,7 +256,7 @@ jobs:
           pending_statuses="$(printf '%s' "$status_json" | jq -r '[.statuses[]? | select((.context | test("vercel|netlify|deploy-preview"; "i") | not) and .state != "success")] | length')"
           pending_checks="$(printf '%s' "$checks_json" | jq -r '[.check_runs[]? | select((((.app.slug // "") | test("vercel|netlify"; "i") | not) and (.name | test("vercel|netlify|deploy-preview"; "i") | not)) and (.status != "completed" or (.conclusion != "success" and .conclusion != "neutral" and .conclusion != "skipped")))] | length')"
 
-          # No non-Netlify checks may be pending or failing. An empty list is valid
+          # No required checks may be pending or failing. An empty list is valid
           # because strict payload/HTML/scope validation ran before this PR was opened.
           test "$pending_statuses" = "0"
           test "$pending_checks" = "0"
