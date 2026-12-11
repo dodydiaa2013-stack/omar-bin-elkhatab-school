@@ -3354,6 +3354,24 @@ window.addEventListener('DOMContentLoaded', () => {
             script.src = IMPORTANT_SERVICES_SCRIPT_URL + '?action=importantServices&callback=' + encodeURIComponent(callback) + '&_=' + Date.now();
             document.head.appendChild(script);
         }
+
+        // واجهة قراءة عامة للشات بوت: تجلب الخدمات المنشورة فقط، دون إتاحة أي عملية إدارية.
+        window.refreshImportantServicesForChatbot = async function() {
+            if (!IMPORTANT_SERVICES_SCRIPT_URL) return false;
+            const lastRefresh = Number(window.__schoolChatbotServicesLoadedAt) || 0;
+            const stale = !importantServicesLoaded || Date.now() - lastRefresh > 60000;
+            if (stale && !importantServicesBusy) loadImportantServices(true);
+            const startedAt = Date.now();
+            while (importantServicesBusy && Date.now() - startedAt < 17000) {
+                await new Promise(resolve => setTimeout(resolve, 100));
+            }
+            if (importantServicesLoaded) {
+                window.__schoolChatbotServicesLoadedAt = Date.now();
+                return true;
+            }
+            return false;
+        };
+
         function postImportantServices_(action, settings) {
             return new Promise((resolve,reject)=>{
                 if (!IMPORTANT_SERVICES_SCRIPT_URL) { reject(new Error('رابط خادم الخدمات غير متاح.')); return; }
@@ -8847,7 +8865,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     const seen = new Set();
     for (const element of candidates) {
       const text = String(element.innerText || element.textContent || '').replace(/\s+/g, ' ').trim();
-      if (text.length < 12 || text.length > 1200) continue;
+      if (text.length < 4 || text.length > 1200) continue;
       const tabElement = element.closest('.tab-content');
       const tab = tabElement?.id?.replace(/^content-/, '') || '';
       const section = element.closest('section,article,[data-section]');
@@ -8861,6 +8879,34 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     }
     pageKnowledgeCache = results;
     return results;
+  }
+
+  // خريطة الأقسام تُبنى من تبويبات الصفحة نفسها، ولا تعتمد على قائمة أسماء ثابتة.
+  // نستخدم أسماء التبويبات وعناوينها ووصفها العام، مع تطبيق مرشح المحتوى المنشور نفسه.
+  function getPublicTabCatalog() {
+    return Array.from(document.querySelectorAll('.tab-content[id^="content-"]')).map(tabElement => {
+      const tab = String(tabElement.id || '').replace(/^content-/, '');
+      if (!tab) return null;
+      const nav = document.getElementById('tab-' + tab);
+      const publicHeadings = Array.from(tabElement.querySelectorAll('h1,h2,h3,h4,h5,h6'))
+        .filter(isPublicKnowledgeElement)
+        .map(element => String(element.innerText || element.textContent || '').replace(/\s+/g, ' ').trim())
+        .filter(Boolean);
+      const publicParagraphs = Array.from(tabElement.querySelectorAll('p'))
+        .filter(isPublicKnowledgeElement)
+        .map(element => String(element.innerText || element.textContent || '').replace(/\s+/g, ' ').trim())
+        .filter(text => text.length >= 12);
+      const heading = publicHeadings[0] || '';
+      const navLabel = String(nav?.innerText || nav?.textContent || '').replace(/\s+/g, ' ').trim();
+      const label = navLabel || heading || tab.replace(/-/g, ' ');
+      return {
+        tab,
+        label,
+        heading,
+        summary: publicParagraphs[0] || '',
+        searchText: normalize([tab, label, ...publicHeadings, ...publicParagraphs.slice(0, 3)].join(' '))
+      };
+    }).filter(Boolean);
   }
 
   // أي تحديث في الأقسام العامة يبطل نسخة المعرفة السابقة؛ تُقرأ البيانات الجديدة عند السؤال التالي.
@@ -9103,32 +9149,23 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       return 'محتوى الموقع لم يكتمل تحميله بعد. حاول مرة أخرى بعد فتح الصفحة أو القسم المطلوب.';
     }
 
-    // أسئلة التعريف العام بالموقع تحتاج عرض خريطة مختصرة للأقسام، لا مطابقة كلمة بكلمة.
+    // أسئلة التعريف العام بالموقع تعرض الأقسام المكتشفة فعليًا من الصفحة.
     if (/(فكره|نبذه|عرفني|محتوي|محتويات|اقسام|عن الموقع|الموقع بيقدم|الموقع فيه)/.test(normalizedQuestion)) {
-      const sectionLabels = {
-        home: 'الرئيسية والتواصل مع المدرسة',
-        results: 'نتائج الطلاب وأوائل المدرسة',
-        leaders: 'أوائل المدرسة',
-        tablet: 'التطوير التكنولوجي والتابلت والدعم الفني',
-        schedules: 'قوائم الفصول',
-        'student-queries': 'الاستعلامات الطلابية ومنصة البرمجة وكود الطالب',
-        'exam-schedules': 'جداول الامتحانات',
-        alerts: 'معرض الأخبار والصور والأنشطة'
-      };
-      const order = ['home','results','leaders','tablet','schedules','student-queries','exam-schedules','alerts'];
+      const catalog = getPublicTabCatalog();
       const overview = [];
-      for (const tab of order) {
-        const group = entries.filter(entry => entry.tab === tab);
-        if (!group.length) continue;
+      for (const section of catalog) {
+        const group = entries.filter(entry => entry.tab === section.tab);
         const headings = [...new Set(group.map(entry => entry.heading).filter(Boolean))];
         const usefulHeadings = headings.filter(heading => !group.some(entry => normalize(entry.text) === normalize(heading)));
         const sample = group.find(entry => entry.text && !headings.some(heading => normalize(entry.text) === normalize(heading)));
-        const detail = usefulHeadings.slice(0, 3).join('، ') || (sample ? sample.text.slice(0, 150) : 'معلومات وتعريفات خاصة بالقسم');
-        overview.push('• ' + (sectionLabels[tab] || tab) + ': ' + detail);
+        const detail = usefulHeadings.slice(0, 3).join('، ') ||
+          (sample ? sample.text.slice(0, 150) : section.summary.slice(0, 150)) ||
+          'يضم محتوى وخدمات منشورة للزوار.';
+        overview.push('• ' + section.label + ': ' + detail);
       }
       if (overview.length) {
         return {
-          text: 'دي نبذة مختصرة عن موقع المدرسة والأقسام المتاحة فيه:\\n' + overview.join('\\n') + '\\n\\nتقدر تسألني بعد كده عن أي قسم بالتحديد، أو تطلب معلومة موجودة فيه.',
+          text: 'دي نبذة مختصرة عن موقع المدرسة والأقسام المتاحة فيه:\\n' + overview.join('\\n') + '\\n\\nتقدر تسألني عن أي قسم أو تطلب فتحه مباشرة.',
           tab: '',
           label: 'نبذة عن الموقع'
         };
@@ -9202,6 +9239,21 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     if (/(كيف|ازاي|طريقه)/.test(q) && /(كود الطالب|نتيجه|نتائج|تابلت|دعم)/.test(q)) return null;
 
     // استخدم صيغ الكلمات بعد التطبيع العربي، بما فيها اختلافات الهمزة والتاء المربوطة.
+    // طابق طلب فتح القسم مع فهرس التبويبات المنشور، بما فيها الأقسام التي ستُضاف مستقبلًا.
+    const ignoredTerms = new Set(['افتح','افتحلي','اذهب','روح','وديني','انتقل','اعرض','القسم','قسم','الى','الي','من','فضلك','لي','على']);
+    const queryTerms = [...new Set(words(question).filter(term => term.length >= 3 && !ignoredTerms.has(term)))];
+    const dynamicMatches = getPublicTabCatalog().map(section => {
+      let score = 0;
+      for (const term of queryTerms) {
+        if (section.searchText.includes(term)) score += term.length >= 5 ? 4 : 2;
+      }
+      if (queryTerms.length && section.searchText.includes(queryTerms.join(' '))) score += 5;
+      return { ...section, score };
+    }).sort((a, b) => b.score - a.score);
+    if (dynamicMatches[0] && dynamicMatches[0].score >= 2) {
+      return { tab: dynamicMatches[0].tab, label: dynamicMatches[0].label };
+    }
+
     if (/(جداول|جدول|امتحانات|امتحان)/.test(q)) {
       return { tab: 'exam-schedules', label: 'جداول الامتحانات' };
     }
@@ -9272,6 +9324,13 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       } catch (error) {
         console.warn('[SchoolChatbot] تعذر تحديث معرض التابلت قبل الإجابة:', error);
       }
+    }
+    // حدّث الخدمات الإلكترونية المنشورة عند السؤال عنها أو عند طلب نبذة عامة عن الموقع،
+    // عبر واجهة قراءة عامة آمنة؛ لا يصل الشات بوت إلى دوال الإدارة أو صلاحياتها.
+    const needsServicesKnowledge = /(خدمات|نماذج|روابط|الكتروني|منصه|اقسام|محتوي|نبذه|فكره|الموقع بيقدم|الموقع فيه|الموقع يحتوي)/.test(q);
+    if (needsServicesKnowledge && typeof window.refreshImportantServicesForChatbot === 'function') {
+      try { await window.refreshImportantServicesForChatbot(); }
+      catch (error) { console.warn('[SchoolChatbot] تعذر تحديث الخدمات المنشورة قبل الإجابة:', error); }
     }
     if (typeof collectPageText === 'function') collectPageText(true);
   }
@@ -9381,7 +9440,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     conversation.push(record);
     const item = renderRecord(record);
     speakReplyIfEnabled(record);
-    if (result.tab && ['home','results','leaders','tablet','schedules','exam-schedules','alerts','student-queries'].includes(result.tab)) {
+    if (result.tab && document.getElementById('content-' + result.tab)?.classList.contains('tab-content')) {
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'scb-open-result';
@@ -9391,7 +9450,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     }
     if (Array.isArray(result.relatedSections)) {
       result.relatedSections.forEach(section => {
-        if (!section || !['home','results','leaders','tablet','schedules','exam-schedules','alerts','student-queries'].includes(section.tab)) return;
+        if (!section || !document.getElementById('content-' + section.tab)?.classList.contains('tab-content')) return;
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'scb-open-result';
