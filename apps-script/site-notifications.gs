@@ -199,7 +199,7 @@ function notificationPostMessage_(p,result) {
   if (!ALLOWED_PAGE_ORIGINS.includes(origin) || !/^[A-Za-z0-9_-]{10,120}$/.test(nonce)) return jsonOutput({success:false,message:"مصدر الطلب أو رقمه غير صالح."});
   const payload=JSON.stringify({type:"siteNotificationResult",nonce:nonce,result:result||{}}).replace(/</g,"\\u003c");
   return HtmlService.createHtmlOutput(
-    "<!DOCTYPE html><html><head><meta charset=\\"UTF-8\\"></head><body><script>"+
+    "<!DOCTYPE html><html><head><meta charset=\"UTF-8\"></head><body><script>"+
     "window.top.postMessage("+payload+","+JSON.stringify(origin)+");"+
     "</script></body></html>"
   ).setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
