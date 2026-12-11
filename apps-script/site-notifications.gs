@@ -204,3 +204,12 @@ function notificationPostMessage_(p,result) {
     "</script></body></html>"
   ).setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
+
+function publishNotificationSafely_(data) {
+  try {
+    return publishNotification(data);
+  } catch (error) {
+    console.error("تعذر إنشاء إشعار بعد نجاح نشر المحتوى: " + (error && error.message ? error.message : error));
+    return {success:false,notificationSkipped:true};
+  }
+}
