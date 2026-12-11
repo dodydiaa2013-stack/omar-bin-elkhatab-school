@@ -3354,6 +3354,24 @@ window.addEventListener('DOMContentLoaded', () => {
             script.src = IMPORTANT_SERVICES_SCRIPT_URL + '?action=importantServices&callback=' + encodeURIComponent(callback) + '&_=' + Date.now();
             document.head.appendChild(script);
         }
+
+        // واجهة قراءة عامة للشات بوت: تجلب الخدمات المنشورة فقط، دون إتاحة أي عملية إدارية.
+        window.refreshImportantServicesForChatbot = async function() {
+            if (!IMPORTANT_SERVICES_SCRIPT_URL) return false;
+            const lastRefresh = Number(window.__schoolChatbotServicesLoadedAt) || 0;
+            const stale = !importantServicesLoaded || Date.now() - lastRefresh > 60000;
+            if (stale && !importantServicesBusy) loadImportantServices(true);
+            const startedAt = Date.now();
+            while (importantServicesBusy && Date.now() - startedAt < 17000) {
+                await new Promise(resolve => setTimeout(resolve, 100));
+            }
+            if (importantServicesLoaded) {
+                window.__schoolChatbotServicesLoadedAt = Date.now();
+                return true;
+            }
+            return false;
+        };
+
         function postImportantServices_(action, settings) {
             return new Promise((resolve,reject)=>{
                 if (!IMPORTANT_SERVICES_SCRIPT_URL) { reject(new Error('رابط خادم الخدمات غير متاح.')); return; }
@@ -9308,18 +9326,11 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       }
     }
     // حدّث الخدمات الإلكترونية المنشورة عند السؤال عنها أو عند طلب نبذة عامة عن الموقع،
-    // حتى لو كان تبويبها مغلقًا. تُعاد المزامنة كل دقيقة لتجنب البيانات القديمة دون تأخير بقية الأسئلة.
+    // عبر واجهة قراءة عامة آمنة؛ لا يصل الشات بوت إلى دوال الإدارة أو صلاحياتها.
     const needsServicesKnowledge = /(خدمات|نماذج|روابط|الكتروني|منصه|اقسام|محتوي|نبذه|فكره|الموقع بيقدم|الموقع فيه|الموقع يحتوي)/.test(q);
-    if (needsServicesKnowledge && typeof loadImportantServices === 'function' &&
-        typeof IMPORTANT_SERVICES_SCRIPT_URL !== 'undefined' && IMPORTANT_SERVICES_SCRIPT_URL) {
-      const lastServicesRefresh = Number(window.__schoolChatbotServicesLoadedAt) || 0;
-      const servicesDataStale = !importantServicesLoaded || Date.now() - lastServicesRefresh > 60000;
-      if (servicesDataStale && !importantServicesBusy) loadImportantServices(true);
-      const servicesWaitStarted = Date.now();
-      while (importantServicesBusy && Date.now() - servicesWaitStarted < 17000) {
-        await new Promise(resolve => setTimeout(resolve, 100));
-      }
-      if (importantServicesLoaded) window.__schoolChatbotServicesLoadedAt = Date.now();
+    if (needsServicesKnowledge && typeof window.refreshImportantServicesForChatbot === 'function') {
+      try { await window.refreshImportantServicesForChatbot(); }
+      catch (error) { console.warn('[SchoolChatbot] تعذر تحديث الخدمات المنشورة قبل الإجابة:', error); }
     }
     if (typeof collectPageText === 'function') collectPageText(true);
   }
