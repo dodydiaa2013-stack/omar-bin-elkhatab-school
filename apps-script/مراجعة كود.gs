@@ -7331,12 +7331,11 @@ function saveImportantServices_(p) {
     }
     const validated = validateImportantServicesSettings_(parsed);
 
-    // احفظ نسخة السابق للمقارنة حتى لا يصدر إشعار إلا عند نشر نموذج جديد/تغيير رابطه.
+    // قارن الروابط المنشورة السابقة بالجديدة؛ لا نرسل إشعارًا بسبب الترتيب أو الوصف أو الحذف.
     const lock = LockService.getScriptLock();
     lock.waitLock(20000);
-    let servicesChanged = false;
-    let servicesFingerprint = "";
     let newlyPublishedForms = [];
+    let newlyPublishedLinks = [];
     try {
       const file = getImportantServicesStoreFile_();
       const nextJson = JSON.stringify(validated);
@@ -7349,24 +7348,28 @@ function saveImportantServices_(p) {
         previousItems = [];
       }
 
-      const previousVisibleForms = new Map();
+      const previousVisible = new Map();
       previousItems.forEach(function(item) {
-        if (item && item.category === "forms" && item.visible === true && item.id) {
-          previousVisibleForms.set(String(item.id), String(item.url || ""));
+        if (item && item.visible === true && item.id) {
+          previousVisible.set(String(item.id), {
+            category: String(item.category || ""),
+            url: String(item.url || "")
+          });
         }
       });
+
       newlyPublishedForms = validated.items.filter(function(item) {
         if (!item || item.category !== "forms" || item.visible !== true || !item.url) return false;
-        return previousVisibleForms.get(String(item.id)) !== String(item.url);
+        const old = previousVisible.get(String(item.id));
+        return !old || old.category !== "forms" || old.url !== String(item.url);
+      });
+      newlyPublishedLinks = validated.items.filter(function(item) {
+        if (!item || item.category !== "links" || item.visible !== true || !item.url) return false;
+        const old = previousVisible.get(String(item.id));
+        return !old || old.category !== "links" || old.url !== String(item.url);
       });
 
-      servicesChanged = previousJson !== nextJson;
       file.setContent(nextJson);
-      if (servicesChanged) {
-        servicesFingerprint = Utilities.base64EncodeWebSafe(
-          Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, nextJson, Utilities.Charset.UTF_8)
-        ).replace(/=+$/g, "");
-      }
     } finally {
       if (lock.hasLock()) lock.releaseLock();
     }
@@ -7389,12 +7392,19 @@ function saveImportantServices_(p) {
       });
     });
 
-    // لا نكرر إشعارًا عامًا إذا كان التحديث نفسه قد نشر نموذجًا وأصدر إشعاره الخاص.
-    if (servicesChanged && !newlyPublishedForms.length) {
+    // إشعار واحد عند نشر رابط خدمة جديد/تغيير وجهته، وليس عند الترتيب أو الوصف أو الحذف.
+    if (newlyPublishedLinks.length) {
+      const linksFingerprint = Utilities.base64EncodeWebSafe(
+        Utilities.computeDigest(
+          Utilities.DigestAlgorithm.SHA_256,
+          newlyPublishedLinks.map(function(item) { return String(item.id) + "|" + String(item.url); }).sort().join("\n"),
+          Utilities.Charset.UTF_8
+        )
+      ).replace(/=+$/g, "");
       publishNotificationSafely_({
-        idempotencyKey: "important-services:" + servicesFingerprint,
-        title: "تحديث الروابط والخدمات الإلكترونية",
-        description: "تم نشر تحديث مهم في روابط وخدمات المدرسة الإلكترونية.",
+        idempotencyKey: "published-service-links:" + linksFingerprint,
+        title: "رابط خدمة إلكترونية جديد",
+        description: "تم نشر رابط خدمة إلكترونية جديد على موقع المدرسة.",
         contentType: "service",
         target: { tabId: "important-services" }
       });
