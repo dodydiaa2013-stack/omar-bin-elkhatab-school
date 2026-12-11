@@ -1122,6 +1122,15 @@ function createPhotoAlbum(p) {
     });
     if (p.coverData) metadata = savePhotoAlbumCover(albumFolder, p);
 
+    // يُسجل الإشعار بعد إنشاء الألبوم وحفظ بياناته والغلاف الاختياري بنجاح.
+    publishNotificationSafely_({
+      idempotencyKey: "album-created:" + albumFolder.getId(),
+      title: "ألبوم صور جديد",
+      description: "تم نشر ألبوم صور جديد بعنوان " + String(metadata.title || title).slice(0, 80) + ".",
+      contentType: "image",
+      target: { tabId: "alerts" }
+    });
+
     return photoAlbumPostMessage(p, {
       success: true,
       message: "تم إنشاء الألبوم بنجاح",
