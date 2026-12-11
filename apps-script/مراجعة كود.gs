@@ -2288,7 +2288,7 @@ function uploadGalleryImage(p) {
       title: "صور جديدة في معرض المدرسة",
       description: "تم نشر صورة جديدة في معرض الأخبار والصور والأنشطة.",
       contentType: "image",
-      target: { tabId: "alerts" }
+      target: { tabId: "tablet", mediaId: file.getId(), elementId: "tablet-gallery-image-" + file.getId() }
     });
 
     return galleryUploadPostMessage(p, result);
@@ -2440,7 +2440,7 @@ function replaceGalleryImage(p) {
       title: "تحديث صور معرض المدرسة",
       description: "تم تحديث صورة في معرض الأخبار والصور والأنشطة.",
       contentType: "image",
-      target: { tabId: "alerts" }
+      target: { tabId: "tablet", mediaId: newFile.getId(), elementId: "tablet-gallery-image-" + newFile.getId() }
     });
 
     return galleryUploadPostMessage(p, result);
