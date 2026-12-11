@@ -1255,6 +1255,14 @@ function uploadPhotoAlbumImage(p) {
       });
     }
 
+    publishNotificationSafely_({
+      idempotencyKey: "album-image:" + file.getId(),
+      title: "صور جديدة في ألبومات المدرسة",
+      description: "تمت إضافة صور جديدة إلى ألبوم " + String(albumFolder.getName()).slice(0, 80) + ".",
+      contentType: "image",
+      target: { tabId: "alerts" }
+    });
+
     return photoAlbumPostMessage(p, {
       success: true,
       message: "تم رفع الصورة بنجاح",
@@ -1536,6 +1544,14 @@ function uploadPhotoAlbumVideo(p) {
         savedFile.getSharingAccess() !== DriveApp.Access.ANYONE_WITH_LINK) {
       throw new Error("لم يكتمل التحقق من حفظ الفيديو وصلاحية عرضه داخل الألبوم.");
     }
+
+    publishNotificationSafely_({
+      idempotencyKey: "album-video:" + savedFile.getId(),
+      title: "فيديو جديد في معرض المدرسة",
+      description: "تم نشر فيديو جديد ضمن ألبوم " + String(album.getName()).slice(0, 80) + ".",
+      contentType: "video",
+      target: { tabId: "alerts" }
+    });
 
     return photoAlbumPostMessage(p, {
       success: true,
@@ -2246,7 +2262,18 @@ function uploadGalleryImage(p) {
       })
     );
 
-    
+    if (lockAcquired) {
+      lock.releaseLock();
+      lockAcquired = false;
+    }
+    publishNotificationSafely_({
+      idempotencyKey: "gallery-image:" + file.getId(),
+      title: "صور جديدة في معرض المدرسة",
+      description: "تم نشر صورة جديدة في معرض الأخبار والصور والأنشطة.",
+      contentType: "image",
+      target: { tabId: "alerts" }
+    });
+
     return galleryUploadPostMessage(p, result);
 
   } catch (error) {
@@ -6555,6 +6582,14 @@ function uploadExamScheduleImage(p) {
       saved.getId()
     );
 
+    publishNotificationSafely_({
+      idempotencyKey: "exam-schedule:" + saved.getId(),
+      title: "جدول امتحانات جديد",
+      description: "تم نشر جدول امتحانات جديد للصف " + grade + ".",
+      contentType: "exam",
+      target: { tabId: "exam-schedules" }
+    });
+
     return examSchedulePostMessage_(p, {
       success: true,
 
@@ -6671,6 +6706,14 @@ function replaceExamScheduleImage(p) {
       folder,
       saved.getId()
     );
+
+    publishNotificationSafely_({
+      idempotencyKey: "exam-schedule-update:" + saved.getId(),
+      title: "تحديث جدول الامتحانات",
+      description: "تم تحديث جدول امتحانات الصف " + grade + ".",
+      contentType: "exam",
+      target: { tabId: "exam-schedules" }
+    });
 
     return examSchedulePostMessage_(p, {
       success: true,
@@ -7268,11 +7311,31 @@ function saveImportantServices_(p) {
     // Lock covers reading/creating the Drive objects and replacing the JSON file.
     const lock = LockService.getScriptLock();
     lock.waitLock(20000);
+    let servicesChanged = false;
+    let servicesFingerprint = "";
     try {
       const file = getImportantServicesStoreFile_();
-      file.setContent(JSON.stringify(validated));
+      const nextJson = JSON.stringify(validated);
+      const previousJson = String(file.getBlob().getDataAsString("UTF-8") || "");
+      servicesChanged = previousJson !== nextJson;
+      file.setContent(nextJson);
+      if (servicesChanged) {
+        servicesFingerprint = Utilities.base64EncodeWebSafe(
+          Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, nextJson, Utilities.Charset.UTF_8)
+        ).replace(/=+$/g, "");
+      }
     } finally {
       if (lock.hasLock()) lock.releaseLock();
+    }
+
+    if (servicesChanged) {
+      publishNotificationSafely_({
+        idempotencyKey: "important-services:" + servicesFingerprint,
+        title: "تحديث الروابط والخدمات الإلكترونية",
+        description: "تم نشر تحديث مهم في روابط وخدمات المدرسة الإلكترونية.",
+        contentType: "service",
+        target: { tabId: "important-services" }
+      });
     }
 
     return importantServicesPostMessage_(p, {
