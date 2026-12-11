@@ -582,7 +582,7 @@
                         row.style.cssText='display:flex;align-items:flex-start;gap:10px;padding:12px 13px;border-bottom:1px solid #e8edf2;background:'+(read?'#fff':'#fffdf4');
                         const icon=document.createElement('span');icon.style.cssText='width:34px;height:34px;flex:none;border-radius:9px;background:#fff7e6;color:#a16207;display:flex;align-items:center;justify-content:center';
                         const glyph=document.createElement('i');const type=String(item.contentType||item.type||'').toLowerCase();
-                        glyph.className='fa-solid '+(type.includes('exam')?'fa-calendar-days':type.includes('video')?'fa-circle-play':type.includes('service')?'fa-link':'fa-images');icon.appendChild(glyph);
+                        glyph.className='fa-solid '+(type.includes('exam')?'fa-calendar-days':type.includes('form')?'fa-clipboard-list':type.includes('video')?'fa-circle-play':type.includes('service')?'fa-link':'fa-images');icon.appendChild(glyph);
                         const body=document.createElement('div');body.style.cssText='min-width:0;flex:1';
                         const open=document.createElement('button');open.type='button';open.textContent=String(item.title||'إشعار جديد');open.style.cssText='display:block;width:100%;padding:0;border:0;background:transparent;text-align:right;color:#172033;font:800 13px/1.6 Arial,sans-serif;cursor:pointer';
                         open.addEventListener('click',async()=>{if(id&&!read){try{await post('markNotificationRead',{notificationId:id});}catch(e){console.warn('[Notifications]',e);}}openTarget(item);refresh(false);});
