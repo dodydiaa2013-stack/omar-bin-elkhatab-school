@@ -6762,7 +6762,7 @@ function replaceExamScheduleImage(p) {
       title: "تحديث جدول الامتحانات",
       description: "تم تحديث جدول امتحانات الصف " + grade + ".",
       contentType: "exam",
-      target: { tabId: "exam-schedules" }
+      target: { tabId: "exam-schedules", grade: grade, elementId: grade === "second" ? "exam-second-grade-images" : "exam-first-grade-images" }
     });
 
     return examSchedulePostMessage_(p, {
@@ -7426,22 +7426,22 @@ function saveImportantServices_(p) {
       });
     });
 
-    if (newlyPublishedLinks.length) {
-      const linksFingerprint = Utilities.base64EncodeWebSafe(
+    newlyPublishedLinks.forEach(function(item) {
+      const linkFingerprint = Utilities.base64EncodeWebSafe(
         Utilities.computeDigest(
           Utilities.DigestAlgorithm.SHA_256,
-          String(p.nonce) + "|" + newlyPublishedLinks.map(function(item) { return String(item.id) + "|" + String(item.url); }).sort().join("\n"),
+          String(p.nonce) + "|" + String(item.id) + "|" + String(item.url),
           Utilities.Charset.UTF_8
         )
       ).replace(/=+$/g, "");
       publishNotificationSafely_({
-        idempotencyKey: "published-service-links:" + linksFingerprint,
-        title: "رابط خدمة إلكترونية جديد",
-        description: "تم نشر رابط خدمة إلكترونية جديد على موقع المدرسة.",
+        idempotencyKey: "published-service-link:" + linkFingerprint,
+        title: "رابط خدمة جديد: " + String(item.title || "خدمة المدرسة").slice(0, 85),
+        description: "تم نشر رابط خدمة إلكترونية جديد. اضغط للانتقال إليه داخل الموقع.",
         contentType: "service",
-        target: { tabId: "important-services" }
+        target: { tabId: "important-services", serviceId: String(item.id), elementId: "important-service-" + String(item.id) }
       });
-    }
+    });
 
     return importantServicesPostMessage_(p, {
       success: true,
