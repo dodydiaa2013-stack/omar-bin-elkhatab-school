@@ -3510,8 +3510,11 @@ window.addEventListener('DOMContentLoaded', () => {
                     const url = escapeImportantServiceText_(item.url || '');
                     const embed = normalizeImportantServiceEmbed_(item.embedUrl || '');
                     const formEmbed = importantServicesCategory === 'forms' && embed;
-                    const cardImage = item.customImage && item.customImage.url ? item.customImage.url : (item.preview && item.preview.image ? item.preview.image : '');
-                    const imageMarkup = cardImage ? '<img src="'+escapeImportantServiceText_(cardImage)+'" alt="'+title+'" loading="lazy" referrerpolicy="no-referrer" class="block w-full max-h-52 object-cover">' : '';
+                    const driveImageId = item.customImage && item.customImage.source === 'drive' ? String(item.customImage.fileId || '') : '';
+                    const cardImage = item.customImage && item.customImage.source === 'external' && item.customImage.url ? item.customImage.url : (!driveImageId && item.preview && item.preview.image ? item.preview.image : '');
+                    const imageMarkup = driveImageId
+                        ? '<img data-important-service-image-id="'+escapeImportantServiceText_(driveImageId)+'" alt="'+title+'" loading="lazy" class="block w-full max-h-52 object-cover" style="min-height:1px">'
+                        : (cardImage ? '<img src="'+escapeImportantServiceText_(cardImage)+'" alt="'+title+'" loading="lazy" referrerpolicy="no-referrer" class="block w-full max-h-52 object-cover">' : '');
                     if (formEmbed) {
                         const embedHost = new URL(embed).hostname.toLowerCase();
                         const iframeSandbox = embedHost === 'forms.cloud.microsoft'
@@ -3525,6 +3528,7 @@ window.addEventListener('DOMContentLoaded', () => {
                     return '';
                 }).join('') : '<div class="md:col-span-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center text-sm text-slate-500">لا توجد خدمات منشورة في هذا التبويب حاليًا.</div>';
                 scheduleImportantServiceOgPreviews_(publicList);
+                loadImportantServiceDriveImages_(publicList);
             }
             if (adminList) {
                 const all = (Array.isArray(state.items) ? state.items : []).slice().sort((a,b)=>(Number(a.order)||0)-(Number(b.order)||0));
@@ -3533,6 +3537,97 @@ window.addEventListener('DOMContentLoaded', () => {
             const fields = [['importantServicesHeadingInput',state.title],['importantServicesIntroInput',state.intro],['importantServicesLinksTabInput',state.linksTabTitle],['importantServicesFormsTabInput',state.formsTabTitle]];
             fields.forEach(([id,value])=>{const el=document.getElementById(id);if(el && document.activeElement!==el)el.value=value||'';});
             if (!canManage && adminPanel) adminPanel.classList.add('hidden');
+        }
+        function loadImportantServiceDriveImages_(container) {
+            if (!container || !IMPORTANT_SERVICES_SCRIPT_URL) return;
+            const images = Array.from(container.querySelectorAll('img[data-important-service-image-id]'));
+            const cache = window.__importantServiceDriveImageCache ||
+                (window.__importantServiceDriveImageCache = Object.create(null));
+
+            const applyCachedImage = (image, fileId) => {
+                const memoryValue = cache[fileId];
+                if (memoryValue) {
+                    image.src = memoryValue;
+                    image.removeAttribute('data-important-service-image-id');
+                    return true;
+                }
+                try {
+                    const storedValue = sessionStorage.getItem('important-service-image-v1:' + fileId);
+                    if (storedValue && /^data:image\/(png|jpeg|webp|gif);base64,/i.test(storedValue)) {
+                        cache[fileId] = storedValue;
+                        image.src = storedValue;
+                        image.removeAttribute('data-important-service-image-id');
+                        return true;
+                    }
+                } catch (storageError) {
+                    // التخزين المؤقت تحسين اختياري؛ لا يمنع تحميل الصورة.
+                }
+                return false;
+            };
+
+            const loadOne = image => {
+                if (!image || image.dataset.imageRequestStarted === '1') return;
+                image.dataset.imageRequestStarted = '1';
+                const fileId = String(image.dataset.importantServiceImageId || '');
+                if (!/^[A-Za-z0-9_-]{20,}$/.test(fileId)) {
+                    image.removeAttribute('data-important-service-image-id');
+                    return;
+                }
+                if (applyCachedImage(image, fileId)) return;
+
+                const callback = 'importantServiceImageCallback_' + Date.now() + '_' + Math.random().toString(36).slice(2);
+                const script = document.createElement('script');
+                let settled = false;
+                const finish = (ok, data) => {
+                    if (settled) return;
+                    settled = true;
+                    clearTimeout(timer);
+                    delete window[callback];
+                    script.remove();
+                    if (ok && data && data.success &&
+                        /^image\/(png|jpeg|webp|gif)$/i.test(data.mimeType || '') &&
+                        typeof data.data === 'string' && data.data.length > 2800000) {
+                        ok = false;
+                    }
+                    if (ok && data && data.success &&
+                        /^image\/(png|jpeg|webp|gif)$/i.test(data.mimeType || '') &&
+                        typeof data.data === 'string' && data.data.length > 0) {
+                        const dataUrl = 'data:' + data.mimeType + ';base64,' + data.data;
+                        cache[fileId] = dataUrl;
+                        // خزّن الصور المصغّرة الصغيرة فقط لتجنّب استهلاك حصة التخزين.
+                        if (data.data.length <= 1400000) {
+                            try { sessionStorage.setItem('important-service-image-v1:' + fileId, dataUrl); }
+                            catch (storageError) { /* استمر بالذاكرة المؤقتة فقط. */ }
+                        }
+                        image.src = dataUrl;
+                        image.removeAttribute('data-important-service-image-id');
+                    } else {
+                        image.removeAttribute('data-important-service-image-id');
+                        image.alt = (image.alt || 'صورة الخدمة') + ' (تعذر تحميل الصورة)';
+                        image.classList.add('hidden');
+                    }
+                };
+                window[callback] = data => finish(true, data);
+                const timer = setTimeout(() => finish(false, null), 15000);
+                script.onerror = () => finish(false, null);
+                script.src = IMPORTANT_SERVICES_SCRIPT_URL + '?action=importantServiceImage&fileId=' +
+                    encodeURIComponent(fileId) + '&callback=' + encodeURIComponent(callback);
+                document.head.appendChild(script);
+            };
+
+            if ('IntersectionObserver' in window) {
+                const observer = new IntersectionObserver(entries => {
+                    entries.forEach(entry => {
+                        if (entry.isIntersecting) {
+                            observer.unobserve(entry.target);
+                            loadOne(entry.target);
+                        }
+                    });
+                }, { rootMargin: '250px' });
+                images.forEach(image => observer.observe(image));
+            } else {
+                images.forEach(loadOne);
+            }
         }
         function refreshPublicImportantServices_() {
             const button = document.getElementById('publicImportantServicesRefreshButton');
