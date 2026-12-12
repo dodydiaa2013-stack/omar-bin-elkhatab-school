@@ -1480,6 +1480,10 @@
 
         <!-- TAB 4: CLASS SCHEDULES -->
         <section id="content-schedules" class="tab-content hidden space-y-6">
+            <div class="flex items-center gap-3 border-b border-slate-200 pb-3">
+                <i class="fa-solid fa-list-ol text-gold text-2xl" aria-hidden="true"></i>
+                <h1 class="text-2xl md:text-3xl font-extrabold text-navy">قوائم الفصول</h1>
+            </div>
             <div class="flex justify-start mb-3">
                 <button type="button" onclick="switchTab('home')" class="inline-flex items-center gap-2 bg-navy hover:bg-navy-light text-white font-bold text-sm px-4 py-2 rounded-lg shadow-sm transition focus:outline-none focus:ring-2 focus:ring-gold">
                     <i class="fa-solid fa-house"></i><span data-page-edit-id="auto-7b7d0dfa8668f2ba">الرئيسية</span></button>
@@ -1610,7 +1614,7 @@
                 <div class="border-b border-slate-100 pb-4">
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <div>
-                            <h2 id="importantServicesHeading" class="text-2xl md:text-3xl font-extrabold text-navy">روابط وخدمات إلكترونية هامة</h2>
+                            <h2 id="importantServicesHeading" class="flex items-center gap-3 text-2xl md:text-3xl font-extrabold text-navy"><i class="fa-solid fa-link text-gold" aria-hidden="true"></i><span>روابط وخدمات إلكترونية هامة</span></h2>
                             <p id="importantServicesIntro" class="mt-2 text-sm leading-7 text-slate-600">روابط الخدمات والمنصات والنماذج الإلكترونية التي تهم الطلاب وأولياء الأمور.</p>
                         </div>
                         <button type="button" id="publicImportantServicesRefreshButton" onclick="refreshPublicImportantServices_()" class="inline-flex items-center gap-2 ms-auto shrink-0 self-start rounded-lg border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-bold text-blue-800 hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-blue-300" aria-label="تحديث بيانات الروابط والنماذج">
