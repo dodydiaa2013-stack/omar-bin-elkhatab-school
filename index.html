@@ -10051,7 +10051,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     if (service) {
       const rawCandidates = [service.url, service.embedUrl].filter(Boolean).map(value => {
         const raw = String(value).trim();
-        const match = raw.match(/\\bsrc\\s*=\\s*["']([^"']+)["']/i);
+        const match = raw.match(/\bsrc\s*=\s*["']([^"']+)["']/i);
         return match ? match[1] : raw;
       });
       const destination = rawCandidates.map(value => getSafeHttpsUrl(value)).find(Boolean) || '';
@@ -10082,8 +10082,8 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       /جداول الامتحانات/.test(normalize(previousResult && previousResult.label || ''));
     const classListContext = /(قوائم|فصول|كشف)/.test(previousNormalized) || previousTab === 'schedules';
     // بعد التطبيع تصبح «والتانية؟» = «والتانيه»؛ عالج الواو و«الـ» والتاء المربوطة صراحة.
-    const asksSecond = /^(?:و)?(?:ال)?(?:تاني|ثاني)(?:ه)?(?:\\s|$)/.test(current);
-    const asksFirst = /^(?:و)?(?:ال)?(?:اول|اولى)(?:ه)?(?:\\s|$)/.test(current);
+    const asksSecond = /^(?:و)?(?:ال)?(?:تاني|ثاني)(?:ه)?(?:\s|$)/.test(current);
+    const asksFirst = /^(?:و)?(?:ال)?(?:اول|اولى)(?:ه)?(?:\s|$)/.test(current);
     if (asksSecond && examContext) return 'جدول امتحانات الصف الثاني الثانوي متاح؟';
     if (asksSecond && classListContext) return 'قوائم فصول الصف الثاني الثانوي متاحة؟';
     if (asksFirst && examContext) return 'جدول امتحانات الصف الأول الثانوي متاح؟';
