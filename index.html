@@ -9769,7 +9769,8 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
         });
       }));
       if (!videos.length) return { text: 'لا توجد فيديوهات مسجلة حاليًا في بيانات ألبومات المعرض.', tab: 'alerts', label: 'معرض الصور والأنشطة', sourceLabel: 'بيانات الألبومات المنشورة مباشرة', confidence: 'مرتفع' };
-      const terms = [...new Set(words(question).filter(word => !['فيديو','فيديوهات','مقطع','مقاطع','هات','اعرض','شغل','شاهد','عايز','عاوز','من','في','عن','المدرسه','المدرسة'].includes(word)))];
+      const genericVideoTerms = new Set(['فيديو','فيديوهات','مقطع','مقاطع','هات','اعرض','عرض','شغل','شاهد','عايز','عاوزه','عاوز','من','في','عن','على','بالموقع','الموقع','المدرسه','مدرسه','موجود','موجوده','الموجود','الموجوده','المتاح','المتاحه','كل','جميع','لي']);
+      const terms = [...new Set(words(question).filter(word => !genericVideoTerms.has(word)))];
       const ranked = videos.map(video => {
         const haystack = normalize(video.name + ' ' + video.albumTitle);
         const score = terms.reduce((sum, term) => sum + (haystack.includes(term) ? (term.length > 3 ? 3 : 1) : 0), 0);
@@ -9783,7 +9784,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
         ? 'وجدت الفيديوهات الأقرب لبحثك:'
         : 'هذه بعض الفيديوهات المنشورة في ألبومات المدرسة:';
       return {
-        text: intro + '\\n' + matches.map((video, index) => (index + 1) + '. ' + video.name + ' — ألبوم: ' + video.albumTitle).join('\\n'),
+        text: intro + '\n' + matches.map((video, index) => (index + 1) + '. ' + video.name + ' — ألبوم: ' + video.albumTitle).join('\n'),
         tab: 'alerts',
         label: 'معرض الصور والأنشطة',
         videos: matches,
@@ -9844,7 +9845,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
         'ايه','اي','عندكم','موجود','موجوده','متاح','متاحه',
         'اسم','اسماء','قائمه','اعرض','عرض','هات','من','في','عن','لي',
         'عايز','عاوزه','عايزه','ممكن','فضلك','قسم','اقسام',
-        'اخبار','خبر','انشطه','نشاط','صوره','صور'
+        'اخبار','خبر','انشطه','نشاط','صوره','صور','الصور','الصوره','الموقع','بالموقع','الموجوده','الموجود','المتاحه','المتاح'
       ]);
       const terms = [...new Set(words(question).filter(word => !genericAlbumTerms.has(word)))];
       const rankedAlbums = albums.map(album => {
@@ -10077,7 +10078,14 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       label: bestHeading || 'القسم المرتبط بالسؤال',
       serviceId: bestService ? bestService.serviceId : '',
       services: selectedServices,
-      scrollTarget: bestService ? 'important-service-' + bestService.serviceId : (bestTarget ? bestTarget.targetId : '')
+      scrollTarget: bestService ? 'important-service-' + bestService.serviceId : (bestTarget ? bestTarget.targetId : ''),
+      items: selected.map(entry => ({
+        text: entry.text,
+        tab: entry.tab || '',
+        label: entry.heading || '',
+        targetId: entry.targetId || '',
+        serviceId: entry.serviceId || ''
+      }))
     };
   }
 
@@ -10178,6 +10186,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
   function resolveFollowUpQuestion(question, previousQuestion, previousResult) {
     const current = normalize(question);
     const previous = String(previousQuestion || '').trim();
+    if (getDirectNavigationTarget(question) || isFirstResultCommand(question)) return question;
     if (!previous) return question;
     const followUpStart = /^(طب|طيب|كمان|وكمان|وفيه|وفيها|وكم|وده|دي|ده|ماذا عن|وماذا عن|هل فيها|هل فيه|وال|و?التاني|و?الثاني|و?التانيه|و?الثانيه|افتحه|افتحها|اعرضه|اعرضها|شوفه|شوفها|فينه|فينها)/;
     if (!followUpStart.test(current)) return question;
@@ -10230,16 +10239,119 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     if (typeof collectPageText === 'function') collectPageText(true);
   }
 
+  function isFirstResultCommand(question) {
+    const q = normalize(question);
+    const hasAction = /(?:افتح|افتحلي|روح|روحي|وديني|وصلني|اعرض|هات|شغل)/.test(q);
+    const hasOrdinal = /(?:^|\s)(?:اول|الاولي|اولى)(?:\s|$)/.test(q);
+    return hasAction && hasOrdinal;
+  }
+
+  function getDirectNavigationTarget(question) {
+    const q = normalize(question);
+    if (!/^(?:روح|روحي|اذهب|اذهبي|افتح|افتحلي|افتح لي|وديني|وصلني|انتقل|اعرض|وريني|هات)/.test(q)) return null;
+    if (/(خريطه|الخريطه|موقع المدرسه|الموقع الجغرافي)/.test(q)) {
+      return { tab: 'home', label: 'موقع المدرسة والخريطة', scrollTarget: 'home-school-map' };
+    }
+    if (/(تواصل|التواصل|اتصل)/.test(q)) {
+      return { tab: 'home', label: 'التواصل مع المدرسة', scrollTarget: 'home-contact' };
+    }
+    if (/(رئيسيه|الصفحه الرئيسيه|الصفحه الاولى|بدايه الموقع)/.test(q)) {
+      return { tab: 'home', label: 'الرئيسية' };
+    }
+    return getSectionShortcut(question);
+  }
+
+  function openFirstResultItem(previousResult, question) {
+    if (!previousResult) return false;
+    const q = normalize(question);
+    const wantsService = /(خدمه|خدمات|منصه|منصات|رابط)/.test(q);
+    const wantsVideo = /(فيديو|مقطع|شغل)/.test(q);
+    const wantsAlbum = /(البوم|البومات|معرض)/.test(q);
+    const wantsImage = /(صوره|صور)/.test(q);
+    const services = Array.isArray(previousResult.services) ? previousResult.services : [];
+    const albums = Array.isArray(previousResult.albums) ? previousResult.albums : [];
+    const videos = Array.isArray(previousResult.videos) ? previousResult.videos : [];
+    const images = Array.isArray(previousResult.images) ? previousResult.images : [];
+    const items = Array.isArray(previousResult.items) ? previousResult.items : [];
+
+    const openService = service => {
+      if (!service || !service.id) return false;
+      openChatbotService(service.id);
+      return true;
+    };
+    const openAlbum = album => {
+      if (!album || !album.id) return false;
+      openChatbotSection('alerts', 'معرض الصور والأنشطة');
+      window.setTimeout(() => { if (typeof window.openPhotoAlbum === 'function') window.openPhotoAlbum(album.id); }, 250);
+      return true;
+    };
+    const openVideo = video => {
+      if (!video || !video.id) return false;
+      openChatbotSection('alerts', 'معرض الصور والأنشطة');
+      window.setTimeout(() => {
+        const url = 'https://drive.google.com/file/d/' + encodeURIComponent(video.id) + '/preview';
+        if (typeof window.openPhotoAlbumVideoViewer === 'function') {
+          window.openPhotoAlbumVideoViewer(url, video.name || 'الفيديو', 'medium');
+        }
+      }, 250);
+      return true;
+    };
+    const openImage = photo => {
+      if (!photo || !photo.albumId) return false;
+      openChatbotSection('alerts', 'معرض الصور والأنشطة');
+      window.setTimeout(() => { if (typeof window.openPhotoAlbum === 'function') window.openPhotoAlbum(photo.albumId); }, 250);
+      return true;
+    };
+
+    if (wantsService && services.length) return openService(services[0]);
+    if (wantsAlbum && albums.length) return openAlbum(albums[0]);
+    if (wantsVideo && videos.length) return openVideo(videos[0]);
+    if (wantsImage && images.length) return openImage(images[0]);
+    if (services.length) return openService(services[0]);
+    if (albums.length) return openAlbum(albums[0]);
+    if (videos.length) return openVideo(videos[0]);
+    if (images.length) return openImage(images[0]);
+    if (items.length) {
+      const first = items[0];
+      if (first.serviceId) return openService({ id: first.serviceId });
+      if (first.albumId) return openAlbum(first);
+      if (first.videoId) return openVideo({ id: first.videoId, name: first.text });
+      if (first.imageAlbumId) return openImage({ albumId: first.imageAlbumId });
+      if (first.tab) {
+        openChatbotSection(first.tab, first.label || first.heading || first.text || 'النتيجة الأولى', first.targetId || '');
+        return true;
+      }
+    }
+    if (previousResult.serviceId) return openService({ id: previousResult.serviceId });
+    if (previousResult.tab) {
+      openChatbotSection(previousResult.tab, previousResult.label || 'القسم المرتبط بالسؤال', previousResult.scrollTarget || '');
+      return true;
+    }
+    return false;
+  }
+
   async function submitQuestion(question) {
     const clean = String(question || '').trim().slice(0, 240);
     if (!clean) return;
     const previousUserQuestion = [...conversation].reverse().find(record => record.type === 'user')?.text || '';
     const previousResult = lastChatbotResult;
-    const resolvedQuestion = resolveFollowUpQuestion(clean, previousUserQuestion, previousResult);
+    const firstResultCommand = isFirstResultCommand(clean);
+    const directNavigation = firstResultCommand ? null : getDirectNavigationTarget(clean);
+    const resolvedQuestion = (firstResultCommand || directNavigation)
+      ? clean
+      : resolveFollowUpQuestion(clean, previousUserQuestion, previousResult);
     // أزل اقتراحات الإجابة السابقة عند بدء سؤال جديد حتى تظل مرتبطة بآخر رد فقط.
     messages.querySelectorAll('.scb-suggestions').forEach(node => node.remove());
     addMessage(clean, 'user');
     input.value = '';
+
+    // الأوامر الترتيبية تُنفّذ على عناصر آخر نتيجة، لا على أقسام الموقع العامة.
+    if (firstResultCommand && openFirstResultItem(previousResult, clean)) return;
+    if (directNavigation) {
+      lastChatbotResult = { tab: directNavigation.tab, label: directNavigation.label, scrollTarget: directNavigation.scrollTarget || '' };
+      openChatbotSection(directNavigation.tab, directNavigation.label, directNavigation.scrollTarget || '');
+      return;
+    }
 
     // افهم طلبات «افتحه/افتحها» بالرجوع إلى نتيجة الرد السابق، ولا تخمّن عند تعدد النتائج.
     if (/^(افتحه|افتحها|افتح ده|افتح دي|اعرضه|اعرضها|شغله|شغلها)$/.test(normalize(clean)) && previousResult) {
@@ -10399,7 +10511,8 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       services: Array.isArray(result.services) ? result.services.slice() : [],
       albums: Array.isArray(result.albums) ? result.albums.slice() : [],
       images: Array.isArray(result.images) ? result.images.slice() : [],
-      videos: Array.isArray(result.videos) ? result.videos.slice() : []
+      videos: Array.isArray(result.videos) ? result.videos.slice() : [],
+      items: Array.isArray(result.items) ? result.items.slice() : []
     };
     const record = {
       text: result.text,
