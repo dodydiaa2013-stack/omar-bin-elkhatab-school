@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { getArabicSuggestions } from "./arabic-live-engine.mjs";
 
 const cases = [
-  { text: "تعلن المدرسه عن جدول الامتحانات", cursor: 13, expected: "المدرسه", replacement: "المدرسة" },
+  { text: "تعلن المدرسه عن جدول الامتحانات", cursor: 12, expected: "المدرسه", replacement: "المدرسة" },
   { text: "يرجى الدخول الى الموقع", cursor: 19, expected: "الى", replacement: "إلى" },
   { text: "هاذا الجدول", cursor: 4, expected: "هاذا", replacement: "هذا" },
   { text: "قريبا سيتم النشر", cursor: 5, expected: "قريبا", replacement: "قريبًا" }
