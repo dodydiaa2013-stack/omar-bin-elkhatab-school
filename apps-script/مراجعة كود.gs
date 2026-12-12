@@ -512,7 +512,7 @@ function checkProductionPageReviewStatus(p) {
     const productionPayload = validateProductionPageChangesPayload_(
       JSON.parse(readGithubTextFile_("page-changes-production.json", "main"))
     );
-    if (getPageChangesSyncHash_(productionPayload) !== expectedHash) {
+    if (getPageChangesSyncHash_(productionPayload) !== expectedHash &&\n        productionPayload.sourceHash !== expectedHash) {
       return pending_("تم التحقق من النصوص في فرع الاستقبال، وجارٍ انتظار نشرها في main.");
     }
 
@@ -540,7 +540,7 @@ function checkProductionPageReviewStatus(p) {
       success: true,
       status: "confirmed",
       created: true,
-      message: "تم حفظ النصوص ونشرها في main، وتطابقت بصمة المحتوى ومعرّفات الصفحة."
+      message: "تم حفظ النصوص ونشرها في main، وتطابقت بصمة الحفظ الأصلية أو المحتوى المنشور ومعرّفات الصفحة."
     });
 
   } catch (error) {
@@ -3296,7 +3296,17 @@ function validateProductionPageChangesPayload_(payload) {
     if (!/^auto-[0-9a-f]{16}$/.test(item.id) && !allowedIds.includes(item.id)) throw new Error("يوجد معرّف غير معتمد في ملف نصوص الإنتاج: " + item.id);
     seenIds.add(item.id);
   });
-  return { success:true, changes:payload.changes.map(function(item){return {id:item.id,text:item.text};}), updatedAt:payload.updatedAt||null };
+  if (payload.sourceHash !== undefined &&
+      (typeof payload.sourceHash !== "string" ||
+       !/^[A-Za-z0-9_-]{43}$/.test(payload.sourceHash))) {
+    throw new Error("بصمة المصدر الأصلية في ملف النصوص غير صالحة.");
+  }
+  return {
+    success: true,
+    changes: payload.changes.map(function(item) { return { id: item.id, text: item.text }; }),
+    updatedAt: payload.updatedAt || null,
+    sourceHash: payload.sourceHash || null
+  };
 }
 
 function readProductionPageChangesFromGitHub_() {
