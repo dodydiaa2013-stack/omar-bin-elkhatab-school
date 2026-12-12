@@ -10361,7 +10361,13 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
 
     const answer = answerQuestion(resolvedQuestion);
     if (answer && typeof answer === 'object' && typeof answer.text === 'string') {
-      addSearchAnswer({ ...answer, sourceLabel: 'نصوص الموقع المنشورة (مطابقة نصية)', confidence: 'متوسط' });
+      addSearchAnswer({
+        ...answer,
+        // احتفظ بمصدر الإجابة ودرجة الاستناد اللذين حددهما مصدر البيانات؛
+        // واستخدم المطابقة النصية كقيمة افتراضية فقط للإجابات العامة.
+        sourceLabel: answer.sourceLabel || 'نصوص الموقع المنشورة (مطابقة نصية)',
+        confidence: answer.confidence || 'متوسط'
+      });
     } else {
       const answerText = String(answer || '');
       const noSource = /لم أجد|لم يكتمل تحميل|اكتب سؤالك|حاول مرة أخرى/.test(answerText);
