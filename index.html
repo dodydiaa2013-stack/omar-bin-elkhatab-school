@@ -10513,7 +10513,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   function buildIndex(){
     const root=document.getElementById('main-content');
     if(!root)return [];
-    const nodes=root.querySelectorAll('h1,h2,h3,h4,h5,p,li,a,button');
+    const nodes=root.querySelectorAll('h1,h2,h3,h4,h5,h6,p,li,a,button,strong,span');
     const seen=new Set(),items=[];
     nodes.forEach(el=>{
       if(el.closest('#site-menu-panel')||el.closest('script,style,form,button button'))return;
@@ -10527,6 +10527,26 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       if(seen.has(key))return;seen.add(key);
       items.push({text,tab,element:el,sectionName:section?.querySelector('h2,h3')?.textContent?.replace(/\s+/g,' ').trim()||''});
     });
+    // أضف أسماء الألبومات والتصنيفات من بياناتها حتى لو لم يفتح الزائر التصنيف بعد.
+    if(Array.isArray(window.photoAlbumsCache)){
+      window.photoAlbumsCache.forEach(album=>{
+        if(!album||!album.title)return;
+        const categoryId=String(album.categoryId||'legacy');
+        items.push({text:String(album.title)+' '+String(album.description||''),tab:'alerts',sectionName:'معرض الصور — ألبوم',albumId:String(album.id),categoryId});
+      });
+    }
+    if(Array.isArray(window.photoAlbumCategoriesCache)){
+      window.photoAlbumCategoriesCache.forEach(category=>{
+        if(!category||!category.title)return;
+        items.push({text:String(category.title)+' '+String(category.description||''),tab:'alerts',sectionName:'معرض الصور — تصنيف',categoryId:String(category.id)});
+      });
+    }
+    // أضف بيانات الخدمات مباشرةً لضمان ظهورها حتى أثناء إعادة رسم البطاقات.
+    if(window.importantServicesState&&Array.isArray(window.importantServicesState.items)){
+      window.importantServicesState.items.filter(item=>item&&item.visible===true).forEach(item=>{
+        items.push({text:String(item.title||'')+' '+String(item.description||''),tab:'important-services',sectionName:'الروابط والخدمات الإلكترونية',serviceId:String(item.id)});
+      });
+    }
     return items;
   }
   function showMatches(){
@@ -10544,7 +10564,28 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       const title=document.createElement('span');title.textContent=item.text;
       const meta=document.createElement('small');meta.textContent=item.sectionName||({home:'الرئيسية',results:'نتائج الطلاب',leaders:'أوائل المدرسة',tablet:'التطوير والتابلت',schedules:'قوائم الفصول','exam-schedules':'جداول الامتحانات',alerts:'الأخبار والصور والأنشطة','student-queries':'الاستعلامات الطلابية','important-services':'الروابط والخدمات'}[item.tab]||'قسم بالموقع');
       button.append(title,meta);if(!item.element.id){item.element.id='site-search-hit-'+Math.random().toString(36).slice(2,9);}
-      button.addEventListener('click',()=>go(item.tab,item.element.id));
+      button.addEventListener('click',()=>{
+        if(item.albumId){
+          shut();
+          if(typeof window.switchTab==='function')window.switchTab('alerts',{focus:false,scroll:false});
+          window.setTimeout(()=>{
+            if(typeof window.openPhotoAlbumCategory==='function')window.openPhotoAlbumCategory(item.categoryId);
+            window.setTimeout(()=>{if(typeof window.openPhotoAlbum==='function')window.openPhotoAlbum(item.albumId);},180);
+          },100);
+          return;
+        }
+        if(item.categoryId){
+          shut();
+          if(typeof window.switchTab==='function')window.switchTab('alerts',{focus:false,scroll:false});
+          window.setTimeout(()=>{if(typeof window.openPhotoAlbumCategory==='function')window.openPhotoAlbumCategory(item.categoryId);},100);
+          return;
+        }
+        if(item.serviceId){
+          go('important-services','important-service-'+item.serviceId);
+          return;
+        }
+        go(item.tab,item.element?.id||'');
+      });
       results.appendChild(button);
     });
   }
