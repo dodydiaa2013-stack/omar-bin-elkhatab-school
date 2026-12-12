@@ -135,14 +135,14 @@ test("يصحح النص داخل نسخة اختبار معزولة قبل تح�
     );
     fs.writeFileSync(
       path.join(tempDir, "index.html"),
-      '<!doctype html><html><head><meta charset="utf-8"><title>اختبار</title><link rel="stylesheet" href="test.css"><meta name="viewport" content="width=device-width"><meta name="description" content="test"><meta name="theme-color" content="#fff"><meta name="author" content="test"></head><body><p data-page-edit-id="fixture-1">نص سابق</p><script>void 0;</script></body></html>',
+      '<!doctype html><html><head><meta charset="utf-8"><title>اختبار</title><link rel="stylesheet" href="test.css"><meta name="viewport" content="width=device-width"><meta name="description" content="test"><meta name="theme-color" content="#fff"><meta name="author" content="test"></head><body><p data-page-edit-id="fixture-1">نص سابق</p><p data-page-edit-id="fixture-2">الاخبار القديمة</p><script>void 0;</script></body></html>',
       "utf8"
     );
     fs.writeFileSync(
       path.join(tempDir, "page-changes-production.json"),
       JSON.stringify({
         success: true,
-        changes: [{ id: "fixture-1", text: "معرض الاخبار  و كود الطالب ، قريبا" }]
+        changes: [\n          { id: "fixture-1", text: "معرض الاخبار  و كود الطالب ، قريبا" },\n          { id: "fixture-2", text: "الاخبار القديمة" }\n        ]
       }),
       "utf8"
     );
@@ -155,7 +155,7 @@ test("يصحح النص داخل نسخة اختبار معزولة قبل تح�
     const html = fs.readFileSync(path.join(tempDir, "index.html"), "utf8");
     const payload = JSON.parse(fs.readFileSync(path.join(tempDir, "page-changes-production.json"), "utf8"));
 
-    assert.match(html, /معرض الأخبار وكود الطالب، قريبًا/);
+    assert.match(html, /معرض الأخبار وكود الطالب، قريبًا/);\n    assert.match(html, /الاخبار القديمة/);\n    assert.doesNotMatch(html, /الأخبار القديمة/);
     assert.equal(payload.changes[0].text, "معرض الأخبار وكود الطالب، قريبًا");
     assert.match(output, /Applied conservative automatic Arabic corrections/);
   } finally {
