@@ -9,6 +9,7 @@ on:
       - "page-changes-production.json"
       - "tools/proofreader/**"
       - "scripts/proofread-school-arabic.mjs"
+      - "test/proofreader.test.mjs"
       - ".github/workflows/school-arabic-proofreader.yml"
   pull_request:
     paths:
@@ -38,6 +39,8 @@ jobs:
       - name: Validate source JSON and dictionary
         run: |
           node --input-type=module -e "import fs from 'node:fs'; JSON.parse(fs.readFileSync('page-changes-production.json','utf8')); JSON.parse(fs.readFileSync('tools/proofreader/dictionary.json','utf8'));"
+      - name: Run proofreader regression tests
+        run: node --test test/proofreader.test.mjs
       - name: Run read-only proofreading
         run: node scripts/proofread-school-arabic.mjs
       - name: Publish proofreading report as artifact
