@@ -1,0 +1,27 @@
+name: Arabic proofreader experimental tests
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'tools/proofreader/arabic-live-engine.mjs'
+      - 'tools/proofreader/test-arabic-live-engine.mjs'
+      - 'index.html'
+      - '.github/workflows/test-arabic-proofreader.yml'
+  push:
+    branches:
+      - 'test/arabic-proofreader-languagetool-20261213'
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run Arabic proofreader unit tests
+        run: node tools/proofreader/test-arabic-live-engine.mjs
+      - name: Check JavaScript syntax in editor integration
+        run: |
+          node --input-type=module --check < <(sed -n '/^const arabicLiveContextRules = \[/,/^function handleLivePageTextInput(event)/p' index.html | sed '$d')
