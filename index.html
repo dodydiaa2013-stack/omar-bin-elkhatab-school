@@ -9786,21 +9786,40 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     }
 
     if (asksAlbum) {
-      const genericAlbumTerms=new Set(['البوم','البومات','صور','صوره','معرض','المدرسه','مدرسه','ايه','اي','عندكم','موجود','موجوده','متاح','متاحه','اسم','اسماء','قائمه','قائمة','اعرض','عرض','هات','من','في','عن','لي','عايز','عاوزه','عايزه','ممكن','فضلك']);
-      const terms=[...new Set(words(question).filter(word=>!genericAlbumTerms.has(word)))];
-      const rankedAlbums=albums.map(album=>{
-        const title=String(album.title||'ألبوم بدون عنوان');
-        const description=String(album.description||'');
-        const haystack=normalize(title+' '+description);
-        const score=terms.reduce((sum,term)=>sum+(haystack.includes(term)?(normalize(title).includes(term)?5:2):0),0);
-        return {id:String(album.id||''),title,description,images:getImages(album),videos:getVideos(album).length,score};
-      }).sort((a,b)=>b.score-a.score);
-      const matched=terms.length?rankedAlbums.filter(album=>album.score>0).slice(0,8):rankedAlbums.slice(0,8);
-      if(terms.length&&!matched.length){
-        return {text:'لم أجد ألبومًا يطابق الاسم أو الوصف الذي كتبته. جرّب جزءًا آخر من الاسم أو اسألني عن الألبومات المتاحة.',tab:'alerts',label:'معرض الصور والأنشطة',sourceLabel:'بيانات الألبومات المنشورة',confidence:'متوسط'};
+      // أسئلة القائمة العامة يجب أن تعرض الألبومات كلها، لا أن تعامل اسم القسم كاسم ألبوم.
+      const asksAlbumList = /(ما هي|ماهو|ما هيه|ايه|اسماء|قائمه|الموجوده|المتاحه|عندكم|كل|اعرض|عرض)/.test(q);
+      const genericAlbumTerms = new Set([
+        'البوم','البومات','صور','صوره','معرض','المدرسه','مدرسه',
+        'ايه','اي','عندكم','موجود','موجوده','متاح','متاحه',
+        'اسم','اسماء','قائمه','اعرض','عرض','هات','من','في','عن','لي',
+        'عايز','عاوزه','عايزه','ممكن','فضلك','قسم','اقسام',
+        'اخبار','خبر','انشطه','نشاط','صوره','صور'
+      ]);
+      const terms = [...new Set(words(question).filter(word => !genericAlbumTerms.has(word)))];
+      const rankedAlbums = albums.map(album => {
+        const title = String(album.title || 'ألبوم بدون عنوان');
+        const description = String(album.description || '');
+        const haystack = normalize(title + ' ' + description);
+        const score = terms.reduce((sum, term) => sum + (haystack.includes(term) ? (normalize(title).includes(term) ? 5 : 2) : 0), 0);
+        return { id: String(album.id || ''), title, description, images: getImages(album), videos: getVideos(album).length, score };
+      }).sort((a, b) => b.score - a.score);
+      const isGeneralListRequest = asksAlbumList || !terms.length;
+      const matched = isGeneralListRequest
+        ? rankedAlbums.slice(0, 30)
+        : rankedAlbums.filter(album => album.score > 0).slice(0, 8);
+      if (!isGeneralListRequest && !matched.length) {
+        return { text: 'لم أجد ألبومًا يطابق الاسم أو الوصف الذي كتبته. جرّب جزءًا آخر من الاسم أو اسألني عن الألبومات المتاحة.', tab: 'alerts', label: 'معرض الصور والأنشطة', sourceLabel: 'بيانات الألبومات المنشورة', confidence: 'متوسط' };
       }
-      const summary=matched.map(album=>'• '+album.title+': '+album.images+' صورة، '+album.videos+' فيديو');
-      return {text:(terms.length?'الألبومات الأقرب لبحثك:':'الألبومات المتاحة: '+albums.length+'.')+'\\n'+(summary.join('\\n')||'لا توجد ألبومات منشورة حاليًا.'),tab:'alerts',label:'معرض الصور والأنشطة',albums:matched};
+      const summary = matched.map((album, index) => (index + 1) + '. ' + album.title + ': ' + album.images + ' صورة، ' + album.videos + ' فيديو');
+      const intro = isGeneralListRequest
+        ? 'الألبومات المتاحة حاليًا (' + albums.length + '):'
+        : 'الألبومات الأقرب لبحثك:';
+      return {
+        text: intro + '\\n' + (summary.join('\\n') || 'لا توجد ألبومات منشورة حاليًا.'),
+        tab: 'alerts',
+        label: 'معرض الصور والأنشطة',
+        albums: matched
+      };
     }
     return null;
   }
