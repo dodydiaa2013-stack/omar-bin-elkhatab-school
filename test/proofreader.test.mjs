@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { extractVisibleHtmlLines } from "../scripts/proofread-school-arabic.mjs";
+import { extractVisibleHtmlLines } from "../scripts/proofreader-html.mjs";
 
 test("يحافظ على رقم السطر الأصلي في HTML", () => {
   const units = extractVisibleHtmlLines("<div>الأول</div>\n<p>الثاني</p>");
@@ -13,12 +13,12 @@ test("يفحص خصائص النصوص الموجهة للزائر", () => {
   assert.deepEqual(units.filter(x => x.kind.startsWith("attribute:")).map(x => x.text), ["وصف الصورة", "عنوان", "اكتب هنا", "بحث"]);
 });
 
-test("يستبعد script وstyle والتعليقات من النص الظاهر", () => {
-  const units = extractVisibleHtmlLines("ظاهر<!-- مخفي -->\n<script>نص سري</script><style>.x{}</style><p>مرئي</p>");
+test("يستبعد script وstyle وnoscript وtemplate والتعليقات من النص الظاهر", () => {
+  const units = extractVisibleHtmlLines("ظاهر<!-- مخفي -->\n<script>نص سري</script><style>.x{}</style><noscript>نص بديل</noscript><template>قالب مخفي</template><p>مرئي</p>");
   const text = units.filter(x => x.kind === "visible-text").map(x => x.text).join(" ");
   assert.match(text, /ظاهر/);
   assert.match(text, /مرئي/);
-  assert.doesNotMatch(text, /نص سري|مخفي/);
+  assert.doesNotMatch(text, /نص سري|مخفي|نص بديل|قالب/);
 });
 
 test("يفك ترميز الكيانات قبل الفحص", () => {
@@ -64,4 +64,23 @@ test("لا يصنف المصطلحات المعتمدة على أنها أخطا
   const report = JSON.parse(fs.readFileSync("proofreading-report/report.json", "utf8"));
   assert.equal(report.findings.some(x => x.original === "رقم الهاتف"), false);
   assert.ok(report.findings.some(x => x.original === "والدخول لمنصة البرمجة" && x.suggestion === "الدخول إلى منصة البرمجة"));
+});
+
+test("يربط النص بمعرّف أقرب عنصر أب لا بمعرّف عنصر آخر في السطر نفسه", () => {
+  const html = '<section data-page-edit-id="parent"><p>نص أول</p><p data-page-edit-id="child">نص ثان</p></section><p data-page-edit-id="other">نص ثالث</p>';
+  const units = extractVisibleHtmlLines(html).filter(x => x.kind === "visible-text");
+  assert.deepEqual(units.map(x => [x.text, x.id]), [
+    ["نص أول", "parent"], ["نص ثان", "child"], ["نص ثالث", "other"]
+  ]);
+});
+
+test("يربط خصائص الزائر بمعرّف العنصر أو أقرب أب", () => {
+  const units = extractVisibleHtmlLines('<div data-page-edit-id="hero"><img alt="وصف الصورة"><input placeholder="اكتب هنا"></div>');
+  assert.deepEqual(units.map(x => [x.text, x.id]), [["وصف الصورة", "hero"], ["اكتب هنا", "hero"]]);
+});
+
+test("القاموس لا يحتوي إدخالات مصطلحات مكررة", () => {
+  const d = JSON.parse(fs.readFileSync("tools/proofreader/dictionary.json", "utf8"));
+  const keys = d.terms.map(term => JSON.stringify({ canonical: term.canonical, variants: [...term.variants].sort() }));
+  assert.equal(new Set(keys).size, keys.length);
 });
