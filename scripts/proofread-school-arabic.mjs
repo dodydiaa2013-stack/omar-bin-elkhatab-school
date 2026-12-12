@@ -52,6 +52,7 @@ const sources = [
     name: "index.html",
     location: unit.kind === "visible-text" ? `السطر ${unit.line}` : unit.kind,
     line: unit.line,
+    id: unit.id || null,
     kind: unit.kind,
     text: unit.text
   })),
@@ -96,9 +97,14 @@ function scanRegexRule(source, rule) {
     let match;
     while ((match = regex.exec(line)) !== null) {
       const matchedText = match[0];
-      const correctedLine = line.replace(new RegExp(rule.pattern, "u"), rule.replacement);
-      const suffixLength = line.length - match.index - matchedText.length;
-      const suggested = correctedLine.slice(match.index, correctedLine.length - suffixLength);
+      let suggested = matchedText;
+      line.replace(new RegExp(rule.pattern, "gu"), (...args) => {
+        const offset = args[args.length - 2];
+        if (offset === match.index) {
+          suggested = rule.replacement.replace(/\$(\d+)/g, (_, group) => args[Number(group)] ?? "");
+        }
+        return args[0];
+      });
       addFinding(source, (source.line || 1) + index, line, match.index, matchedText.length,
         matchedText, suggested, rule.reason, rule.category || "قاعدة إملائية/تنسيقية");
       if (match[0].length === 0) regex.lastIndex++;
