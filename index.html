@@ -4213,14 +4213,15 @@ function checkArabicLiveSpelling(editable) {
     const node = range.startContainer;
     if (!node || node.nodeType !== Node.TEXT_NODE || !editable.contains(node)) return;
     const prefix = node.textContent.slice(0, range.startOffset);
-    const match = prefix.match(/([\u0621-\u064A\u066E-\u06D3]{2,})$/u);
+    // التقط آخر كلمة حتى لو كتب المستخدم مسافة أو علامة ترقيم بعدها.
+    const match = prefix.match(/([\u0621-\u064A\u066E-\u06D3]{2,})[\s،؛:!؟.,]*$/u);
     if (!match) { hideArabicSpellSuggestion(); return; }
     const word = match[1];
     const suggestion = arabicLiveSpellSuggestions.get(word);
     if (!suggestion || suggestion === word) { hideArabicSpellSuggestion(); return; }
+    const start = match.index;
     pendingArabicSpellSuggestion = {
-        node, start: range.startOffset - word.length,
-        end: range.startOffset, word, suggestion, editable
+        node, start, end: start + word.length, word, suggestion, editable
     };
     const panel = getArabicSpellSuggestionPanel();
     panel.querySelector('[data-role="message"]').textContent = 'اقتراح إملائي: «' + word + '» ← «' + suggestion + '»';
@@ -4248,14 +4249,19 @@ function applyArabicSpellSuggestion() {
     }));
 }
 
-document.addEventListener('input', function(event) {
-    const target = event.target;
+function handleLivePageTextInput(event) {
+    const target = event && event.target;
     if (!target || !target.closest) return;
     const element = target.closest('[data-page-edit-id]');
     if (!element || !element.isContentEditable) return;
     const id = (element.getAttribute('data-page-edit-id') || '').trim();
     if (id) unsavedPageTextChanges.set(id, element.textContent.trim());
     checkArabicLiveSpelling(element);
+}
+document.addEventListener('input', handleLivePageTextInput);
+document.addEventListener('keyup', function(event) {
+    if (event.key === 'Shift' || event.key === 'Control' || event.key === 'Alt') return;
+    handleLivePageTextInput(event);
 });
 
 function toggleLiveEditing() {
