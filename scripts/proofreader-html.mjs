@@ -1,5 +1,3 @@
-import { } from "node:fs";
-
 const VOID_TAGS = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"]);
 const HIDDEN_TAGS = new Set(["script", "style", "noscript", "template"]);
 
@@ -11,9 +9,9 @@ function decodeEntities(value) {
 
 function parseAttributes(tagSource) {
   const attributes = new Map();
-  const tagNameEnd = tagSource.search(/\\s|\\/?>/);
+  const tagNameEnd = tagSource.search(/\s|\/?>/);
   const rest = tagSource.slice(tagNameEnd < 0 ? tagSource.length : tagNameEnd);
-  const attrRe = /([^\\s=/>]+)(?:\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+)))?/g;
+  const attrRe = /([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g;
   let match;
   while ((match = attrRe.exec(rest))) attributes.set(match[1].toLowerCase(), match[2] ?? match[3] ?? match[4] ?? "");
   return attributes;
@@ -22,15 +20,15 @@ function parseAttributes(tagSource) {
 export function extractVisibleHtmlLines(source) {
   const units = [];
   const stack = [];
-  const tokenRe = /<!--[\\s\\S]*?-->|<\\/?[A-Za-z][^>]*>|[^<]+|</g;
+  const tokenRe = /<!--[\s\S]*?-->|<\/?[A-Za-z][^>]*>|[^<]+|</g;
   let hiddenDepth = 0;
   let match;
   while ((match = tokenRe.exec(source)) !== null) {
     const token = match[0];
-    const line = source.slice(0, match.index).split("\\n").length;
+    const line = source.slice(0, match.index).split("\n").length;
     if (token.startsWith("<!--")) continue;
     if (token.startsWith("</")) {
-      const tagName = token.match(/^<\\/\\s*([A-Za-z][\\w:-]*)/)?.[1]?.toLowerCase();
+      const tagName = token.match(/^<\/\s*([A-Za-z][\w:-]*)/)?.[1]?.toLowerCase();
       if (!tagName) continue;
       for (let i = stack.length - 1; i >= 0; i--) {
         const popped = stack.pop();
@@ -40,7 +38,7 @@ export function extractVisibleHtmlLines(source) {
       continue;
     }
     if (token.startsWith("<") && token.length > 1) {
-      const tagName = token.match(/^<\\s*([A-Za-z][\\w:-]*)/)?.[1]?.toLowerCase();
+      const tagName = token.match(/^<\s*([A-Za-z][\w:-]*)/)?.[1]?.toLowerCase();
       if (!tagName) continue;
       const attrs = parseAttributes(token);
       const parentId = stack.length ? stack[stack.length - 1].id : null;
@@ -52,7 +50,7 @@ export function extractVisibleHtmlLines(source) {
           if (value?.trim()) units.push({ text: decodeEntities(value).trim(), line, id, kind: "attribute:" + attrName });
         }
       }
-      if (!VOID_TAGS.has(tagName) && !/\\/\\s*>$/.test(token)) {
+      if (!VOID_TAGS.has(tagName) && !/\/\s*>$/.test(token)) {
         stack.push({ tag: tagName, id, hidden });
         if (hidden) hiddenDepth++;
       }
