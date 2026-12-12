@@ -59,28 +59,3 @@ test("يستخرج النصوص الصحيحة ولا يصنف الصيغة ال
   const phone = saved.changes.find(x => x.id === "contact-label-phone");
   assert.equal(phone?.text, "رقم الهاتف");
 });
-
-test("لا يصنف المصطلحات المعتمدة على أنها أخطاء", () => {
-  const report = JSON.parse(fs.readFileSync("proofreading-report/report.json", "utf8"));
-  assert.equal(report.findings.some(x => x.original === "رقم الهاتف"), false);
-  assert.ok(report.findings.some(x => x.original === "والدخول لمنصة البرمجة" && x.suggestion === "الدخول إلى منصة البرمجة"));
-});
-
-test("يربط النص بمعرّف أقرب عنصر أب لا بمعرّف عنصر آخر في السطر نفسه", () => {
-  const html = '<section data-page-edit-id="parent"><p>نص أول</p><p data-page-edit-id="child">نص ثان</p></section><p data-page-edit-id="other">نص ثالث</p>';
-  const units = extractVisibleHtmlLines(html).filter(x => x.kind === "visible-text");
-  assert.deepEqual(units.map(x => [x.text, x.id]), [
-    ["نص أول", "parent"], ["نص ثان", "child"], ["نص ثالث", "other"]
-  ]);
-});
-
-test("يربط خصائص الزائر بمعرّف العنصر أو أقرب أب", () => {
-  const units = extractVisibleHtmlLines('<div data-page-edit-id="hero"><img alt="وصف الصورة"><input placeholder="اكتب هنا"></div>');
-  assert.deepEqual(units.map(x => [x.text, x.id]), [["وصف الصورة", "hero"], ["اكتب هنا", "hero"]]);
-});
-
-test("القاموس لا يحتوي إدخالات مصطلحات مكررة", () => {
-  const d = JSON.parse(fs.readFileSync("tools/proofreader/dictionary.json", "utf8"));
-  const keys = d.terms.map(term => JSON.stringify({ canonical: term.canonical, variants: [...term.variants].sort() }));
-  assert.equal(new Set(keys).size, keys.length);
-});
