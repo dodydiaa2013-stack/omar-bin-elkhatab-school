@@ -80,7 +80,8 @@ test("القاموس لا يحتوي إدخالات مصطلحات مكررة", 
   assert.equal(new Set(keys).size, keys.length);
 });
 
-\ntest("يصحح الأخطاء الإملائية والمسافات الآمنة قبل النشر", () => {
+
+test("يصحح الأخطاء الإملائية والمسافات الآمنة قبل النشر", () => {
   const dictionary = JSON.parse(fs.readFileSync("tools/proofreader/dictionary.json", "utf8"));
   const result = autocorrectSchoolArabicText("معرض الاخبار  و كود الطالب ، قريبا", dictionary);
   assert.equal(result.text, "معرض الأخبار وكود الطالب، قريبًا");
