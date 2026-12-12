@@ -599,6 +599,7 @@
                         });
                         window.__schoolChatbotPublicNotifications=snapshot;
                         window.__schoolChatbotNotificationsLoadedAt=Date.now();
+                        window.dispatchEvent(new CustomEvent('school:notifications-updated'));
                         return snapshot;
                     };
                     function post(action,fields){
@@ -3794,6 +3795,7 @@ window.addEventListener('DOMContentLoaded', () => {
                 // لقطة قراءة عامة فقط؛ لا تكشف بيانات الإدارة أو العناصر المخفية.
                 window.__schoolChatbotPublicServices = { loaded: true, items: publicItems };
                 window.__schoolChatbotServicesLoadedAt = Date.now();
+                window.dispatchEvent(new CustomEvent('school:services-updated'));
                 return true;
             }
             window.__schoolChatbotPublicServices = { loaded: false, items: [] };
@@ -7761,6 +7763,7 @@ async function deleteSecondGradeScheduleImage(cls) {
                     photoAlbumsCache = cachedAlbums;
                     applyPhotoAlbumCategories(readPhotoAlbumCategoriesLocalCache());
                     photoAlbumsLoadedOnce = true;
+                    window.dispatchEvent(new CustomEvent('school:albums-updated'));
                     renderPhotoAlbums();
                     status.textContent = 'تم عرض آخر نسخة محفوظة؛ جارٍ تحديث الألبومات في الخلفية...';
                 }
@@ -7787,10 +7790,12 @@ async function deleteSecondGradeScheduleImage(cls) {
                     photoAlbumsCache = albums;
                     applyPhotoAlbumCategories(readPhotoAlbumCategoriesLocalCache());
                     photoAlbumsLoadedOnce = true;
+                    window.dispatchEvent(new CustomEvent('school:albums-updated'));
                     renderPhotoAlbums();
 
                     const categories = await categoriesPromise;
                     applyPhotoAlbumCategories(categories);
+                    window.dispatchEvent(new CustomEvent('school:albums-updated'));
                     savePhotoAlbumsLocalCache(albums);
                     savePhotoAlbumCategoriesLocalCache(photoAlbumCategoriesCache);
                     photoAlbumsFreshFetched = true;
