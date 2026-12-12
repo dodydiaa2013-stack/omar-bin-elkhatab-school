@@ -458,8 +458,6 @@ function checkProductionPageReviewStatus(p) {
 
     const settings = getProductionPageChangesGitHubSettings_();
     const apiRoot = "https://api.github.com/repos/" + settings.repository;
-    const owner = settings.repository.split("/")[0];
-    const reviewBranch = "automation/page-text-sync";
     const headers = {
       Authorization: "Bearer " + settings.token,
       Accept: "application/vnd.github+json",
@@ -480,8 +478,10 @@ function checkProductionPageReviewStatus(p) {
     }
 
     function readGithubTextFile_(path, ref) {
-      const url = apiRoot + "/contents/" + path + "?ref=" + encodeURIComponent(ref);
-      const file = getGithubJson_(url, path);
+      const file = getGithubJson_(
+        apiRoot + "/contents/" + path + "?ref=" + encodeURIComponent(ref),
+        path
+      );
       if (!file || file.encoding !== "base64" || !file.content) {
         throw new Error("استجابة الملف " + path + " من GitHub غير مكتملة.");
       }
@@ -490,152 +490,60 @@ function checkProductionPageReviewStatus(p) {
       ).getDataAsString("UTF-8");
     }
 
-    function pending_(message, number, url) {
+    function pending_(message) {
       return productionPageReviewStatusPostMessage(p, {
         success: true,
         status: "pending",
         created: false,
-        number: number || null,
-        url: url || null,
         message: message
       });
     }
 
-    const pullsUrl = apiRoot +
-      "/pulls?state=open&head=" +
-      encodeURIComponent(owner + ":" + reviewBranch) +
-      "&base=main&per_page=20";
-    const pulls = getGithubJson_(pullsUrl, "قائمة طلبات المراجعة");
-    const reviewPR = (Array.isArray(pulls) ? pulls : []).find(function(pr) {
-      return pr &&
-        pr.state === "open" &&
-        pr.head &&
-        pr.head.ref === reviewBranch &&
-        pr.base &&
-        pr.base.ref === "main" &&
-        pr.html_url &&
-        pr.number &&
-        pr.head.sha;
-    });
-
-    if (!reviewPR) {
-      return pending_("لم يظهر طلب المراجعة بعد.");
-    }
-
-    if (reviewPR.draft !== true) {
-      return pending_(
-        "طلب المراجعة موجود لكنه ليس في حالة المسودة المطلوبة للمراجعة الآمنة.",
-        reviewPR.number,
-        reviewPR.html_url
-      );
-    }
-
-    // لا نؤكد الطلب إلا إذا اقتصر التغيير على ملفي النصوص والصفحة.
-    const changedFiles = getGithubJson_(
-      apiRoot + "/pulls/" + reviewPR.number + "/files?per_page=100",
-      "الملفات المعدلة في طلب المراجعة"
+    // Confirm against the authoritative production branch, not the transient
+    // generated PR. The publisher merges automatically after its own checks,
+    // so an open Draft PR and a check-run on the PR SHA are not stable signals.
+    const inputPayload = validateProductionPageChangesPayload_(
+      JSON.parse(readGithubTextFile_("page-changes-production.json", settings.branch))
     );
-    const allowedFiles = ["index.html", "page-changes-production.json"];
-    if (!Array.isArray(changedFiles) ||
-        changedFiles.length !== allowedFiles.length ||
-        changedFiles.some(function(file) {
-          return !file ||
-            !allowedFiles.includes(file.filename) ||
-            file.status !== "modified";
-        }) ||
-        allowedFiles.some(function(path) {
-          return !changedFiles.some(function(file) { return file.filename === path; });
-        })) {
-      return pending_(
-        "طلب المراجعة لا يقتصر على ملف الصفحة وملف النصوص المتوقعين؛ أوقفنا تأكيده.",
-        reviewPR.number,
-        reviewPR.html_url
-      );
+    if (getPageChangesSyncHash_(inputPayload) !== expectedHash) {
+      return pending_("تم حفظ النصوص، لكن فرع استقبال التعديلات لم يصل بعد إلى النسخة المطلوبة.");
     }
 
-    const actualPayload = validateProductionPageChangesPayload_(
-      JSON.parse(readGithubTextFile_("page-changes-production.json", reviewBranch))
+    const productionPayload = validateProductionPageChangesPayload_(
+      JSON.parse(readGithubTextFile_("page-changes-production.json", "main"))
     );
-    const actualHash = getPageChangesSyncHash_(actualPayload);
-    if (actualHash !== expectedHash) {
-      return pending_(
-        "طلب المراجعة موجود، لكنه لم يتضمن أحدث نسخة محفوظة من النصوص بعد.",
-        reviewPR.number,
-        reviewPR.html_url
-      );
+    if (getPageChangesSyncHash_(productionPayload) !== expectedHash &&
+        productionPayload.sourceHash !== expectedHash) {
+      return pending_("تم التحقق من النصوص في فرع الاستقبال، وجارٍ انتظار نشرها في main.");
     }
 
-    // فحص تطابق معرّفات HTML وJSON من نفس نسخة فرع طلب المراجعة.
-    const html = readGithubTextFile_("index.html", reviewBranch);
-    const htmlWithoutScripts = html.replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi, "");
+    const html = readGithubTextFile_("index.html", "main");
+    const htmlWithoutScripts = html
+      .replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi, "")
+      .replace(/<style\b[^>]*>[\s\S]*?<\/style\s*>/gi, "");
     const htmlIds = [];
     const idPattern = /data-page-edit-id\s*=\s*(["'])(.*?)\1/g;
     let match;
     while ((match = idPattern.exec(htmlWithoutScripts)) !== null) {
       const id = String(match[2] || "").trim();
       if (!id || htmlIds.indexOf(id) !== -1) {
-        return pending_(
-          "ملف الصفحة يحتوي على معرّف فارغ أو مكرر؛ لم نؤكد طلب المراجعة.",
-          reviewPR.number,
-          reviewPR.html_url
-        );
+        throw new Error("ملف الصفحة يحتوي على معرّف فارغ أو مكرر.");
       }
       htmlIds.push(id);
     }
 
-    const jsonIds = actualPayload.changes.map(function(item) { return item.id; });
+    const jsonIds = productionPayload.changes.map(function(item) { return item.id; });
     if (htmlIds.length !== jsonIds.length ||
         htmlIds.some(function(id) { return jsonIds.indexOf(id) === -1; }) ||
         jsonIds.some(function(id) { return htmlIds.indexOf(id) === -1; })) {
-      return pending_(
-        "معرّفات عناصر الصفحة لا تطابق معرّفات ملف النصوص؛ لم نؤكد طلب المراجعة.",
-        reviewPR.number,
-        reviewPR.html_url
-      );
-    }
-
-    // ننتظر فحص التحقق الخاص بطلب النصوص نفسه وعلى نفس SHA، ولا نقبل نتيجة قديمة.
-    const checks = getGithubJson_(
-      apiRoot + "/commits/" + encodeURIComponent(reviewPR.head.sha) +
-        "/check-runs?per_page=100",
-      "نتائج فحص تطابق نصوص الصفحة"
-    );
-    const validationCheck = checks && Array.isArray(checks.check_runs)
-      ? checks.check_runs.find(function(check) {
-          return check &&
-            check.name === "validate-page-text" &&
-            check.head_sha === reviewPR.head.sha &&
-            check.app &&
-            check.app.slug === "github-actions";
-        })
-      : null;
-
-    if (!validationCheck || validationCheck.status !== "completed") {
-      return pending_(
-        "تم العثور على الطلب ومطابقة الملفات، وجارٍ انتظار فحص التحقق الآلي.",
-        reviewPR.number,
-        reviewPR.html_url
-      );
-    }
-
-    if (validationCheck.conclusion !== "success") {
-      return productionPageReviewStatusPostMessage(p, {
-        success: false,
-        status: "error",
-        created: false,
-        number: reviewPR.number,
-        url: reviewPR.html_url,
-        message: "فشل فحص تطابق نصوص الصفحة؛ لم نؤكد طلب المراجعة."
-      });
+      throw new Error("معرّفات HTML وملف النصوص في main غير متطابقة.");
     }
 
     return productionPageReviewStatusPostMessage(p, {
       success: true,
       status: "confirmed",
       created: true,
-      number: reviewPR.number,
-      url: reviewPR.html_url,
-      message: "تم التأكد من تطابق بصمة النصوص ومعرّفات الصفحة والملفات المعدلة ونجاح الفحص الآلي."
+      message: "تم حفظ النصوص ونشرها في main، وتطابقت بصمة الحفظ الأصلية أو المحتوى المنشور ومعرّفات الصفحة."
     });
 
   } catch (error) {
@@ -3391,7 +3299,17 @@ function validateProductionPageChangesPayload_(payload) {
     if (!/^auto-[0-9a-f]{16}$/.test(item.id) && !allowedIds.includes(item.id)) throw new Error("يوجد معرّف غير معتمد في ملف نصوص الإنتاج: " + item.id);
     seenIds.add(item.id);
   });
-  return { success:true, changes:payload.changes.map(function(item){return {id:item.id,text:item.text};}), updatedAt:payload.updatedAt||null };
+  if (payload.sourceHash !== undefined &&
+      (typeof payload.sourceHash !== "string" ||
+       !/^[A-Za-z0-9_-]{43}$/.test(payload.sourceHash))) {
+    throw new Error("بصمة المصدر الأصلية في ملف النصوص غير صالحة.");
+  }
+  return {
+    success: true,
+    changes: payload.changes.map(function(item) { return { id: item.id, text: item.text }; }),
+    updatedAt: payload.updatedAt || null,
+    sourceHash: payload.sourceHash || null
+  };
 }
 
 function readProductionPageChangesFromGitHub_() {
