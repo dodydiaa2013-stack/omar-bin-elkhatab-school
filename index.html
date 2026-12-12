@@ -4251,26 +4251,26 @@ function getTextPointAtOffset_(root, offset) {
 const arabicLiveContextRules = [
     {
         id: 'students-review-verb',
-        pattern: /(?<![\\p{L}\\p{M}])الطلاب\\s+(?:يُ?راجع)\\s+(الدروس|الجدول|الجداول)(?![\\p{L}\\p{M}])/u,
-        replace: match => match.replace(/الطلاب\\s+(?:يُ?راجع)\\s+/u, 'الطلاب يراجعون '),
+        pattern: /(?<![\p{L}\p{M}])الطلاب\s+(?:يُ?راجع)\s+(الدروس|الجدول|الجداول)(?![\p{L}\p{M}])/u,
+        replace: match => match.replace(/الطلاب\s+(?:يُ?راجع)\s+/u, 'الطلاب يراجعون '),
         reason: 'مطابقة الفعل مع الفاعل الجمع «الطلاب».'
     },
     {
         id: 'tables-available-feminine',
-        pattern: /(?<![\\p{L}\\p{M}])(هذه\\s+الجداول\\s+المعلن\\s+عنها)\\s+(متاح)(?![\\p{L}\\p{M}])/u,
-        replace: match => match.replace(/\\s+متاح$/u, ' متاحة'),
+        pattern: /(?<![\p{L}\p{M}])(هذه\s+الجداول\s+المعلن\s+عنها)\s+(متاح)(?![\p{L}\p{M}])/u,
+        replace: match => match.replace(/\s+متاح$/u, ' متاحة'),
         reason: 'مطابقة الخبر مع «الجداول».'
     },
     {
         id: 'students-go-plural',
-        pattern: /(?<![\\p{L}\\p{M}])على\\s+الطلاب\\s+مراجعة\\s+(الجداول|الدروس)\\s+قبل\\s+أن\\s+يتوجه\\s+إلى\\s+المدرسة(?![\\p{L}\\p{M}])/u,
-        replace: match => match.replace(/يتوجه\\s+إلى/u, 'يتوجهوا إلى'),
+        pattern: /(?<![\p{L}\p{M}])على\s+الطلاب\s+مراجعة\s+(الجداول|الدروس)\s+قبل\s+أن\s+يتوجه\s+إلى\s+المدرسة(?![\p{L}\p{M}])/u,
+        replace: match => match.replace(/يتوجه\s+إلى/u, 'يتوجهوا إلى'),
         reason: 'مطابقة الفعل مع «الطلاب» في الجملة.'
     },
     {
         id: 'students-feminine-verb',
-        pattern: /(?<![\\p{L}\\p{M}])الطالبات\\s+(يراجع)\\s+(الدروس|الجدول|الجداول)(?![\\p{L}\\p{M}])/u,
-        replace: match => match.replace(/\\sيراجع\\s/u, ' يراجعن '),
+        pattern: /(?<![\p{L}\p{M}])الطالبات\s+(يراجع)\s+(الدروس|الجدول|الجداول)(?![\p{L}\p{M}])/u,
+        replace: match => match.replace(/\sيراجع\s/u, ' يراجعن '),
         reason: 'مطابقة الفعل مع الفاعل المؤنث الجمع «الطالبات».'
     }
 ];
@@ -4325,7 +4325,7 @@ function checkArabicLiveSpelling(editable) {
         return;
     }
 
-    const match = prefix.match(/([\\u0621-\\u064A\\u066E-\\u06D3]{2,})[\\s،؛:!؟.,]*$/u);
+    const match = prefix.match(/([\u0621-\u064A\u066E-\u06D3]{2,})[\s،؛:!؟.,]*$/u);
     if (!match) { hideArabicSpellSuggestion(); return; }
 
     const word = match[1];
