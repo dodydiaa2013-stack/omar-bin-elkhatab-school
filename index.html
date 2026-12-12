@@ -3556,11 +3556,12 @@ window.addEventListener('DOMContentLoaded', () => {
             const intro = document.getElementById('importantServicesIntro');
             const linksTab = document.getElementById('importantServicesLinksTabTitle');
             const formsTab = document.getElementById('importantServicesFormsTabTitle');
-            if (heading) heading.textContent = state.title || '';
+            // عناوين القسم ثابتة في الواجهة؛ لا تستبدلها إعدادات قديمة محفوظة على الخادم.
+            if (heading) heading.textContent = 'الروابط والخدمات الإلكترونية الهامة';
             const mainTabTitle = document.getElementById('importantServicesMainTabTitle');
-            if (mainTabTitle) mainTabTitle.textContent = state.title || 'الروابط والخدمات الإلكترونية الهامة';
+            if (mainTabTitle) mainTabTitle.textContent = 'الروابط والخدمات الإلكترونية الهامة';
             if (intro) intro.textContent = state.intro || '';
-            if (linksTab) linksTab.textContent = state.linksTabTitle || 'الروابط والخدمات';
+            if (linksTab) linksTab.textContent = 'الروابط والخدمات';
             if (formsTab) formsTab.textContent = state.formsTabTitle || 'نماذج إلكترونية';
             const publicList = document.getElementById('importantServicesList');
             const adminList = document.getElementById('importantServicesAdminList');
