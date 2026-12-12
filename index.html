@@ -411,6 +411,12 @@
             <button onclick="toggleLiveEditing()" id="editToggleBtn" class="bg-navy hover:bg-navy-light text-white px-3 py-1.5 rounded-lg transition flex items-center gap-1">
                 <i class="fa-solid fa-pen-to-square"></i> تفعيل التعديل الحي
             </button>
+            <button type="button" onclick="editFooterPageText('footer-school-address')" class="bg-slate-800 hover:bg-slate-900 text-white px-3 py-1.5 rounded-lg transition flex items-center gap-1">
+                <i class="fa-solid fa-location-dot"></i> تعديل عنوان المدرسة
+            </button>
+            <button type="button" onclick="editFooterPageText('footer-working-hours')" class="bg-slate-800 hover:bg-slate-900 text-white px-3 py-1.5 rounded-lg transition flex items-center gap-1">
+                <i class="fa-solid fa-clock"></i> تعديل مواعيد العمل
+            </button>
             <button onclick="saveAllPageChanges()" class="bg-emerald-700 hover:bg-emerald-800 text-white px-3 py-1.5 rounded-lg transition flex items-center gap-1">
                 <i class="fa-solid fa-floppy-disk"></i> حفظ التعديلات
             </button>
@@ -4426,6 +4432,56 @@ function toggleLiveEditing() {
         btn.innerHTML = '<i class="fa-solid fa-pen-to-square"></i> تفعيل التعديل الحي';
         btn.className = "bg-navy hover:bg-navy-light text-white px-3 py-1.5 rounded-lg transition flex items-center gap-1";
     }
+}
+
+function editFooterPageText(fieldId) {
+    if (!hasDualAdminAuthorization()) {
+        alert('يجب تسجيل الدخول بكلمة مرور المسؤول وحساب Google المصرح به قبل تعديل بيانات التذييل.');
+        return;
+    }
+    if (window.__productionPageChangesUsingLocalFallback || window.__productionPageChangesBackendReady !== true) {
+        alert('تحميل نصوص الموقع لم يكتمل بعد. حدّث الصفحة وانتظر اكتمال التحميل ثم حاول مرة أخرى.');
+        return;
+    }
+
+    const fields = {
+        'footer-school-address': {
+            label: 'عنوان المدرسة',
+            selector: '.footer-live-edit-value[data-page-edit-id="footer-school-address"]'
+        },
+        'footer-working-hours': {
+            label: 'مواعيد العمل',
+            selector: '.footer-live-edit-value[data-page-edit-id="footer-working-hours"]'
+        }
+    };
+    const config = fields[fieldId];
+    if (!config) return;
+
+    const matches = document.querySelectorAll(config.selector);
+    if (matches.length !== 1) {
+        alert('تعذر تحديد حقل ' + config.label + ' بصورة آمنة. لم يتم إجراء أي تغيير.');
+        return;
+    }
+
+    const field = matches[0];
+    const currentText = field.textContent.trim();
+    const updatedText = window.prompt('اكتب ' + config.label + ':', currentText);
+    if (updatedText === null) return;
+
+    const normalizedText = updatedText.trim();
+    if (!normalizedText) {
+        alert('لا يمكن حفظ حقل فارغ.');
+        return;
+    }
+    if (normalizedText.length > 10000) {
+        alert('النص طويل جدًا. الحد الأقصى 10000 حرف.');
+        return;
+    }
+    if (normalizedText === currentText) return;
+
+    field.textContent = normalizedText;
+    unsavedPageTextChanges.set(fieldId, normalizedText);
+    setPageChangesSaveStatus('تم تجهيز ' + config.label + ' للحفظ. اضغط «حفظ التعديلات».', 'pending');
 }
 
 function setPageChangesSaveStatus(message, state) {
