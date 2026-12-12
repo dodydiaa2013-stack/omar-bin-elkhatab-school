@@ -2532,7 +2532,12 @@ window.addEventListener('DOMContentLoaded', () => {
         }
 
         function switchTab(tabId, options = {}) {
-            if (!VALID_TAB_IDS.includes(tabId)) return;
+            // السماح بالتنقل إلى أي قسم جديد موجود فعليًا ومسجل كـ tab-content.
+            if (!VALID_TAB_IDS.includes(tabId)) {
+                const discoveredSection = document.getElementById('content-' + tabId);
+                if (discoveredSection?.classList.contains('tab-content')) VALID_TAB_IDS.push(tabId);
+                else return;
+            }
             document.documentElement.setAttribute('data-current-tab', tabId);
             document.querySelectorAll('.tab-content').forEach(el => {
                 const active = el.id === 'content-' + tabId;
@@ -10510,43 +10515,82 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   panel.querySelectorAll('[data-site-tab]').forEach(button=>button.addEventListener('click',()=>go(button.dataset.siteTab,button.dataset.siteScroll||'')));
   panel.querySelectorAll('[data-site-scroll]').forEach(button=>{if(!button.dataset.siteTab)button.addEventListener('click',()=>go('home',button.dataset.siteScroll));});
   let searchIndex=[];
+  let searchTargetSequence=0;
+  const sectionLabel=section=>{
+    if(!section)return 'الرئيسية';
+    const nav=document.querySelector('[data-site-tab="'+CSS.escape(section.id.replace(/^content-/,''))+'"]');
+    return nav?.textContent?.replace(/\s+/g,' ').trim()
+      ||section.querySelector('h1,h2,h3,h4')?.textContent?.replace(/\s+/g,' ').trim()
+      ||section.getAttribute('aria-label')||section.dataset.searchTitle||'قسم بالموقع';
+  };
+  const ensureTargetId=el=>{
+    if(!el)return '';
+    if(!el.id){searchTargetSequence+=1;el.id='site-search-hit-'+searchTargetSequence;}
+    return el.id;
+  };
   function buildIndex(){
     const root=document.getElementById('main-content');
     if(!root)return [];
-    const nodes=root.querySelectorAll('h1,h2,h3,h4,h5,h6,p,li,a,button,strong,span');
-    const seen=new Set(),items=[];
-    nodes.forEach(el=>{
-      if(el.closest('#site-menu-panel')||el.closest('script,style,form,button button'))return;
-      // textContent يشمل النص حتى داخل التبويبات المخفية، بعكس innerText.
-      const text=(el.textContent||'').replace(/\s+/g,' ').trim();
-      if(text.length<2||text.length>1200)return;
-      const section=el.closest('.tab-content');
+    const items=[],seen=new Set();
+    const add=(text,el,section,kind='معلومة',extra={})=>{
+      text=String(text||'').replace(/\s+/g,' ').trim();
+      if(text.length<2||text.length>1600)return;
       const tab=section?section.id.replace(/^content-/,''):'home';
-      if(!['home','results','leaders','tablet','schedules','exam-schedules','alerts','student-queries','important-services'].includes(tab))return;
-      const key=tab+'|'+normalize(text);
+      const key=tab+'|'+normalize(text)+'|'+(extra.albumId||extra.serviceId||kind);
       if(seen.has(key))return;seen.add(key);
-      items.push({text,tab,element:el,sectionName:section?.querySelector('h2,h3')?.textContent?.replace(/\s+/g,' ').trim()||''});
+      items.push({text,tab,element:el||section,sectionName:sectionLabel(section),kind,...extra});
+    };
+    const sectionFor=el=>el.closest('.tab-content,[data-search-section]');
+    const textNodes=root.querySelectorAll('h1,h2,h3,h4,h5,h6,p,li,a,button,strong,span,label,td,th,dt,dd,summary,figcaption,[data-search-text],[data-search-title]');
+    textNodes.forEach(el=>{
+      if(el.closest('#site-menu-panel,script,style,form'))return;
+      const section=sectionFor(el);
+      const directText=Array.from(el.childNodes||[]).filter(node=>node.nodeType===3).map(node=>node.textContent||'').join(' ');
+      add(el.getAttribute('data-search-text')||el.getAttribute('data-search-title')||directText||el.textContent,el,section,
+        el.matches('h1,h2,h3,h4,h5,h6')?'عنوان':'نص');
     });
-    // أضف أسماء الألبومات والتصنيفات من بياناتها حتى لو لم يفتح الزائر التصنيف بعد.
+    root.querySelectorAll('img').forEach(el=>{
+      if(el.closest('#site-menu-panel'))return;
+      const figure=el.closest('figure');
+      const caption=figure?.querySelector('figcaption')?.textContent||'';
+      const text=[el.getAttribute('alt'),el.getAttribute('title'),el.getAttribute('aria-label'),
+        el.dataset.searchText,el.dataset.searchKeywords,el.dataset.caption,caption].filter(Boolean).join(' ');
+      add(text,el,sectionFor(el),'صورة');
+    });
+    root.querySelectorAll('video,audio,iframe,[data-video-title],[data-media-title]').forEach(el=>{
+      if(el.closest('#site-menu-panel'))return;
+      const caption=el.closest('figure')?.querySelector('figcaption')?.textContent||'';
+      const text=[el.getAttribute('title'),el.getAttribute('aria-label'),el.dataset.videoTitle,
+        el.dataset.mediaTitle,el.getAttribute('data-search-text'),el.dataset.searchKeywords,caption].filter(Boolean).join(' ');
+      add(text,el,sectionFor(el),'وسائط');
+    });
+    root.querySelectorAll('svg[aria-label],svg title,[role="img"][aria-label],canvas[data-search-text]').forEach(el=>{
+      const text=[el.getAttribute('aria-label'),el.getAttribute('title'),el.textContent,el.dataset.searchText].filter(Boolean).join(' ');
+      add(text,el,sectionFor(el),'رسم');
+    });
     if(typeof photoAlbumsCache!=='undefined'&&Array.isArray(photoAlbumsCache)){
       photoAlbumsCache.forEach(album=>{
-        if(!album||!album.title)return;
-        const categoryId=String(album.categoryId||'legacy');
-        items.push({text:String(album.title)+' '+String(album.description||''),tab:'alerts',sectionName:'معرض الصور — ألبوم',albumId:String(album.id),categoryId});
+        if(album?.title)add([album.title,album.description,album.categoryName].filter(Boolean).join(' '),null,
+          document.getElementById('content-alerts'),'ألبوم',{albumId:String(album.id),categoryId:String(album.categoryId||'legacy')});
       });
     }
     if(typeof photoAlbumCategoriesCache!=='undefined'&&Array.isArray(photoAlbumCategoriesCache)){
       photoAlbumCategoriesCache.forEach(category=>{
-        if(!category||!category.title)return;
-        items.push({text:String(category.title)+' '+String(category.description||''),tab:'alerts',sectionName:'معرض الصور — تصنيف',categoryId:String(category.id)});
+        if(category?.title)add([category.title,category.description].filter(Boolean).join(' '),null,
+          document.getElementById('content-alerts'),'تصنيف',{categoryId:String(category.id)});
       });
     }
-    // أضف بيانات الخدمات مباشرةً لضمان ظهورها حتى أثناء إعادة رسم البطاقات.
     if(typeof importantServicesState!=='undefined'&&Array.isArray(importantServicesState.items)){
       importantServicesState.items.filter(item=>item&&item.visible===true).forEach(item=>{
-        items.push({text:String(item.title||'')+' '+String(item.description||''),tab:'important-services',sectionName:'الروابط والخدمات الإلكترونية',serviceId:String(item.id)});
+        add([item.title,item.description,item.keywords].filter(Boolean).join(' '),null,
+          document.getElementById('content-important-services'),'خدمة',{serviceId:String(item.id)});
       });
     }
+    const notices=window.__schoolChatbotPublicNotifications;
+    if(Array.isArray(notices))notices.forEach(item=>{
+      if(item)add([item.title,item.message,item.body,item.description].filter(Boolean).join(' '),
+        document.getElementById('siteNotificationsList'),document.getElementById('content-alerts'),'تنبيه');
+    });
     return items;
   }
   function showMatches(){
@@ -10556,35 +10600,28 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     if(!searchIndex.length)searchIndex=buildIndex();
     const words=query.split(' ').filter(Boolean);
     const matches=searchIndex.map(item=>({item,score:words.filter(word=>normalize(item.text).includes(word)).length}))
-      .filter(x=>x.score===words.length).sort((a,b)=>b.score-a.score||a.item.text.length-b.item.text.length).slice(0,10);
+      .filter(x=>x.score===words.length).sort((a,b)=>b.score-a.score||a.item.text.length-b.item.text.length).slice(0,12);
     results.classList.remove('hidden');
     if(!matches.length){const empty=document.createElement('p');empty.className='bg-white p-4 text-sm text-slate-600';empty.textContent='لم يتم العثور على نتائج مطابقة. جرّب كلمة أخرى.';results.appendChild(empty);return;}
     matches.forEach(({item})=>{
       const button=document.createElement('button');button.type='button';button.className='site-menu-result';
       const title=document.createElement('span');title.textContent=item.text;
-      const meta=document.createElement('small');meta.textContent=item.sectionName||({home:'الرئيسية',results:'نتائج الطلاب',leaders:'أوائل المدرسة',tablet:'التطوير والتابلت',schedules:'قوائم الفصول','exam-schedules':'جداول الامتحانات',alerts:'الأخبار والصور والأنشطة','student-queries':'الاستعلامات الطلابية','important-services':'الروابط والخدمات'}[item.tab]||'قسم بالموقع');
-      button.append(title,meta);if(item.element&&!item.element.id){item.element.id='site-search-hit-'+Math.random().toString(36).slice(2,9);}
+      const meta=document.createElement('small');meta.textContent=item.sectionName+' — '+item.kind;
+      button.append(title,meta);
       button.addEventListener('click',()=>{
         if(item.albumId){
-          shut();
-          if(typeof window.switchTab==='function')window.switchTab('alerts',{focus:false,scroll:false});
-          window.setTimeout(()=>{
-            if(typeof window.openPhotoAlbumCategory==='function')window.openPhotoAlbumCategory(item.categoryId);
-            window.setTimeout(()=>{if(typeof window.openPhotoAlbum==='function')window.openPhotoAlbum(item.albumId);},180);
-          },100);
-          return;
+          shut();if(typeof window.switchTab==='function')window.switchTab('alerts',{focus:false,scroll:false});
+          window.setTimeout(()=>{if(typeof window.openPhotoAlbumCategory==='function')window.openPhotoAlbumCategory(item.categoryId);
+            window.setTimeout(()=>{if(typeof window.openPhotoAlbum==='function')window.openPhotoAlbum(item.albumId);},180);},100);return;
         }
         if(item.categoryId){
-          shut();
-          if(typeof window.switchTab==='function')window.switchTab('alerts',{focus:false,scroll:false});
-          window.setTimeout(()=>{if(typeof window.openPhotoAlbumCategory==='function')window.openPhotoAlbumCategory(item.categoryId);},100);
-          return;
+          shut();if(typeof window.switchTab==='function')window.switchTab('alerts',{focus:false,scroll:false});
+          window.setTimeout(()=>{if(typeof window.openPhotoAlbumCategory==='function')window.openPhotoAlbumCategory(item.categoryId);},100);return;
         }
-        if(item.serviceId){
-          go('important-services','important-service-'+item.serviceId);
-          return;
-        }
-        go(item.tab,item.element?.id||'');
+        if(item.serviceId){go('important-services','important-service-'+item.serviceId);return;}
+        const target=item.element;
+        const tab=item.tab&&document.getElementById('content-'+item.tab)?item.tab:'home';
+        go(tab,ensureTargetId(target));
       });
       results.appendChild(button);
     });
@@ -10594,11 +10631,22 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   input.addEventListener('keydown',e=>{if(e.key==='Enter'){const first=results.querySelector('button');if(first)first.click();}});
   window.addEventListener('load',()=>{searchIndex=buildIndex();},{once:true});
   // تحديث الفهرس عند تحميل/تغيير محتوى الأقسام ديناميكيًا.
-  const mainContent=document.getElementById('main-content');
-  if(mainContent&&'MutationObserver'in window){
-    const indexObserver=new MutationObserver(()=>{searchIndex=[];});
-    indexObserver.observe(mainContent,{subtree:true,childList:true,characterData:true});
+  const observeRoots=[document.getElementById('main-content'),document.getElementById('siteNotificationsList')].filter(Boolean);
+  if(observeRoots.length&&'MutationObserver'in window){
+    const indexObserver=new MutationObserver(records=>{
+      if(records.some(record=>record.type==='childList'||record.type==='characterData'||
+        ['alt','title','aria-label','data-search-text','data-search-title','data-caption'].includes(record.attributeName))){
+        searchIndex=[];
+        if(input.value.trim())showMatches();
+      }
+    });
+    observeRoots.forEach(root=>indexObserver.observe(root,{subtree:true,childList:true,characterData:true,
+      attributes:true,attributeFilter:['alt','title','aria-label','data-search-text','data-search-title','data-caption']}));
   }
+  ['school:albums-updated','school:services-updated','school:notifications-updated','school:content-updated'].forEach(name=>
+    window.addEventListener(name,()=>{searchIndex=[];if(input.value.trim())showMatches();})
+  );
+  window.refreshSiteSearchIndex=()=>{searchIndex=[];if(input.value.trim())showMatches();};
 })();
 </script>
 
