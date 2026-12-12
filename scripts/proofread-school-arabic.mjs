@@ -142,6 +142,13 @@ for (const source of sources) {
       scanTermVariant(source, section.canonical, variant, "توحيد أسماء الأقسام");
     }
   }
+  if (source.text.length > 500) {
+    const sample = source.text.slice(0, 70);
+    addFinding(source, source.line || 1, source.text, 0, sample.length, sample,
+      "مراجعة تقسيم النص إلى رسائل أقصر",
+      "النص طويل ويتجاوز 500 حرف؛ يُقترح تقسيمه تحريريًا بعد مراجعة مضمونه وتحديث معلوماته",
+      "مراجعة تحريرية");
+  }
 }
 
 // Merge duplicate findings from HTML and its editable-text snapshot while preserving every location.
