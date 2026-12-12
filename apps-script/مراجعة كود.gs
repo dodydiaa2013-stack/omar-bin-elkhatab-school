@@ -512,7 +512,8 @@ function checkProductionPageReviewStatus(p) {
     const productionPayload = validateProductionPageChangesPayload_(
       JSON.parse(readGithubTextFile_("page-changes-production.json", "main"))
     );
-    if (getPageChangesSyncHash_(productionPayload) !== expectedHash &&\n        productionPayload.sourceHash !== expectedHash) {
+    if (getPageChangesSyncHash_(productionPayload) !== expectedHash &&
+        productionPayload.sourceHash !== expectedHash) {
       return pending_("تم التحقق من النصوص في فرع الاستقبال، وجارٍ انتظار نشرها في main.");
     }
 
