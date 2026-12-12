@@ -3,7 +3,7 @@ import { getArabicSuggestions } from "./arabic-live-engine.mjs";
 
 const cases = [
   { text: "تعلن المدرسه عن جدول الامتحانات", cursor: 12, expected: "المدرسه", replacement: "المدرسة" },
-  { text: "يرجى الدخول الى الموقع", cursor: 19, expected: "الى", replacement: "إلى" },
+  { text: "يرجى الدخول الى الموقع", cursor: 15, expected: "الى", replacement: "إلى" },
   { text: "هاذا الجدول", cursor: 4, expected: "هاذا", replacement: "هذا" },
   { text: "قريبا سيتم النشر", cursor: 5, expected: "قريبا", replacement: "قريبًا" }
 ];
