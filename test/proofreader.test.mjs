@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { execFileSync } from "node:child_process";
 import { extractVisibleHtmlLines } from "../scripts/proofreader-html.mjs";
 import { autocorrectSchoolArabicText } from "../scripts/proofreader-autocorrect.mjs";
 
@@ -120,4 +123,42 @@ test("يربط المصحح التلقائي بمسار نشر النصوص وي
   assert.match(syncScript, /autocorrectSchoolArabicText/);
   assert.match(syncScript, /automaticCorrections/);
   assert.ok(syncScript.includes("fs.writeFileSync(changesPath"));
+});
+
+test("يصحح النص داخل نسخة اختبار معزولة قبل تحديث HTML وJSON معًا", () => {
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "school-proofreader-"));
+  try {
+    fs.mkdirSync(path.join(tempDir, "tools", "proofreader"), { recursive: true });
+    fs.copyFileSync(
+      "tools/proofreader/dictionary.json",
+      path.join(tempDir, "tools", "proofreader", "dictionary.json")
+    );
+    fs.writeFileSync(
+      path.join(tempDir, "index.html"),
+      '<!doctype html><html><head><meta charset="utf-8"><title>اختبار</title><link rel="stylesheet" href="test.css"><meta name="viewport" content="width=device-width"><meta name="description" content="test"><meta name="theme-color" content="#fff"></head><body><p data-page-edit-id="fixture-1">نص سابق</p><script>void 0;</script></body></html>',
+      "utf8"
+    );
+    fs.writeFileSync(
+      path.join(tempDir, "page-changes-production.json"),
+      JSON.stringify({
+        success: true,
+        changes: [{ id: "fixture-1", text: "معرض الاخبار  و كود الطالب ، قريبا" }]
+      }),
+      "utf8"
+    );
+
+    const syncScript = path.resolve("scripts/sync-page-texts.mjs");
+    const output = execFileSync(process.execPath, [syncScript], {
+      cwd: tempDir,
+      encoding: "utf8"
+    });
+    const html = fs.readFileSync(path.join(tempDir, "index.html"), "utf8");
+    const payload = JSON.parse(fs.readFileSync(path.join(tempDir, "page-changes-production.json"), "utf8"));
+
+    assert.match(html, /معرض الأخبار وكود الطالب، قريبًا/);
+    assert.equal(payload.changes[0].text, "معرض الأخبار وكود الطالب، قريبًا");
+    assert.match(output, /Applied conservative automatic Arabic corrections/);
+  } finally {
+    fs.rmSync(tempDir, { recursive: true, force: true });
+  }
 });
