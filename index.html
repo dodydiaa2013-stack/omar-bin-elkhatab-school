@@ -4317,61 +4317,97 @@ document.addEventListener('keyup', function(event) {
 function toggleLiveEditing() {
     if (assignPageEditIds() !== true) { alert("تعذر تفعيل التحرير: توجد معرّفات نصوص ناقصة أو مكررة."); return; }
     if (!hasDualAdminAuthorization()) { alert("يجب تسجيل الدخول بكلمة مرور المسؤول وحساب Google المصرح به لاستخدام أدوات التعديل."); return; }
+
     isLiveEditing = !isLiveEditing;
+
+    // عالج حقلي التذييل بصورة مستقلة؛ لا تمررهما عبر منطق العناصر المتداخلة.
+    const footerFields = [
+        { id: 'footer-school-address', label: 'عنوان المدرسة' },
+        { id: 'footer-working-hours', label: 'مواعيد العمل' }
+    ];
+    const footerFieldIds = new Set(footerFields.map(item => item.id));
+
     document.querySelectorAll('[data-page-edit-id]').forEach(el => {
+        const editId = el.getAttribute('data-page-edit-id');
+        if (footerFieldIds.has(editId)) return;
+
         if (isLiveEditing) {
-            el.setAttribute('contenteditable','true'); el.setAttribute('inputmode','text'); el.setAttribute('tabindex','0'); el.setAttribute('autocapitalize','off'); el.setAttribute('autocorrect','on'); el.setAttribute('spellcheck','true');
+            el.setAttribute('contenteditable', 'true');
+            el.setAttribute('inputmode', 'text');
+            el.setAttribute('tabindex', '0');
+            el.setAttribute('autocapitalize', 'off');
+            el.setAttribute('autocorrect', 'on');
+            el.setAttribute('spellcheck', 'true');
             el.querySelectorAll('*').forEach(child => {
                 if (child.hasAttribute('data-page-edit-id')) return;
-                const editId = el.getAttribute('data-page-edit-id');
-                const managerName = editId === 'footer-manager' && child.tagName === 'SPAN' && child.parentElement === el;
-                // Keep the fixed label bold/non-editable, but allow editing the text
-                // inside the address and working-hours spans.
-                const footerValue = (editId === 'footer-school-address' || editId === 'footer-working-hours') &&
+                const managerName = editId === 'footer-manager' &&
                     child.tagName === 'SPAN' && child.parentElement === el;
-                child.setAttribute('contenteditable', managerName || footerValue ? 'true' : 'false');
-                if (managerName || footerValue) {
+                child.setAttribute('contenteditable', managerName ? 'true' : 'false');
+                if (managerName) {
                     child.setAttribute('inputmode', 'text');
                     child.setAttribute('autocorrect', 'on');
                     child.setAttribute('spellcheck', 'true');
                 }
             });
-            el.classList.add('outline-dashed','outline-2','outline-navy','p-0.5');
+            el.classList.add('outline-dashed', 'outline-2', 'outline-navy', 'p-0.5');
         } else {
-            el.removeAttribute('contenteditable'); el.removeAttribute('inputmode'); el.removeAttribute('tabindex'); el.removeAttribute('autocapitalize'); el.removeAttribute('autocorrect'); el.removeAttribute('spellcheck');
+            el.removeAttribute('contenteditable');
+            el.removeAttribute('inputmode');
+            el.removeAttribute('tabindex');
+            el.removeAttribute('autocapitalize');
+            el.removeAttribute('autocorrect');
+            el.removeAttribute('spellcheck');
             el.querySelectorAll('[contenteditable]').forEach(child => {
                 child.removeAttribute('contenteditable');
                 child.removeAttribute('inputmode');
                 child.removeAttribute('autocorrect');
                 child.removeAttribute('spellcheck');
             });
-            el.classList.remove('outline-dashed','outline-2','outline-navy','p-0.5');
+            el.classList.remove('outline-dashed', 'outline-2', 'outline-navy', 'p-0.5');
         }
     });
-    // حقلا العنوان ومواعيد العمل استثناء مقصود من منع التحرير العام للتذييل.
-    // اضبط خاصية contentEditable مباشرة على عنصر القيمة نفسه، لا على حاوية التذييل.
-    [
-        { id: 'footer-school-address', label: 'عنوان المدرسة' },
-        { id: 'footer-working-hours', label: 'مواعيد العمل' }
-    ].forEach(({ id, label }) => {
+
+    // القيم نفسها فقط قابلة للتحرير؛ التسميتان الثابتتان تظلان كما هما.
+    footerFields.forEach(({ id, label }) => {
         const field = document.querySelector('[data-page-edit-id="' + id + '"]');
         if (!field) return;
-        field.contentEditable = isLiveEditing ? 'true' : 'false';
-        field.setAttribute('inputmode', 'text');
-        field.setAttribute('autocorrect', 'on');
-        field.setAttribute('spellcheck', 'true');
-        field.setAttribute('tabindex', isLiveEditing ? '0' : '-1');
-        field.setAttribute('role', 'textbox');
-        field.setAttribute('aria-label', label + (isLiveEditing ? ' — قابل للتعديل' : ''));
-        field.classList.toggle('footer-value-editing', isLiveEditing);
-        field.style.cursor = isLiveEditing ? 'text' : '';
-        if (isLiveEditing) field.setAttribute('data-editable-footer-value', 'true');
-        else field.removeAttribute('data-editable-footer-value');
+
+        if (isLiveEditing) {
+            field.setAttribute('contenteditable', 'true');
+            field.setAttribute('inputmode', 'text');
+            field.setAttribute('tabindex', '0');
+            field.setAttribute('autocapitalize', 'off');
+            field.setAttribute('autocorrect', 'on');
+            field.setAttribute('spellcheck', 'true');
+            field.setAttribute('role', 'textbox');
+            field.setAttribute('aria-label', label + ' — قابل للتعديل');
+            field.setAttribute('data-editable-footer-value', 'true');
+            field.style.setProperty('user-select', 'text', 'important');
+            field.style.setProperty('-webkit-user-select', 'text', 'important');
+            field.style.setProperty('pointer-events', 'auto', 'important');
+            field.style.cursor = 'text';
+            field.classList.add('footer-value-editing', 'outline-dashed', 'outline-2', 'outline-navy', 'p-0.5');
+        } else {
+            ['contenteditable', 'inputmode', 'tabindex', 'autocapitalize', 'autocorrect',
+             'spellcheck', 'role', 'aria-label', 'data-editable-footer-value'].forEach(name => field.removeAttribute(name));
+            field.style.removeProperty('user-select');
+            field.style.removeProperty('-webkit-user-select');
+            field.style.removeProperty('pointer-events');
+            field.style.removeProperty('cursor');
+            field.classList.remove('footer-value-editing', 'outline-dashed', 'outline-2', 'outline-navy', 'p-0.5');
+        }
     });
-    document.getElementById('tickerText').classList.toggle('ticker-editing', isLiveEditing);
+
+    const ticker = document.getElementById('tickerText');
+    if (ticker) ticker.classList.toggle('ticker-editing', isLiveEditing);
     const btn = document.getElementById('editToggleBtn');
-    if (isLiveEditing) { btn.innerHTML = '<i class="fa-solid fa-check"></i> إنهاء التعديل'; btn.className = "bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded-lg transition flex items-center gap-1"; }
-    else { btn.innerHTML = '<i class="fa-solid fa-pen-to-square"></i> تفعيل التعديل الحي'; btn.className = "bg-navy hover:bg-navy-light text-white px-3 py-1.5 rounded-lg transition flex items-center gap-1"; }
+    if (isLiveEditing) {
+        btn.innerHTML = '<i class="fa-solid fa-check"></i> إنهاء التعديل';
+        btn.className = "bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded-lg transition flex items-center gap-1";
+    } else {
+        btn.innerHTML = '<i class="fa-solid fa-pen-to-square"></i> تفعيل التعديل الحي';
+        btn.className = "bg-navy hover:bg-navy-light text-white px-3 py-1.5 rounded-lg transition flex items-center gap-1";
+    }
 }
 
 function setPageChangesSaveStatus(message, state) {
