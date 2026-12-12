@@ -6,6 +6,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import { extractVisibleHtmlLines } from "./proofreader-html.mjs";
 
 const root = process.cwd();
 const dictionary = JSON.parse(fs.readFileSync(path.join(root, "tools/proofreader/dictionary.json"), "utf8"));
@@ -25,60 +26,6 @@ function decodeEntities(value) {
     .replace(/&#39;|&apos;/gi, "'")
     .replace(/&lt;/gi, "<")
     .replace(/&gt;/gi, ">");
-}
-
-export function extractVisibleHtmlLines(source) {
-  const units = [];
-  const lines = source.split(/\r?\n/);
-  let hiddenTag = null;
-  let inComment = false;
-  lines.forEach((rawLine, index) => {
-    let line = rawLine;
-    if (inComment) {
-      const end = line.indexOf("-->");
-      if (end < 0) return;
-      line = line.slice(end + 3);
-      inComment = false;
-    }
-    while (line) {
-      if (hiddenTag) {
-        const close = new RegExp("</" + hiddenTag + "\\s*>", "i");
-        const end = close.exec(line);
-        if (!end) { line = ""; break; }
-        line = line.slice(end.index + end[0].length);
-        hiddenTag = null;
-        continue;
-      }
-      const commentStart = line.indexOf("<!--");
-      if (commentStart >= 0) {
-        const commentEnd = line.indexOf("-->", commentStart + 4);
-        if (commentEnd < 0) { line = line.slice(0, commentStart); inComment = true; }
-        else line = line.slice(0, commentStart) + line.slice(commentEnd + 3);
-        continue;
-      }
-      const hiddenOpen = /<(script|style|noscript|template)\b[^>]*>/i.exec(line);
-      if (hiddenOpen) {
-        const tag = hiddenOpen[1].toLowerCase();
-        const afterOpen = line.slice(hiddenOpen.index + hiddenOpen[0].length);
-        const close = new RegExp("</" + tag + "\\s*>", "i").exec(afterOpen);
-        if (!close) { line = line.slice(0, hiddenOpen.index); hiddenTag = tag; }
-        else line = line.slice(0, hiddenOpen.index) + afterOpen.slice(close.index + close[0].length);
-        continue;
-      }
-      break;
-    }
-    if (!line) return;
-    const editId = line.match(/data-page-edit-id\s*=\s*["']([^"']+)["']/i)?.[1] || null;
-    const visible = decodeEntities(line.replace(/<[^>]+>/g, "")).trim();
-    if (visible) units.push({ text: visible, line: index + 1, id: editId, kind: "visible-text" });
-    const attrRe = /\b(alt|title|placeholder|aria-label)\s*=\s*(["'])(.*?)\2/gi;
-    let match;
-    while ((match = attrRe.exec(line))) {
-      const value = decodeEntities(match[3]).trim();
-      if (value) units.push({ text: value, line: index + 1, id: editId, kind: "attribute:" + match[1].toLowerCase() });
-    }
-  });
-  return units;
 }
 
 const sources = [
