@@ -9676,7 +9676,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
         if (asksFirstGrade || asksSecondGrade) {
           const gradeLabel = asksSecondGrade ? 'الصف الثاني الثانوي' : 'الصف الأول الثانوي';
           const count = asksSecondGrade ? secondExamCount : firstExamCount;
-          return { text: count ? 'نعم، توجد صورة جدول منشورة حاليًا لل' + gradeLabel + ' في قسم جداول الامتحانات.' : 'لا تظهر لديّ صورة جدول محمّلة حاليًا لل' + gradeLabel + '. هذا لا يثبت عدم نشره؛ قد يحتاج القسم إلى تحديث أو تحميل.', tab: 'exam-schedules', label: 'جداول الامتحانات' };
+          return { text: count ? 'نعم، توجد صورة جدول منشورة حاليًا لـ' + gradeLabel + ' في قسم جداول الامتحانات.' : 'لا تظهر لديّ صورة جدول محمّلة حاليًا لـ' + gradeLabel + '. هذا لا يثبت عدم نشره؛ قد يحتاج القسم إلى تحديث أو تحميل.', tab: 'exam-schedules', label: 'جداول الامتحانات' };
         }
         if (firstExamCount || secondExamCount) {
           const published = [];
