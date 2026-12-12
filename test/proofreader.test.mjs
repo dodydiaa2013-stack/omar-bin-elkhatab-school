@@ -51,6 +51,16 @@ test("لا يعامل علامة الحذف الثلاثية المستخدمة 
   assert.equal(d.rules.some(x => x.id === "repeated-punctuation"), false);
 });
 
+test("يستخرج تسمية الهاتف من HTML ويطابق صيغة القاموس", () => {
+  const html = fs.readFileSync("index.html", "utf8");
+  const units = extractVisibleHtmlLines(html);
+  assert.ok(units.some(x => x.text === "رقم الموبايل"));
+  const d = JSON.parse(fs.readFileSync("tools/proofreader/dictionary.json", "utf8"));
+  const term = d.terms.find(x => x.canonical === "رقم الهاتف");
+  const pattern = new RegExp("(?<![\\\\p{L}\\\\p{M}\\\\p{N}])" + term.variants[0] + "(?![\\\\p{L}\\\\p{M}\\\\p{N}])", "gu");
+  assert.ok(pattern.test("رقم الموبايل"));
+});
+
 test("يرصد صيغ المصطلحات الموجودة فعلًا في ملفات الموقع", () => {
   const report = JSON.parse(fs.readFileSync("proofreading-report/report.json", "utf8"));
   assert.ok(report.findings.some(x => x.original === "رقم الموبايل" && x.suggestion === "رقم الهاتف"));
