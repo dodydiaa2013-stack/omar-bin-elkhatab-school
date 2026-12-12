@@ -599,6 +599,7 @@
                         });
                         window.__schoolChatbotPublicNotifications=snapshot;
                         window.__schoolChatbotNotificationsLoadedAt=Date.now();
+                        window.dispatchEvent(new CustomEvent('school:notifications-updated'));
                         return snapshot;
                     };
                     function post(action,fields){
@@ -3785,6 +3786,7 @@ window.addEventListener('DOMContentLoaded', () => {
                 const publicItems = Array.isArray(importantServicesState.items) ? importantServicesState.items
                     .filter(item => item && item.visible === true)
                     .map(item => ({
+                        id: String(item.id || ''),
                         title: String(item.title || '').trim(),
                         description: String(item.description || '').trim(),
                         category: item.category === 'forms' ? 'forms' : 'links',
@@ -3794,6 +3796,7 @@ window.addEventListener('DOMContentLoaded', () => {
                 // لقطة قراءة عامة فقط؛ لا تكشف بيانات الإدارة أو العناصر المخفية.
                 window.__schoolChatbotPublicServices = { loaded: true, items: publicItems };
                 window.__schoolChatbotServicesLoadedAt = Date.now();
+                window.dispatchEvent(new CustomEvent('school:services-updated'));
                 return true;
             }
             window.__schoolChatbotPublicServices = { loaded: false, items: [] };
@@ -7761,6 +7764,7 @@ async function deleteSecondGradeScheduleImage(cls) {
                     photoAlbumsCache = cachedAlbums;
                     applyPhotoAlbumCategories(readPhotoAlbumCategoriesLocalCache());
                     photoAlbumsLoadedOnce = true;
+                    window.dispatchEvent(new CustomEvent('school:albums-updated'));
                     renderPhotoAlbums();
                     status.textContent = 'تم عرض آخر نسخة محفوظة؛ جارٍ تحديث الألبومات في الخلفية...';
                 }
@@ -7787,10 +7791,12 @@ async function deleteSecondGradeScheduleImage(cls) {
                     photoAlbumsCache = albums;
                     applyPhotoAlbumCategories(readPhotoAlbumCategoriesLocalCache());
                     photoAlbumsLoadedOnce = true;
+                    window.dispatchEvent(new CustomEvent('school:albums-updated'));
                     renderPhotoAlbums();
 
                     const categories = await categoriesPromise;
                     applyPhotoAlbumCategories(categories);
+                    window.dispatchEvent(new CustomEvent('school:albums-updated'));
                     savePhotoAlbumsLocalCache(albums);
                     savePhotoAlbumCategoriesLocalCache(photoAlbumCategoriesCache);
                     photoAlbumsFreshFetched = true;
@@ -9135,6 +9141,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
 
   const HISTORY_KEY = 'schoolChatbotConversationV1';
   let conversation = [];
+  let lastChatbotResult = null;
   try {
     const saved = JSON.parse(sessionStorage.getItem(HISTORY_KEY) || '[]');
     if (Array.isArray(saved)) conversation = saved.filter(item =>
@@ -9384,6 +9391,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
   function clearConversation() {
     stopSpeech();
     conversation = [];
+    lastChatbotResult = null;
     messages.querySelectorAll('[data-chat-message="true"]').forEach(item => item.remove());
     try { sessionStorage.removeItem(HISTORY_KEY); } catch (_) {}
     input.value = '';
@@ -9417,7 +9425,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     const root = document.getElementById('main-content');
     if (!root) return [];
 
-    const selector = 'h1,h2,h3,h4,h5,h6,p,li,a,td,th,summary,figcaption,label,blockquote';
+    const selector = 'h1,h2,h3,h4,h5,h6,p,li,a,button,strong,span,td,th,dt,dd,summary,figcaption,label,blockquote,[data-search-text],[data-search-title]';
     const candidates = [
       ...Array.from(root.querySelectorAll(selector)),
       ...Array.from(document.querySelectorAll('header h1,header p,footer h1,footer h2,footer h3,footer p,footer a'))
@@ -9437,8 +9445,27 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       const key = normalize(text) + '|' + tab;
       if (seen.has(key)) continue;
       seen.add(key);
-      results.push({ text, heading, tab });
+      results.push({ text, heading, tab, targetId: element.id || '', kind: 'نص' });
     }
+    // فهرسة الوسائط المنشورة اعتمادًا على النصوص الوصفية المتاحة فقط، دون ادعاء فهم محتواها بصريًا.
+    root.querySelectorAll('img,video,audio,iframe,svg[aria-label],[role="img"][aria-label],canvas[data-search-text]').forEach(element => {
+      if (!isPublicKnowledgeElement(element)) return;
+      const figure = element.closest('figure');
+      const caption = figure?.querySelector('figcaption')?.textContent || '';
+      const text = [element.getAttribute('alt'), element.getAttribute('title'), element.getAttribute('aria-label'),
+        element.getAttribute('data-search-text'), element.getAttribute('data-search-title'),
+        element.getAttribute('data-search-keywords'), element.getAttribute('data-caption'), caption].filter(Boolean).join(' ').trim();
+      if (text.length < 2) return;
+      const tabElement = element.closest('.tab-content');
+      const tab = tabElement?.id?.replace(/^content-/, '') || '';
+      const headingElement = element.closest('section,article,[data-section]')?.querySelector('h2,h3,h4,h5') ||
+        (tabElement ? tabElement.querySelector('h1,h2,h3,h4') : null);
+      const heading = String(headingElement?.innerText || headingElement?.textContent || '').replace(/\s+/g, ' ').trim();
+      const key = normalize(text) + '|' + tab;
+      if (seen.has(key)) return;
+      seen.add(key);
+      results.push({ text, heading, tab, targetId: element.id || '', kind: element.matches('img') ? 'صورة' : 'وسائط' });
+    });
     // اكتشاف المحتوى المنشور القادم من مصادر البيانات، حتى إن لم يُرسم كبطاقات داخل الصفحة.
     if (typeof photoAlbumsCache !== 'undefined' && Array.isArray(photoAlbumsCache)) {
       photoAlbumsCache.forEach(album => {
@@ -9450,7 +9477,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     if(publicServices&&publicServices.loaded===true&&Array.isArray(publicServices.items)){
       publicServices.items.forEach(service=>{
         if(!service||!service.title)return;
-        results.push({text:String(service.title)+' '+String(service.description||''),heading:'الروابط والخدمات الإلكترونية',tab:'important-services'});
+        results.push({text:String(service.title)+' '+String(service.description||''),heading:'الروابط والخدمات الإلكترونية',tab:'important-services',serviceId:String(service.id||''),kind:'خدمة'});
       });
     }
     const publicNotifications=window.__schoolChatbotPublicNotifications;
@@ -9510,8 +9537,12 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     };
     [knowledgeRoot,document.getElementById('site-menu-sections'),document.getElementById('siteNotificationsList')]
       .filter(Boolean)
-      .forEach(root=>new MutationObserver(invalidateKnowledge).observe(root,{childList:true,subtree:true,characterData:true}));
+      .forEach(root=>new MutationObserver(invalidateKnowledge).observe(root,{childList:true,subtree:true,characterData:true,
+        attributes:true,attributeFilter:['alt','title','aria-label','data-search-text','data-search-title','data-search-keywords','data-caption']}));
   }
+  ['school:albums-updated','school:services-updated','school:notifications-updated','school:content-updated'].forEach(name =>
+    window.addEventListener(name, () => { pageKnowledgeCache = null; })
+  );
 
   // أجب عن الأسئلة التي لها مصدر محدد قبل البحث النصي العام؛ لا تستبدل المطلوب بنبذة عشوائية.
   function answerSpecificSiteQuestion(question) {
@@ -9640,6 +9671,13 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       const statusQuestion = /(نزل|اتنشر|اتنش|موجود|ظهر|متاح|جاهز|حاله)/.test(q);
       const countQuestion = /(عدد|كام|كم|صور|صوره)/.test(q);
       if (statusQuestion) {
+        const asksFirstGrade = /(الصف الاول|اولى ثانوي|الاول الثانوي)/.test(q);
+        const asksSecondGrade = /(الصف الثاني|تانيه ثانوي|الثاني الثانوي)/.test(q);
+        if (asksFirstGrade || asksSecondGrade) {
+          const gradeLabel = asksSecondGrade ? 'الصف الثاني الثانوي' : 'الصف الأول الثانوي';
+          const count = asksSecondGrade ? secondExamCount : firstExamCount;
+          return { text: count ? 'نعم، توجد صورة جدول منشورة حاليًا لـ' + gradeLabel + ' في قسم جداول الامتحانات.' : 'لا تظهر لديّ صورة جدول محمّلة حاليًا لـ' + gradeLabel + '. هذا لا يثبت عدم نشره؛ قد يحتاج القسم إلى تحديث أو تحميل.', tab: 'exam-schedules', label: 'جداول الامتحانات' };
+        }
         if (firstExamCount || secondExamCount) {
           const published = [];
           if (firstExamCount) published.push('الصف الأول الثانوي');
@@ -9692,6 +9730,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       albums = await fetchPhotoAlbumsSnapshot();
       photoAlbumsCache = Array.isArray(albums) ? albums : [];
       photoAlbumsLoadedOnce = true;
+      window.dispatchEvent(new CustomEvent('school:albums-updated'));
     } catch (error) {
       return { text: 'تعذر الاتصال ببيانات معرض الصور والفيديوهات الآن. حاول مرة أخرى بعد قليل.', tab: 'alerts', label: 'معرض الصور والأنشطة' };
     }
@@ -9915,10 +9954,14 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     const response = intro + (bestHeading ? ' ضمن قسم «' + bestHeading + '»' : '') +
       ':\n' + details.join('\n');
 
+    const bestService = selected.find(entry => entry.serviceId);
+    const bestTarget = selected.find(entry => entry.targetId);
     return {
       text: response,
       tab: bestTab,
-      label: bestHeading || 'القسم المرتبط بالسؤال'
+      label: bestHeading || 'القسم المرتبط بالسؤال',
+      serviceId: bestService ? bestService.serviceId : '',
+      scrollTarget: bestService ? 'important-service-' + bestService.serviceId : (bestTarget ? bestTarget.targetId : '')
     };
   }
 
@@ -9929,7 +9972,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
 
     // استخدم صيغ الكلمات بعد التطبيع العربي، بما فيها اختلافات الهمزة والتاء المربوطة.
     // طابق طلب فتح القسم مع فهرس التبويبات المنشور، بما فيها الأقسام التي ستُضاف مستقبلًا.
-    const ignoredTerms = new Set(['افتح','افتحلي','اذهب','روح','وديني','انتقل','اعرض','القسم','قسم','الى','الي','من','فضلك','لي','على']);
+    const ignoredTerms = new Set(['افتح','افتحلي','اذهب','روح','وديني','وصلني','انتقل','اعرض','وريني','خليني','عايز','عاوزه','اشوف','فين','الاقي','اجد','القسم','قسم','الى','الي','من','فضلك','لي','على','ممكن','عاوز']);
     const queryTerms = [...new Set(words(question).filter(term => term.length >= 3 && !ignoredTerms.has(term)))];
     const dynamicMatches = getPublicTabCatalog().map(section => {
       let score = 0;
@@ -9990,10 +10033,21 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
 
   function resolveFollowUpQuestion(question, previousQuestion) {
     const current = normalize(question);
-    const followUpStart = /^(طب|طيب|كمان|وكمان|وفيه|وفيها|وكم|وده|دي|ده|ماذا عن|وماذا عن|هل فيها|هل فيه)/;
-    if (!previousQuestion || !followUpStart.test(current)) return question;
-    // اربط الضمير بالسؤال السابق مع إبقاء نص سؤال الزائر الأصلي كما هو في سجل المحادثة.
-    return String(previousQuestion).trim() + '، ' + question;
+    const previous = String(previousQuestion || '').trim();
+    if (!previous) return question;
+    const followUpStart = /^(طب|طيب|كمان|وكمان|وفيه|وفيها|وكم|وده|دي|ده|ماذا عن|وماذا عن|هل فيها|هل فيه|وال|و?التاني|و?الثاني|و?التانيه|و?الثانيه|افتحه|افتحها|اعرضه|اعرضها|شوفه|شوفها|فينه|فينها)/;
+    if (!followUpStart.test(current)) return question;
+    // اربط الإشارات المختصرة بآخر موضوع واضح بدل التعامل معها كسؤال مستقل.
+    const previousNormalized = normalize(previous);
+    if (/^(وال)?(تاني|التاني|الثاني|التانيه|الثانيه)/.test(current) && /(جدول|امتحان|قوائم|فصول)/.test(previousNormalized)) {
+      const grade = /(جدول|امتحان)/.test(previousNormalized) ? 'جدول امتحانات' : 'قوائم فصول';
+      return grade + ' الصف الثاني الثانوي متاح؟';
+    }
+    if (/^(وال)?(اول|الاول|الاولى|اولى)/.test(current) && /(جدول|امتحان|قوائم|فصول)/.test(previousNormalized)) {
+      const grade = /(جدول|امتحان)/.test(previousNormalized) ? 'جدول امتحانات' : 'قوائم فصول';
+      return grade + ' الصف الأول الثانوي متاح؟';
+    }
+    return previous + '، ' + question;
   }
 
   async function refreshQuestionSectionData(question) {
@@ -10035,10 +10089,57 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     if (!clean) return;
     const previousUserQuestion = [...conversation].reverse().find(record => record.type === 'user')?.text || '';
     const resolvedQuestion = resolveFollowUpQuestion(clean, previousUserQuestion);
+    const previousResult = lastChatbotResult;
     // أزل اقتراحات الإجابة السابقة عند بدء سؤال جديد حتى تظل مرتبطة بآخر رد فقط.
     messages.querySelectorAll('.scb-suggestions').forEach(node => node.remove());
     addMessage(clean, 'user');
     input.value = '';
+
+    // افهم طلبات «افتحه/افتحها» بالرجوع إلى نتيجة الرد السابق، ولا تخمّن عند تعدد النتائج.
+    if (/^(افتحه|افتحها|افتح ده|افتح دي|اعرضه|اعرضها|شغله|شغلها)$/.test(normalize(clean)) && previousResult) {
+      if (previousResult.albums.length === 1) {
+        const album = previousResult.albums[0];
+        openChatbotSection('alerts', 'معرض الصور والأنشطة');
+        window.setTimeout(() => { if (typeof window.openPhotoAlbum === 'function') window.openPhotoAlbum(album.id); }, 250);
+        return;
+      }
+      if (previousResult.albums.length > 1) {
+        addMessage('عرضت لك أكثر من ألبوم. اكتب اسم الألبوم الذي تريد فتحه حتى لا أفتح ألبومًا غير المقصود.', 'bot', {sourceLabel:'نتيجة الألبومات السابقة',confidence:'مرتفع'});
+        return;
+      }
+      if (previousResult.images.length > 1) {
+        addMessage('عرضت لك أكثر من صورة. اكتب وصف الصورة أو اسم الألبوم الذي تقصده حتى أفتح المكان الصحيح.', 'bot', {sourceLabel:'نتائج الصور السابقة',confidence:'مرتفع'});
+        return;
+      }
+      if (previousResult.images.length === 1) {
+        const photo = previousResult.images[0];
+        openChatbotSection('alerts', 'معرض الصور والأنشطة');
+        window.setTimeout(() => { if (typeof window.openPhotoAlbum === 'function') window.openPhotoAlbum(photo.albumId); }, 250);
+        return;
+      }
+      if (previousResult.videos.length > 1) {
+        addMessage('عرضت لك أكثر من فيديو. اكتب اسم الفيديو أو النشاط الذي تقصده حتى أشغّل الصحيح.', 'bot', {sourceLabel:'نتائج الفيديوهات السابقة',confidence:'مرتفع'});
+        return;
+      }
+      if (previousResult.videos.length === 1) {
+        const video = previousResult.videos[0];
+        openChatbotSection('alerts', 'معرض الصور والأنشطة');
+        window.setTimeout(() => {
+          const url = 'https://drive.google.com/file/d/' + encodeURIComponent(video.id) + '/preview';
+          if (typeof window.openPhotoAlbumVideoViewer === 'function') window.openPhotoAlbumVideoViewer(url, video.name, 'medium');
+        }, 250);
+        return;
+      }
+      if (previousResult.serviceId) {
+        openChatbotSection('important-services', 'الروابط والخدمات الإلكترونية', 'important-service-' + previousResult.serviceId);
+        return;
+      }
+      if (previousResult.tab) {
+        openChatbotSection(previousResult.tab, previousResult.label || 'القسم المرتبط بالسؤال', previousResult.scrollTarget || '');
+        return;
+      }
+    }
+    lastChatbotResult = null;
 
     try { await refreshQuestionSectionData(resolvedQuestion); }
     catch (error) { console.warn('[SchoolChatbot] تعذر تحديث بيانات القسم قبل الإجابة:', error); }
@@ -10055,7 +10156,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
 
     // طلب فتح القسم له الأولوية على البحث في بيانات الوسائط.
     const normalizedResolvedQuestion = normalize(resolvedQuestion);
-    const asksToOpen = /(افتح|افتحلي|اذهب|روح|وديني|انتقل|اعرض لي القسم|اعرض القسم|دخول القسم)/.test(normalizedResolvedQuestion);
+    const asksToOpen = /(افتح|افتحلي|افتح لي|اذهب|روح|وديني|وديني على|وصلني|انتقل|اعرض لي القسم|اعرض القسم|دخول القسم|وريني|وريني فين|خليني في|عايز اشوف|عاوزه اشوف|فين الاقي|فين اجد)/.test(normalizedResolvedQuestion);
     const asksExamAndPhotos = /(جدول|جداول|امتحان|امتحانات)/.test(normalizedResolvedQuestion) && /(صور|صوره)/.test(normalizedResolvedQuestion);
     if (!asksToOpen && asksExamAndPhotos) {
       // افصل كلمات الجداول عن استعلام الصور حتى لا تُستخدم كمرشحات لأسماء الصور.
@@ -10132,6 +10233,13 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
   }
 
   function addSearchAnswer(result) {
+    lastChatbotResult = {
+      tab: result.tab || '', label: result.label || '', serviceId: result.serviceId || '',
+      scrollTarget: result.scrollTarget || '',
+      albums: Array.isArray(result.albums) ? result.albums.slice() : [],
+      images: Array.isArray(result.images) ? result.images.slice() : [],
+      videos: Array.isArray(result.videos) ? result.videos.slice() : []
+    };
     const record = {
       text: result.text,
       type: 'bot',
@@ -10141,12 +10249,20 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     conversation.push(record);
     const item = renderRecord(record);
     speakReplyIfEnabled(record);
+    if (result.serviceId) {
+      const serviceButton = document.createElement('button');
+      serviceButton.type = 'button';
+      serviceButton.className = 'scb-open-result';
+      serviceButton.textContent = 'فتح الخدمة المطلوبة';
+      serviceButton.addEventListener('click', () => openChatbotSection('important-services', 'الروابط والخدمات الإلكترونية', 'important-service-' + result.serviceId));
+      item.insertBefore(serviceButton, item.querySelector('.scb-feedback'));
+    }
     if (result.tab && document.getElementById('content-' + result.tab)?.classList.contains('tab-content')) {
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'scb-open-result';
       button.textContent = 'فتح ' + (result.label || 'القسم');
-      button.addEventListener('click', () => openChatbotSection(result.tab, result.label || 'القسم', result.tab === 'home' && /تواصل/.test(result.label || '') ? 'home-contact' : ''));
+      button.addEventListener('click', () => openChatbotSection(result.tab, result.label || 'القسم', result.scrollTarget || (result.tab === 'home' && /تواصل/.test(result.label || '') ? 'home-contact' : '')));
       item.insertBefore(button, item.querySelector('.scb-feedback'));
     }
     if (Array.isArray(result.relatedSections)) {
