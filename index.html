@@ -1610,7 +1610,7 @@
                 <div class="border-b border-slate-100 pb-4">
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <div>
-                            <h2 id="importantServicesHeading" class="flex items-center gap-3 text-2xl md:text-3xl font-extrabold text-navy"><i class="fa-solid fa-link text-gold" aria-hidden="true"></i><span id="importantServicesHeadingText">روابط وخدمات إلكترونية هامة</span></h2>
+                            <h2 id="importantServicesHeading" class="text-2xl md:text-3xl font-extrabold text-navy">روابط وخدمات إلكترونية هامة</h2>
                             <p id="importantServicesIntro" class="mt-2 text-sm leading-7 text-slate-600">روابط الخدمات والمنصات والنماذج الإلكترونية التي تهم الطلاب وأولياء الأمور.</p>
                         </div>
                         <button type="button" id="publicImportantServicesRefreshButton" onclick="refreshPublicImportantServices_()" class="inline-flex items-center gap-2 ms-auto shrink-0 self-start rounded-lg border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-bold text-blue-800 hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-blue-300" aria-label="تحديث بيانات الروابط والنماذج">
@@ -3507,7 +3507,7 @@ window.addEventListener('DOMContentLoaded', () => {
         }
         function renderImportantServices_() {
             const state = importantServicesState;
-            const heading = document.getElementById('importantServicesHeadingText');
+            const heading = document.getElementById('importantServicesHeading');
             const intro = document.getElementById('importantServicesIntro');
             const linksTab = document.getElementById('importantServicesLinksTab');
             const formsTab = document.getElementById('importantServicesFormsTab');
