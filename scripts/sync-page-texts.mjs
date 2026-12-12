@@ -95,19 +95,23 @@ for (const item of payload.changes) {
   if (seen.has(item.id)) throw new Error("Duplicate edit id: " + item.id);
   seen.add(item.id);
 
-  const correctionResult = autocorrectSchoolArabicText(item.text, dictionary);
-  if (correctionResult.changed) {
-    automaticCorrections.push({ id: item.id, corrections: correctionResult.corrections });
-    item.text = correctionResult.text;
-    if (item.text.length > 10000) {
-      throw new Error("Automatically corrected text exceeds the maximum length for edit id: " + item.id);
-    }
-  }
-
   const target = targets.get(item.id);
   if (!target) {
     missing.push(item.id);
     continue;
+  }
+
+  // Only correct text that differs from the currently published page.
+  // This prevents an unrelated save from rewriting older, untouched records.
+  if (target.textContent !== item.text) {
+    const correctionResult = autocorrectSchoolArabicText(item.text, dictionary);
+    if (correctionResult.changed) {
+      automaticCorrections.push({ id: item.id, corrections: correctionResult.corrections });
+      item.text = correctionResult.text;
+      if (item.text.length > 10000) {
+        throw new Error("Automatically corrected text exceeds the maximum length for edit id: " + item.id);
+      }
+    }
   }
   const location = initialDom.nodeLocation(target);
   if (!location?.startTag || !location?.endTag ||
