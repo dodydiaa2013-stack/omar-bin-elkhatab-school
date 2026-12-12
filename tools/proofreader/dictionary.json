@@ -195,35 +195,35 @@
     },
     {
       "id": "repeated-horizontal-spaces",
-      "pattern": "[ \\t]{2,}",
+      "pattern": "[ \\t\\u00A0\\u2007\\u202F]{2,}",
       "replacement": " ",
       "reason": "وجود مسافات أفقية متكررة داخل النص",
       "category": "مسافات"
     },
     {
       "id": "hamza-second",
-      "pattern": "(?<![\\\\p{L}\\\\p{M}\\\\p{N}])الثانى(?![\\\\p{L}\\\\p{M}\\\\p{N}])",
+      "pattern": "(?<![\\p{L}\\p{M}\\p{N}])الثانى(?![\\p{L}\\p{M}\\p{N}])",
       "replacement": "الثاني",
       "reason": "توحيد كتابة «الثاني»",
       "category": "همزات"
     },
     {
       "id": "wa-spacing",
-      "pattern": "(?<![\\\\p{L}\\\\p{M}\\\\p{N}])و[ \\\\t\\\\u00A0]+(?=[\\\\p{L}])",
+      "pattern": "(?<![\\p{L}\\p{M}\\p{N}])و[ \\t\\u00A0]+(?=[\\p{L}])",
       "replacement": "و",
       "reason": "إزالة المسافة بعد واو العطف المتصلة بالكلمة التالية",
       "category": "مسافات"
     },
     {
       "id": "space-after-opening",
-      "pattern": "([([{«])[ \\\\t\\\\u00A0]+",
+      "pattern": "([([{«])[ \\t\\u00A0]+",
       "replacement": "$1",
       "reason": "إزالة المسافة بعد علامة الفتح",
       "category": "علامات الترقيم"
     },
     {
       "id": "space-before-closing",
-      "pattern": "[ \\\\t\\\\u00A0]+([)\\\\]»])",
+      "pattern": "[ \\t\\u00A0]+([)\\]»])",
       "replacement": "$1",
       "reason": "إزالة المسافة قبل علامة الإغلاق",
       "category": "علامات الترقيم"
