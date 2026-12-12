@@ -9745,7 +9745,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       };
     }
 
-    if (asksImage) {
+    if (asksImage && !asksAlbum) {
       const genericImageTerms = new Set(['صور','صوره','الصوره','الصور','اعرض','عرض','هات','عايز','عاوزه','موجوده','موجود','في','من','عن','المدرسه','مدرسه','معرض','البوم','البومات','نشاط','انشطه','معا','مع','كمان','ايضا','بالاضافه','لي','من فضلك']);
       const terms = [...new Set(words(question).filter(word => !genericImageTerms.has(word)))];
       const photoResults = [];
@@ -9815,7 +9815,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
         ? 'الألبومات المتاحة حاليًا (' + albums.length + '):'
         : 'الألبومات الأقرب لبحثك:';
       return {
-        text: intro + '\\n' + (summary.join('\\n') || 'لا توجد ألبومات منشورة حاليًا.'),
+        text: intro + '\n' + (summary.join('\n') || 'لا توجد ألبومات منشورة حاليًا.'),
         tab: 'alerts',
         label: 'معرض الصور والأنشطة',
         albums: matched
