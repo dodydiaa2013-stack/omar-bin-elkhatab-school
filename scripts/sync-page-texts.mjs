@@ -1,10 +1,12 @@
 import fs from "node:fs";
 import { JSDOM } from "jsdom";
+import { autocorrectSchoolArabicText } from "./proofreader-autocorrect.mjs";
 
 const htmlPath = "index.html";
 const changesPath = "page-changes-production.json";
 const html = fs.readFileSync(htmlPath, "utf8");
 const payload = JSON.parse(fs.readFileSync(changesPath, "utf8"));
+const dictionary = JSON.parse(fs.readFileSync("tools/proofreader/dictionary.json", "utf8"));
 
 if (!payload || payload.success !== true || !Array.isArray(payload.changes)) {
   throw new Error("page-changes-production.json has an invalid structure.");
@@ -76,6 +78,7 @@ const seen = new Set();
 const missing = [];
 const textEdits = [];
 const changedIds = new Set();
+const automaticCorrections = [];
 function escapeHtml(value) {
   return value.replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
@@ -91,6 +94,15 @@ for (const item of payload.changes) {
   }
   if (seen.has(item.id)) throw new Error("Duplicate edit id: " + item.id);
   seen.add(item.id);
+
+  const correctionResult = autocorrectSchoolArabicText(item.text, dictionary);
+  if (correctionResult.changed) {
+    automaticCorrections.push({ id: item.id, corrections: correctionResult.corrections });
+    item.text = correctionResult.text;
+    if (item.text.length > 10000) {
+      throw new Error("Automatically corrected text exceeds the maximum length for edit id: " + item.id);
+    }
+  }
 
   const target = targets.get(item.id);
   if (!target) {
@@ -157,6 +169,14 @@ if (finalDom.window.document.head.querySelectorAll("meta").length < 5) {
 }
 if (finalDom.window.document.body.querySelectorAll("script").length < 1) {
   throw new Error("The document body appears incomplete; refusing to write index.html.");
+}
+
+if (automaticCorrections.length) {
+  fs.writeFileSync(changesPath, JSON.stringify(payload, null, 2) + "\\n", "utf8");
+  console.log("Applied conservative automatic Arabic corrections before publication:");
+  console.log(JSON.stringify(automaticCorrections, null, 2));
+} else {
+  console.log("No safe automatic spelling or spacing corrections were needed.");
 }
 
 fs.writeFileSync(htmlPath, output, "utf8");
