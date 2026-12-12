@@ -838,7 +838,7 @@
                 <button onclick="switchTab('student-queries')" id="tab-student-queries" class="tab-btn px-5 py-3 font-bold text-sm border-b-4 border-transparent text-slate-300 hover:text-white flex items-center gap-2 whitespace-nowrap transition">
                     <i class="fa-solid fa-magnifying-glass"></i><span data-page-edit-id="auto-9849dc26ebf4bac8">استعلامات طلابية</span></button>
                 <button onclick="switchTab('important-services')" id="tab-important-services" class="tab-btn px-5 py-3 font-bold text-sm border-b-4 border-transparent text-slate-300 hover:text-white flex items-center gap-2 whitespace-nowrap transition">
-                    <i class="fa-solid fa-link"></i><span id="importantServicesMainTabTitle">الروابط والخدمات الإلكترونية الهامة</span></button>
+                    <i class="fa-solid fa-link"></i><span id="importantServicesMainTabTitle" data-page-edit-id="important-services-main-tab-title">الروابط والخدمات الإلكترونية الهامة</span></button>
             </div>
         </nav>
     </header>
@@ -1650,7 +1650,7 @@
                 <div class="border-b border-slate-100 pb-4">
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <div>
-                            <h2 class="text-2xl md:text-3xl font-extrabold text-navy flex items-center gap-3"><i class="fa-solid fa-link text-gold" aria-hidden="true"></i><span id="importantServicesHeading">الروابط والخدمات الإلكترونية الهامة</span></h2>
+                            <h2 class="text-2xl md:text-3xl font-extrabold text-navy flex items-center gap-3"><i class="fa-solid fa-link text-gold" aria-hidden="true"></i><span id="importantServicesHeading" data-page-edit-id="important-services-heading">الروابط والخدمات الإلكترونية الهامة</span></h2>
                             <p id="importantServicesIntro" class="mt-2 text-sm leading-7 text-slate-600">روابط الخدمات والمنصات والنماذج الإلكترونية التي تهم الطلاب وأولياء الأمور.</p>
                         </div>
                         <button type="button" id="publicImportantServicesRefreshButton" onclick="refreshPublicImportantServices_()" class="inline-flex items-center gap-2 ms-auto shrink-0 self-start rounded-lg border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-bold text-blue-800 hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-blue-300" aria-label="تحديث بيانات الروابط والنماذج">
@@ -3556,10 +3556,14 @@ window.addEventListener('DOMContentLoaded', () => {
             const intro = document.getElementById('importantServicesIntro');
             const linksTab = document.getElementById('importantServicesLinksTabTitle');
             const formsTab = document.getElementById('importantServicesFormsTabTitle');
-            // عناوين القسم ثابتة في الواجهة؛ لا تستبدلها إعدادات قديمة محفوظة على الخادم.
-            if (heading) heading.textContent = 'الروابط والخدمات الإلكترونية الهامة';
+            // عناوين العرض قابلة للتحرير والحفظ ضمن نصوص الصفحة؛ لا تستبدلها إعادة الرسم.
+            if (heading && !heading.hasAttribute('data-page-edit-id') && !heading.textContent.trim()) {
+                heading.textContent = state.title || 'الروابط والخدمات الإلكترونية الهامة';
+            }
             const mainTabTitle = document.getElementById('importantServicesMainTabTitle');
-            if (mainTabTitle) mainTabTitle.textContent = 'الروابط والخدمات الإلكترونية الهامة';
+            if (mainTabTitle && !mainTabTitle.hasAttribute('data-page-edit-id') && !mainTabTitle.textContent.trim()) {
+                mainTabTitle.textContent = state.title || 'الروابط والخدمات الإلكترونية الهامة';
+            }
             if (intro) intro.textContent = state.intro || '';
             if (linksTab) linksTab.textContent = 'الروابط والخدمات';
             if (formsTab) formsTab.textContent = state.formsTabTitle || 'نماذج إلكترونية';
@@ -4202,44 +4206,91 @@ function hideArabicSpellSuggestion() {
     if (arabicSpellSuggestionPanel) arabicSpellSuggestionPanel.style.display = 'none';
 }
 
+function getLiveEditableFromSelection_() {
+    const selection = window.getSelection();
+    if (!selection || !selection.rangeCount || !selection.anchorNode) return null;
+    const anchor = selection.anchorNode.nodeType === Node.ELEMENT_NODE
+        ? selection.anchorNode
+        : selection.anchorNode.parentElement;
+    const editable = anchor && anchor.closest ? anchor.closest('[data-page-edit-id]') : null;
+    return editable && editable.isContentEditable ? editable : null;
+}
+
+function getTextPointAtOffset_(root, offset) {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    let remaining = Math.max(0, offset);
+    let node = walker.nextNode();
+    let lastNode = null;
+    while (node) {
+        lastNode = node;
+        if (remaining <= node.textContent.length) return { node, offset: remaining };
+        remaining -= node.textContent.length;
+        node = walker.nextNode();
+    }
+    return lastNode ? { node: lastNode, offset: lastNode.textContent.length } : null;
+}
+
 function checkArabicLiveSpelling(editable) {
     if (!isLiveEditing || !hasDualAdminAuthorization() || !editable || !editable.isContentEditable) {
         hideArabicSpellSuggestion();
         return;
     }
     const selection = window.getSelection();
-    if (!selection || !selection.rangeCount) return;
-    const range = selection.getRangeAt(0);
-    const node = range.startContainer;
-    if (!node || node.nodeType !== Node.TEXT_NODE || !editable.contains(node)) return;
-    const prefix = node.textContent.slice(0, range.startOffset);
-    // التقط آخر كلمة حتى لو كتب المستخدم مسافة أو علامة ترقيم بعدها.
+    if (!selection || !selection.rangeCount || !selection.isCollapsed ||
+        !editable.contains(selection.anchorNode)) {
+        hideArabicSpellSuggestion();
+        return;
+    }
+
+    // احسب موضع المؤشر داخل النص الكامل، حتى لو كان داخل span أو عنصر متداخل.
+    const prefixRange = document.createRange();
+    prefixRange.selectNodeContents(editable);
+    try {
+        prefixRange.setEnd(selection.anchorNode, selection.anchorOffset);
+    } catch (error) {
+        hideArabicSpellSuggestion();
+        return;
+    }
+    const prefix = prefixRange.toString();
     const match = prefix.match(/([\u0621-\u064A\u066E-\u06D3]{2,})[\s،؛:!؟.,]*$/u);
     if (!match) { hideArabicSpellSuggestion(); return; }
+
     const word = match[1];
     const suggestion = arabicLiveSpellSuggestions.get(word);
     if (!suggestion || suggestion === word) { hideArabicSpellSuggestion(); return; }
-    const start = match.index;
-    pendingArabicSpellSuggestion = {
-        node, start, end: start + word.length, word, suggestion, editable
-    };
+
+    const wordStart = prefix.length - match[0].length;
+    const startPoint = getTextPointAtOffset_(editable, wordStart);
+    const endPoint = getTextPointAtOffset_(editable, wordStart + word.length);
+    if (!startPoint || !endPoint) { hideArabicSpellSuggestion(); return; }
+
+    const replacementRange = document.createRange();
+    replacementRange.setStart(startPoint.node, startPoint.offset);
+    replacementRange.setEnd(endPoint.node, endPoint.offset);
+    pendingArabicSpellSuggestion = { range: replacementRange, word, suggestion, editable };
+
     const panel = getArabicSpellSuggestionPanel();
-    panel.querySelector('[data-role="message"]').textContent = 'اقتراح إملائي: «' + word + '» ← «' + suggestion + '»';
+    panel.querySelector('[data-role="message"]').textContent =
+        'اقتراح إملائي: «' + word + '» ← «' + suggestion + '»';
     panel.style.display = 'flex';
 }
 
 function applyArabicSpellSuggestion() {
     const item = pendingArabicSpellSuggestion;
-    if (!item || !item.node.isConnected || !item.editable.isContentEditable ||
-        !item.editable.contains(item.node)) { hideArabicSpellSuggestion(); return; }
-    const range = document.createRange();
-    range.setStart(item.node, item.start);
-    range.setEnd(item.node, item.end);
+    if (!item || !item.editable.isContentEditable ||
+        !item.editable.contains(item.range.startContainer) ||
+        !item.editable.contains(item.range.endContainer)) {
+        hideArabicSpellSuggestion();
+        return;
+    }
+
+    const range = item.range;
     range.deleteContents();
     const replacement = document.createTextNode(item.suggestion);
     range.insertNode(replacement);
     range.setStartAfter(replacement);
     range.collapse(true);
+
     const selection = window.getSelection();
     selection.removeAllRanges();
     selection.addRange(range);
@@ -4248,11 +4299,14 @@ function applyArabicSpellSuggestion() {
         bubbles: true, inputType: 'insertReplacementText', data: item.suggestion
     }));
 }
-
 function handleLivePageTextInput(event) {
     const target = event && event.target;
-    if (!target || !target.closest) return;
-    const element = target.closest('[data-page-edit-id]');
+    const targetElement = target && target.nodeType === Node.ELEMENT_NODE
+        ? target
+        : (target && target.parentElement);
+    const element = (targetElement && targetElement.closest
+        ? targetElement.closest('[data-page-edit-id]')
+        : null) || getLiveEditableFromSelection_();
     if (!element || !element.isContentEditable) return;
     const id = (element.getAttribute('data-page-edit-id') || '').trim();
     if (id) unsavedPageTextChanges.set(id, element.textContent.trim());
@@ -4296,6 +4350,24 @@ function toggleLiveEditing() {
                 child.removeAttribute('spellcheck');
             });
             el.classList.remove('outline-dashed','outline-2','outline-navy','p-0.5');
+        }
+    });
+    // حقلا العنوان ومواعيد العمل قيم مستقلة قابلة للتحرير؛ اترك التسميات الذهبية ثابتة.
+    ['footer-school-address', 'footer-working-hours'].forEach(id => {
+        const field = document.querySelector('[data-page-edit-id="' + id + '"]');
+        if (!field) return;
+        if (isLiveEditing) {
+            field.setAttribute('contenteditable', 'true');
+            field.setAttribute('inputmode', 'text');
+            field.setAttribute('autocorrect', 'on');
+            field.setAttribute('spellcheck', 'true');
+            field.setAttribute('tabindex', '0');
+        } else {
+            field.removeAttribute('contenteditable');
+            field.removeAttribute('inputmode');
+            field.removeAttribute('autocorrect');
+            field.removeAttribute('spellcheck');
+            field.removeAttribute('tabindex');
         }
     });
     document.getElementById('tickerText').classList.toggle('ticker-editing', isLiveEditing);
