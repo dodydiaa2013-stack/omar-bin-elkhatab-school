@@ -96,7 +96,9 @@ function scanRegexRule(source, rule) {
     let match;
     while ((match = regex.exec(line)) !== null) {
       const matchedText = match[0];
-      const correctedLine = line.replace(new RegExp(rule.pattern, "u"), rule.replacement);\n      const suffixLength = line.length - match.index - matchedText.length;\n      const suggested = correctedLine.slice(match.index, correctedLine.length - suffixLength);
+      const correctedLine = line.replace(new RegExp(rule.pattern, "u"), rule.replacement);
+      const suffixLength = line.length - match.index - matchedText.length;
+      const suggested = correctedLine.slice(match.index, correctedLine.length - suffixLength);
       addFinding(source, (source.line || 1) + index, line, match.index, matchedText.length,
         matchedText, suggested, rule.reason, rule.category || "قاعدة إملائية/تنسيقية");
       if (match[0].length === 0) regex.lastIndex++;
