@@ -9882,7 +9882,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     }
 
     const services = snapshot.items.filter(item => item && item.id && item.title);
-    const asksAllServices = /(ما|ايه|اي|اعرض|قائمه|كل|الموجود|المتاح|عندكم)/.test(q) &&
+    const asksAllServices = /(ما|ايه|اي|اعرض|قائمه|كل|الموجود|الموجوده|المتاح|المتاحه|عندكم)/.test(q) &&
       /(خدمات|روابط|الكتروني)/.test(q);
     if (asksAllServices) {
       if (!services.length) {
@@ -9898,7 +9898,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
         (index + 1) + '. ' + item.title + (item.description ? ' — ' + item.description : '')
       );
       return {
-        text: 'الخدمات الإلكترونية المنشورة حاليًا (' + services.length + '):\\n' + list.join('\\n'),
+        text: 'الخدمات الإلكترونية المنشورة حاليًا (' + services.length + '):\n' + list.join('\n'),
         tab: 'important-services',
         label: 'الروابط والخدمات الإلكترونية',
         services: services.map(item => ({ id: String(item.id), title: String(item.title) })),
@@ -9908,7 +9908,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     }
 
     const generic = new Set(['منصه','منصات','خدمه','خدمات','رابط','روابط','الكتروني','فورم','استبيان',
-      'افتح','اعرض','عرض','هات','عايز','عاوزه','عايزه','ممكن','فين','الاقي','اجد','في','من','عن','ما','ايه','اي','الموجود','المتاح']);
+      'افتح','اعرض','عرض','هات','عايز','عاوزه','عايزه','ممكن','فين','الاقي','اجد','في','من','عن','ما','ايه','اي','الموجود','الموجوده','متاح','متاحه','المتاح','المتاحه','عندكم']);
     const terms = [...new Set(words(question).filter(word => !generic.has(word)))];
     const ranked = services.map(item => {
       const title = normalize(item.title);
@@ -9939,7 +9939,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       String(item.title) + (item.description ? ': ' + String(item.description) : '')
     );
     return {
-      text: details.join('\\n\\n'),
+      text: details.join('\n\n'),
       tab: 'important-services',
       label: 'الروابط والخدمات الإلكترونية',
       serviceId: String(matches[0].id),
