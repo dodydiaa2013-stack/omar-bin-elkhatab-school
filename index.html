@@ -1873,8 +1873,8 @@
                 </h3>
                 <p data-page-edit-id="footer-leadership" class="text-xs text-slate-300 leading-relaxed">تحت قيادة مدير المدرسة أ. محمد السويسي - إدارة المستقبل التعليمية - وزارة التربية والتعليم بمحافظة القاهرة.</p>
                 <div class="space-y-3 pt-2 text-sm text-slate-200">
-                    <p class="flex items-start gap-2 leading-relaxed"><svg class="mt-0.5 h-4 w-4 shrink-0 text-gold" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><strong class="text-gold shrink-0">عنوان المدرسة:</strong><span data-page-edit-id="footer-school-address">امتداد 15 مايو، مجاورة 5، بجوار مسجد عبد الله بن مسعود.</span></p>
-                    <p class="flex items-start gap-2 leading-relaxed"><svg class="mt-0.5 h-4 w-4 shrink-0 text-gold" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><strong class="text-gold shrink-0">مواعيد العمل:</strong><span data-page-edit-id="footer-working-hours">يوميًا ما عدا الجمعة والسبت، من الساعة 7:30 صباحًا إلى 2:30 مساءً.</span></p>
+                    <p class="flex items-start gap-2 leading-relaxed"><svg class="mt-0.5 h-4 w-4 shrink-0 text-gold" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><strong class="text-gold shrink-0">عنوان المدرسة:</strong><span data-page-edit-id="footer-school-address" class="footer-live-edit-value text-slate-200" data-footer-live-field="address">امتداد 15 مايو، مجاورة 5، بجوار مسجد عبد الله بن مسعود.</span></p>
+                    <p class="flex items-start gap-2 leading-relaxed"><svg class="mt-0.5 h-4 w-4 shrink-0 text-gold" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><strong class="text-gold shrink-0">مواعيد العمل:</strong><span data-page-edit-id="footer-working-hours" class="footer-live-edit-value text-slate-200" data-footer-live-field="hours">يوميًا ما عدا الجمعة والسبت، من الساعة 7:30 صباحًا إلى 2:30 مساءً.</span></p>
                 </div>
             </div>
             <div class="space-y-3 footer-quick-links-column">
@@ -4375,13 +4375,14 @@ function toggleLiveEditing() {
         }
     });
 
-    // القيم نفسها فقط قابلة للتحرير؛ التسميتان الثابتتان تظلان كما هما.
+    // حقلا العنوان والمواعيد مستقلان تمامًا عن بقية محررات الصفحة.
+    // نفعّل التحرير على القيمة نفسها فقط، مع إبقاء لون النص الأصلي كما هو.
     footerFields.forEach(({ id, label }) => {
-        const field = document.querySelector('[data-page-edit-id="' + id + '"]');
+        const field = document.querySelector('.footer-live-edit-value[data-page-edit-id="' + id + '"]');
         if (!field) return;
 
         if (isLiveEditing) {
-            field.setAttribute('contenteditable', 'true');
+            field.contentEditable = 'true';
             field.setAttribute('inputmode', 'text');
             field.setAttribute('tabindex', '0');
             field.setAttribute('autocapitalize', 'off');
@@ -4390,19 +4391,28 @@ function toggleLiveEditing() {
             field.setAttribute('role', 'textbox');
             field.setAttribute('aria-label', label + ' — قابل للتعديل');
             field.setAttribute('data-editable-footer-value', 'true');
+            field.style.setProperty('display', 'inline-block', 'important');
+            field.style.setProperty('min-width', '4ch', 'important');
             field.style.setProperty('user-select', 'text', 'important');
             field.style.setProperty('-webkit-user-select', 'text', 'important');
             field.style.setProperty('pointer-events', 'auto', 'important');
-            field.style.cursor = 'text';
+            field.style.setProperty('cursor', 'text', 'important');
             field.classList.add('footer-value-editing', 'outline-dashed', 'outline-2', 'outline-navy', 'p-0.5');
+            field.oninput = () => {
+                if (isLiveEditing) unsavedPageTextChanges.set(id, field.textContent.trim());
+            };
         } else {
-            ['contenteditable', 'inputmode', 'tabindex', 'autocapitalize', 'autocorrect',
-             'spellcheck', 'role', 'aria-label', 'data-editable-footer-value'].forEach(name => field.removeAttribute(name));
+            field.contentEditable = 'false';
+            ['inputmode', 'tabindex', 'autocapitalize', 'autocorrect', 'spellcheck',
+             'role', 'aria-label', 'data-editable-footer-value'].forEach(name => field.removeAttribute(name));
+            field.style.removeProperty('display');
+            field.style.removeProperty('min-width');
             field.style.removeProperty('user-select');
             field.style.removeProperty('-webkit-user-select');
             field.style.removeProperty('pointer-events');
             field.style.removeProperty('cursor');
             field.classList.remove('footer-value-editing', 'outline-dashed', 'outline-2', 'outline-navy', 'p-0.5');
+            field.oninput = null;
         }
     });
 
