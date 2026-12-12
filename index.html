@@ -9723,6 +9723,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       albums = await fetchPhotoAlbumsSnapshot();
       photoAlbumsCache = Array.isArray(albums) ? albums : [];
       photoAlbumsLoadedOnce = true;
+      window.dispatchEvent(new CustomEvent('school:albums-updated'));
     } catch (error) {
       return { text: 'تعذر الاتصال ببيانات معرض الصور والفيديوهات الآن. حاول مرة أخرى بعد قليل.', tab: 'alerts', label: 'معرض الصور والأنشطة' };
     }
@@ -10119,6 +10120,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
         return;
       }
     }
+    lastChatbotResult = null;
 
     try { await refreshQuestionSectionData(resolvedQuestion); }
     catch (error) { console.warn('[SchoolChatbot] تعذر تحديث بيانات القسم قبل الإجابة:', error); }
