@@ -35,7 +35,8 @@ export function extractVisibleHtmlLines(source) {
   const lines = markup.split(/\r?\n/);
   lines.forEach((line, index) => {
     const visible = decodeEntities(line.replace(/<[^>]+>/g, "")).trim();
-    const editId = line.match(/data-page-edit-id\\s*=\\s*[\"']([^\"']+)[\"']/i)?.[1] || null;\n    if (visible) units.push({ text: visible, line: index + 1, id: editId, kind: "visible-text" });
+    const editId = line.match(/data-page-edit-id\s*=\s*["']([^"']+)["']/i)?.[1] || null;
+    if (visible) units.push({ text: visible, line: index + 1, id: editId, kind: "visible-text" });
     const attrRe = /\b(alt|title|placeholder|aria-label)\s*=\s*(["'])(.*?)\2/gi;
     let match;
     while ((match = attrRe.exec(line))) {
