@@ -7,14 +7,16 @@ on:
     paths:
       - "index.html"
       - "page-changes-production.json"
-      - "tools/proofreader/dictionary.json"
+      - "tools/proofreader/**"
       - "scripts/proofread-school-arabic.mjs"
+      - ".github/workflows/school-arabic-proofreader.yml"
   pull_request:
     paths:
       - "index.html"
       - "page-changes-production.json"
-      - "tools/proofreader/dictionary.json"
+      - "tools/proofreader/**"
       - "scripts/proofread-school-arabic.mjs"
+      - ".github/workflows/school-arabic-proofreader.yml"
 
 permissions:
   contents: read
@@ -33,8 +35,9 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Validate source JSON
-        run: node -e "JSON.parse(require('node:fs').readFileSync('page-changes-production.json','utf8')); JSON.parse(require('node:fs').readFileSync('tools/proofreader/dictionary.json','utf8'))"
+      - name: Validate source JSON and dictionary
+        run: |
+          node --input-type=module -e "import fs from 'node:fs'; JSON.parse(fs.readFileSync('page-changes-production.json','utf8')); JSON.parse(fs.readFileSync('tools/proofreader/dictionary.json','utf8'));"
       - name: Run read-only proofreading
         run: node scripts/proofread-school-arabic.mjs
       - name: Publish proofreading report as artifact
