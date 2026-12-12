@@ -331,6 +331,13 @@
       "replacement": "$1",
       "reason": "إزالة المسافة قبل علامة الإغلاق",
       "flags": "gu"
+    },
+    {
+      "id": "auto-support-responsibles-title",
+      "pattern": "(?<![\\p{L}\\p{M}\\p{N}])مسؤولي التطوير(?=[:：])",
+      "replacement": "مسؤولو التطوير",
+      "reason": "تصحيح صيغة عنوان مسؤولي التطوير المعتمدة في الموقع",
+      "flags": "gu"
     }
   ]
 }
