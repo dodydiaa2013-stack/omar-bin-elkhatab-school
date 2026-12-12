@@ -47,6 +47,14 @@ test("يرصد المسافات العادية المتكررة ويحافظ ع�
   assert.equal(pattern.test("نص\\u2007\\u202Fآخر"), false);
 });
 
+test("اقتراح الدخول إلى منصة البرمجة يحافظ على واو العطف", () => {
+  const d = JSON.parse(fs.readFileSync("tools/proofreader/dictionary.json", "utf8"));
+  const withWa = d.terms.find(x => x.canonical === "والدخول إلى منصة البرمجة");
+  const withoutWa = d.terms.find(x => x.canonical === "الدخول إلى منصة البرمجة");
+  assert.deepEqual(withWa.variants, ["والدخول لمنصة البرمجة"]);
+  assert.deepEqual(withoutWa.variants, ["الدخول لمنصة البرمجة"]);
+});
+
 test("الصيغ المعتمدة لا تُضاف إلى قائمة الصيغ المخالفة", () => {
   const d = JSON.parse(fs.readFileSync("tools/proofreader/dictionary.json", "utf8"));
   assert.ok(d.people.every(person => Array.isArray(person.accepted) && Array.isArray(person.variants)));
