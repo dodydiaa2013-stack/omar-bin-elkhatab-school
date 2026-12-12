@@ -10563,7 +10563,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       const button=document.createElement('button');button.type='button';button.className='site-menu-result';
       const title=document.createElement('span');title.textContent=item.text;
       const meta=document.createElement('small');meta.textContent=item.sectionName||({home:'الرئيسية',results:'نتائج الطلاب',leaders:'أوائل المدرسة',tablet:'التطوير والتابلت',schedules:'قوائم الفصول','exam-schedules':'جداول الامتحانات',alerts:'الأخبار والصور والأنشطة','student-queries':'الاستعلامات الطلابية','important-services':'الروابط والخدمات'}[item.tab]||'قسم بالموقع');
-      button.append(title,meta);if(!item.element.id){item.element.id='site-search-hit-'+Math.random().toString(36).slice(2,9);}
+      button.append(title,meta);if(item.element&&!item.element.id){item.element.id='site-search-hit-'+Math.random().toString(36).slice(2,9);}
       button.addEventListener('click',()=>{
         if(item.albumId){
           shut();
