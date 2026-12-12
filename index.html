@@ -390,7 +390,7 @@
 
 <style id="site-section-menu-styles">
     #site-section-menu-backdrop[hidden] { display: none !important; }
-    .site-section-menu-backdrop { position:fixed; inset:0; z-index:10030; display:flex; justify-content:flex-start; background:rgba(3,10,25,.62); backdrop-filter:blur(2px); }
+    .site-section-menu-backdrop { position:fixed; inset:0; z-index:10030; display:flex; justify-content:flex-end; background:rgba(3,10,25,.62); backdrop-filter:blur(2px); }
     .site-section-menu { width:min(360px,calc(100vw - 44px)); height:100%; overflow-y:auto; padding:22px 18px; background:#0B132B; color:#fff; border-left:3px solid #F4C542; box-shadow:12px 0 34px rgba(0,0,0,.28); animation:site-menu-enter .18s ease-out; }
     .site-section-menu-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; padding-bottom:18px; border-bottom:1px solid rgba(255,255,255,.16); }
     .site-section-menu-kicker { margin:0 0 5px; color:#F4C542; font-size:11px; font-weight:700; }
@@ -402,7 +402,7 @@
     .site-section-menu-links a[aria-current="page"] { color:#F4C542; border-color:rgba(244,197,66,.7); background:rgba(244,197,66,.12); }
     .site-section-menu-note { margin:8px 0 0; color:#cbd5e1; font-size:11px; line-height:1.8; }
     body.site-section-menu-open { overflow:hidden; }
-    @keyframes site-menu-enter { from { transform:translateX(-18px); opacity:.7; } to { transform:translateX(0); opacity:1; } }
+    @keyframes site-menu-enter { from { transform:translateX(18px); opacity:.7; } to { transform:translateX(0); opacity:1; } }
     @media (prefers-reduced-motion:reduce) { .site-section-menu { animation:none; } .site-section-menu-links a { transition:none; } }
 </style>
 
@@ -10522,17 +10522,6 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
         else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
     });
-    document.addEventListener('click',event=>{
-        if(!backdrop.hidden&&event.target.closest&&event.target.closest('#tab-'))closeMenu(false);
-    });
-    const originalSwitchTab=window.switchTab;
-    if(typeof originalSwitchTab==='function'){
-        window.switchTab=function(tabId,options){
-            const result=originalSwitchTab.apply(this,arguments);
-            syncCurrentLink();
-            return result;
-        };
-    }
     syncCurrentLink();
 })();
 </script>
