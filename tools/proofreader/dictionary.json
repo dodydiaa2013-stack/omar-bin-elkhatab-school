@@ -186,7 +186,7 @@
     },
     {
       "id": "repeated-horizontal-spaces",
-      "pattern": "[ \\t\\u00A0\\u2007\\u202F]{2,}",
+      "pattern": "[ \\t]{2,}",
       "replacement": " ",
       "reason": "وجود مسافات أفقية متكررة داخل النص",
       "category": "مسافات"
