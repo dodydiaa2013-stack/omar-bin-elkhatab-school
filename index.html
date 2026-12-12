@@ -1610,7 +1610,7 @@
                 <div class="border-b border-slate-100 pb-4">
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <div>
-                            <h2 id="importantServicesHeading" class="text-2xl md:text-3xl font-extrabold text-navy">روابط وخدمات إلكترونية هامة</h2>
+                            <h2 class="text-2xl md:text-3xl font-extrabold text-navy flex items-center gap-3"><i class="fa-solid fa-link text-blue-700" aria-hidden="true"></i><span id="importantServicesHeading">روابط وخدمات إلكترونية هامة</span></h2>
                             <p id="importantServicesIntro" class="mt-2 text-sm leading-7 text-slate-600">روابط الخدمات والمنصات والنماذج الإلكترونية التي تهم الطلاب وأولياء الأمور.</p>
                         </div>
                         <button type="button" id="publicImportantServicesRefreshButton" onclick="refreshPublicImportantServices_()" class="inline-flex items-center gap-2 ms-auto shrink-0 self-start rounded-lg border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-bold text-blue-800 hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-blue-300" aria-label="تحديث بيانات الروابط والنماذج">
@@ -1619,8 +1619,8 @@
                     </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-3" role="tablist" aria-label="تصنيف الخدمات الإلكترونية">
-                    <button type="button" id="importantServicesLinksTab" onclick="setImportantServicesCategory('links')" class="rounded-full bg-navy text-white px-4 py-2 text-sm font-bold ml-1">روابط وخدمات</button>
-                    <button type="button" id="importantServicesFormsTab" onclick="setImportantServicesCategory('forms')" class="rounded-full bg-slate-100 text-slate-700 px-4 py-2 text-sm font-bold mr-1">نماذج إلكترونية</button>
+                    <button type="button" id="importantServicesLinksTab" onclick="setImportantServicesCategory('links')" class="inline-flex items-center gap-2 rounded-full bg-navy text-white px-4 py-2 text-sm font-bold ml-1"><i class="fa-solid fa-link text-sky-300" aria-hidden="true"></i><span id="importantServicesLinksTabTitle">روابط وخدمات</span></button>
+                    <button type="button" id="importantServicesFormsTab" onclick="setImportantServicesCategory('forms')" class="inline-flex items-center gap-2 rounded-full bg-slate-100 text-slate-700 px-4 py-2 text-sm font-bold mr-1"><i class="fa-solid fa-file-lines text-emerald-700" aria-hidden="true"></i><span id="importantServicesFormsTabTitle">نماذج إلكترونية</span></button>
                 </div>
                 <div id="importantServicesStatus" class="rounded-xl bg-slate-50 border border-slate-200 p-3 text-xs text-slate-600" role="status" aria-live="polite">جارٍ تحميل الخدمات المنشورة...</div>
                 <div id="importantServicesList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
@@ -3509,8 +3509,8 @@ window.addEventListener('DOMContentLoaded', () => {
             const state = importantServicesState;
             const heading = document.getElementById('importantServicesHeading');
             const intro = document.getElementById('importantServicesIntro');
-            const linksTab = document.getElementById('importantServicesLinksTab');
-            const formsTab = document.getElementById('importantServicesFormsTab');
+            const linksTab = document.getElementById('importantServicesLinksTabTitle');
+            const formsTab = document.getElementById('importantServicesFormsTabTitle');
             if (heading) heading.textContent = state.title || '';
             const mainTabTitle = document.getElementById('importantServicesMainTabTitle');
             if (mainTabTitle) mainTabTitle.textContent = state.title || 'روابط وخدمات إلكترونية هامة';
@@ -3541,10 +3541,10 @@ window.addEventListener('DOMContentLoaded', () => {
                         const iframeSandbox = embedHost === 'forms.cloud.microsoft'
                             ? ''
                             : ' sandbox="allow-forms allow-scripts allow-same-origin allow-popups"';
-                        return '<article id="important-service-'+escapeImportantServiceText_(item.id)+'" class="overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 p-4 md:p-5 space-y-3 shadow-sm">'+imageMarkup+'<div class="min-w-0"><h3 class="font-extrabold text-navy text-base">'+title+'</h3><p class="mt-1 text-sm leading-6 text-slate-600 whitespace-pre-wrap">'+description+'</p></div><div class="overflow-x-auto rounded-xl border border-slate-200 bg-white" style="max-width:100%;-webkit-overflow-scrolling:touch"><iframe src="'+escapeImportantServiceText_(embed)+'" title="'+title+'" loading="lazy" referrerpolicy="no-referrer"'+iframeSandbox+' class="block w-full" style="width:100%;min-width:320px;height:620px;border:0;box-sizing:border-box"></iframe></div>'+(url?'<a href="'+url+'" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 text-sm font-bold text-blue-800 underline">'+button+'</a>':'')+'</article>';
+                        return '<article id="important-service-'+escapeImportantServiceText_(item.id)+'" class="overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 p-4 md:p-5 space-y-3 shadow-sm">'+imageMarkup+'<div class="min-w-0"><h3 class="font-extrabold text-navy text-base flex items-center gap-2"><i class="fa-solid fa-file-lines text-emerald-700" aria-hidden="true"></i><span>'+title+'</span></h3><p class="mt-1 text-sm leading-6 text-slate-600 whitespace-pre-wrap">'+description+'</p></div><div class="overflow-x-auto rounded-xl border border-slate-200 bg-white" style="max-width:100%;-webkit-overflow-scrolling:touch"><iframe src="'+escapeImportantServiceText_(embed)+'" title="'+title+'" loading="lazy" referrerpolicy="no-referrer"'+iframeSandbox+' class="block w-full" style="width:100%;min-width:320px;height:620px;border:0;box-sizing:border-box"></iframe></div>'+(url?'<a href="'+url+'" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 text-sm font-bold text-blue-800 underline">'+button+'</a>':'')+'</article>';
                     }
                     if (url) {
-                        return '<article id="important-service-'+escapeImportantServiceText_(item.id)+'" class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"><a href="'+url+'" target="_blank" rel="noopener noreferrer" class="group block transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-300">'+imageMarkup+'<div class="space-y-2 p-4"><h3 class="font-extrabold text-base text-navy group-hover:text-blue-800">'+title+'</h3>'+(description?'<p class="text-sm leading-6 text-slate-600 whitespace-pre-wrap">'+description+'</p>':'')+'<span class="inline-flex items-center gap-2 pt-1 text-sm font-bold text-blue-800 underline">'+button+'<i class="fa-solid fa-arrow-up-right-from-square text-xs" aria-hidden="true"></i></span></div></a></article>';
+                        return '<article id="important-service-'+escapeImportantServiceText_(item.id)+'" class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"><a href="'+url+'" target="_blank" rel="noopener noreferrer" class="group block transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-300">'+imageMarkup+'<div class="space-y-2 p-4"><h3 class="font-extrabold text-base text-navy group-hover:text-blue-800 flex items-center gap-2"><i class="fa-solid fa-arrow-up-right-from-square text-blue-700" aria-hidden="true"></i><span>'+title+'</span></h3>'+(description?'<p class="text-sm leading-6 text-slate-600 whitespace-pre-wrap">'+description+'</p>':'')+'<span class="inline-flex items-center gap-2 pt-1 text-sm font-bold text-blue-800 underline">'+button+'<i class="fa-solid fa-arrow-up-right-from-square text-xs" aria-hidden="true"></i></span></div></a></article>';
                     }
                     return '';
                 }).join('') : '<div class="md:col-span-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center text-sm text-slate-500">لا توجد خدمات منشورة في هذا التبويب حاليًا.</div>';
