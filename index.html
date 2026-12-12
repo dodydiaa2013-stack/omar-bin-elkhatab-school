@@ -4150,7 +4150,28 @@ const arabicLiveSpellSuggestions = new Map([
     ['لاكن', 'لكن'],
     ['مسوول', 'مسؤول'],
     ['انشالله', 'إن شاء الله'],
-    ['انشاءالله', 'إن شاء الله']
+    ['انشاءالله', 'إن شاء الله'],
+    ['الاول', 'الأول'],
+    ['الاولى', 'الأولى'],
+    ['الثانى', 'الثاني'],
+    ['الاخير', 'الأخير'],
+    ['الادارة', 'الإدارة'],
+    ['ادارة', 'إدارة'],
+    ['اعلان', 'إعلان'],
+    ['الاعلان', 'الإعلان'],
+    ['الاخبار', 'الأخبار'],
+    ['الانشطة', 'الأنشطة'],
+    ['الان', 'الآن'],
+    ['النتيجه', 'النتيجة'],
+    ['نتيجه', 'نتيجة'],
+    ['قريبا', 'قريبًا'],
+    ['ايضا', 'أيضًا'],
+    ['اولا', 'أولًا'],
+    ['ثانيا', 'ثانيًا'],
+    ['مساءا', 'مساءً'],
+    ['صباحا', 'صباحًا'],
+    ['مسؤلين', 'مسؤولين'],
+    ['مسئول', 'مسؤول']
 ]);
 let arabicSpellSuggestionPanel = null;
 let pendingArabicSpellSuggestion = null;
@@ -4226,6 +4247,34 @@ function getTextPointAtOffset_(root, offset) {
     return lastNode ? { node: lastNode, offset: lastNode.textContent.length } : null;
 }
 
+// قواعد نحوية محلية محدودة؛ لا تُطبّق تلقائيًا ولا تدّعي فهم كل السياق.
+const arabicLiveContextRules = [
+    {
+        id: 'students-review-verb',
+        pattern: /(?<![\\p{L}\\p{M}])الطلاب\\s+(?:يُ?راجع)\\s+(الدروس|الجدول|الجداول)(?![\\p{L}\\p{M}])/u,
+        replace: match => match.replace(/الطلاب\\s+(?:يُ?راجع)\\s+/u, 'الطلاب يراجعون '),
+        reason: 'مطابقة الفعل مع الفاعل الجمع «الطلاب».'
+    },
+    {
+        id: 'tables-available-feminine',
+        pattern: /(?<![\\p{L}\\p{M}])(هذه\\s+الجداول\\s+المعلن\\s+عنها)\\s+(متاح)(?![\\p{L}\\p{M}])/u,
+        replace: match => match.replace(/\\s+متاح$/u, ' متاحة'),
+        reason: 'مطابقة الخبر مع «الجداول».'
+    },
+    {
+        id: 'students-go-plural',
+        pattern: /(?<![\\p{L}\\p{M}])على\\s+الطلاب\\s+مراجعة\\s+(الجداول|الدروس)\\s+قبل\\s+أن\\s+يتوجه\\s+إلى\\s+المدرسة(?![\\p{L}\\p{M}])/u,
+        replace: match => match.replace(/يتوجه\\s+إلى/u, 'يتوجهوا إلى'),
+        reason: 'مطابقة الفعل مع «الطلاب» في الجملة.'
+    },
+    {
+        id: 'students-feminine-verb',
+        pattern: /(?<![\\p{L}\\p{M}])الطالبات\\s+(يراجع)\\s+(الدروس|الجدول|الجداول)(?![\\p{L}\\p{M}])/u,
+        replace: match => match.replace(/\\sيراجع\\s/u, ' يراجعن '),
+        reason: 'مطابقة الفعل مع الفاعل المؤنث الجمع «الطالبات».'
+    }
+];
+
 function checkArabicLiveSpelling(editable) {
     if (!isLiveEditing || !hasDualAdminAuthorization() || !editable || !editable.isContentEditable) {
         hideArabicSpellSuggestion();
@@ -4238,7 +4287,6 @@ function checkArabicLiveSpelling(editable) {
         return;
     }
 
-    // احسب موضع المؤشر داخل النص الكامل، حتى لو كان داخل span أو عنصر متداخل.
     const prefixRange = document.createRange();
     prefixRange.selectNodeContents(editable);
     try {
@@ -4248,7 +4296,36 @@ function checkArabicLiveSpelling(editable) {
         return;
     }
     const prefix = prefixRange.toString();
-    const match = prefix.match(/([\u0621-\u064A\u066E-\u06D3]{2,})[\s،؛:!؟.,]*$/u);
+    const fullText = editable.textContent || '';
+    const cursorOffset = prefix.length;
+
+    // افحص القواعد السياقية أولًا، لكن اعرض اقتراحًا واحدًا واضحًا فقط.
+    for (const rule of arabicLiveContextRules) {
+        const match = rule.pattern.exec(fullText);
+        if (!match) continue;
+        const start = match.index;
+        const end = start + match[0].length;
+        if (cursorOffset < start || cursorOffset > end) continue;
+        const startPoint = getTextPointAtOffset_(editable, start);
+        const endPoint = getTextPointAtOffset_(editable, end);
+        if (!startPoint || !endPoint) continue;
+        const replacementRange = document.createRange();
+        replacementRange.setStart(startPoint.node, startPoint.offset);
+        replacementRange.setEnd(endPoint.node, endPoint.offset);
+        const suggestion = rule.replace(match[0]);
+        if (!suggestion || suggestion === match[0]) continue;
+        pendingArabicSpellSuggestion = {
+            range: replacementRange, word: match[0], suggestion, editable,
+            category: 'مراجعة نحوية', reason: rule.reason
+        };
+        const panel = getArabicSpellSuggestionPanel();
+        panel.querySelector('[data-role="message"]').textContent =
+            'اقتراح نحوي: «' + match[0] + '» ← «' + suggestion + '» — ' + rule.reason;
+        panel.style.display = 'flex';
+        return;
+    }
+
+    const match = prefix.match(/([\\u0621-\\u064A\\u066E-\\u06D3]{2,})[\\s،؛:!؟.,]*$/u);
     if (!match) { hideArabicSpellSuggestion(); return; }
 
     const word = match[1];
@@ -4263,7 +4340,10 @@ function checkArabicLiveSpelling(editable) {
     const replacementRange = document.createRange();
     replacementRange.setStart(startPoint.node, startPoint.offset);
     replacementRange.setEnd(endPoint.node, endPoint.offset);
-    pendingArabicSpellSuggestion = { range: replacementRange, word, suggestion, editable };
+    pendingArabicSpellSuggestion = {
+        range: replacementRange, word, suggestion, editable,
+        category: 'إملاء', reason: 'اقتراح إملائي شائع؛ راجع التصحيح قبل استخدامه.'
+    };
 
     const panel = getArabicSpellSuggestionPanel();
     panel.querySelector('[data-role="message"]').textContent =
