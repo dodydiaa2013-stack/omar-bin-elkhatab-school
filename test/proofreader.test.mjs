@@ -158,7 +158,9 @@ test("يصحح النص داخل نسخة اختبار معزولة قبل تح�
     const html = fs.readFileSync(path.join(tempDir, "index.html"), "utf8");
     const payload = JSON.parse(fs.readFileSync(path.join(tempDir, "page-changes-production.json"), "utf8"));
 
-    assert.match(html, /معرض الأخبار وكود الطالب، قريبًا/);\n    assert.match(html, /الاخبار القديمة/);\n    assert.doesNotMatch(html, /الأخبار القديمة/);
+    assert.match(html, /معرض الأخبار وكود الطالب، قريبًا/);
+    assert.match(html, /الاخبار القديمة/);
+    assert.doesNotMatch(html, /الأخبار القديمة/);
     assert.equal(payload.changes[0].text, "معرض الأخبار وكود الطالب، قريبًا");
     assert.match(output, /Applied conservative automatic Arabic corrections/);
   } finally {
