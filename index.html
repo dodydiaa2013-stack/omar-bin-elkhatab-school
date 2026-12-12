@@ -11198,7 +11198,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 @media(prefers-reduced-motion:reduce){#site-menu-panel,#site-menu-backdrop{transition:none}}
 </style>
 <div id="site-menu-backdrop" aria-hidden="true"></div>
-<aside id="site-menu-panel" dir="rtl" aria-label="قائمة أقسام الموقع" aria-hidden="true">
+<aside id="site-menu-panel" dir="rtl" aria-label="قائمة أقسام الموقع" aria-hidden="true" inert>
   <div class="flex items-center justify-between gap-3 border-b border-slate-600 pb-4">
     <div><p class="font-extrabold text-lg text-amber-300">مدرسة عمر بن الخطاب ث بنين</p><p class="text-xs text-slate-300 mt-1">الوصول السريع إلى أقسام الموقع</p></div>
     <button id="site-menu-close" type="button" class="rounded-lg bg-slate-700 px-3 py-2 text-white" aria-label="إغلاق القائمة"><i class="fa-solid fa-xmark"></i></button>
@@ -11239,8 +11239,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     .replace(/[أإآٱ]/g,'ا').replace(/[ىي]/g,'ي').replace(/ة/g,'ه')
     .replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
     .replace(/[^\p{L}\p{N}\s]/gu,' ').replace(/\s+/g,' ').trim();
-  const open=()=>{panel.classList.add('is-open');backdrop.classList.add('is-open');panel.setAttribute('aria-hidden','false');toggle.setAttribute('aria-expanded','true');document.body.style.overflow='hidden';input.focus();};
-  const shut=()=>{panel.classList.remove('is-open');backdrop.classList.remove('is-open');panel.setAttribute('aria-hidden','true');toggle.setAttribute('aria-expanded','false');document.body.style.overflow='';toggle.focus();};
+  const open=()=>{panel.inert=false;panel.classList.add('is-open');backdrop.classList.add('is-open');panel.setAttribute('aria-hidden','false');toggle.setAttribute('aria-expanded','true');document.body.style.overflow='hidden';input.focus();};
+  const shut=()=>{toggle.focus();panel.classList.remove('is-open');backdrop.classList.remove('is-open');panel.setAttribute('aria-hidden','true');panel.inert=true;toggle.setAttribute('aria-expanded','false');document.body.style.overflow='';};
   toggle.addEventListener('click',open);close.addEventListener('click',shut);backdrop.addEventListener('click',shut);
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&panel.classList.contains('is-open'))shut();});
   function go(tab,target){
