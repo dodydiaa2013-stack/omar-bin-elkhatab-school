@@ -172,7 +172,7 @@ if (finalDom.window.document.body.querySelectorAll("script").length < 1) {
 }
 
 if (automaticCorrections.length) {
-  fs.writeFileSync(changesPath, JSON.stringify(payload, null, 2) + "\\n", "utf8");
+  fs.writeFileSync(changesPath, JSON.stringify(payload, null, 2) + "\n", "utf8");
   console.log("Applied conservative automatic Arabic corrections before publication:");
   console.log(JSON.stringify(automaticCorrections, null, 2));
 } else {
