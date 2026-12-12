@@ -9954,6 +9954,16 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     const response = intro + (bestHeading ? ' ضمن قسم «' + bestHeading + '»' : '') +
       ':\n' + details.join('\n');
 
+    const publicServices = window.__schoolChatbotPublicServices && Array.isArray(window.__schoolChatbotPublicServices.items)
+      ? window.__schoolChatbotPublicServices.items : [];
+    const selectedServices = selected.filter(entry => entry.serviceId).map(entry => {
+      const service = publicServices.find(item => String(item.id || '') === String(entry.serviceId));
+      return {
+        id: String(entry.serviceId),
+        title: String(service && service.title || entry.text || 'الخدمة'),
+        category: service && service.category === 'forms' ? 'forms' : 'links'
+      };
+    }).filter((service, index, list) => service.id && list.findIndex(item => item.id === service.id) === index);
     const bestService = selected.find(entry => entry.serviceId);
     const bestTarget = selected.find(entry => entry.targetId);
     return {
@@ -9961,6 +9971,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       tab: bestTab,
       label: bestHeading || 'القسم المرتبط بالسؤال',
       serviceId: bestService ? bestService.serviceId : '',
+      services: selectedServices,
       scrollTarget: bestService ? 'important-service-' + bestService.serviceId : (bestTarget ? bestTarget.targetId : '')
     };
   }
@@ -10031,22 +10042,52 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     addMessage('تم فتح قسم ' + label + ' لك. يمكنك الآن تصفح محتوياته.', 'bot');
   }
 
-  function resolveFollowUpQuestion(question, previousQuestion) {
+  // افتح الخدمة المحددة نفسها إن كان لها رابط HTTPS منشور، وإلا انتقل إلى بطاقتها داخل التبويب الصحيح.
+  function openChatbotService(serviceId) {
+    const snapshot = window.__schoolChatbotPublicServices;
+    const service = snapshot && snapshot.loaded === true && Array.isArray(snapshot.items)
+      ? snapshot.items.find(item => String(item.id || '') === String(serviceId || ''))
+      : null;
+    if (service) {
+      const rawCandidates = [service.url, service.embedUrl].filter(Boolean).map(value => {
+        const raw = String(value).trim();
+        const match = raw.match(/\bsrc\s*=\s*["']([^"']+)["']/i);
+        return match ? match[1] : raw;
+      });
+      const destination = rawCandidates.map(value => getSafeHttpsUrl(value)).find(Boolean) || '';
+      if (destination) {
+        const opened = window.open(destination, '_blank');
+        if (opened) {
+          try { opened.opener = null; } catch (_) {}
+          addMessage('فتحت لك خدمة «' + String(service.title || 'الخدمة المطلوبة') + '» في نافذة جديدة.', 'bot');
+          return;
+        }
+      }
+    }
+    const category = service && service.category === 'forms' ? 'forms' : 'links';
+    const categoryButton = document.getElementById(category === 'forms' ? 'importantServicesFormsTab' : 'importantServicesLinksTab');
+    if (categoryButton) categoryButton.click();
+    openChatbotSection('important-services', 'الروابط والخدمات الإلكترونية', 'important-service-' + String(serviceId || ''));
+  }
+
+  function resolveFollowUpQuestion(question, previousQuestion, previousResult) {
     const current = normalize(question);
     const previous = String(previousQuestion || '').trim();
     if (!previous) return question;
     const followUpStart = /^(طب|طيب|كمان|وكمان|وفيه|وفيها|وكم|وده|دي|ده|ماذا عن|وماذا عن|هل فيها|هل فيه|وال|و?التاني|و?الثاني|و?التانيه|و?الثانيه|افتحه|افتحها|اعرضه|اعرضها|شوفه|شوفها|فينه|فينها)/;
     if (!followUpStart.test(current)) return question;
-    // اربط الإشارات المختصرة بآخر موضوع واضح بدل التعامل معها كسؤال مستقل.
     const previousNormalized = normalize(previous);
-    if (/^(وال)?(تاني|التاني|الثاني|التانيه|الثانيه)/.test(current) && /(جدول|امتحان|قوائم|فصول)/.test(previousNormalized)) {
-      const grade = /(جدول|امتحان)/.test(previousNormalized) ? 'جدول امتحانات' : 'قوائم فصول';
-      return grade + ' الصف الثاني الثانوي متاح؟';
-    }
-    if (/^(وال)?(اول|الاول|الاولى|اولى)/.test(current) && /(جدول|امتحان|قوائم|فصول)/.test(previousNormalized)) {
-      const grade = /(جدول|امتحان)/.test(previousNormalized) ? 'جدول امتحانات' : 'قوائم فصول';
-      return grade + ' الصف الأول الثانوي متاح؟';
-    }
+    const previousTab = previousResult && previousResult.tab || '';
+    const examContext = /(جدول|امتحان)/.test(previousNormalized) || previousTab === 'exam-schedules' ||
+      /جداول الامتحانات/.test(normalize(previousResult && previousResult.label || ''));
+    const classListContext = /(قوائم|فصول|كشف)/.test(previousNormalized) || previousTab === 'schedules';
+    // بعد التطبيع تصبح «والتانية؟» = «والتانيه»؛ عالج الواو و«الـ» والتاء المربوطة صراحة.
+    const asksSecond = /^(?:و)?(?:ال)?(?:تاني|ثاني)(?:ه)?(?:\s|$)/.test(current);
+    const asksFirst = /^(?:و)?(?:ال)?(?:اول|اولى)(?:ه)?(?:\s|$)/.test(current);
+    if (asksSecond && examContext) return 'جدول امتحانات الصف الثاني الثانوي متاح؟';
+    if (asksSecond && classListContext) return 'قوائم فصول الصف الثاني الثانوي متاحة؟';
+    if (asksFirst && examContext) return 'جدول امتحانات الصف الأول الثانوي متاح؟';
+    if (asksFirst && classListContext) return 'قوائم فصول الصف الأول الثانوي متاحة؟';
     return previous + '، ' + question;
   }
 
@@ -10088,8 +10129,8 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     const clean = String(question || '').trim().slice(0, 240);
     if (!clean) return;
     const previousUserQuestion = [...conversation].reverse().find(record => record.type === 'user')?.text || '';
-    const resolvedQuestion = resolveFollowUpQuestion(clean, previousUserQuestion);
     const previousResult = lastChatbotResult;
+    const resolvedQuestion = resolveFollowUpQuestion(clean, previousUserQuestion, previousResult);
     // أزل اقتراحات الإجابة السابقة عند بدء سؤال جديد حتى تظل مرتبطة بآخر رد فقط.
     messages.querySelectorAll('.scb-suggestions').forEach(node => node.remove());
     addMessage(clean, 'user');
@@ -10130,8 +10171,16 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
         }, 250);
         return;
       }
+      if (Array.isArray(previousResult.services) && previousResult.services.length === 1) {
+        openChatbotService(previousResult.services[0].id);
+        return;
+      }
+      if (Array.isArray(previousResult.services) && previousResult.services.length > 1) {
+        addMessage('عرضت لك أكثر من خدمة. اكتب اسم الخدمة التي تريد فتحها حتى أفتح الخدمة الصحيحة.', 'bot', {sourceLabel:'الخدمات المنشورة السابقة',confidence:'مرتفع'});
+        return;
+      }
       if (previousResult.serviceId) {
-        openChatbotSection('important-services', 'الروابط والخدمات الإلكترونية', 'important-service-' + previousResult.serviceId);
+        openChatbotService(previousResult.serviceId);
         return;
       }
       if (previousResult.tab) {
@@ -10236,6 +10285,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     lastChatbotResult = {
       tab: result.tab || '', label: result.label || '', serviceId: result.serviceId || '',
       scrollTarget: result.scrollTarget || '',
+      services: Array.isArray(result.services) ? result.services.slice() : [],
       albums: Array.isArray(result.albums) ? result.albums.slice() : [],
       images: Array.isArray(result.images) ? result.images.slice() : [],
       videos: Array.isArray(result.videos) ? result.videos.slice() : []
@@ -10249,14 +10299,18 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     conversation.push(record);
     const item = renderRecord(record);
     speakReplyIfEnabled(record);
-    if (result.serviceId) {
+    const serviceActions = Array.isArray(result.services) && result.services.length
+      ? result.services
+      : (result.serviceId ? [{ id: result.serviceId, title: result.serviceTitle || 'الخدمة المطلوبة' }] : []);
+    serviceActions.forEach(service => {
+      if (!service || !service.id) return;
       const serviceButton = document.createElement('button');
       serviceButton.type = 'button';
       serviceButton.className = 'scb-open-result';
-      serviceButton.textContent = 'فتح الخدمة المطلوبة';
-      serviceButton.addEventListener('click', () => openChatbotSection('important-services', 'الروابط والخدمات الإلكترونية', 'important-service-' + result.serviceId));
+      serviceButton.textContent = 'فتح: ' + String(service.title || 'الخدمة المطلوبة');
+      serviceButton.addEventListener('click', () => openChatbotService(service.id));
       item.insertBefore(serviceButton, item.querySelector('.scb-feedback'));
-    }
+    });
     if (result.tab && document.getElementById('content-' + result.tab)?.classList.contains('tab-content')) {
       const button = document.createElement('button');
       button.type = 'button';
