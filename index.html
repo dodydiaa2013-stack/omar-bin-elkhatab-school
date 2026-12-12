@@ -4134,6 +4134,120 @@ let pageChangesTimeout = null;
 // Polling responses must never overwrite text that has not yet been confirmed saved.
 const unsavedPageTextChanges = new Map();
 
+// مدقق إملائي عربي محلي للكلمات الشائعة؛ لا يرسل النصوص إلى أي خدمة خارجية.
+const arabicLiveSpellSuggestions = new Map([
+    ['فى', 'في'],
+    ['الى', 'إلى'],
+    ['المدرسه', 'المدرسة'],
+    ['مدرسه', 'مدرسة'],
+    ['هاذا', 'هذا'],
+    ['هذة', 'هذه'],
+    ['هاذه', 'هذه'],
+    ['هاؤلاء', 'هؤلاء'],
+    ['هولاء', 'هؤلاء'],
+    ['اللذي', 'الذي'],
+    ['التى', 'التي'],
+    ['لاكن', 'لكن'],
+    ['مسوول', 'مسؤول'],
+    ['انشالله', 'إن شاء الله'],
+    ['انشاءالله', 'إن شاء الله']
+]);
+let arabicSpellSuggestionPanel = null;
+let pendingArabicSpellSuggestion = null;
+
+function getArabicSpellSuggestionPanel() {
+    if (arabicSpellSuggestionPanel) return arabicSpellSuggestionPanel;
+    const panel = document.createElement('div');
+    panel.id = 'arabic-live-spell-suggestion';
+    panel.setAttribute('dir', 'rtl');
+    panel.setAttribute('role', 'status');
+    panel.setAttribute('aria-live', 'polite');
+    Object.assign(panel.style, {
+        position: 'fixed', right: '12px', bottom: '18px', zIndex: '10060',
+        display: 'none', alignItems: 'center', gap: '8px', flexWrap: 'wrap',
+        maxWidth: 'calc(100vw - 24px)', padding: '10px 12px',
+        border: '1px solid #d6a83d', borderRadius: '12px',
+        background: '#fff', color: '#14213a',
+        boxShadow: '0 8px 28px rgba(0,0,0,.2)',
+        font: '600 13px Cairo, Tahoma, sans-serif'
+    });
+    const message = document.createElement('span');
+    message.dataset.role = 'message';
+    const accept = document.createElement('button');
+    accept.type = 'button';
+    accept.textContent = 'استخدام التصحيح';
+    Object.assign(accept.style, {
+        border: '0', borderRadius: '8px', padding: '7px 10px',
+        background: '#0b1d3b', color: '#fff', cursor: 'pointer',
+        font: 'inherit'
+    });
+    accept.addEventListener('click', applyArabicSpellSuggestion);
+    const ignore = document.createElement('button');
+    ignore.type = 'button';
+    ignore.textContent = 'تجاهل';
+    Object.assign(ignore.style, {
+        border: '1px solid #cbd5e1', borderRadius: '8px',
+        padding: '7px 10px', background: '#f8fafc',
+        color: '#334155', cursor: 'pointer', font: 'inherit'
+    });
+    ignore.addEventListener('click', hideArabicSpellSuggestion);
+    panel.append(message, accept, ignore);
+    document.body.appendChild(panel);
+    arabicSpellSuggestionPanel = panel;
+    return panel;
+}
+
+function hideArabicSpellSuggestion() {
+    pendingArabicSpellSuggestion = null;
+    if (arabicSpellSuggestionPanel) arabicSpellSuggestionPanel.style.display = 'none';
+}
+
+function checkArabicLiveSpelling(editable) {
+    if (!isLiveEditing || !hasDualAdminAuthorization() || !editable || !editable.isContentEditable) {
+        hideArabicSpellSuggestion();
+        return;
+    }
+    const selection = window.getSelection();
+    if (!selection || !selection.rangeCount) return;
+    const range = selection.getRangeAt(0);
+    const node = range.startContainer;
+    if (!node || node.nodeType !== Node.TEXT_NODE || !editable.contains(node)) return;
+    const prefix = node.textContent.slice(0, range.startOffset);
+    const match = prefix.match(/([\u0621-\u064A\u066E-\u06D3]{2,})$/u);
+    if (!match) { hideArabicSpellSuggestion(); return; }
+    const word = match[1];
+    const suggestion = arabicLiveSpellSuggestions.get(word);
+    if (!suggestion || suggestion === word) { hideArabicSpellSuggestion(); return; }
+    pendingArabicSpellSuggestion = {
+        node, start: range.startOffset - word.length,
+        end: range.startOffset, word, suggestion, editable
+    };
+    const panel = getArabicSpellSuggestionPanel();
+    panel.querySelector('[data-role="message"]').textContent = 'اقتراح إملائي: «' + word + '» ← «' + suggestion + '»';
+    panel.style.display = 'flex';
+}
+
+function applyArabicSpellSuggestion() {
+    const item = pendingArabicSpellSuggestion;
+    if (!item || !item.node.isConnected || !item.editable.isContentEditable ||
+        !item.editable.contains(item.node)) { hideArabicSpellSuggestion(); return; }
+    const range = document.createRange();
+    range.setStart(item.node, item.start);
+    range.setEnd(item.node, item.end);
+    range.deleteContents();
+    const replacement = document.createTextNode(item.suggestion);
+    range.insertNode(replacement);
+    range.setStartAfter(replacement);
+    range.collapse(true);
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    hideArabicSpellSuggestion();
+    item.editable.dispatchEvent(new InputEvent('input', {
+        bubbles: true, inputType: 'insertReplacementText', data: item.suggestion
+    }));
+}
+
 document.addEventListener('input', function(event) {
     const target = event.target;
     if (!target || !target.closest) return;
@@ -4141,6 +4255,7 @@ document.addEventListener('input', function(event) {
     if (!element || !element.isContentEditable) return;
     const id = (element.getAttribute('data-page-edit-id') || '').trim();
     if (id) unsavedPageTextChanges.set(id, element.textContent.trim());
+    checkArabicLiveSpelling(element);
 });
 
 function toggleLiveEditing() {
@@ -4149,7 +4264,7 @@ function toggleLiveEditing() {
     isLiveEditing = !isLiveEditing;
     document.querySelectorAll('[data-page-edit-id]').forEach(el => {
         if (isLiveEditing) {
-            el.setAttribute('contenteditable','true'); el.setAttribute('inputmode','text'); el.setAttribute('tabindex','0'); el.setAttribute('autocapitalize','off');
+            el.setAttribute('contenteditable','true'); el.setAttribute('inputmode','text'); el.setAttribute('tabindex','0'); el.setAttribute('autocapitalize','off'); el.setAttribute('autocorrect','on'); el.setAttribute('spellcheck','true');
             el.querySelectorAll('*').forEach(child => {
                 if (child.hasAttribute('data-page-edit-id')) return;
                 const editId = el.getAttribute('data-page-edit-id');
@@ -4159,11 +4274,21 @@ function toggleLiveEditing() {
                 const footerValue = (editId === 'footer-school-address' || editId === 'footer-working-hours') &&
                     child.tagName === 'SPAN' && child.parentElement === el;
                 child.setAttribute('contenteditable', managerName || footerValue ? 'true' : 'false');
+                if (managerName || footerValue) {
+                    child.setAttribute('inputmode', 'text');
+                    child.setAttribute('autocorrect', 'on');
+                    child.setAttribute('spellcheck', 'true');
+                }
             });
             el.classList.add('outline-dashed','outline-2','outline-navy','p-0.5');
         } else {
-            el.removeAttribute('contenteditable'); el.removeAttribute('inputmode'); el.removeAttribute('tabindex'); el.removeAttribute('autocapitalize');
-            el.querySelectorAll('[contenteditable]').forEach(child => child.removeAttribute('contenteditable'));
+            el.removeAttribute('contenteditable'); el.removeAttribute('inputmode'); el.removeAttribute('tabindex'); el.removeAttribute('autocapitalize'); el.removeAttribute('autocorrect'); el.removeAttribute('spellcheck');
+            el.querySelectorAll('[contenteditable]').forEach(child => {
+                child.removeAttribute('contenteditable');
+                child.removeAttribute('inputmode');
+                child.removeAttribute('autocorrect');
+                child.removeAttribute('spellcheck');
+            });
             el.classList.remove('outline-dashed','outline-2','outline-navy','p-0.5');
         }
     });
