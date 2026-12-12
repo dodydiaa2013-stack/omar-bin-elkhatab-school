@@ -4213,7 +4213,7 @@ function checkArabicLiveSpelling(editable) {
     const node = range.startContainer;
     if (!node || node.nodeType !== Node.TEXT_NODE || !editable.contains(node)) return;
     const prefix = node.textContent.slice(0, range.startOffset);
-    const match = prefix.match(/([\\u0621-\\u064A\\u066E-\\u06D3]{2,})$/u);
+    const match = prefix.match(/([\u0621-\u064A\u066E-\u06D3]{2,})$/u);
     if (!match) { hideArabicSpellSuggestion(); return; }
     const word = match[1];
     const suggestion = arabicLiveSpellSuggestions.get(word);
@@ -4264,7 +4264,7 @@ function toggleLiveEditing() {
     isLiveEditing = !isLiveEditing;
     document.querySelectorAll('[data-page-edit-id]').forEach(el => {
         if (isLiveEditing) {
-            el.setAttribute('contenteditable','true'); el.setAttribute('inputmode','text'); el.setAttribute('tabindex','0'); el.setAttribute('autocapitalize','off'); el.setAttribute('spellcheck','true');
+            el.setAttribute('contenteditable','true'); el.setAttribute('inputmode','text'); el.setAttribute('tabindex','0'); el.setAttribute('autocapitalize','off'); el.setAttribute('autocorrect','on'); el.setAttribute('spellcheck','true');
             el.querySelectorAll('*').forEach(child => {
                 if (child.hasAttribute('data-page-edit-id')) return;
                 const editId = el.getAttribute('data-page-edit-id');
@@ -4274,11 +4274,21 @@ function toggleLiveEditing() {
                 const footerValue = (editId === 'footer-school-address' || editId === 'footer-working-hours') &&
                     child.tagName === 'SPAN' && child.parentElement === el;
                 child.setAttribute('contenteditable', managerName || footerValue ? 'true' : 'false');
+                if (managerName || footerValue) {
+                    child.setAttribute('inputmode', 'text');
+                    child.setAttribute('autocorrect', 'on');
+                    child.setAttribute('spellcheck', 'true');
+                }
             });
             el.classList.add('outline-dashed','outline-2','outline-navy','p-0.5');
         } else {
-            el.removeAttribute('contenteditable'); el.removeAttribute('inputmode'); el.removeAttribute('tabindex'); el.removeAttribute('autocapitalize'); el.removeAttribute('spellcheck');
-            el.querySelectorAll('[contenteditable]').forEach(child => child.removeAttribute('contenteditable'));
+            el.removeAttribute('contenteditable'); el.removeAttribute('inputmode'); el.removeAttribute('tabindex'); el.removeAttribute('autocapitalize'); el.removeAttribute('autocorrect'); el.removeAttribute('spellcheck');
+            el.querySelectorAll('[contenteditable]').forEach(child => {
+                child.removeAttribute('contenteditable');
+                child.removeAttribute('inputmode');
+                child.removeAttribute('autocorrect');
+                child.removeAttribute('spellcheck');
+            });
             el.classList.remove('outline-dashed','outline-2','outline-navy','p-0.5');
         }
     });
