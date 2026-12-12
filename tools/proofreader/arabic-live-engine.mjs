@@ -19,8 +19,8 @@ const WORD_FIXES = new Map(Object.entries({
 const CONTEXT_RULES = [
   {
     id: "students-review-verb",
-    pattern: /(?<![\p{L}\p{M}])الطلاب\s+(يُ?راجع)\s+(الدروس|الجدول|الجداول)(?![\p{L}\p{M}])/u,
-    replacement: "الطلاب يراجعون $2",
+    pattern: /(?<![\p{L}\p{M}])((?:و|ف)?الطلاب)\s+(يُ?راجع)\s+(الدروس|الجدول|الجداول)(?![\p{L}\p{M}])/u,
+    replacement: "$1 يراجعون $3",
     reason: "مطابقة الفعل مع الفاعل الجمع «الطلاب».",
     category: "مطابقة نحوية"
   },
