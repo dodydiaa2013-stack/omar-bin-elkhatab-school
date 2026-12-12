@@ -50,3 +50,9 @@ test("لا يعامل علامة الحذف الثلاثية المستخدمة 
   const d = JSON.parse(fs.readFileSync("tools/proofreader/dictionary.json", "utf8"));
   assert.equal(d.rules.some(x => x.id === "repeated-punctuation"), false);
 });
+
+test("يرصد صيغ المصطلحات الموجودة فعلًا في ملفات الموقع", () => {
+  const report = JSON.parse(fs.readFileSync("proofreading-report/report.json", "utf8"));
+  assert.ok(report.findings.some(x => x.original === "رقم الموبايل" && x.suggestion === "رقم الهاتف"));
+  assert.ok(report.findings.some(x => x.original === "والدخول لمنصة البرمجة" && x.suggestion === "الدخول إلى منصة البرمجة"));
+});
