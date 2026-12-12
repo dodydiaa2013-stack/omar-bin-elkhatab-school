@@ -46,6 +46,8 @@ jobs:
       - name: Validate source JSON and dictionary
         run: |
           node --input-type=module -e "import fs from 'node:fs'; JSON.parse(fs.readFileSync('page-changes-production.json','utf8')); JSON.parse(fs.readFileSync('tools/proofreader/dictionary.json','utf8'));"
+      - name: Check publishing and correction script syntax
+        run: node --check scripts/sync-page-texts.mjs && node --check scripts/proofreader-autocorrect.mjs
       - name: Run proofreader regression tests
         run: node --test test/proofreader.test.mjs
       - name: Run read-only proofreading
