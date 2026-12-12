@@ -9135,6 +9135,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
 
   const HISTORY_KEY = 'schoolChatbotConversationV1';
   let conversation = [];
+  let lastChatbotResult = null;
   try {
     const saved = JSON.parse(sessionStorage.getItem(HISTORY_KEY) || '[]');
     if (Array.isArray(saved)) conversation = saved.filter(item =>
@@ -9384,6 +9385,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
   function clearConversation() {
     stopSpeech();
     conversation = [];
+    lastChatbotResult = null;
     messages.querySelectorAll('[data-chat-message="true"]').forEach(item => item.remove());
     try { sessionStorage.removeItem(HISTORY_KEY); } catch (_) {}
     input.value = '';
@@ -10016,8 +10018,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     const previous = String(previousQuestion || '').trim();
     if (!previous) return question;
     const followUpStart = /^(طب|طيب|كمان|وكمان|وفيه|وفيها|وكم|وده|دي|ده|ماذا عن|وماذا عن|هل فيها|هل فيه|وال|و?التاني|و?الثاني|و?التانيه|و?الثانيه|افتحه|افتحها|اعرضه|اعرضها|شوفه|شوفها|فينه|فينها)/;
-    const isShortFollowUp = current.split(/\\s+/).filter(Boolean).length <= 4;
-    if (!followUpStart.test(current) && !isShortFollowUp) return question;
+    if (!followUpStart.test(current)) return question;
     // اربط الإشارات المختصرة بآخر موضوع واضح بدل التعامل معها كسؤال مستقل.
     const previousNormalized = normalize(previous);
     if (/^(وال)?(تاني|التاني|الثاني|التانيه|الثانيه)/.test(current) && /(جدول|امتحان|قوائم|فصول)/.test(previousNormalized)) {
@@ -10070,10 +10071,44 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     if (!clean) return;
     const previousUserQuestion = [...conversation].reverse().find(record => record.type === 'user')?.text || '';
     const resolvedQuestion = resolveFollowUpQuestion(clean, previousUserQuestion);
+    const previousResult = lastChatbotResult;
     // أزل اقتراحات الإجابة السابقة عند بدء سؤال جديد حتى تظل مرتبطة بآخر رد فقط.
     messages.querySelectorAll('.scb-suggestions').forEach(node => node.remove());
     addMessage(clean, 'user');
     input.value = '';
+
+    // افهم طلبات «افتحه/افتحها» بالرجوع إلى نتيجة الرد السابق، ولا تخمّن عند تعدد النتائج.
+    if (/^(افتحه|افتحها|افتح ده|افتح دي|اعرضه|اعرضها|شغله|شغلها)$/.test(normalize(clean)) && previousResult) {
+      if (previousResult.albums.length === 1) {
+        const album = previousResult.albums[0];
+        openChatbotSection('alerts', 'معرض الصور والأنشطة');
+        window.setTimeout(() => { if (typeof window.openPhotoAlbum === 'function') window.openPhotoAlbum(album.id); }, 250);
+        return;
+      }
+      if (previousResult.albums.length > 1) {
+        addMessage('عرضت لك أكثر من ألبوم. اكتب اسم الألبوم الذي تريد فتحه حتى لا أفتح ألبومًا غير المقصود.', 'bot', {sourceLabel:'نتيجة الألبومات السابقة',confidence:'مرتفع'});
+        return;
+      }
+      if (previousResult.images.length === 1) {
+        const photo = previousResult.images[0];
+        openChatbotSection('alerts', 'معرض الصور والأنشطة');
+        window.setTimeout(() => { if (typeof window.openPhotoAlbum === 'function') window.openPhotoAlbum(photo.albumId); }, 250);
+        return;
+      }
+      if (previousResult.videos.length === 1) {
+        const video = previousResult.videos[0];
+        openChatbotSection('alerts', 'معرض الصور والأنشطة');
+        window.setTimeout(() => {
+          const url = 'https://drive.google.com/file/d/' + encodeURIComponent(video.id) + '/preview';
+          if (typeof window.openPhotoAlbumVideoViewer === 'function') window.openPhotoAlbumVideoViewer(url, video.name, 'medium');
+        }, 250);
+        return;
+      }
+      if (previousResult.tab) {
+        openChatbotSection(previousResult.tab, previousResult.label || 'القسم المرتبط بالسؤال');
+        return;
+      }
+    }
 
     try { await refreshQuestionSectionData(resolvedQuestion); }
     catch (error) { console.warn('[SchoolChatbot] تعذر تحديث بيانات القسم قبل الإجابة:', error); }
@@ -10167,6 +10202,12 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
   }
 
   function addSearchAnswer(result) {
+    lastChatbotResult = {
+      tab: result.tab || '', label: result.label || '',
+      albums: Array.isArray(result.albums) ? result.albums.slice() : [],
+      images: Array.isArray(result.images) ? result.images.slice() : [],
+      videos: Array.isArray(result.videos) ? result.videos.slice() : []
+    };
     const record = {
       text: result.text,
       type: 'bot',
