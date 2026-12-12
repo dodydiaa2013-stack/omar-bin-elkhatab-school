@@ -9142,8 +9142,23 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
   if (!launcher || !panel || !messages || !form || !input) return;
 
   const HISTORY_KEY = 'schoolChatbotConversationV1';
+  const LAST_RESULT_KEY = 'schoolChatbotLastResultV1';
   let conversation = [];
   let lastChatbotResult = null;
+  try {
+    const savedResult = JSON.parse(sessionStorage.getItem(LAST_RESULT_KEY) || 'null');
+    if (savedResult && typeof savedResult === 'object') {
+      lastChatbotResult = {
+        tab: String(savedResult.tab || ''), label: String(savedResult.label || ''),
+        serviceId: String(savedResult.serviceId || ''), scrollTarget: String(savedResult.scrollTarget || ''),
+        services: Array.isArray(savedResult.services) ? savedResult.services : [],
+        albums: Array.isArray(savedResult.albums) ? savedResult.albums : [],
+        images: Array.isArray(savedResult.images) ? savedResult.images : [],
+        videos: Array.isArray(savedResult.videos) ? savedResult.videos : [],
+        items: Array.isArray(savedResult.items) ? savedResult.items : []
+      };
+    }
+  } catch (_) { lastChatbotResult = null; }
   try {
     const saved = JSON.parse(sessionStorage.getItem(HISTORY_KEY) || '[]');
     if (Array.isArray(saved)) conversation = saved.filter(item =>
@@ -9395,7 +9410,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     conversation = [];
     lastChatbotResult = null;
     messages.querySelectorAll('[data-chat-message="true"]').forEach(item => item.remove());
-    try { sessionStorage.removeItem(HISTORY_KEY); } catch (_) {}
+    try { sessionStorage.removeItem(HISTORY_KEY); sessionStorage.removeItem(LAST_RESULT_KEY); } catch (_) {}
     input.value = '';
     input.focus();
   }
@@ -10242,7 +10257,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
   function isFirstResultCommand(question) {
     const q = normalize(question);
     const hasAction = /(?:افتح|افتحلي|روح|روحي|وديني|وصلني|اعرض|هات|شغل)/.test(q);
-    const hasOrdinal = /(?:^|\s)(?:اول|الاولي|اولى)(?:\s|$)/.test(q);
+    const hasOrdinal = /(?:^|\s)(?:اول|الاولي|اولى)(?:\s|$)/.test(q) || /(?:اول\s+حاجه|اول\s+شيء|اول\s+عنصر)/.test(q);
     return hasAction && hasOrdinal;
   }
 
@@ -10348,7 +10363,8 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     // الأوامر الترتيبية تُنفّذ على عناصر آخر نتيجة، لا على أقسام الموقع العامة.
     if (firstResultCommand && openFirstResultItem(previousResult, clean)) return;
     if (directNavigation) {
-      lastChatbotResult = { tab: directNavigation.tab, label: directNavigation.label, scrollTarget: directNavigation.scrollTarget || '' };
+      lastChatbotResult = { tab: directNavigation.tab, label: directNavigation.label, scrollTarget: directNavigation.scrollTarget || '', services: [], albums: [], images: [], videos: [], items: [] };
+      try { sessionStorage.setItem(LAST_RESULT_KEY, JSON.stringify(lastChatbotResult)); } catch (_) {}
       openChatbotSection(directNavigation.tab, directNavigation.label, directNavigation.scrollTarget || '');
       return;
     }
@@ -10514,6 +10530,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       videos: Array.isArray(result.videos) ? result.videos.slice() : [],
       items: Array.isArray(result.items) ? result.items.slice() : []
     };
+    try { sessionStorage.setItem(LAST_RESULT_KEY, JSON.stringify(lastChatbotResult)); } catch (_) {}
     const record = {
       text: result.text,
       type: 'bot',
