@@ -19,7 +19,9 @@ concurrency:
 
 jobs:
   validate-and-publish:
+    name: validate-page-text
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Check out clean production main
         uses: actions/checkout@v4
@@ -50,6 +52,11 @@ jobs:
               throw new Error("Invalid or duplicate page text item.");
             }
             ids.add(item.id);
+          }
+          if (p.sourceHash !== undefined &&
+              (typeof p.sourceHash !== "string" ||
+               !/^[A-Za-z0-9_-]{43}$/.test(p.sourceHash))) {
+            throw new Error("Invalid original page text source hash.");
           }
           NODE
 
