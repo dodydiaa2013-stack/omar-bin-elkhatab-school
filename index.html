@@ -577,6 +577,30 @@
                             document.body.appendChild(script);
                         });
                     }
+                    // Public, read-only snapshot for the school chatbot. It contains only published notification text.
+                    window.refreshSiteNotificationsForChatbot = async function(force){
+                        const loadedAt=Number(window.__schoolChatbotNotificationsLoadedAt)||0;
+                        if(!force&&Array.isArray(window.__schoolChatbotPublicNotifications)&&Date.now()-loadedAt<60000){
+                            return window.__schoolChatbotPublicNotifications;
+                        }
+                        const result=await jsonp('getNotifications');
+                        if(!result||result.success===false)throw new Error(result&&result.message||'تعذر تحديث إشعارات الموقع.');
+                        const source=Array.isArray(result.notifications)?result.notifications:(Array.isArray(result.items)?result.items:[]);
+                        const snapshot=source.slice(0,30).map(item=>{
+                            let target=item&&item.target;
+                            if(typeof target==='string'){try{target=JSON.parse(target);}catch(_){target={};}}
+                            return {
+                                title:String(item&&item.title||'إشعار جديد'),
+                                message:String(item&&(item.message||item.description)||''),
+                                createdAt:String(item&&(item.createdAt||item.timestamp||item.date)||''),
+                                contentType:String(item&&(item.contentType||item.type)||''),
+                                tab:String(target&&(target.tabId||target.sectionId)||'')
+                            };
+                        });
+                        window.__schoolChatbotPublicNotifications=snapshot;
+                        window.__schoolChatbotNotificationsLoadedAt=Date.now();
+                        return snapshot;
+                    };
                     function post(action,fields){
                         return new Promise((resolve,reject)=>{
                             const nonce='site-notification-'+Date.now()+'-'+Math.random().toString(36).slice(2);
@@ -704,6 +728,13 @@
                             if(seq!==requestId)return;
                             if(!itemsResult||itemsResult.success===false)throw new Error(itemsResult&&itemsResult.message||'تعذر جلب الإشعارات.');
                             const allItems=Array.isArray(itemsResult.notifications)?itemsResult.notifications.slice(0,30):(Array.isArray(itemsResult.items)?itemsResult.items.slice(0,30):[]);
+                            // Keep a public-only copy for chatbot discovery; per-visitor read/hide state is not included.
+                            window.__schoolChatbotPublicNotifications=allItems.map(item=>{
+                                let target=item&&item.target;
+                                if(typeof target==='string'){try{target=JSON.parse(target);}catch(_){target={};}}
+                                return {title:String(item&&item.title||'إشعار جديد'),message:String(item&&(item.message||item.description)||''),createdAt:String(item&&(item.createdAt||item.timestamp||item.date)||''),contentType:String(item&&(item.contentType||item.type)||''),tab:String(target&&(target.tabId||target.sectionId)||'')};
+                            });
+                            window.__schoolChatbotNotificationsLoadedAt=Date.now();
                             const hidden=getHiddenNotificationIds();
                             const items=allItems.filter(item=>!hidden.has(String(item.id||item.notificationId||'')));
                             updateCount(items.filter(x=>!(x.isRead===true||x.read===true)).length);
@@ -9408,6 +9439,32 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       seen.add(key);
       results.push({ text, heading, tab });
     }
+    // اكتشاف المحتوى المنشور القادم من مصادر البيانات، حتى إن لم يُرسم كبطاقات داخل الصفحة.
+    if (typeof photoAlbumsCache !== 'undefined' && Array.isArray(photoAlbumsCache)) {
+      photoAlbumsCache.forEach(album => {
+        if (!album || !album.title) return;
+        results.push({text:String(album.title)+' '+String(album.description||''),heading:'معرض الصور والأنشطة — ألبوم',tab:'alerts'});
+      });
+    }
+    const publicServices=window.__schoolChatbotPublicServices;
+    if(publicServices&&publicServices.loaded===true&&Array.isArray(publicServices.items)){
+      publicServices.items.forEach(service=>{
+        if(!service||!service.title)return;
+        results.push({text:String(service.title)+' '+String(service.description||''),heading:'الروابط والخدمات الإلكترونية',tab:'important-services'});
+      });
+    }
+    const publicNotifications=window.__schoolChatbotPublicNotifications;
+    if(Array.isArray(publicNotifications)){
+      publicNotifications.forEach(note=>{
+        if(!note||!note.title)return;
+        results.push({text:String(note.title)+' '+String(note.message||''),heading:'إشعارات الموقع',tab:note.tab||'home'});
+      });
+    }
+    // عناصر القائمة الجديدة مصدر إضافي لاكتشاف أسماء الأقسام وطرق الوصول إليها.
+    document.querySelectorAll('#site-menu-sections [data-site-tab]').forEach(link=>{
+      const label=String(link.textContent||'').replace(/\\s+/g,' ').trim();
+      if(label)results.push({text:label,heading:'قائمة أقسام الموقع',tab:String(link.dataset.siteTab||'home')});
+    });
     pageKnowledgeCache = results;
     return results;
   }
@@ -9442,16 +9499,18 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
 
   // أي تحديث في الأقسام العامة يبطل نسخة المعرفة السابقة؛ تُقرأ البيانات الجديدة عند السؤال التالي.
   const knowledgeRoot = document.getElementById('main-content');
-  if (knowledgeRoot && typeof MutationObserver === 'function') {
-    const knowledgeObserver = new MutationObserver(() => {
+  if (typeof MutationObserver === 'function') {
+    const invalidateKnowledge = () => {
       pageKnowledgeCache = null;
       if (pageKnowledgeRefreshTimer) window.clearTimeout(pageKnowledgeRefreshTimer);
       pageKnowledgeRefreshTimer = window.setTimeout(() => {
         pageKnowledgeRefreshTimer = null;
         collectPageText(true);
       }, 250);
-    });
-    knowledgeObserver.observe(knowledgeRoot, { childList: true, subtree: true, characterData: true });
+    };
+    [knowledgeRoot,document.getElementById('site-menu-sections'),document.getElementById('siteNotificationsList')]
+      .filter(Boolean)
+      .forEach(root=>new MutationObserver(invalidateKnowledge).observe(root,{childList:true,subtree:true,characterData:true}));
   }
 
   // أجب عن الأسئلة التي لها مصدر محدد قبل البحث النصي العام؛ لا تستبدل المطلوب بنبذة عشوائية.
@@ -9491,6 +9550,20 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
 
   function answerLiveQuestion(question) {
     const q = normalize(question);
+
+    // الإشعارات المنشورة مصدر حي مستقل عن نصوص الصفحة الثابتة.
+    if (/(اشعار|اشعارات|تنبيه|تنبيهات|اعلان|اعلانات|مستجدات|الجديد|اخر الاخبار|اخبار|ايه الجديد|جديد الموقع)/.test(q)) {
+      const notes=Array.isArray(window.__schoolChatbotPublicNotifications)?window.__schoolChatbotPublicNotifications:[];
+      if(!notes.length)return {text:'لا توجد إشعارات منشورة متاحة حاليًا، أو تعذر تحميلها من مصدر الإشعارات.',tab:'home',label:'إشعارات الموقع',sourceLabel:'مصدر إشعارات الموقع',confidence:'متوسط'};
+      const latest=notes.slice(0,5);
+      const details=latest.map((note,index)=>{
+        const date=note.createdAt?new Date(note.createdAt):null;
+        const dateText=date&&!Number.isNaN(date.getTime())?' — '+new Intl.DateTimeFormat('ar-EG',{dateStyle:'short'}).format(date):'';
+        return (index+1)+'. '+note.title+(note.message?'\n'+note.message:'')+dateText;
+      });
+      const tab=latest.find(note=>note.tab)?.tab||'home';
+      return {text:'أحدث إشعارات المدرسة المنشورة:\n'+details.join('\n\n'),tab,label:'الإشعارات',sourceLabel:'الإشعارات المنشورة مباشرة من الخادم',confidence:'مرتفع'};
+    }
 
     // أسئلة النماذج تُجاب من قائمة الخدمات المنشورة التي جرى تحديثها من الخادم قبل الإجابة.
     if (/نماذج/.test(q) && /(ما|ايه|اي|الموجود|المتاح|عندكم|فيه|فيها|قائمه|عدد)/.test(q)) {
@@ -9713,10 +9786,21 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     }
 
     if (asksAlbum) {
-      const summary = albums.slice(0, 8).map(album =>
-        '• ' + String(album.title || 'ألبوم بدون عنوان') + ': ' + getImages(album) + ' صورة، ' + getVideos(album).length + ' فيديو'
-      );
-      return { text: 'الألبومات المتاحة: ' + albums.length + '.\\n' + (summary.join('\\n') || 'لا توجد ألبومات منشورة حاليًا.'), tab: 'alerts', label: 'معرض الصور والأنشطة' };
+      const genericAlbumTerms=new Set(['البوم','البومات','صور','صوره','معرض','المدرسه','مدرسه','ايه','اي','عندكم','موجود','موجوده','متاح','متاحه','اسم','اسماء','قائمه','قائمة','اعرض','عرض','هات','من','في','عن','لي','عايز','عاوزه','عايزه','ممكن','فضلك']);
+      const terms=[...new Set(words(question).filter(word=>!genericAlbumTerms.has(word)))];
+      const rankedAlbums=albums.map(album=>{
+        const title=String(album.title||'ألبوم بدون عنوان');
+        const description=String(album.description||'');
+        const haystack=normalize(title+' '+description);
+        const score=terms.reduce((sum,term)=>sum+(haystack.includes(term)?(normalize(title).includes(term)?5:2):0),0);
+        return {id:String(album.id||''),title,description,images:getImages(album),videos:getVideos(album).length,score};
+      }).sort((a,b)=>b.score-a.score);
+      const matched=terms.length?rankedAlbums.filter(album=>album.score>0).slice(0,8):rankedAlbums.slice(0,8);
+      if(terms.length&&!matched.length){
+        return {text:'لم أجد ألبومًا يطابق الاسم أو الوصف الذي كتبته. جرّب جزءًا آخر من الاسم أو اسألني عن الألبومات المتاحة.',tab:'alerts',label:'معرض الصور والأنشطة',sourceLabel:'بيانات الألبومات المنشورة',confidence:'متوسط'};
+      }
+      const summary=matched.map(album=>'• '+album.title+': '+album.images+' صورة، '+album.videos+' فيديو');
+      return {text:(terms.length?'الألبومات الأقرب لبحثك:':'الألبومات المتاحة: '+albums.length+'.')+'\\n'+(summary.join('\\n')||'لا توجد ألبومات منشورة حاليًا.'),tab:'alerts',label:'معرض الصور والأنشطة',albums:matched};
     }
     return null;
   }
@@ -9918,6 +10002,12 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       try { await window.refreshImportantServicesForChatbot(); }
       catch (error) { console.warn('[SchoolChatbot] تعذر تحديث الخدمات المنشورة قبل الإجابة:', error); }
     }
+    // حدّث الإشعارات العامة عند السؤال عن الجديد أو التنبيهات أو الأخبار.
+    if (/(اشعار|اشعارات|تنبيه|تنبيهات|اعلان|اعلانات|مستجدات|الجديد|اخر الاخبار|اخبار|ايه الجديد|جديد الموقع)/.test(q) &&
+        typeof window.refreshSiteNotificationsForChatbot === 'function') {
+      try { await window.refreshSiteNotificationsForChatbot(true); }
+      catch (error) { console.warn('[SchoolChatbot] تعذر تحديث الإشعارات قبل الإجابة:', error); }
+    }
     if (typeof collectPageText === 'function') collectPageText(true);
   }
 
@@ -10049,6 +10139,23 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
         button.textContent = 'فتح ' + (section.label || 'القسم الآخر');
         button.addEventListener('click', () => openChatbotSection(section.tab, section.label || 'القسم الآخر'));
         item.insertBefore(button, item.querySelector('.scb-feedback'));
+      });
+    }
+    if (Array.isArray(result.albums) && result.albums.length) {
+      result.albums.forEach(album => {
+        if(!album.id)return;
+        const button=document.createElement('button');
+        button.type='button';
+        button.className='scb-open-result';
+        button.textContent='فتح ألبوم: '+album.title;
+        button.addEventListener('click',()=>{
+          openChatbotSection('alerts','معرض الصور والأنشطة');
+          window.setTimeout(()=>{
+            if(typeof window.openPhotoAlbum==='function')window.openPhotoAlbum(album.id);
+            else if(typeof openPhotoAlbum==='function')openPhotoAlbum(album.id);
+          },250);
+        });
+        item.insertBefore(button,item.querySelector('.scb-feedback'));
       });
     }
     if (Array.isArray(result.videos)) {
