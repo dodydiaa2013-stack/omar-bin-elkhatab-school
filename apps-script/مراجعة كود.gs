@@ -3342,6 +3342,8 @@ function getProductionPageChangesAllowedIds_() {
     "ticker-message-2", "ticker-message-3", "ticker-message-4",
     "footer-school-address",
     "footer-working-hours",
+    "footer-school-address-label",
+    "footer-working-hours-label",
     // Exam schedules
     "exam-schedules-tab-title",
     "exam-schedules-title",

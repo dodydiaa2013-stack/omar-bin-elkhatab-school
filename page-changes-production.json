@@ -572,6 +572,14 @@
     {
       "id": "auto-a61f4c8d2b709e35",
       "text": "الروابط والخدمات الإلكترونية الهامة"
+    },
+    {
+      "id": "footer-school-address-label",
+      "text": "عنوان المدرسة:"
+    },
+    {
+      "id": "footer-working-hours-label",
+      "text": "مواعيد العمل:"
     }
   ],
   "updatedAt": "2026-12-12T21:41:48.291Z"
