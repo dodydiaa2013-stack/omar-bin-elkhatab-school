@@ -10476,7 +10476,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     <button class="site-menu-link" type="button" data-site-tab="student-queries"><i class="fa-solid fa-magnifying-glass w-5 text-amber-300"></i>الاستعلامات الطلابية</button>
     <button class="site-menu-link" type="button" data-site-tab="important-services"><i class="fa-solid fa-link w-5 text-amber-300"></i>الروابط والخدمات الإلكترونية</button>
     <button class="site-menu-link" type="button" data-site-tab="home" data-site-scroll="home-contact"><i class="fa-solid fa-envelope w-5 text-amber-300"></i>تواصل معنا</button>
-    <button class="site-menu-link" type="button" data-site-scroll="footer-school-address"><i class="fa-solid fa-location-dot w-5 text-amber-300"></i>موقع المدرسة والخريطة</button>
+    <button class="site-menu-link" type="button" data-site-scroll="home-school-map"><i class="fa-solid fa-location-dot w-5 text-amber-300"></i>موقع المدرسة والخريطة</button>
   </div>
 </aside>
 <script id="site-menu-search-script">
@@ -10542,9 +10542,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       const button=document.createElement('button');button.type='button';button.className='site-menu-result';
       const title=document.createElement('span');title.textContent=item.text;
       const meta=document.createElement('small');meta.textContent=item.sectionName||({home:'الرئيسية',results:'نتائج الطلاب',leaders:'أوائل المدرسة',tablet:'التطوير والتابلت',schedules:'قوائم الفصول','exam-schedules':'جداول الامتحانات',alerts:'الأخبار والصور والأنشطة','student-queries':'الاستعلامات الطلابية','important-services':'الروابط والخدمات'}[item.tab]||'قسم بالموقع');
-      button.append(title,meta);button.addEventListener('click',()=>go(item.tab,item.element.id||''));
-      if(!item.element.id){item.element.id='site-search-hit-'+Math.random().toString(36).slice(2,9);}
-      button.onclick=()=>go(item.tab,item.element.id);
+      button.append(title,meta);if(!item.element.id){item.element.id='site-search-hit-'+Math.random().toString(36).slice(2,9);}
+      button.addEventListener('click',()=>go(item.tab,item.element.id));
       results.appendChild(button);
     });
   }
