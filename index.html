@@ -4251,8 +4251,8 @@ function getTextPointAtOffset_(root, offset) {
 const arabicLiveContextRules = [
     {
         id: 'students-review-verb',
-        pattern: /(?<![\p{L}\p{M}])الطلاب\s+(?:يُ?راجع)\s+(الدروس|الجدول|الجداول)(?![\p{L}\p{M}])/u,
-        replace: match => match.replace(/الطلاب\s+(?:يُ?راجع)\s+/u, 'الطلاب يراجعون '),
+        pattern: /(?<![\p{L}\p{M}])((?:و|ف)?الطلاب)\s+(?:يُ?راجع)\s+(الدروس|الجدول|الجداول)(?![\p{L}\p{M}])/u,
+        replace: match => match.replace(/((?:و|ف)?الطلاب)\s+(?:يُ?راجع)\s+/u, '$1 يراجعون '),
         reason: 'مطابقة الفعل مع الفاعل الجمع «الطلاب».'
     },
     {
