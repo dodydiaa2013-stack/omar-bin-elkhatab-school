@@ -9460,7 +9460,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       const tab = tabElement?.id?.replace(/^content-/, '') || '';
       const headingElement = element.closest('section,article,[data-section]')?.querySelector('h2,h3,h4,h5') ||
         (tabElement ? tabElement.querySelector('h1,h2,h3,h4') : null);
-      const heading = String(headingElement?.innerText || headingElement?.textContent || '').replace(/\\s+/g, ' ').trim();
+      const heading = String(headingElement?.innerText || headingElement?.textContent || '').replace(/\s+/g, ' ').trim();
       const key = normalize(text) + '|' + tab;
       if (seen.has(key)) return;
       seen.add(key);
