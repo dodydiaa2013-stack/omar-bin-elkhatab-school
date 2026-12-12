@@ -38,10 +38,13 @@ test("حدود الكلمات تمنع المطابقة داخل كلمة أطو
   assert.equal("الان".match(re)[0], "الان");
 });
 
-test("قواعد المسافات تشمل المسافة غير القابلة للكسر", () => {
+test("يرصد المسافات العادية المتكررة ويحافظ على فواصل NBSP المقصودة", () => {
   const d = JSON.parse(fs.readFileSync("tools/proofreader/dictionary.json", "utf8"));
   const rule = d.rules.find(x => x.id === "repeated-horizontal-spaces");
-  assert.ok(new RegExp(rule.pattern, "u").test("نص\u00A0\u00A0آخر"));
+  const pattern = new RegExp(rule.pattern, "u");
+  assert.ok(pattern.test("نص  آخر"));
+  assert.equal(pattern.test("نص\\u00A0\\u00A0آخر"), false);
+  assert.equal(pattern.test("نص\\u2007\\u202Fآخر"), false);
 });
 
 test("الصيغ المعتمدة لا تُضاف إلى قائمة الصيغ المخالفة", () => {
