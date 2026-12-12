@@ -10,6 +10,8 @@ on:
       - "tools/proofreader/**"
       - "scripts/proofread-school-arabic.mjs"
       - "scripts/proofreader-html.mjs"
+      - "scripts/proofreader-autocorrect.mjs"
+      - "scripts/sync-page-texts.mjs"
       - "test/proofreader.test.mjs"
       - ".github/workflows/school-arabic-proofreader.yml"
   pull_request:
