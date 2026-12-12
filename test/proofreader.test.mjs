@@ -142,7 +142,10 @@ test("يصحح النص داخل نسخة اختبار معزولة قبل تح�
       path.join(tempDir, "page-changes-production.json"),
       JSON.stringify({
         success: true,
-        changes: [\n          { id: "fixture-1", text: "معرض الاخبار  و كود الطالب ، قريبا" },\n          { id: "fixture-2", text: "الاخبار القديمة" }\n        ]
+        changes: [
+          { id: "fixture-1", text: "معرض الاخبار  و كود الطالب ، قريبا" },
+          { id: "fixture-2", text: "الاخبار القديمة" }
+        ]
       }),
       "utf8"
     );
