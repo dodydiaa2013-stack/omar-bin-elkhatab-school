@@ -43,8 +43,8 @@ test("يرصد المسافات العادية المتكررة ويحافظ ع�
   const rule = d.rules.find(x => x.id === "repeated-horizontal-spaces");
   const pattern = new RegExp(rule.pattern, "u");
   assert.ok(pattern.test("نص  آخر"));
-  assert.equal(pattern.test("نص\\u00A0\\u00A0آخر"), false);
-  assert.equal(pattern.test("نص\\u2007\\u202Fآخر"), false);
+  assert.equal(pattern.test("نص\u00A0\u00A0آخر"), false);
+  assert.equal(pattern.test("نص\u2007\u202Fآخر"), false);
 });
 
 test("اقتراح الدخول إلى منصة البرمجة يحافظ على واو العطف", () => {
