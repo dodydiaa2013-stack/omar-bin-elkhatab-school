@@ -10107,10 +10107,18 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
         addMessage('عرضت لك أكثر من ألبوم. اكتب اسم الألبوم الذي تريد فتحه حتى لا أفتح ألبومًا غير المقصود.', 'bot', {sourceLabel:'نتيجة الألبومات السابقة',confidence:'مرتفع'});
         return;
       }
+      if (previousResult.images.length > 1) {
+        addMessage('عرضت لك أكثر من صورة. اكتب وصف الصورة أو اسم الألبوم الذي تقصده حتى أفتح المكان الصحيح.', 'bot', {sourceLabel:'نتائج الصور السابقة',confidence:'مرتفع'});
+        return;
+      }
       if (previousResult.images.length === 1) {
         const photo = previousResult.images[0];
         openChatbotSection('alerts', 'معرض الصور والأنشطة');
         window.setTimeout(() => { if (typeof window.openPhotoAlbum === 'function') window.openPhotoAlbum(photo.albumId); }, 250);
+        return;
+      }
+      if (previousResult.videos.length > 1) {
+        addMessage('عرضت لك أكثر من فيديو. اكتب اسم الفيديو أو النشاط الذي تقصده حتى أشغّل الصحيح.', 'bot', {sourceLabel:'نتائج الفيديوهات السابقة',confidence:'مرتفع'});
         return;
       }
       if (previousResult.videos.length === 1) {
