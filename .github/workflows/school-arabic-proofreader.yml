@@ -1,0 +1,46 @@
+name: School Arabic proofreader
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "page-changes-production.json"
+      - "tools/proofreader/dictionary.json"
+      - "scripts/proofread-school-arabic.mjs"
+  pull_request:
+    paths:
+      - "index.html"
+      - "page-changes-production.json"
+      - "tools/proofreader/dictionary.json"
+      - "scripts/proofread-school-arabic.mjs"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: school-arabic-proofreader-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  proofread:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate source JSON
+        run: node -e "JSON.parse(require('node:fs').readFileSync('page-changes-production.json','utf8')); JSON.parse(require('node:fs').readFileSync('tools/proofreader/dictionary.json','utf8'))"
+      - name: Run read-only proofreading
+        run: node scripts/proofread-school-arabic.mjs
+      - name: Publish proofreading report as artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: school-arabic-proofreading-report
+          path: proofreading-report/
+          if-no-files-found: error
+          retention-days: 30
