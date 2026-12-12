@@ -9417,7 +9417,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     const root = document.getElementById('main-content');
     if (!root) return [];
 
-    const selector = 'h1,h2,h3,h4,h5,h6,p,li,a,td,th,summary,figcaption,label,blockquote';
+    const selector = 'h1,h2,h3,h4,h5,h6,p,li,a,button,strong,span,td,th,dt,dd,summary,figcaption,label,blockquote,[data-search-text],[data-search-title]';
     const candidates = [
       ...Array.from(root.querySelectorAll(selector)),
       ...Array.from(document.querySelectorAll('header h1,header p,footer h1,footer h2,footer h3,footer p,footer a'))
@@ -9437,8 +9437,27 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       const key = normalize(text) + '|' + tab;
       if (seen.has(key)) continue;
       seen.add(key);
-      results.push({ text, heading, tab });
+      results.push({ text, heading, tab, targetId: element.id || '', kind: 'نص' });
     }
+    // فهرسة الوسائط المنشورة اعتمادًا على النصوص الوصفية المتاحة فقط، دون ادعاء فهم محتواها بصريًا.
+    root.querySelectorAll('img,video,audio,iframe,svg[aria-label],[role="img"][aria-label],canvas[data-search-text]').forEach(element => {
+      if (!isPublicKnowledgeElement(element)) return;
+      const figure = element.closest('figure');
+      const caption = figure?.querySelector('figcaption')?.textContent || '';
+      const text = [element.getAttribute('alt'), element.getAttribute('title'), element.getAttribute('aria-label'),
+        element.getAttribute('data-search-text'), element.getAttribute('data-search-title'),
+        element.getAttribute('data-search-keywords'), element.getAttribute('data-caption'), caption].filter(Boolean).join(' ').trim();
+      if (text.length < 2) return;
+      const tabElement = element.closest('.tab-content');
+      const tab = tabElement?.id?.replace(/^content-/, '') || '';
+      const headingElement = element.closest('section,article,[data-section]')?.querySelector('h2,h3,h4,h5') ||
+        (tabElement ? tabElement.querySelector('h1,h2,h3,h4') : null);
+      const heading = String(headingElement?.innerText || headingElement?.textContent || '').replace(/\\s+/g, ' ').trim();
+      const key = normalize(text) + '|' + tab;
+      if (seen.has(key)) return;
+      seen.add(key);
+      results.push({ text, heading, tab, targetId: element.id || '', kind: element.matches('img') ? 'صورة' : 'وسائط' });
+    });
     // اكتشاف المحتوى المنشور القادم من مصادر البيانات، حتى إن لم يُرسم كبطاقات داخل الصفحة.
     if (typeof photoAlbumsCache !== 'undefined' && Array.isArray(photoAlbumsCache)) {
       photoAlbumsCache.forEach(album => {
@@ -9510,8 +9529,12 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     };
     [knowledgeRoot,document.getElementById('site-menu-sections'),document.getElementById('siteNotificationsList')]
       .filter(Boolean)
-      .forEach(root=>new MutationObserver(invalidateKnowledge).observe(root,{childList:true,subtree:true,characterData:true}));
+      .forEach(root=>new MutationObserver(invalidateKnowledge).observe(root,{childList:true,subtree:true,characterData:true,
+        attributes:true,attributeFilter:['alt','title','aria-label','data-search-text','data-search-title','data-search-keywords','data-caption']}));
   }
+  ['school:albums-updated','school:services-updated','school:notifications-updated','school:content-updated'].forEach(name =>
+    window.addEventListener(name, () => { pageKnowledgeCache = null; })
+  );
 
   // أجب عن الأسئلة التي لها مصدر محدد قبل البحث النصي العام؛ لا تستبدل المطلوب بنبذة عشوائية.
   function answerSpecificSiteQuestion(question) {
@@ -9929,7 +9952,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
 
     // استخدم صيغ الكلمات بعد التطبيع العربي، بما فيها اختلافات الهمزة والتاء المربوطة.
     // طابق طلب فتح القسم مع فهرس التبويبات المنشور، بما فيها الأقسام التي ستُضاف مستقبلًا.
-    const ignoredTerms = new Set(['افتح','افتحلي','اذهب','روح','وديني','انتقل','اعرض','القسم','قسم','الى','الي','من','فضلك','لي','على']);
+    const ignoredTerms = new Set(['افتح','افتحلي','اذهب','روح','وديني','وصلني','انتقل','اعرض','وريني','خليني','عايز','عاوزه','اشوف','فين','الاقي','اجد','القسم','قسم','الى','الي','من','فضلك','لي','على','ممكن','عاوز']);
     const queryTerms = [...new Set(words(question).filter(term => term.length >= 3 && !ignoredTerms.has(term)))];
     const dynamicMatches = getPublicTabCatalog().map(section => {
       let score = 0;
@@ -9990,10 +10013,22 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
 
   function resolveFollowUpQuestion(question, previousQuestion) {
     const current = normalize(question);
-    const followUpStart = /^(طب|طيب|كمان|وكمان|وفيه|وفيها|وكم|وده|دي|ده|ماذا عن|وماذا عن|هل فيها|هل فيه)/;
-    if (!previousQuestion || !followUpStart.test(current)) return question;
-    // اربط الضمير بالسؤال السابق مع إبقاء نص سؤال الزائر الأصلي كما هو في سجل المحادثة.
-    return String(previousQuestion).trim() + '، ' + question;
+    const previous = String(previousQuestion || '').trim();
+    if (!previous) return question;
+    const followUpStart = /^(طب|طيب|كمان|وكمان|وفيه|وفيها|وكم|وده|دي|ده|ماذا عن|وماذا عن|هل فيها|هل فيه|وال|و?التاني|و?الثاني|و?التانيه|و?الثانيه|افتحه|افتحها|اعرضه|اعرضها|شوفه|شوفها|فينه|فينها)/;
+    const isShortFollowUp = current.split(/\\s+/).filter(Boolean).length <= 4;
+    if (!followUpStart.test(current) && !isShortFollowUp) return question;
+    // اربط الإشارات المختصرة بآخر موضوع واضح بدل التعامل معها كسؤال مستقل.
+    const previousNormalized = normalize(previous);
+    if (/^(وال)?(تاني|التاني|الثاني|التانيه|الثانيه)/.test(current) && /(جدول|امتحان|قوائم|فصول)/.test(previousNormalized)) {
+      const grade = /(جدول|امتحان)/.test(previousNormalized) ? 'جدول امتحانات' : 'قوائم فصول';
+      return grade + ' الصف الثاني الثانوي ' + question;
+    }
+    if (/^(وال)?(اول|الاول|الاولى|اولى)/.test(current) && /(جدول|امتحان|قوائم|فصول)/.test(previousNormalized)) {
+      const grade = /(جدول|امتحان)/.test(previousNormalized) ? 'جدول امتحانات' : 'قوائم فصول';
+      return grade + ' الصف الأول الثانوي ' + question;
+    }
+    return previous + '، ' + question;
   }
 
   async function refreshQuestionSectionData(question) {
@@ -10055,7 +10090,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
 
     // طلب فتح القسم له الأولوية على البحث في بيانات الوسائط.
     const normalizedResolvedQuestion = normalize(resolvedQuestion);
-    const asksToOpen = /(افتح|افتحلي|اذهب|روح|وديني|انتقل|اعرض لي القسم|اعرض القسم|دخول القسم)/.test(normalizedResolvedQuestion);
+    const asksToOpen = /(افتح|افتحلي|افتح لي|اذهب|روح|وديني|وديني على|وصلني|انتقل|اعرض لي القسم|اعرض القسم|دخول القسم|وريني|وريني فين|خليني في|عايز اشوف|عاوزه اشوف|فين الاقي|فين اجد)/.test(normalizedResolvedQuestion);
     const asksExamAndPhotos = /(جدول|جداول|امتحان|امتحانات)/.test(normalizedResolvedQuestion) && /(صور|صوره)/.test(normalizedResolvedQuestion);
     if (!asksToOpen && asksExamAndPhotos) {
       // افصل كلمات الجداول عن استعلام الصور حتى لا تُستخدم كمرشحات لأسماء الصور.
