@@ -300,7 +300,7 @@
     },
     {
       "id": "auto-collapse-spaces",
-      "pattern": "[ \\t\\u00A0\\u2007\\u202F]{2,}",
+      "pattern": "[ \\t]{2,}",
       "replacement": " ",
       "reason": "توحيد المسافات المتكررة",
       "flags": "gu"
