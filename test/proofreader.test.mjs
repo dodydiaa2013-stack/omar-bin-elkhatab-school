@@ -114,3 +114,10 @@ test("لا يصحح الانطلاق بوصفها كلمة أطول تحتوي �
   const source = "الانطلاق إلى المدرسة";
   assert.equal(autocorrectSchoolArabicText(source, dictionary).text, source);
 });
+
+test("يربط المصحح التلقائي بمسار نشر النصوص ويحفظ النسخة المصححة", () => {
+  const syncScript = fs.readFileSync("scripts/sync-page-texts.mjs", "utf8");
+  assert.match(syncScript, /autocorrectSchoolArabicText/);
+  assert.match(syncScript, /automaticCorrections/);
+  assert.match(syncScript, /fs\\.writeFileSync\\(changesPath/);
+});
