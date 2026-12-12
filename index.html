@@ -9547,7 +9547,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     const q = normalize(question);
 
     // الإشعارات المنشورة مصدر حي مستقل عن نصوص الصفحة الثابتة.
-    if (/(اشعار|اشعارات|تنبيه|تنبيهات|اخر الاخبار|اخبار|ايه الجديد|جديد الموقع)/.test(q)) {
+    if (/(اشعار|اشعارات|تنبيه|تنبيهات|اعلان|اعلانات|مستجدات|الجديد|اخر الاخبار|اخبار|ايه الجديد|جديد الموقع)/.test(q)) {
       const notes=Array.isArray(window.__schoolChatbotPublicNotifications)?window.__schoolChatbotPublicNotifications:[];
       if(!notes.length)return {text:'لا توجد إشعارات منشورة متاحة حاليًا، أو تعذر تحميلها من مصدر الإشعارات.',tab:'home',label:'إشعارات الموقع',sourceLabel:'مصدر إشعارات الموقع',confidence:'متوسط'};
       const latest=notes.slice(0,5);
@@ -9998,7 +9998,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       catch (error) { console.warn('[SchoolChatbot] تعذر تحديث الخدمات المنشورة قبل الإجابة:', error); }
     }
     // حدّث الإشعارات العامة عند السؤال عن الجديد أو التنبيهات أو الأخبار.
-    if (/(اشعار|اشعارات|تنبيه|تنبيهات|اخر الاخبار|اخبار|ايه الجديد|جديد الموقع)/.test(q) &&
+    if (/(اشعار|اشعارات|تنبيه|تنبيهات|اعلان|اعلانات|مستجدات|الجديد|اخر الاخبار|اخبار|ايه الجديد|جديد الموقع)/.test(q) &&
         typeof window.refreshSiteNotificationsForChatbot === 'function') {
       try { await window.refreshSiteNotificationsForChatbot(true); }
       catch (error) { console.warn('[SchoolChatbot] تعذر تحديث الإشعارات قبل الإجابة:', error); }
