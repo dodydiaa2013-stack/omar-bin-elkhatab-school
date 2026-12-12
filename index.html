@@ -388,6 +388,24 @@
         }
     </style>
 
+<style id="site-section-menu-styles">
+    #site-section-menu-backdrop[hidden] { display: none !important; }
+    .site-section-menu-backdrop { position:fixed; inset:0; z-index:10030; display:flex; justify-content:flex-start; background:rgba(3,10,25,.62); backdrop-filter:blur(2px); }
+    .site-section-menu { width:min(360px,calc(100vw - 44px)); height:100%; overflow-y:auto; padding:22px 18px; background:#0B132B; color:#fff; border-left:3px solid #F4C542; box-shadow:12px 0 34px rgba(0,0,0,.28); animation:site-menu-enter .18s ease-out; }
+    .site-section-menu-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; padding-bottom:18px; border-bottom:1px solid rgba(255,255,255,.16); }
+    .site-section-menu-kicker { margin:0 0 5px; color:#F4C542; font-size:11px; font-weight:700; }
+    .site-section-menu-heading h2 { margin:0; color:#fff; font-size:21px; font-weight:800; }
+    .site-section-menu-close { flex:0 0 38px; width:38px; height:38px; border:1px solid #64748b; border-radius:10px; background:#17233e; color:#F4C542; font-size:27px; line-height:1; cursor:pointer; }
+    .site-section-menu-links { display:grid; gap:7px; padding:17px 0 12px; }
+    .site-section-menu-links a { display:flex; align-items:center; min-height:46px; padding:10px 13px; border:1px solid rgba(255,255,255,.10); border-radius:10px; background:rgba(255,255,255,.055); color:#f8fafc; font-size:13px; font-weight:700; text-decoration:none; transition:background .15s ease,border-color .15s ease,color .15s ease; }
+    .site-section-menu-links a:hover,.site-section-menu-links a:focus-visible { color:#F4C542; border-color:#F4C542; background:rgba(244,197,66,.10); outline:none; }
+    .site-section-menu-links a[aria-current="page"] { color:#F4C542; border-color:rgba(244,197,66,.7); background:rgba(244,197,66,.12); }
+    .site-section-menu-note { margin:8px 0 0; color:#cbd5e1; font-size:11px; line-height:1.8; }
+    body.site-section-menu-open { overflow:hidden; }
+    @keyframes site-menu-enter { from { transform:translateX(-18px); opacity:.7; } to { transform:translateX(0); opacity:1; } }
+    @media (prefers-reduced-motion:reduce) { .site-section-menu { animation:none; } .site-section-menu-links a { transition:none; } }
+</style>
+
 </head>
 <body class="bg-slate-50 text-slate-800 flex flex-col min-h-screen">
 
@@ -471,6 +489,9 @@
                         border-color: transparent !important;
                     }
                 </style>
+                <button id="site-section-menu-toggle" type="button" aria-label="فتح قائمة أقسام الموقع" aria-expanded="false" aria-controls="site-section-menu" title="أقسام الموقع" class="shrink-0 inline-flex h-10 w-10 md:h-11 md:w-11 items-center justify-center rounded-xl border border-slate-600 bg-navy text-gold shadow-sm transition hover:border-gold hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold">
+                    <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+                </button>
                 <details id="siteNotificationsPreview" class="relative shrink-0">
                     <summary aria-label="فتح إشعارات الموقع" title="الإشعارات" class="relative list-none cursor-pointer w-10 h-10 md:w-11 md:h-11 flex items-center justify-center text-gold transition focus:outline-none focus:ring-0 focus-visible:outline-none [&::-webkit-details-marker]:hidden">
                         <span aria-hidden="true" style="display:block;font-family:Arial,sans-serif;font-size:23px;line-height:1;color:#F4C542">🔔</span>
@@ -802,6 +823,27 @@
             </div>
         </nav>
     </header>
+
+    <div id="site-section-menu-backdrop" class="site-section-menu-backdrop" hidden>
+        <aside id="site-section-menu" class="site-section-menu" role="dialog" aria-modal="true" aria-labelledby="site-section-menu-title" dir="rtl">
+            <div class="site-section-menu-heading">
+                <div><p class="site-section-menu-kicker">مدرسة عمر بن الخطاب ث بنين</p><h2 id="site-section-menu-title">أقسام الموقع</h2></div>
+                <button id="site-section-menu-close" type="button" class="site-section-menu-close" aria-label="إغلاق قائمة الأقسام" title="إغلاق">×</button>
+            </div>
+            <nav aria-label="التنقل بين أقسام الموقع" class="site-section-menu-links">
+                <a href="#results" data-site-menu-tab="results">الاستعلام عن نتائج الطلاب</a>
+                <a href="#leaders" data-site-menu-tab="leaders">🏆 أوائل المدرسة</a>
+                <a href="#tablet" data-site-menu-tab="tablet">قسم التطوير والتابلت</a>
+                <a href="#schedules" data-site-menu-tab="schedules">قوائم الفصول الدراسية</a>
+                <a href="#exam-schedules" data-site-menu-tab="exam-schedules">جداول الامتحانات</a>
+                <a href="#alerts" data-site-menu-tab="alerts">معرض الأخبار والصور والأنشطة</a>
+                <a href="#student-queries" data-site-menu-tab="student-queries">استعلامات طلابية</a>
+                <a href="#important-services" data-site-menu-tab="important-services">روابط وخدمات إلكترونية هامة</a>
+            </nav>
+            <p class="site-section-menu-note">اختر القسم للانتقال إليه. تظل روابط سريعة في تذييل الصفحة كما هي.</p>
+        </aside>
+    </div>
+
 
     <!-- Main Dynamic Content Container -->
     <main id="main-content" class="flex-grow max-w-7xl w-full mx-auto p-4 md:p-6" tabindex="-1">
@@ -10427,6 +10469,71 @@ async function remove(grade,imageId){
 const tab=document.getElementById('tab-exam-schedules');if(tab)tab.addEventListener('click',()=>load(true));
 if((location.hash||'').replace(/^#/,'')==='exam-schedules'){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>load(true),{once:true});else load(true);}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',refreshAuthorization,{once:true});else refreshAuthorization();
+})();
+</script>
+
+<script id="site-section-menu-script">
+(() => {
+    'use strict';
+    const toggle=document.getElementById('site-section-menu-toggle');
+    const backdrop=document.getElementById('site-section-menu-backdrop');
+    const panel=document.getElementById('site-section-menu');
+    const closeButton=document.getElementById('site-section-menu-close');
+    if(!toggle||!backdrop||!panel||!closeButton)return;
+    let previousFocus=null;
+    const links=Array.from(panel.querySelectorAll('[data-site-menu-tab]'));
+    function syncCurrentLink(){
+        const current=document.documentElement.getAttribute('data-current-tab')||'home';
+        links.forEach(link=>{
+            if(link.dataset.siteMenuTab===current)link.setAttribute('aria-current','page');
+            else link.removeAttribute('aria-current');
+        });
+    }
+    function openMenu(){
+        previousFocus=document.activeElement;
+        backdrop.hidden=false;
+        document.body.classList.add('site-section-menu-open');
+        toggle.setAttribute('aria-expanded','true');
+        syncCurrentLink();
+        closeButton.focus();
+    }
+    function closeMenu(restoreFocus=true){
+        backdrop.hidden=true;
+        document.body.classList.remove('site-section-menu-open');
+        toggle.setAttribute('aria-expanded','false');
+        if(restoreFocus&&previousFocus&&typeof previousFocus.focus==='function')previousFocus.focus();
+    }
+    toggle.addEventListener('click',()=>backdrop.hidden?openMenu():closeMenu());
+    closeButton.addEventListener('click',()=>closeMenu());
+    backdrop.addEventListener('click',event=>{if(event.target===backdrop)closeMenu();});
+    links.forEach(link=>link.addEventListener('click',event=>{
+        event.preventDefault();
+        const tabId=link.dataset.siteMenuTab;
+        if(typeof window.switchTab==='function')window.switchTab(tabId);
+        else window.location.hash=tabId;
+        closeMenu(false);
+        toggle.focus();
+    }));
+    document.addEventListener('keydown',event=>{
+        if(backdrop.hidden)return;
+        if(event.key==='Escape'){event.preventDefault();closeMenu();return;}
+        if(event.key!=='Tab')return;
+        const focusable=[closeButton,...links],first=focusable[0],last=focusable[focusable.length-1];
+        if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
+        else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
+    });
+    document.addEventListener('click',event=>{
+        if(!backdrop.hidden&&event.target.closest&&event.target.closest('#tab-'))closeMenu(false);
+    });
+    const originalSwitchTab=window.switchTab;
+    if(typeof originalSwitchTab==='function'){
+        window.switchTab=function(tabId,options){
+            const result=originalSwitchTab.apply(this,arguments);
+            syncCurrentLink();
+            return result;
+        };
+    }
+    syncCurrentLink();
 })();
 </script>
 
