@@ -9863,9 +9863,100 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     return null;
   }
 
+  // أعطِ بيانات الخدمات العامة أولوية على نصوص الصفحة العامة؛ حتى لا تُستبدل
+  // خدمة مطابقة بنبذة المدرسة لمجرد اشتراكهما في كلمة مثل «تعليمية».
+  function answerPublicServiceQuestion(question) {
+    const q = normalize(question);
+    const serviceIntent = /(خدمات|خدمه|روابط|منصه|منصات|فورم|استبيان)/.test(q);
+    if (!serviceIntent) return null;
+
+    const snapshot = window.__schoolChatbotPublicServices;
+    if (!snapshot || snapshot.loaded !== true || !Array.isArray(snapshot.items)) {
+      return {
+        text: 'قائمة الخدمات الإلكترونية لم تُحمّل من الخادم حاليًا؛ لذلك لن أعرض نصًا عامًا عن المدرسة على أنه خدمة. حاول مرة أخرى بعد قليل أو افتح قسم الروابط والخدمات الإلكترونية.',
+        tab: 'important-services',
+        label: 'الروابط والخدمات الإلكترونية',
+        sourceLabel: 'مصدر الخدمات المنشورة',
+        confidence: 'غير متاح'
+      };
+    }
+
+    const services = snapshot.items.filter(item => item && item.id && item.title);
+    const asksAllServices = /(ما|ايه|اي|اعرض|قائمه|كل|الموجود|الموجوده|المتاح|المتاحه|عندكم)/.test(q) &&
+      /(خدمات|روابط|الكتروني)/.test(q);
+    if (asksAllServices) {
+      if (!services.length) {
+        return {
+          text: 'لا توجد خدمات إلكترونية منشورة ومتاحة للزوار في البيانات الحالية.',
+          tab: 'important-services',
+          label: 'الروابط والخدمات الإلكترونية',
+          sourceLabel: 'قائمة الخدمات المنشورة',
+          confidence: 'مرتفع'
+        };
+      }
+      const list = services.map((item, index) =>
+        (index + 1) + '. ' + item.title + (item.description ? ' — ' + item.description : '')
+      );
+      return {
+        text: 'الخدمات الإلكترونية المنشورة حاليًا (' + services.length + '):\n' + list.join('\n'),
+        tab: 'important-services',
+        label: 'الروابط والخدمات الإلكترونية',
+        services: services.map(item => ({ id: String(item.id), title: String(item.title) })),
+        sourceLabel: 'قائمة الخدمات المنشورة مباشرة',
+        confidence: 'مرتفع'
+      };
+    }
+
+    const generic = new Set(['منصه','منصات','خدمه','خدمات','رابط','روابط','الكتروني','فورم','استبيان',
+      'افتح','اعرض','عرض','هات','عايز','عاوزه','عايزه','ممكن','فين','الاقي','اجد','في','من','عن','ما','ايه','اي','الموجود','الموجوده','متاح','متاحه','المتاح','المتاحه','عندكم']);
+    const terms = [...new Set(words(question).filter(word => !generic.has(word)))];
+    const ranked = services.map(item => {
+      const title = normalize(item.title);
+      const description = normalize(item.description || '');
+      const haystack = title + ' ' + description;
+      let score = 0;
+      if (q.length >= 4 && (title.includes(q) || q.includes(title))) score += 100;
+      const titleMatches = terms.filter(term => title.includes(term)).length;
+      const allTermsMatch = terms.length > 0 && terms.every(term => haystack.includes(term));
+      score += titleMatches * 12;
+      if (allTermsMatch) score += 30;
+      return { item, score, titleMatches, allTermsMatch };
+    }).sort((a, b) => b.score - a.score || b.titleMatches - a.titleMatches);
+
+    const matches = ranked.filter(entry => entry.score >= 30 && (entry.allTermsMatch || entry.score >= 100))
+      .slice(0, 5).map(entry => entry.item);
+    if (!matches.length) {
+      return {
+        text: 'لم أجد خدمة منشورة تطابق الاسم «' + question.trim() + '». لن أستبدلها بمعلومات عامة عن المدرسة. يمكنك فتح قسم الروابط والخدمات الإلكترونية لمراجعة الخدمات المتاحة.',
+        tab: 'important-services',
+        label: 'الروابط والخدمات الإلكترونية',
+        sourceLabel: 'قائمة الخدمات المنشورة',
+        confidence: 'مرتفع'
+      };
+    }
+
+    const details = matches.map(item =>
+      String(item.title) + (item.description ? ': ' + String(item.description) : '')
+    );
+    return {
+      text: details.join('\n\n'),
+      tab: 'important-services',
+      label: 'الروابط والخدمات الإلكترونية',
+      serviceId: String(matches[0].id),
+      serviceTitle: String(matches[0].title),
+      services: matches.map(item => ({ id: String(item.id), title: String(item.title) })),
+      scrollTarget: 'important-service-' + String(matches[0].id),
+      sourceLabel: 'قائمة الخدمات المنشورة مباشرة',
+      confidence: 'مرتفع'
+    };
+  }
+
   function answerQuestion(question) {
     const liveAnswer = answerLiveQuestion(question);
     if (liveAnswer) return liveAnswer;
+
+    const serviceAnswer = answerPublicServiceQuestion(question);
+    if (serviceAnswer) return serviceAnswer;
 
     const normalizedQuestion = normalize(question);
     const queryWords = [...new Set(words(question))];
@@ -10111,7 +10202,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     }
     // حدّث الخدمات الإلكترونية المنشورة عند السؤال عنها أو عند طلب نبذة عامة عن الموقع،
     // عبر واجهة قراءة عامة آمنة؛ لا يصل الشات بوت إلى دوال الإدارة أو صلاحياتها.
-    const needsServicesKnowledge = /(خدمات|نماذج|روابط|الكتروني|منصه|اقسام|محتوي|نبذه|فكره|الموقع بيقدم|الموقع فيه|الموقع يحتوي)/.test(q);
+    const needsServicesKnowledge = /(خدمات|خدمه|نماذج|روابط|الكتروني|منصه|منصات|تعليمي|فورم|استبيان|اقسام|محتوي|نبذه|فكره|الموقع بيقدم|الموقع فيه|الموقع يحتوي)/.test(q);
     if (needsServicesKnowledge && typeof window.refreshImportantServicesForChatbot === 'function') {
       try { await window.refreshImportantServicesForChatbot(); }
       catch (error) { console.warn('[SchoolChatbot] تعذر تحديث الخدمات المنشورة قبل الإجابة:', error); }
