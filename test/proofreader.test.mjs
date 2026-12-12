@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { extractVisibleHtmlLines } from "../scripts/proofreader-html.mjs";
+import { autocorrectSchoolArabicText } from "../scripts/proofreader-autocorrect.mjs";
 
 test("يحافظ على رقم السطر الأصلي في HTML", () => {
   const units = extractVisibleHtmlLines("<div>الأول</div>\n<p>الثاني</p>");
@@ -77,4 +78,38 @@ test("القاموس لا يحتوي إدخالات مصطلحات مكررة", 
   const d = JSON.parse(fs.readFileSync("tools/proofreader/dictionary.json", "utf8"));
   const keys = d.terms.map(term => JSON.stringify({ canonical: term.canonical, variants: [...term.variants].sort() }));
   assert.equal(new Set(keys).size, keys.length);
+});
+
+\ntest("يصحح الأخطاء الإملائية والمسافات الآمنة قبل النشر", () => {
+  const dictionary = JSON.parse(fs.readFileSync("tools/proofreader/dictionary.json", "utf8"));
+  const result = autocorrectSchoolArabicText("معرض الاخبار  و كود الطالب ، قريبا", dictionary);
+  assert.equal(result.text, "معرض الأخبار وكود الطالب، قريبًا");
+  assert.equal(result.changed, true);
+  assert.ok(result.corrections.length >= 4);
+});
+
+test("يضيف مسافة بعد علامات الترقيم العربية عند التصاق الكلمة", () => {
+  const dictionary = JSON.parse(fs.readFileSync("tools/proofreader/dictionary.json", "utf8"));
+  const result = autocorrectSchoolArabicText("أخبار،أنشطة؟تابع", dictionary);
+  assert.equal(result.text, "أخبار، أنشطة؟ تابع");
+});
+
+test("لا يغير الكلمات الصحيحة أو الصياغات التي تحتاج فهم السياق", () => {
+  const dictionary = JSON.parse(fs.readFileSync("tools/proofreader/dictionary.json", "utf8"));
+  const source = "الأخبار والأنشطة والدخول لمنصة البرمجة";
+  const result = autocorrectSchoolArabicText(source, dictionary);
+  assert.equal(result.text, source);
+  assert.equal(result.changed, false);
+});
+
+test("لا يخمن إضافة واو العطف عند غيابها", () => {
+  const dictionary = JSON.parse(fs.readFileSync("tools/proofreader/dictionary.json", "utf8"));
+  const source = "الطلاب حضروا إلى المدرسة";
+  assert.equal(autocorrectSchoolArabicText(source, dictionary).text, source);
+});
+
+test("لا يصحح الانطلاق بوصفها كلمة أطول تحتوي على الان", () => {
+  const dictionary = JSON.parse(fs.readFileSync("tools/proofreader/dictionary.json", "utf8"));
+  const source = "الانطلاق إلى المدرسة";
+  assert.equal(autocorrectSchoolArabicText(source, dictionary).text, source);
 });
