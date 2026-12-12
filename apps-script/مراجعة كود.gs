@@ -486,7 +486,7 @@ function checkProductionPageReviewStatus(p) {
         throw new Error("استجابة الملف " + path + " من GitHub غير مكتملة.");
       }
       return Utilities.newBlob(
-        Utilities.base64Decode(String(file.content).replace(/\\s/g, ""))
+        Utilities.base64Decode(String(file.content).replace(/\s/g, ""))
       ).getDataAsString("UTF-8");
     }
 
@@ -517,9 +517,9 @@ function checkProductionPageReviewStatus(p) {
     }
 
     const html = readGithubTextFile_("index.html", "main");
-    const htmlWithoutScripts = html.replace(/<script\\b[^>]*>[\\s\\S]*?<\\/script\\s*>/gi, "");
+    const htmlWithoutScripts = html.replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi, "");
     const htmlIds = [];
-    const idPattern = /data-page-edit-id\\s*=\\s*(["'])(.*?)\\1/g;
+    const idPattern = /data-page-edit-id\s*=\s*(["'])(.*?)\1/g;
     let match;
     while ((match = idPattern.exec(htmlWithoutScripts)) !== null) {
       const id = String(match[2] || "").trim();
