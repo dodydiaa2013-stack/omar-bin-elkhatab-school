@@ -22,6 +22,8 @@ on:
       - "tools/proofreader/**"
       - "scripts/proofread-school-arabic.mjs"
       - "scripts/proofreader-html.mjs"
+      - "scripts/proofreader-autocorrect.mjs"
+      - "scripts/sync-page-texts.mjs"
       - ".github/workflows/school-arabic-proofreader.yml"
 
 permissions:
