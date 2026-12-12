@@ -181,9 +181,17 @@ test("يصحح النص داخل نسخة اختبار معزولة قبل تح�
 
 test("يحافظ المصحح على مسافات NBSP المستخدمة كفواصل داخل النص", () => {
   const dictionary = JSON.parse(fs.readFileSync("tools/proofreader/dictionary.json", "utf8"));
-  const separator = "\\u00A0".repeat(24);
+  const separator = String.fromCharCode(0x00A0).repeat(24);
   const source = "إعلان أول" + separator + "إعلان ثانٍ";
   const result = autocorrectSchoolArabicText(source, dictionary);
   assert.equal(result.text, source);
   assert.equal(result.changed, false);
+});
+
+test("لا يصنف رقم الموبايل صيغة مخالفة في قاموس المدرسة", () => {
+  const dictionary = JSON.parse(fs.readFileSync("tools/proofreader/dictionary.json", "utf8"));
+  assert.equal(
+    dictionary.terms.some(term => term.variants?.includes("رقم الموبايل")),
+    false
+  );
 });
