@@ -599,6 +599,7 @@
                         });
                         window.__schoolChatbotPublicNotifications=snapshot;
                         window.__schoolChatbotNotificationsLoadedAt=Date.now();
+                        window.__schoolChatbotNotificationsLoadState='loaded';
                         window.dispatchEvent(new CustomEvent('school:notifications-updated'));
                         return snapshot;
                     };
@@ -736,6 +737,7 @@
                                 return {title:String(item&&item.title||'إشعار جديد'),message:String(item&&(item.message||item.description)||''),createdAt:String(item&&(item.createdAt||item.timestamp||item.date)||''),contentType:String(item&&(item.contentType||item.type)||''),tab:String(target&&(target.tabId||target.sectionId)||'')};
                             });
                             window.__schoolChatbotNotificationsLoadedAt=Date.now();
+                            window.__schoolChatbotNotificationsLoadState='loaded';
                             const hidden=getHiddenNotificationIds();
                             const items=allItems.filter(item=>!hidden.has(String(item.id||item.notificationId||'')));
                             updateCount(items.filter(x=>!(x.isRead===true||x.read===true)).length);
@@ -9585,7 +9587,10 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     // الإشعارات المنشورة مصدر حي مستقل عن نصوص الصفحة الثابتة.
     if (/(اشعار|اشعارات|تنبيه|تنبيهات|اعلان|اعلانات|مستجدات|الجديد|اخر الاخبار|اخبار|ايه الجديد|جديد الموقع)/.test(q)) {
       const notes=Array.isArray(window.__schoolChatbotPublicNotifications)?window.__schoolChatbotPublicNotifications:[];
-      if(!notes.length)return {text:'لا توجد إشعارات منشورة متاحة حاليًا، أو تعذر تحميلها من مصدر الإشعارات.',tab:'home',label:'إشعارات الموقع',sourceLabel:'مصدر إشعارات الموقع',confidence:'متوسط'};
+      if(window.__schoolChatbotNotificationsLoadState!=='loaded'||!Array.isArray(window.__schoolChatbotPublicNotifications)){
+        return {text:'تعذر التأكد من حالة الإشعارات المنشورة الآن؛ لم يصل تأكيد حديث من مصدر الإشعارات. حاول مرة أخرى بعد قليل.',tab:'home',label:'إشعارات الموقع',sourceLabel:'مصدر إشعارات الموقع',confidence:'غير متاح'};
+      }
+      if(!notes.length)return {text:'لا توجد إشعارات منشورة حاليًا وفق آخر قراءة ناجحة من مصدر الإشعارات.',tab:'home',label:'إشعارات الموقع',sourceLabel:'مصدر إشعارات الموقع',confidence:'مرتفع'};
       const latest=notes.slice(0,5);
       const details=latest.map((note,index)=>{
         const date=note.createdAt?new Date(note.createdAt):null;
@@ -9732,7 +9737,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       photoAlbumsLoadedOnce = true;
       window.dispatchEvent(new CustomEvent('school:albums-updated'));
     } catch (error) {
-      return { text: 'تعذر الاتصال ببيانات معرض الصور والفيديوهات الآن. حاول مرة أخرى بعد قليل.', tab: 'alerts', label: 'معرض الصور والأنشطة' };
+      return { text: 'تعذر الاتصال ببيانات معرض الصور والفيديوهات الآن. حاول مرة أخرى بعد قليل.', tab: 'alerts', label: 'معرض الصور والأنشطة', sourceLabel: 'بيانات ألبومات معرض المدرسة', confidence: 'غير متاح' };
     }
 
     const getImages = album => Array.isArray(album.images) ? album.images.length : Math.max(0, Number(album.imageCount) || 0);
@@ -9744,12 +9749,12 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
 
     if (asksCount) {
       if (asksVideo && !asksImage) {
-        return { text: 'إجمالي الفيديوهات المسجلة في ألبومات معرض المدرسة: ' + videoTotal + ' فيديو، موزعة على ' + albums.filter(a => getVideos(a).length).length + ' ألبوم.\\nتم جلب الأعداد من بيانات الألبومات، وليس من البطاقات الظاهرة فقط.', tab: 'alerts', label: 'معرض الصور والفيديوهات' };
+        return { text: 'إجمالي الفيديوهات المسجلة في ألبومات معرض المدرسة: ' + videoTotal + ' فيديو، موزعة على ' + albums.filter(a => getVideos(a).length).length + ' ألبوم.\\nتم جلب الأعداد من بيانات الألبومات، وليس من البطاقات الظاهرة فقط.', tab: 'alerts', label: 'معرض الصور والفيديوهات', sourceLabel: 'بيانات الألبومات المنشورة مباشرة', confidence: 'مرتفع' };
       }
       if (asksImage && !asksVideo) {
-        return { text: 'إجمالي الصور المسجلة في ألبومات معرض المدرسة: ' + imageTotal + ' صورة، موزعة على ' + albums.filter(a => getImages(a)).length + ' ألبوم.\\nلا يشمل هذا العدد معرض صور التابلت المنفصل.', tab: 'alerts', label: 'معرض الصور والأنشطة' };
+        return { text: 'إجمالي الصور المسجلة في ألبومات معرض المدرسة: ' + imageTotal + ' صورة، موزعة على ' + albums.filter(a => getImages(a)).length + ' ألبوم.\\nلا يشمل هذا العدد معرض صور التابلت المنفصل.', tab: 'alerts', label: 'معرض الصور والأنشطة', sourceLabel: 'بيانات الألبومات المنشورة مباشرة', confidence: 'مرتفع' };
       }
-      return { text: 'ملخص معرض الألبومات: ' + albums.length + ' ألبومًا، و' + imageTotal + ' صورة، و' + videoTotal + ' فيديو. الأعداد مأخوذة من بيانات الألبومات المحفوظة.', tab: 'alerts', label: 'معرض الصور والأنشطة' };
+      return { text: 'ملخص معرض الألبومات: ' + albums.length + ' ألبومًا، و' + imageTotal + ' صورة، و' + videoTotal + ' فيديو. الأعداد مأخوذة من بيانات الألبومات المحفوظة.', tab: 'alerts', label: 'معرض الصور والأنشطة', sourceLabel: 'بيانات الألبومات المنشورة مباشرة', confidence: 'مرتفع' };
     }
 
     if (asksVideo) {
@@ -9763,24 +9768,27 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
           albumTitle: String(album.title || 'ألبوم بدون عنوان')
         });
       }));
-      if (!videos.length) return { text: 'لا توجد فيديوهات مسجلة حاليًا في بيانات ألبومات المعرض.', tab: 'alerts', label: 'معرض الصور والأنشطة' };
+      if (!videos.length) return { text: 'لا توجد فيديوهات مسجلة حاليًا في بيانات ألبومات المعرض.', tab: 'alerts', label: 'معرض الصور والأنشطة', sourceLabel: 'بيانات الألبومات المنشورة مباشرة', confidence: 'مرتفع' };
       const terms = [...new Set(words(question).filter(word => !['فيديو','فيديوهات','مقطع','مقاطع','هات','اعرض','شغل','شاهد','عايز','عاوز','من','في','عن','المدرسه','المدرسة'].includes(word)))];
       const ranked = videos.map(video => {
         const haystack = normalize(video.name + ' ' + video.albumTitle);
         const score = terms.reduce((sum, term) => sum + (haystack.includes(term) ? (term.length > 3 ? 3 : 1) : 0), 0);
         return { ...video, score };
       }).sort((a,b) => b.score-a.score);
-      const matches = (terms.length && ranked.some(item => item.score > 0))
-        ? ranked.filter(item => item.score > 0).slice(0, 4)
-        : ranked.slice(0, 4);
-      const intro = terms.length && !matches.some(item => item.score > 0)
-        ? 'لم أجد تطابقًا واضحًا مع الكلمات التي ذكرتها، لكن هذه بعض الفيديوهات المتاحة:'
-        : 'وجدت الفيديوهات التالية في ألبومات المدرسة:';
+      if (terms.length && !ranked.some(item => item.score > 0)) {
+        return { text: 'لم أجد فيديو يطابق الاسم أو الوصف الذي كتبته في بيانات الألبومات الحالية. جرّب اسم النشاط أو الألبوم.', tab: 'alerts', label: 'معرض الصور والأنشطة', sourceLabel: 'بيانات الألبومات المنشورة', confidence: 'غير متاح' };
+      }
+      const matches = terms.length ? ranked.filter(item => item.score > 0).slice(0, 4) : ranked.slice(0, 4);
+      const intro = terms.length
+        ? 'وجدت الفيديوهات الأقرب لبحثك:'
+        : 'هذه بعض الفيديوهات المنشورة في ألبومات المدرسة:';
       return {
         text: intro + '\\n' + matches.map((video, index) => (index + 1) + '. ' + video.name + ' — ألبوم: ' + video.albumTitle).join('\\n'),
         tab: 'alerts',
         label: 'معرض الصور والأنشطة',
-        videos: matches
+        videos: matches,
+        sourceLabel: 'بيانات الألبومات المنشورة مباشرة',
+        confidence: terms.length ? 'متوسط' : 'مرتفع'
       };
     }
 
@@ -9812,7 +9820,9 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
             ? 'لم أجد صورًا تطابق وصفك في الألبومات الحالية. جرّب اسم النشاط أو المناسبة أو اسم الألبوم.'
             : 'لم أتمكن من قراءة روابط الصور من بيانات الألبومات حاليًا. يمكنك فتح معرض الصور والأنشطة لمراجعة الألبومات.',
           tab: 'alerts',
-          label: 'معرض الصور والأنشطة'
+          label: 'معرض الصور والأنشطة',
+          sourceLabel: 'بيانات الألبومات المنشورة',
+          confidence: photoResults.length ? 'متوسط' : 'غير متاح'
         };
       }
       return {
@@ -9820,7 +9830,9 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
           '\\nعدد النتائج المعروضة: ' + matches.length + (photoResults.length > matches.length ? ' من أصل ' + photoResults.length + ' صورة متاحة.' : '.'),
         tab: 'alerts',
         label: 'معرض الصور والأنشطة',
-        images: matches
+        images: matches,
+        sourceLabel: 'بيانات الألبومات المنشورة مباشرة',
+        confidence: terms.length ? 'متوسط' : 'مرتفع'
       };
     }
 
@@ -9847,7 +9859,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
         ? rankedAlbums.slice(0, 30)
         : rankedAlbums.filter(album => album.score > 0).slice(0, 8);
       if (!isGeneralListRequest && !matched.length) {
-        return { text: 'لم أجد ألبومًا يطابق الاسم أو الوصف الذي كتبته. جرّب جزءًا آخر من الاسم أو اسألني عن الألبومات المتاحة.', tab: 'alerts', label: 'معرض الصور والأنشطة', sourceLabel: 'بيانات الألبومات المنشورة', confidence: 'متوسط' };
+        return { text: 'لم أجد ألبومًا يطابق الاسم أو الوصف الذي كتبته في بيانات الألبومات الحالية. جرّب جزءًا آخر من الاسم أو اسألني عن الألبومات المتاحة.', tab: 'alerts', label: 'معرض الصور والأنشطة', sourceLabel: 'بيانات الألبومات المنشورة', confidence: 'غير متاح' };
       }
       const summary = matched.map((album, index) => (index + 1) + '. ' + album.title + ': ' + album.images + ' صورة، ' + album.videos + ' فيديو');
       const intro = isGeneralListRequest
@@ -9857,7 +9869,9 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
         text: intro + '\n' + (summary.join('\n') || 'لا توجد ألبومات منشورة حاليًا.'),
         tab: 'alerts',
         label: 'معرض الصور والأنشطة',
-        albums: matched
+        albums: matched,
+        sourceLabel: 'بيانات الألبومات المنشورة مباشرة',
+        confidence: isGeneralListRequest ? 'مرتفع' : 'متوسط'
       };
     }
     return null;
@@ -10210,8 +10224,8 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     // حدّث الإشعارات العامة عند السؤال عن الجديد أو التنبيهات أو الأخبار.
     if (/(اشعار|اشعارات|تنبيه|تنبيهات|اعلان|اعلانات|مستجدات|الجديد|اخر الاخبار|اخبار|ايه الجديد|جديد الموقع)/.test(q) &&
         typeof window.refreshSiteNotificationsForChatbot === 'function') {
-      try { await window.refreshSiteNotificationsForChatbot(true); }
-      catch (error) { console.warn('[SchoolChatbot] تعذر تحديث الإشعارات قبل الإجابة:', error); }
+      try { await window.refreshSiteNotificationsForChatbot(true); window.__schoolChatbotNotificationsLoadState='loaded'; }
+      catch (error) { window.__schoolChatbotNotificationsLoadState='error'; console.warn('[SchoolChatbot] تعذر تحديث الإشعارات قبل الإجابة:', error); }
     }
     if (typeof collectPageText === 'function') collectPageText(true);
   }
@@ -10333,7 +10347,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       if (mediaAnswer) {
         const mediaText = String(mediaAnswer.text || '');
         const mediaLevel = /تعذر|لم أتمكن/.test(mediaText) ? 'منخفض' : /لم أجد/.test(mediaText) ? 'متوسط' : 'مرتفع';
-        addSearchAnswer({ ...mediaAnswer, sourceLabel: 'بيانات ألبومات معرض المدرسة', confidence: mediaLevel });
+        addSearchAnswer({ ...mediaAnswer, sourceLabel: mediaAnswer.sourceLabel || 'بيانات ألبومات معرض المدرسة', confidence: mediaAnswer.confidence || mediaLevel });
         return;
       }
     }
