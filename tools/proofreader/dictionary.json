@@ -180,13 +180,6 @@
       "category": "تنوين"
     },
     {
-      "id": "wa-spacing-kod",
-      "pattern": "(?<![\\p{L}\\p{M}\\p{N}])و[ \\t]+(?=كود الطالب)",
-      "replacement": "و",
-      "reason": "إزالة المسافة بين واو العطف والكلمة التالية",
-      "category": "مسافات"
-    },
-    {
       "id": "space-before-punctuation",
       "pattern": "[ \\t]+([،؛.!؟:])",
       "replacement": "$1",
@@ -226,13 +219,6 @@
       "pattern": "[ \\t\\u00A0]+([)\\]»])",
       "replacement": "$1",
       "reason": "إزالة المسافة قبل علامة الإغلاق",
-      "category": "علامات الترقيم"
-    },
-    {
-      "id": "repeated-punctuation",
-      "pattern": "([،؛.!؟]){2,}",
-      "replacement": "$1",
-      "reason": "مراجعة تكرار علامة الترقيم",
       "category": "علامات الترقيم"
     }
   ]
