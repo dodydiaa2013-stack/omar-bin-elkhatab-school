@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 5,
   "school": {
     "canonicalName": "مدرسة عمر بن الخطاب ث بنين",
     "variants": []
@@ -218,6 +218,120 @@
       "replacement": "$1",
       "reason": "إزالة المسافة قبل علامة الإغلاق",
       "category": "علامات الترقيم"
+    }
+  ],
+  "autoCorrect": [
+    {
+      "id": "auto-hamza-news",
+      "pattern": "(?<![\\p{L}\\p{M}\\p{N}])الاخبار(?![\\p{L}\\p{M}\\p{N}])",
+      "replacement": "الأخبار",
+      "reason": "تصحيح همزة كلمة الأخبار",
+      "flags": "gu"
+    },
+    {
+      "id": "auto-hamza-activities",
+      "pattern": "(?<![\\p{L}\\p{M}\\p{N}])الانشطة(?![\\p{L}\\p{M}\\p{N}])",
+      "replacement": "الأنشطة",
+      "reason": "تصحيح همزة كلمة الأنشطة",
+      "flags": "gu"
+    },
+    {
+      "id": "auto-hamza-now",
+      "pattern": "(?<![\\p{L}\\p{M}\\p{N}])الان(?![\\p{L}\\p{M}\\p{N}])",
+      "replacement": "الآن",
+      "reason": "تصحيح همزة كلمة الآن",
+      "flags": "gu"
+    },
+    {
+      "id": "auto-hamza-first",
+      "pattern": "(?<![\\p{L}\\p{M}\\p{N}])الاولى(?![\\p{L}\\p{M}\\p{N}])",
+      "replacement": "الأولى",
+      "reason": "تصحيح همزة كلمة الأولى",
+      "flags": "gu"
+    },
+    {
+      "id": "auto-hamza-first-m",
+      "pattern": "(?<![\\p{L}\\p{M}\\p{N}])الاول(?![\\p{L}\\p{M}\\p{N}])",
+      "replacement": "الأول",
+      "reason": "تصحيح همزة كلمة الأول",
+      "flags": "gu"
+    },
+    {
+      "id": "auto-hamza-second",
+      "pattern": "(?<![\\p{L}\\p{M}\\p{N}])الثانى(?![\\p{L}\\p{M}\\p{N}])",
+      "replacement": "الثاني",
+      "reason": "توحيد كتابة كلمة الثاني",
+      "flags": "gu"
+    },
+    {
+      "id": "auto-hamza-to",
+      "pattern": "(?<![\\p{L}\\p{M}\\p{N}])الى(?![\\p{L}\\p{M}\\p{N}])",
+      "replacement": "إلى",
+      "reason": "تصحيح همزة كلمة إلى",
+      "flags": "gu"
+    },
+    {
+      "id": "auto-hamza-management",
+      "pattern": "(?<![\\p{L}\\p{M}\\p{N}])ادارة(?![\\p{L}\\p{M}\\p{N}])",
+      "replacement": "إدارة",
+      "reason": "تصحيح همزة كلمة إدارة",
+      "flags": "gu"
+    },
+    {
+      "id": "auto-hamza-announcement",
+      "pattern": "(?<![\\p{L}\\p{M}\\p{N}])اعلان(?![\\p{L}\\p{M}\\p{N}])",
+      "replacement": "إعلان",
+      "reason": "تصحيح همزة كلمة إعلان",
+      "flags": "gu"
+    },
+    {
+      "id": "auto-tanween-soon",
+      "pattern": "(?<![\\p{L}\\p{M}\\p{N}])قريبا(?![\\p{L}\\p{M}\\p{N}])",
+      "replacement": "قريبًا",
+      "reason": "ضبط تنوين الفتح في قريبًا",
+      "flags": "gu"
+    },
+    {
+      "id": "auto-remove-space-after-wa",
+      "pattern": "(?<![\\p{L}\\p{M}\\p{N}])و[ \\t\\u00A0]+(?=[\\p{L}])",
+      "replacement": "و",
+      "reason": "وصل واو العطف بالكلمة التالية",
+      "flags": "gu"
+    },
+    {
+      "id": "auto-collapse-spaces",
+      "pattern": "[ \\t\\u00A0\\u2007\\u202F]{2,}",
+      "replacement": " ",
+      "reason": "توحيد المسافات المتكررة",
+      "flags": "gu"
+    },
+    {
+      "id": "auto-space-before-punctuation",
+      "pattern": "[ \\t]+([،؛.!؟:])",
+      "replacement": "$1",
+      "reason": "إزالة المسافة قبل علامة الترقيم",
+      "flags": "gu"
+    },
+    {
+      "id": "auto-space-after-punctuation",
+      "pattern": "([،؛؟!])(?=[\\p{L}\\p{N}])",
+      "replacement": "$1 ",
+      "reason": "إضافة مسافة بعد علامة الترقيم",
+      "flags": "gu"
+    },
+    {
+      "id": "auto-space-after-opening",
+      "pattern": "([([{«])[ \\t\\u00A0]+",
+      "replacement": "$1",
+      "reason": "إزالة المسافة بعد علامة الفتح",
+      "flags": "gu"
+    },
+    {
+      "id": "auto-space-before-closing",
+      "pattern": "[ \\t\\u00A0]+([)\\]»])",
+      "replacement": "$1",
+      "reason": "إزالة المسافة قبل علامة الإغلاق",
+      "flags": "gu"
     }
   ]
 }
