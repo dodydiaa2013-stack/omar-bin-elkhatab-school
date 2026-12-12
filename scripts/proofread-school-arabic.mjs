@@ -35,12 +35,12 @@ export function extractVisibleHtmlLines(source) {
   const lines = markup.split(/\r?\n/);
   lines.forEach((line, index) => {
     const visible = decodeEntities(line.replace(/<[^>]+>/g, "")).trim();
-    if (visible) units.push({ text: visible, line: index + 1, kind: "visible-text" });
+    const editId = line.match(/data-page-edit-id\\s*=\\s*[\"']([^\"']+)[\"']/i)?.[1] || null;\n    if (visible) units.push({ text: visible, line: index + 1, id: editId, kind: "visible-text" });
     const attrRe = /\b(alt|title|placeholder|aria-label)\s*=\s*(["'])(.*?)\2/gi;
     let match;
     while ((match = attrRe.exec(line))) {
       const value = decodeEntities(match[3]).trim();
-      if (value) units.push({ text: value, line: index + 1, kind: "attribute:" + match[1].toLowerCase() });
+      if (value) units.push({ text: value, line: index + 1, id: editId, kind: "attribute:" + match[1].toLowerCase() });
     }
   });
   return units;
@@ -95,8 +95,8 @@ function scanRegexRule(source, rule) {
     let match;
     while ((match = regex.exec(line)) !== null) {
       const matchedText = match[0];
-      const suggested = matchedText.replace(new RegExp(rule.pattern, "u"), rule.replacement);
-      addFinding(source, index + 1, line, match.index, matchedText.length,
+      const correctedLine = line.replace(new RegExp(rule.pattern, "u"), rule.replacement);\n      const suffixLength = line.length - match.index - matchedText.length;\n      const suggested = correctedLine.slice(match.index, correctedLine.length - suffixLength);
+      addFinding(source, (source.line || 1) + index, line, match.index, matchedText.length,
         matchedText, suggested, rule.reason, rule.category || "قاعدة إملائية/تنسيقية");
       if (match[0].length === 0) regex.lastIndex++;
     }
@@ -115,7 +115,7 @@ function scanTermVariant(source, canonical, variant, category = "توحيد مص
     pattern.lastIndex = 0;
     let match;
     while ((match = pattern.exec(line)) !== null) {
-      addFinding(source, index + 1, line, match.index, match[0].length,
+      addFinding(source, (source.line || 1) + index, line, match.index, match[0].length,
         match[0], canonical, `صيغة غير معتمدة في قاموس المدرسة؛ الصيغة الموحدة: «${canonical}»`, category);
     }
   });
