@@ -10532,7 +10532,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     };
     try { sessionStorage.setItem(LAST_RESULT_KEY, JSON.stringify(lastChatbotResult)); } catch (_) {}
     const record = {
-      text: result.text,
+      text: String(result.text || '').replace(/\\n/g, '\n').replace(/\\r\\n/g, '\n'),
       type: 'bot',
       sourceLabel: result.sourceLabel || '',
       confidence: result.confidence || ''
