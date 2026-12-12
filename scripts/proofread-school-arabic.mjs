@@ -158,6 +158,13 @@ for (const source of sources) {
       "النص طويل ويتجاوز 500 حرف؛ يُقترح تقسيمه تحريريًا بعد مراجعة مضمونه وتحديث معلوماته",
       "مراجعة تحريرية");
   }
+  const timeSensitive = source.text.match(/موعد (?:بدء )?تسليم التابلت/);
+  if (timeSensitive) {
+    addFinding(source, source.line || 1, source.text, timeSensitive.index, timeSensitive[0].length,
+      timeSensitive[0], "تأكيد أن الإعلان ما زال مطلوبًا وصحيحًا قبل إبقائه",
+      "يتضمن النص موعدًا أو إعلانًا زمنيًا قد يصبح قديمًا؛ يلزم تأكيده من إدارة المدرسة",
+      "مراجعة معلومات زمنية");
+  }
 }
 
 // Merge duplicate findings from HTML and its editable-text snapshot while preserving every location.
