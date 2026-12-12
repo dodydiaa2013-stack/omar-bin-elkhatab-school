@@ -10528,22 +10528,22 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       items.push({text,tab,element:el,sectionName:section?.querySelector('h2,h3')?.textContent?.replace(/\s+/g,' ').trim()||''});
     });
     // أضف أسماء الألبومات والتصنيفات من بياناتها حتى لو لم يفتح الزائر التصنيف بعد.
-    if(Array.isArray(window.photoAlbumsCache)){
-      window.photoAlbumsCache.forEach(album=>{
+    if(typeof photoAlbumsCache!=='undefined'&&Array.isArray(photoAlbumsCache)){
+      photoAlbumsCache.forEach(album=>{
         if(!album||!album.title)return;
         const categoryId=String(album.categoryId||'legacy');
         items.push({text:String(album.title)+' '+String(album.description||''),tab:'alerts',sectionName:'معرض الصور — ألبوم',albumId:String(album.id),categoryId});
       });
     }
-    if(Array.isArray(window.photoAlbumCategoriesCache)){
-      window.photoAlbumCategoriesCache.forEach(category=>{
+    if(typeof photoAlbumCategoriesCache!=='undefined'&&Array.isArray(photoAlbumCategoriesCache)){
+      photoAlbumCategoriesCache.forEach(category=>{
         if(!category||!category.title)return;
         items.push({text:String(category.title)+' '+String(category.description||''),tab:'alerts',sectionName:'معرض الصور — تصنيف',categoryId:String(category.id)});
       });
     }
     // أضف بيانات الخدمات مباشرةً لضمان ظهورها حتى أثناء إعادة رسم البطاقات.
-    if(window.importantServicesState&&Array.isArray(window.importantServicesState.items)){
-      window.importantServicesState.items.filter(item=>item&&item.visible===true).forEach(item=>{
+    if(typeof importantServicesState!=='undefined'&&Array.isArray(importantServicesState.items)){
+      importantServicesState.items.filter(item=>item&&item.visible===true).forEach(item=>{
         items.push({text:String(item.title||'')+' '+String(item.description||''),tab:'important-services',sectionName:'الروابط والخدمات الإلكترونية',serviceId:String(item.id)});
       });
     }
