@@ -4348,23 +4348,25 @@ function toggleLiveEditing() {
             el.classList.remove('outline-dashed','outline-2','outline-navy','p-0.5');
         }
     });
-    // حقلا العنوان ومواعيد العمل قيم مستقلة قابلة للتحرير؛ اترك التسميات الذهبية ثابتة.
-    ['footer-school-address', 'footer-working-hours'].forEach(id => {
+    // حقلا العنوان ومواعيد العمل استثناء مقصود من منع التحرير العام للتذييل.
+    // اضبط خاصية contentEditable مباشرة على عنصر القيمة نفسه، لا على حاوية التذييل.
+    [
+        { id: 'footer-school-address', label: 'عنوان المدرسة' },
+        { id: 'footer-working-hours', label: 'مواعيد العمل' }
+    ].forEach(({ id, label }) => {
         const field = document.querySelector('[data-page-edit-id="' + id + '"]');
         if (!field) return;
-        if (isLiveEditing) {
-            field.setAttribute('contenteditable', 'true');
-            field.setAttribute('inputmode', 'text');
-            field.setAttribute('autocorrect', 'on');
-            field.setAttribute('spellcheck', 'true');
-            field.setAttribute('tabindex', '0');
-        } else {
-            field.removeAttribute('contenteditable');
-            field.removeAttribute('inputmode');
-            field.removeAttribute('autocorrect');
-            field.removeAttribute('spellcheck');
-            field.removeAttribute('tabindex');
-        }
+        field.contentEditable = isLiveEditing ? 'true' : 'false';
+        field.setAttribute('inputmode', 'text');
+        field.setAttribute('autocorrect', 'on');
+        field.setAttribute('spellcheck', 'true');
+        field.setAttribute('tabindex', isLiveEditing ? '0' : '-1');
+        field.setAttribute('role', 'textbox');
+        field.setAttribute('aria-label', label + (isLiveEditing ? ' — قابل للتعديل' : ''));
+        field.classList.toggle('footer-value-editing', isLiveEditing);
+        field.style.cursor = isLiveEditing ? 'text' : '';
+        if (isLiveEditing) field.setAttribute('data-editable-footer-value', 'true');
+        else field.removeAttribute('data-editable-footer-value');
     });
     document.getElementById('tickerText').classList.toggle('ticker-editing', isLiveEditing);
     const btn = document.getElementById('editToggleBtn');
