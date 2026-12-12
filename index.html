@@ -10517,14 +10517,15 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const seen=new Set(),items=[];
     nodes.forEach(el=>{
       if(el.closest('#site-menu-panel')||el.closest('script,style,form,button button'))return;
-      const text=(el.innerText||el.textContent||'').replace(/\s+/g,' ').trim();
-      if(text.length<4||text.length>260)return;
+      // textContent يشمل النص حتى داخل التبويبات المخفية، بعكس innerText.
+      const text=(el.textContent||'').replace(/\s+/g,' ').trim();
+      if(text.length<2||text.length>1200)return;
       const section=el.closest('.tab-content');
       const tab=section?section.id.replace(/^content-/,''):'home';
       if(!['home','results','leaders','tablet','schedules','exam-schedules','alerts','student-queries','important-services'].includes(tab))return;
       const key=tab+'|'+normalize(text);
       if(seen.has(key))return;seen.add(key);
-      items.push({text,tab,element:el,sectionName:section?.querySelector('h2,h3')?.innerText?.trim()||''});
+      items.push({text,tab,element:el,sectionName:section?.querySelector('h2,h3')?.textContent?.replace(/\s+/g,' ').trim()||''});
     });
     return items;
   }
@@ -10551,6 +10552,12 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   input.addEventListener('focus',()=>{if(!searchIndex.length)searchIndex=buildIndex();});
   input.addEventListener('keydown',e=>{if(e.key==='Enter'){const first=results.querySelector('button');if(first)first.click();}});
   window.addEventListener('load',()=>{searchIndex=buildIndex();},{once:true});
+  // تحديث الفهرس عند تحميل/تغيير محتوى الأقسام ديناميكيًا.
+  const mainContent=document.getElementById('main-content');
+  if(mainContent&&'MutationObserver'in window){
+    const indexObserver=new MutationObserver(()=>{searchIndex=[];});
+    indexObserver.observe(mainContent,{subtree:true,childList:true,characterData:true});
+  }
 })();
 </script>
 
