@@ -195,3 +195,15 @@ test("لا يصنف رقم الموبايل صيغة مخالفة في قامو�
     false
   );
 });
+
+test("يصحح عنوان مسؤولو التطوير المعتمد دون تغيير استعمالات أخرى", () => {
+  const dictionary = JSON.parse(fs.readFileSync("tools/proofreader/dictionary.json", "utf8"));
+  assert.equal(
+    autocorrectSchoolArabicText("مسؤولي التطوير:", dictionary).text,
+    "مسؤولو التطوير:"
+  );
+  assert.equal(
+    autocorrectSchoolArabicText("تواصل مع مسؤولي التطوير اليوم", dictionary).text,
+    "تواصل مع مسؤولي التطوير اليوم"
+  );
+});
