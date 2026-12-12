@@ -119,5 +119,5 @@ test("يربط المصحح التلقائي بمسار نشر النصوص وي
   const syncScript = fs.readFileSync("scripts/sync-page-texts.mjs", "utf8");
   assert.match(syncScript, /autocorrectSchoolArabicText/);
   assert.match(syncScript, /automaticCorrections/);
-  assert.match(syncScript, /fs\\.writeFileSync\\(changesPath/);
+  assert.ok(syncScript.includes("fs.writeFileSync(changesPath"));
 });
