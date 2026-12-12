@@ -45,3 +45,8 @@ test("الصيغ المعتمدة لا تُضاف إلى قائمة الصيغ �
   assert.ok(d.people.every(person => Array.isArray(person.accepted) && Array.isArray(person.variants)));
   assert.deepEqual(d.school.variants, []);
 });
+
+test("لا يعامل علامة الحذف الثلاثية المستخدمة في رسائل التحميل كخطأ", () => {
+  const d = JSON.parse(fs.readFileSync("tools/proofreader/dictionary.json", "utf8"));
+  assert.equal(d.rules.some(x => x.id === "repeated-punctuation"), false);
+});
