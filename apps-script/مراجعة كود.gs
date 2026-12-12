@@ -518,7 +518,7 @@ function checkProductionPageReviewStatus(p) {
     }
 
     const html = readGithubTextFile_("index.html", "main");
-    const htmlWithoutScripts = html.replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi, "");
+    const htmlWithoutScripts = html\n      .replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi, "")\n      .replace(/<style\b[^>]*>[\s\S]*?<\/style\s*>/gi, "");
     const htmlIds = [];
     const idPattern = /data-page-edit-id\s*=\s*(["'])(.*?)\1/g;
     let match;
