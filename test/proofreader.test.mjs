@@ -135,7 +135,7 @@ test("يصحح النص داخل نسخة اختبار معزولة قبل تح�
     );
     fs.writeFileSync(
       path.join(tempDir, "index.html"),
-      '<!doctype html><html><head><meta charset="utf-8"><title>اختبار</title><link rel="stylesheet" href="test.css"><meta name="viewport" content="width=device-width"><meta name="description" content="test"><meta name="theme-color" content="#fff"></head><body><p data-page-edit-id="fixture-1">نص سابق</p><script>void 0;</script></body></html>',
+      '<!doctype html><html><head><meta charset="utf-8"><title>اختبار</title><link rel="stylesheet" href="test.css"><meta name="viewport" content="width=device-width"><meta name="description" content="test"><meta name="theme-color" content="#fff"><meta name="author" content="test"></head><body><p data-page-edit-id="fixture-1">نص سابق</p><script>void 0;</script></body></html>',
       "utf8"
     );
     fs.writeFileSync(
