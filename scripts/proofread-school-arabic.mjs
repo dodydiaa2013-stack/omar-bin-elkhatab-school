@@ -27,24 +27,39 @@ function decodeEntities(value) {
     .replace(/&gt;/gi, ">");
 }
 
-function extractVisibleHtmlLines(source) {
-  const visible = decodeEntities(source
+export function extractVisibleHtmlLines(source) {
+  const markup = source
     .replace(/<!--[\s\S]*?-->/g, " ")
-    .replace(/<(script|style|noscript|template)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, " ")
-    .replace(/<[^>]+>/g, "\n"));
-  return visible.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+    .replace(/<(script|style|noscript|template)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, " ");
+  const units = [];
+  const lines = markup.split(/\r?\n/);
+  lines.forEach((line, index) => {
+    const visible = decodeEntities(line.replace(/<[^>]+>/g, "")).trim();
+    if (visible) units.push({ text: visible, line: index + 1, kind: "visible-text" });
+    const attrRe = /\b(alt|title|placeholder|aria-label)\s*=\s*(["'])(.*?)\2/gi;
+    let match;
+    while ((match = attrRe.exec(line))) {
+      const value = decodeEntities(match[3]).trim();
+      if (value) units.push({ text: value, line: index + 1, kind: "attribute:" + match[1].toLowerCase() });
+    }
+  });
+  return units;
 }
 
 const sources = [
-  ...extractVisibleHtmlLines(html).map((text, index) => ({
+  ...extractVisibleHtmlLines(html).map((unit) => ({
     name: "index.html",
-    location: `مقطع نصي ${index + 1}`,
-    text
+    location: unit.kind === "visible-text" ? `السطر ${unit.line}` : unit.kind,
+    line: unit.line,
+    kind: unit.kind,
+    text: unit.text
   })),
   ...saved.changes.map(item => ({
     name: "page-changes-production.json",
     location: item.id ? `معرّف النص: ${item.id}` : "سجل نصي بلا معرّف",
     id: item.id || null,
+    line: 1,
+    kind: "saved-text",
     text: String(item.text ?? "")
   }))
 ];
@@ -129,7 +144,21 @@ for (const source of sources) {
   }
 }
 
-const counts = findings.reduce((result, item) => {
+// Merge duplicate findings from HTML and its editable-text snapshot while preserving every location.
+const mergedFindings = new Map();
+for (const item of findings) {
+  const key = [item.category, item.original, item.suggestion, item.reason,
+    item.context.replace(/[.…]/g, "").replace(/[\s\u00A0\u2007\u202F]+/g, " ").trim()].join("|");
+  const existing = mergedFindings.get(key);
+  const occurrence = { source: item.source, location: item.location, id: item.id, line: item.line };
+  if (!existing) mergedFindings.set(key, { ...item, occurrences: [occurrence] });
+  else {
+    existing.occurrences.push(occurrence);
+    if (!existing.id && item.id) existing.id = item.id;
+  }
+}
+const uniqueFindings = [...mergedFindings.values()];
+const counts = uniqueFindings.reduce((result, item) => {
   result[item.category] = (result[item.category] || 0) + 1;
   return result;
 }, {});
@@ -140,9 +169,10 @@ const report = {
   inputs: ["index.html", "page-changes-production.json"],
   sourceUnitsChecked: sources.length,
   editableTextRecordsChecked: saved.changes.length,
-  findingCount: findings.length,
+  findingCount: uniqueFindings.length,
+  occurrenceCount: findings.length,
   counts,
-  findings
+  findings: uniqueFindings
 };
 
 fs.mkdirSync(outputDir, { recursive: true });
@@ -155,7 +185,8 @@ const markdown = [
   `- إصدار القاموس: ${dictionary.version}`,
   `- مقاطع النص المفحوصة: ${sources.length}`,
   `- سجلات النصوص القابلة للتحرير: ${saved.changes.length}`,
-  `- الملاحظات: ${findings.length}`,
+  `- الملاحظات الفريدة: ${uniqueFindings.length}`,
+  `- مرات الظهور قبل دمج التكرار: ${findings.length}`,
   "",
   "> تقرير اقتراحي فقط؛ لا يغيّر ملفات الموقع أو النصوص أو معرّفات التحرير.",
   "> الأسماء المقبولة لا تُعامل كأخطاء. لا تُفحص إلا الصيغ المخالفة المحددة صراحةً في القاموس.",
@@ -163,8 +194,8 @@ const markdown = [
   "## الملاحظات",
   ""
 ];
-if (!findings.length) markdown.push("لم تُرصد مطابقات للقواعد أو الصيغ المخالفة المسجلة.");
-findings.forEach((item, index) => {
+if (!uniqueFindings.length) markdown.push("لم تُرصد مطابقات للقواعد أو الصيغ المخالفة المسجلة.");
+uniqueFindings.forEach((item, index) => {
   markdown.push(
     `### ${index + 1}. ${item.reason}`,
     `- المصدر: ${item.source} — ${item.location}`,
@@ -173,6 +204,8 @@ findings.forEach((item, index) => {
     `- السياق: ${item.context}`,
     `- المقترح: «${item.suggestion}»`,
     `- التصنيف: ${item.category}`,
+    `- عدد مرات الظهور: ${item.occurrences?.length || 1}`,
+    ...(item.occurrences || []).map(hit => `- الموضع: ${hit.source} — ${hit.location}${hit.id ? " (" + hit.id + ")" : ""} — السطر ${hit.line}`),
     ""
   );
 });
@@ -182,7 +215,8 @@ console.log(JSON.stringify({
   generatedAt,
   sourceUnitsChecked: sources.length,
   editableTextRecordsChecked: saved.changes.length,
-  findingCount: findings.length,
+  findingCount: uniqueFindings.length,
+  occurrenceCount: findings.length,
   counts,
   outputDir
 }, null, 2));
