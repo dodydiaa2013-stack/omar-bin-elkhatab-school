@@ -3786,6 +3786,7 @@ window.addEventListener('DOMContentLoaded', () => {
                 const publicItems = Array.isArray(importantServicesState.items) ? importantServicesState.items
                     .filter(item => item && item.visible === true)
                     .map(item => ({
+                        id: String(item.id || ''),
                         title: String(item.title || '').trim(),
                         description: String(item.description || '').trim(),
                         category: item.category === 'forms' ? 'forms' : 'links',
@@ -9476,7 +9477,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     if(publicServices&&publicServices.loaded===true&&Array.isArray(publicServices.items)){
       publicServices.items.forEach(service=>{
         if(!service||!service.title)return;
-        results.push({text:String(service.title)+' '+String(service.description||''),heading:'الروابط والخدمات الإلكترونية',tab:'important-services'});
+        results.push({text:String(service.title)+' '+String(service.description||''),heading:'الروابط والخدمات الإلكترونية',tab:'important-services',serviceId:String(service.id||''),kind:'خدمة'});
       });
     }
     const publicNotifications=window.__schoolChatbotPublicNotifications;
@@ -9945,10 +9946,14 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     const response = intro + (bestHeading ? ' ضمن قسم «' + bestHeading + '»' : '') +
       ':\n' + details.join('\n');
 
+    const bestService = selected.find(entry => entry.serviceId);
+    const bestTarget = selected.find(entry => entry.targetId);
     return {
       text: response,
       tab: bestTab,
-      label: bestHeading || 'القسم المرتبط بالسؤال'
+      label: bestHeading || 'القسم المرتبط بالسؤال',
+      serviceId: bestService ? bestService.serviceId : '',
+      scrollTarget: bestService ? 'important-service-' + bestService.serviceId : (bestTarget ? bestTarget.targetId : '')
     };
   }
 
@@ -10222,12 +10227,20 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     conversation.push(record);
     const item = renderRecord(record);
     speakReplyIfEnabled(record);
+    if (result.serviceId) {
+      const serviceButton = document.createElement('button');
+      serviceButton.type = 'button';
+      serviceButton.className = 'scb-open-result';
+      serviceButton.textContent = 'فتح الخدمة المطلوبة';
+      serviceButton.addEventListener('click', () => openChatbotSection('important-services', 'الروابط والخدمات الإلكترونية', 'important-service-' + result.serviceId));
+      item.insertBefore(serviceButton, item.querySelector('.scb-feedback'));
+    }
     if (result.tab && document.getElementById('content-' + result.tab)?.classList.contains('tab-content')) {
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'scb-open-result';
       button.textContent = 'فتح ' + (result.label || 'القسم');
-      button.addEventListener('click', () => openChatbotSection(result.tab, result.label || 'القسم', result.tab === 'home' && /تواصل/.test(result.label || '') ? 'home-contact' : ''));
+      button.addEventListener('click', () => openChatbotSection(result.tab, result.label || 'القسم', result.scrollTarget || (result.tab === 'home' && /تواصل/.test(result.label || '') ? 'home-contact' : '')));
       item.insertBefore(button, item.querySelector('.scb-feedback'));
     }
     if (Array.isArray(result.relatedSections)) {
