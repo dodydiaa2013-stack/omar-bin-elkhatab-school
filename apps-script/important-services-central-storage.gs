@@ -18,7 +18,7 @@ const IMPORTANT_SERVICES_MAX_JSON_CHARS_ = 80000;
 
 function importantServicesDefaults_() {
   return {
-    title: "روابط وخدمات إلكترونية هامة",
+    title: "الروابط والخدمات الإلكترونية الهامة",
     intro: "روابط الخدمات والمنصات والنماذج الإلكترونية التي تهم الطلاب وأولياء الأمور.",
     linksTabTitle: "روابط وخدمات",
     formsTabTitle: "نماذج إلكترونية",
@@ -225,7 +225,7 @@ function validateImportantServicesSettings_(input) {
   return result;
 }
 
-function readImportantServicesSettings_() {
+function readImportantServicesSettings_(migrateLegacyTitle) {
   const props = PropertiesService.getScriptProperties();
   const folderId = String(props.getProperty(IMPORTANT_SERVICES_FOLDER_PROP_) || "").trim();
   const fileId = String(props.getProperty(IMPORTANT_SERVICES_FILE_PROP_) || "").trim();
@@ -246,7 +246,17 @@ function readImportantServicesSettings_() {
     try { parsed = JSON.parse(raw); } catch (error) {
       throw new Error("ملف بيانات الخدمات تالف؛ لم نغيّر البيانات المحفوظة.");
     }
-    return validateImportantServicesSettings_(parsed);
+    const settings = validateImportantServicesSettings_(parsed);
+    // Repair only the exact legacy heading introduced by the original integration.
+    // Public reads normalize the display in memory; the authenticated admin read
+    // persists this one-field correction while preserving every other setting.
+    if (settings.title === "روابط وخدمات إلكترونية هامة") {
+      settings.title = "الروابط والخدمات الإلكترونية الهامة";
+      if (migrateLegacyTitle === true) {
+        file.setContent(JSON.stringify(settings));
+      }
+    }
+    return settings;
   } finally {
     if (lock.hasLock()) lock.releaseLock();
   }
@@ -308,7 +318,7 @@ function getImportantServicesAdmin_(p) {
     validateImportantServicesAdminRequest_(p);
     return importantServicesPostMessage_(p, {
       success: true,
-      settings: readImportantServicesSettings_()
+      settings: readImportantServicesSettings_(true)
     });
   } catch (error) {
     return importantServicesPostMessage_(p, {
