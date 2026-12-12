@@ -4338,17 +4338,25 @@ function toggleLiveEditing() {
             el.setAttribute('autocapitalize', 'off');
             el.setAttribute('autocorrect', 'on');
             el.setAttribute('spellcheck', 'true');
-            el.querySelectorAll('*').forEach(child => {
+            // لا تقفل عناصر النص الداخلية؛ هذا كان يمنع الكتابة في معظم
+            // العناوين والفقرات التي تحتوي على span أو strong أو عناصر تنسيق.
+            // نقفل فقط عناصر التحكم التفاعلية، مع ترك أي نص ذي معرّف مستقل
+            // قابلاً للتحرير من خلال دورته الخاصة أدناه.
+            el.querySelectorAll('a, button, input, textarea, select, option, summary, [role="button"], [onclick]').forEach(child => {
                 if (child.hasAttribute('data-page-edit-id')) return;
-                const managerName = editId === 'footer-manager' &&
-                    child.tagName === 'SPAN' && child.parentElement === el;
-                child.setAttribute('contenteditable', managerName ? 'true' : 'false');
-                if (managerName) {
+                child.setAttribute('contenteditable', 'false');
+            });
+
+            // اسم مدير المدرسة له حقل مستقل داخل الحاوية.
+            if (editId === 'footer-manager') {
+                el.querySelectorAll(':scope > span').forEach(child => {
+                    if (child.hasAttribute('data-page-edit-id')) return;
+                    child.setAttribute('contenteditable', 'true');
                     child.setAttribute('inputmode', 'text');
                     child.setAttribute('autocorrect', 'on');
                     child.setAttribute('spellcheck', 'true');
-                }
-            });
+                });
+            }
             el.classList.add('outline-dashed', 'outline-2', 'outline-navy', 'p-0.5');
         } else {
             el.removeAttribute('contenteditable');
