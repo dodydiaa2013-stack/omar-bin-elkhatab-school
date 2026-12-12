@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { createHash } from "node:crypto";
 import { JSDOM } from "jsdom";
 import { autocorrectSchoolArabicText } from "./proofreader-autocorrect.mjs";
 
@@ -79,6 +80,14 @@ const missing = [];
 const textEdits = [];
 const changedIds = new Set();
 const automaticCorrections = [];
+
+function getPayloadHash(value) {
+  const normalized = value.changes.slice().sort((a, b) => a.id.localeCompare(b.id));
+  return createHash("sha256")
+    .update(JSON.stringify(normalized), "utf8")
+    .digest("base64url");
+}
+
 function escapeHtml(value) {
   return value.replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
@@ -176,6 +185,9 @@ if (finalDom.window.document.body.querySelectorAll("script").length < 1) {
 }
 
 if (automaticCorrections.length) {
+  // Preserve the hash of the exact authenticated save before safe spelling
+  // corrections. Apps Script uses it to confirm this save after publication.
+  payload.sourceHash = getPayloadHash(JSON.parse(fs.readFileSync(changesPath, "utf8")));
   fs.writeFileSync(changesPath, JSON.stringify(payload, null, 2) + "\n", "utf8");
   console.log("Applied conservative automatic Arabic corrections before publication:");
   console.log(JSON.stringify(automaticCorrections, null, 2));
