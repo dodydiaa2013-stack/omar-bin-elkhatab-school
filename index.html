@@ -10338,10 +10338,6 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       }
     }
     if (previousResult.serviceId) return openService({ id: previousResult.serviceId });
-    if (previousResult.tab) {
-      openChatbotSection(previousResult.tab, previousResult.label || 'القسم المرتبط بالسؤال', previousResult.scrollTarget || '');
-      return true;
-    }
     return false;
   }
 
@@ -10361,7 +10357,14 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     input.value = '';
 
     // الأوامر الترتيبية تُنفّذ على عناصر آخر نتيجة، لا على أقسام الموقع العامة.
-    if (firstResultCommand && openFirstResultItem(previousResult, clean)) return;
+    if (firstResultCommand) {
+      if (openFirstResultItem(previousResult, clean)) return;
+      addMessage('لا أملك بيانات آخر قائمة لفتح العنصر الأول. اعرض الفيديوهات أو الخدمات مرة أخرى، ثم قل «افتح أول حاجة».', 'bot', {
+        sourceLabel: 'سياق نتائج المحادثة',
+        confidence: 'غير متاح'
+      });
+      return;
+    }
     if (directNavigation) {
       lastChatbotResult = { tab: directNavigation.tab, label: directNavigation.label, scrollTarget: directNavigation.scrollTarget || '', services: [], albums: [], images: [], videos: [], items: [] };
       try { sessionStorage.setItem(LAST_RESULT_KEY, JSON.stringify(lastChatbotResult)); } catch (_) {}
@@ -10532,7 +10535,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     };
     try { sessionStorage.setItem(LAST_RESULT_KEY, JSON.stringify(lastChatbotResult)); } catch (_) {}
     const record = {
-      text: String(result.text || '').replace(/\\n/g, '\n').replace(/\\r\\n/g, '\n'),
+      text: String(result.text || '').replace(/\\r\\n/g, '\n').replace(/\\n/g, '\n'),
       type: 'bot',
       sourceLabel: result.sourceLabel || '',
       confidence: result.confidence || ''
