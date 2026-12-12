@@ -3,11 +3,13 @@
 أداة مستقلة تعمل بنظام **الفحص وإصدار التقرير فقط**. لا تعدّل ملفات الموقع أو النصوص المحفوظة، ولا تنشئ أو تغيّر أي معرّف تحرير.
 
 ## مصادر الفحص
-- المقاطع النصية الظاهرة في `index.html` بعد استبعاد التعليقات وscript وstyle وnoscript وtemplate.
+- النصوص الظاهرة في `index.html` مع أرقام الأسطر الأصلية.
+- خصائص النصوص الموجهة للزائر: `alt` و`title` و`placeholder` و`aria-label`.
+- استبعاد التعليقات وscript وstyle وnoscript وtemplate.
 - سجلات النصوص في `page-changes-production.json`، مع إظهار معرّف كل سجل.
 
 ## التقارير
-ينشئ التشغيل `proofreading-report/report.md` و`proofreading-report/report.json`. كل ملاحظة تعرض الصيغة المرصودة، والاقتراح، والسياق القريب، ومصدر النص ومعرّفه عند توفره.
+ينشئ التشغيل `proofreading-report/report.md` و`proofreading-report/report.json`. كل ملاحظة تعرض الصيغة المرصودة، والاقتراح، والسياق القريب، ومصدر النص ومعرّفه عند توفره. تُدمج الملاحظات المتطابقة بين HTML ونسخة النصوص المحفوظة مع الاحتفاظ بمواضع الظهور.
 
 ## التشغيل
 يتطلب Node.js 22 أو أحدث، ولا يحتاج إلى حزم خارجية:
@@ -16,7 +18,14 @@
 node scripts/proofread-school-arabic.mjs
 ```
 
-أو شغّل Workflow باسم **School Arabic proofreader** يدويًا من GitHub Actions. ويعمل تلقائيًا عند تغيير ملفات النصوص أو القاموس أو قواعد الفحص على main، وكذلك عند فتح/تحديث Pull Request يمس هذه الملفات. نزّل Artifact باسم `school-arabic-proofreading-report` من سجل التشغيل.
+شغّل الاختبارات أولًا ثم الفحص:
+
+```bash
+node --test test/proofreader.test.mjs
+node scripts/proofread-school-arabic.mjs
+```
+
+أو شغّل Workflow باسم **School Arabic proofreader** يدويًا من GitHub Actions. يتضمن Workflow اختبارات الانحدار قبل إصدار التقرير. ويعمل تلقائيًا عند تغيير ملفات النصوص أو القاموس أو قواعد الفحص على main، وكذلك عند فتح/تحديث Pull Request يمس هذه الملفات. نزّل Artifact باسم `school-arabic-proofreading-report` من سجل التشغيل.
 
 ## تحديث القاموس
 عدّل `tools/proofreader/dictionary.json`:
