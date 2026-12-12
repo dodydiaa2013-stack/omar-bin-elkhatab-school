@@ -9671,6 +9671,13 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       const statusQuestion = /(نزل|اتنشر|اتنش|موجود|ظهر|متاح|جاهز|حاله)/.test(q);
       const countQuestion = /(عدد|كام|كم|صور|صوره)/.test(q);
       if (statusQuestion) {
+        const asksFirstGrade = /(الصف الاول|اولى ثانوي|الاول الثانوي)/.test(q);
+        const asksSecondGrade = /(الصف الثاني|تانيه ثانوي|الثاني الثانوي)/.test(q);
+        if (asksFirstGrade || asksSecondGrade) {
+          const gradeLabel = asksSecondGrade ? 'الصف الثاني الثانوي' : 'الصف الأول الثانوي';
+          const count = asksSecondGrade ? secondExamCount : firstExamCount;
+          return { text: count ? 'نعم، توجد صورة جدول منشورة حاليًا لل' + gradeLabel + ' في قسم جداول الامتحانات.' : 'لا تظهر لديّ صورة جدول محمّلة حاليًا لل' + gradeLabel + '. هذا لا يثبت عدم نشره؛ قد يحتاج القسم إلى تحديث أو تحميل.', tab: 'exam-schedules', label: 'جداول الامتحانات' };
+        }
         if (firstExamCount || secondExamCount) {
           const published = [];
           if (firstExamCount) published.push('الصف الأول الثانوي');
@@ -10034,11 +10041,11 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     const previousNormalized = normalize(previous);
     if (/^(وال)?(تاني|التاني|الثاني|التانيه|الثانيه)/.test(current) && /(جدول|امتحان|قوائم|فصول)/.test(previousNormalized)) {
       const grade = /(جدول|امتحان)/.test(previousNormalized) ? 'جدول امتحانات' : 'قوائم فصول';
-      return grade + ' الصف الثاني الثانوي ' + question;
+      return grade + ' الصف الثاني الثانوي متاح؟';
     }
     if (/^(وال)?(اول|الاول|الاولى|اولى)/.test(current) && /(جدول|امتحان|قوائم|فصول)/.test(previousNormalized)) {
       const grade = /(جدول|امتحان)/.test(previousNormalized) ? 'جدول امتحانات' : 'قوائم فصول';
-      return grade + ' الصف الأول الثانوي ' + question;
+      return grade + ' الصف الأول الثانوي متاح؟';
     }
     return previous + '، ' + question;
   }
@@ -10115,8 +10122,12 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
         }, 250);
         return;
       }
+      if (previousResult.serviceId) {
+        openChatbotSection('important-services', 'الروابط والخدمات الإلكترونية', 'important-service-' + previousResult.serviceId);
+        return;
+      }
       if (previousResult.tab) {
-        openChatbotSection(previousResult.tab, previousResult.label || 'القسم المرتبط بالسؤال');
+        openChatbotSection(previousResult.tab, previousResult.label || 'القسم المرتبط بالسؤال', previousResult.scrollTarget || '');
         return;
       }
     }
@@ -10215,7 +10226,8 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
 
   function addSearchAnswer(result) {
     lastChatbotResult = {
-      tab: result.tab || '', label: result.label || '',
+      tab: result.tab || '', label: result.label || '', serviceId: result.serviceId || '',
+      scrollTarget: result.scrollTarget || '',
       albums: Array.isArray(result.albums) ? result.albums.slice() : [],
       images: Array.isArray(result.images) ? result.images.slice() : [],
       videos: Array.isArray(result.videos) ? result.videos.slice() : []
