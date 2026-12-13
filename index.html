@@ -11443,6 +11443,15 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       add(el.getAttribute('data-search-text')||el.getAttribute('data-search-title')||directText||el.textContent,el,section,
         el.matches('h1,h2,h3,h4,h5,h6')?'عنوان':'نص');
     });
+    // فهرسة نموذج التواصل كهدف مستقل دون فهرسة حقول الإدخال أو قيمها.
+    const contactForm=root.querySelector('#schoolContactFormPreview');
+    if(contactForm){
+      const formLabels=Array.from(contactForm.querySelectorAll('label'))
+        .map(label=>label.textContent||'').join(' ');
+      const formHeading=document.getElementById('home-contact-heading')?.textContent||'';
+      add([formHeading,formLabels,'نموذج التواصل مع المدرسة فورم استمارة تواصل إرسال رسالة استفسار ملاحظة'].join(' '),
+        contactForm,sectionFor(contactForm),'نموذج');
+    }
     root.querySelectorAll('img').forEach(el=>{
       if(el.closest('#site-menu-panel'))return;
       const figure=el.closest('figure');
