@@ -11389,10 +11389,39 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   const results=document.getElementById('site-menu-search-results');
   if(!toggle||!panel||!backdrop||!input||!results)return;
   const normalize=value=>String(value||'').toLowerCase()
-    .replace(/[\u064B-\u065F\u0670\u0640]/g,'')
+    .replace(/[\\u064B-\\u065F\\u0670\\u0640]/g,'')
     .replace(/[أإآٱ]/g,'ا').replace(/[ىي]/g,'ي').replace(/ة/g,'ه')
     .replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
-    .replace(/[^\p{L}\p{N}\s]/gu,' ').replace(/\s+/g,' ').trim();
+    .replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+    .replace(/ـ/g,'').replace(/[^\\p{L}\\p{N}\\s]/gu,' ').replace(/\\s+/g,' ').trim();
+  // مرادفات شائعة في سياق المدرسة؛ توسّع البحث دون تغيير النصوص المعروضة.
+  const synonymGroups=[
+    ['امتحان','امتحانات','اختبار','اختبارات','جدول','جداول','لجنه','لجان'],
+    ['نتيجه','نتائج','درجات','الدرجات','كشف','كشوف','شهاده','شهادات'],
+    ['طالب','طلاب','تلميذ','تلاميذ','طلبه','الطلبه','الطالب'],
+    ['اول','اولي','الاول','الاولى','اولى','الصف الاول','الصف الاول الثانوي'],
+    ['ثاني','ثانيه','الثاني','الثانيه','تاني','تانيه','الصف الثاني','الصف الثاني الثانوي'],
+    ['تابلت','التابلت','جهاز','اجهزه','اجهزة','تعليم الكتروني','الكتروني','تكنولوجي','التطوير التكنولوجي'],
+    ['كود','اكواد','code','رقم الجلوس','جلوس','رقم الطالب'],
+    ['صوره','صور','صور','معرض','البوم','البومات','نشاط','انشطه','انشطة'],
+    ['خدمه','خدمات','رابط','روابط','منصه','منصة','موقع','الكتروني'],
+    ['مدرسه','المدرسه','مدرسة','المدرسة','عنوان','مكان','موقع المدرسة','خريطه','الخريطه'],
+    ['تواصل','اتصال','اتصل','رساله','رسائل','شكوي','شكوى'],
+    ['اوائل','متفوقين','المتفوقين','تكريم','المكرمين']
+  ];
+  const synonymMap=new Map();
+  synonymGroups.forEach(group=>group.forEach(word=>{
+    const key=normalize(word);if(!key)return;
+    synonymMap.set(key,new Set(group.map(normalize).filter(Boolean)));
+  }));
+  const expandWord=word=>Array.from(synonymMap.get(word)||[word]);
+  const editDistanceAtMostOne=(a,b)=>{
+    if(a===b)return true;if(Math.abs(a.length-b.length)>1||Math.min(a.length,b.length)<4)return false;
+    let i=0,j=0,edits=0;
+    while(i<a.length&&j<b.length){if(a[i]===b[j]){i++;j++;continue;}if(++edits>1)return false;
+      if(a.length>b.length)i++;else if(b.length>a.length)j++;else{i++;j++;}}
+    return edits+(i<a.length||j<b.length?1:0)<=1;
+  };
   const open=()=>{panel.inert=false;panel.classList.add('is-open');backdrop.classList.add('is-open');panel.setAttribute('aria-hidden','false');toggle.setAttribute('aria-expanded','true');document.body.style.overflow='hidden';input.focus();};
   const shut=()=>{toggle.focus();panel.classList.remove('is-open');backdrop.classList.remove('is-open');panel.setAttribute('aria-hidden','true');panel.inert=true;toggle.setAttribute('aria-expanded','false');document.body.style.overflow='';};
   toggle.addEventListener('click',open);close.addEventListener('click',shut);backdrop.addEventListener('click',shut);
@@ -11493,8 +11522,27 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     if(!query){results.classList.add('hidden');return;}
     if(!searchIndex.length)searchIndex=buildIndex();
     const words=query.split(' ').filter(Boolean);
-    const matches=searchIndex.map(item=>({item,score:words.filter(word=>normalize(item.text).includes(word)).length}))
-      .filter(x=>x.score===words.length).sort((a,b)=>b.score-a.score||a.item.text.length-b.item.text.length).slice(0,12);
+    const matches=searchIndex.map(item=>{
+      const haystack=normalize(item.text);
+      const tokens=haystack.split(' ').filter(Boolean);
+      let score=0,matched=0;
+      words.forEach(word=>{
+        const variants=expandWord(word);
+        let best=0;
+        for(const variant of variants){
+          if(!variant)continue;
+          if(haystack.includes(variant))best=Math.max(best,variant===word?4:3);
+          else if(tokens.some(token=>token.startsWith(variant)))best=Math.max(best,2);
+          else if(variant.length>=4&&tokens.some(token=>editDistanceAtMostOne(token,variant)))best=Math.max(best,1);
+        }
+        if(best){matched++;score+=best;}
+      });
+      // لا نشترط وجود كل كلمات العبارة داخل عنصر واحد؛ نرتب النتائج بحسب قوة التقارب.
+      const coverage=words.length?matched/words.length:0;
+      return {item,score,coverage,matched};
+    }).filter(x=>x.matched>0&&(words.length===1||x.coverage>=0.5))
+      .sort((a,b)=>b.coverage-a.coverage||b.score-a.score||a.item.text.length-b.item.text.length)
+      .slice(0,15);
     results.classList.remove('hidden');
     if(!matches.length){const empty=document.createElement('p');empty.className='bg-white p-4 text-sm text-slate-600';empty.textContent='لم يتم العثور على نتائج مطابقة. جرّب كلمة أخرى.';results.appendChild(empty);return;}
     matches.forEach(({item})=>{
