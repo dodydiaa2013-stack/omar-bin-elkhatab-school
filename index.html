@@ -11485,8 +11485,12 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     }
     if(typeof importantServicesState!=='undefined'&&Array.isArray(importantServicesState.items)){
       importantServicesState.items.filter(item=>item&&item.visible===true).forEach(item=>{
-        add([item.title,item.description,item.keywords].filter(Boolean).join(' '),null,
-          document.getElementById('content-important-services'),'خدمة',{serviceId:String(item.id)});
+        const formBaseTerms=item.category==='forms'?' فورم نموذج نماذج استمارة استمارات':'';
+        const formSpecificTerms=item.category==='forms'&&/استبيان/i.test([item.title,item.description,item.keywords].join(' '))
+          ?' فورم استبياني استبيان استبيانات':'';
+        add([item.title,item.description,item.keywords,formBaseTerms,formSpecificTerms].filter(Boolean).join(' '),null,
+          document.getElementById('content-important-services'),item.category==='forms'?'نموذج إلكتروني':'خدمة',
+          {serviceId:String(item.id)});
       });
     }
     const notices=window.__schoolChatbotPublicNotifications;
@@ -11521,7 +11525,18 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
           shut();if(typeof window.switchTab==='function')window.switchTab('alerts',{focus:false,scroll:false});
           window.setTimeout(()=>{if(typeof window.openPhotoAlbumCategory==='function')window.openPhotoAlbumCategory(item.categoryId);},100);return;
         }
-        if(item.serviceId){go('important-services','important-service-'+item.serviceId);return;}
+        if(item.serviceId){
+          const service=typeof importantServicesState!=='undefined'&&Array.isArray(importantServicesState.items)
+            ?importantServicesState.items.find(entry=>entry&&String(entry.id)===String(item.serviceId)&&entry.visible===true):null;
+          if(!service){go('important-services','important-service-'+item.serviceId);return;}
+          if(typeof window.switchTab==='function')window.switchTab('important-services',{focus:false,scroll:false});
+          shut();
+          window.setTimeout(()=>{
+            if(typeof window.setImportantServicesCategory==='function')window.setImportantServicesCategory(service.category);
+            window.setTimeout(()=>go('important-services','important-service-'+item.serviceId),80);
+          },100);
+          return;
+        }
         const target=item.element;
         const tab=item.tab&&document.getElementById('content-'+item.tab)?item.tab:'home';
         go(tab,ensureTargetId(target));
