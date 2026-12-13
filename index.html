@@ -11443,7 +11443,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       formsTab,document.getElementById('content-important-services'),'تصنيف خدمات',{serviceCategory:'forms'});
     const textNodes=root.querySelectorAll('h1,h2,h3,h4,h5,h6,p,li,a,button,strong,span,label,td,th,dt,dd,summary,figcaption,[data-search-text],[data-search-title]');
     textNodes.forEach(el=>{
-      if(el.closest('#site-menu-panel,script,style,form'))return;
+      if(el.closest('#site-menu-panel,script,style,form,#importantServicesFormsTab'))return;
       const section=sectionFor(el);
       const directText=Array.from(el.childNodes||[]).filter(node=>node.nodeType===3).map(node=>node.textContent||'').join(' ');
       add(el.getAttribute('data-search-text')||el.getAttribute('data-search-title')||directText||el.textContent,el,section,
@@ -11511,7 +11511,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     results.replaceChildren();
     if(!query){results.classList.add('hidden');return;}
     if(!searchIndex.length)searchIndex=buildIndex();
-    const words=query.split(' ').filter(Boolean).map(word=>word==='فور'?'فورم':word);
+    const words=query.split(' ').filter(Boolean);
     const matches=searchIndex.map(item=>({item,score:words.filter(word=>normalize(item.text).includes(word)).length}))
       .filter(x=>x.score===words.length).sort((a,b)=>b.score-a.score||a.item.text.length-b.item.text.length).slice(0,12);
     results.classList.remove('hidden');
@@ -11560,9 +11560,12 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       results.appendChild(button);
     });
   }
+  let servicesLoadRequestedForSearch=false;
   input.addEventListener('input',()=>{
     const query=normalize(input.value);
-    if(/نموذج|نماذج|فورم?|استمارة|استبيان/.test(query)&&!importantServicesLoaded&&typeof loadImportantServices==='function'){
+    // البحث العام يشمل الخدمات والنماذج المنشورة حتى لو لم يفتح الزائر قسمها بعد.
+    if(query&&!importantServicesLoaded&&!servicesLoadRequestedForSearch&&typeof loadImportantServices==='function'){
+      servicesLoadRequestedForSearch=true;
       loadImportantServices(false);
     }
     showMatches();
