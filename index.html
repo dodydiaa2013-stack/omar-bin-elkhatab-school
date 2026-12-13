@@ -488,9 +488,12 @@
                         <span id="siteNotificationsCount" aria-live="polite" style="display:none;position:absolute;top:-3px;right:-5px;min-width:18px;height:18px;padding:0 4px;border-radius:999px;background:#dc2626;color:#fff;border:1.5px solid #0B132B;font:700 10px/15px Arial,sans-serif;text-align:center"></span>
                     </summary>
                     <div dir="rtl" style="position:absolute;left:0;top:100%;margin-top:12px;width:340px;max-width:calc(100vw - 2rem);max-height:min(70vh,520px);display:flex;flex-direction:column;background:#fff;color:#172033;border:1px solid #dbe2ea;border-radius:14px;overflow:hidden;box-shadow:0 16px 40px rgba(0,0,0,.24);z-index:9999;font-family:Arial,sans-serif">
-                        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:#0B132B;color:#fff;padding:14px 15px">
-                            <strong style="font-size:16px;line-height:1.5;font-weight:800">الإشعارات</strong>
-                            <span id="siteNotificationsHeaderCount" style="white-space:nowrap;border-radius:999px;background:#F4C542;color:#172033;padding:5px 10px;font-size:12px;font-weight:800">جارٍ التحميل...</span>
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:#0B132B;color:#fff;padding:10px 12px">
+                            <strong style="font-size:15px;line-height:1.5;font-weight:800">الإشعارات</strong>
+                            <div style="display:flex;align-items:center;gap:8px">
+                                <span id="siteNotificationsHeaderCount" style="white-space:nowrap;border-radius:999px;background:#F4C542;color:#172033;padding:4px 9px;font-size:11px;font-weight:800">جارٍ التحميل...</span>
+                                <button id="siteNotificationsClose" type="button" aria-label="إغلاق الإشعارات" title="إغلاق" style="display:flex;align-items:center;justify-content:center;width:30px;height:30px;border:1px solid rgba(255,255,255,.35);border-radius:8px;background:rgba(255,255,255,.12);color:#fff;font:700 22px/1 Arial,sans-serif;cursor:pointer">×</button>
+                            </div>
                         </div>
                         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:9px 12px;background:#f8fafc;border-bottom:1px solid #e8edf2">
                             <span id="siteNotificationsStatus" role="status" aria-live="polite" style="font-size:11px;color:#64748b">آخر الإشعارات المنشورة</span>
@@ -508,12 +511,14 @@
                         #siteNotificationsPreview[open] > div {
                             position: fixed !important;
                             top: calc(env(safe-area-inset-top, 0px) + 68px) !important;
-                            left: 10px !important;
-                            right: 10px !important;
-                            width: auto !important;
+                            right: 12px !important;
+                            left: auto !important;
+                            width: min(360px, calc(100vw - 24px)) !important;
                             max-width: none !important;
-                            max-height: calc(100vh - 80px) !important;
-                            max-height: calc(100dvh - 80px) !important;
+                            height: min(58vh, 430px) !important;
+                            height: min(58dvh, 430px) !important;
+                            max-height: calc(100vh - 88px) !important;
+                            max-height: calc(100dvh - 88px) !important;
                             z-index: 10000 !important;
                         }
                         #siteNotificationsList {
@@ -535,6 +540,9 @@
                     const badge=document.getElementById('siteNotificationsCount');
                     const header=document.getElementById('siteNotificationsHeaderCount');
                     const status=document.getElementById('siteNotificationsStatus');
+                    const closeButton=document.getElementById('siteNotificationsClose');
+                    if(closeButton) closeButton.addEventListener('click',()=>{root.open=false;});
+                    root.addEventListener('keydown',event=>{if(event.key==='Escape')root.open=false;});
                     const markAll=document.getElementById('siteNotificationsMarkAll');
                     const deleteAll=document.getElementById('siteNotificationsDeleteAll');
                     const allowedTabs=new Set(['home','results','leaders','tablet','schedules','exam-schedules','alerts','student-queries','important-services']);
