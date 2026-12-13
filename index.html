@@ -3775,9 +3775,11 @@ window.addEventListener('DOMContentLoaded', () => {
                     importantServicesLoaded = true;
                     if (status) status.textContent = 'تم تحميل الخدمات المنشورة.';
                     renderImportantServices_();
+                    window.dispatchEvent(new CustomEvent('school:services-updated'));
                     if (hasDualAdminAuthorization()) loadImportantServicesAdmin_();
                 } else {
                     importantServicesLoaded = false;
+                    window.dispatchEvent(new CustomEvent('school:services-updated'));
                     if (status) status.textContent = (data && data.message) || 'تعذر تحميل الخدمات من الخادم.';
                     if (status) status.className='rounded-xl bg-amber-50 border border-amber-200 p-3 text-xs text-amber-900';
                     const publicList = document.getElementById('importantServicesList');
@@ -11435,9 +11437,13 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       items.push({text,tab,element:el||section,sectionName:sectionLabel(section),kind,...extra});
     };
     const sectionFor=el=>el.closest('.tab-content,[data-search-section]');
+    // نتيجة مستقلة لتبويب النماذج، حتى قبل تحميل بيانات الخدمات من الخادم.
+    const formsTab=document.getElementById('importantServicesFormsTab');
+    if(formsTab)add('نماذج إلكترونية النماذج الإلكترونية فورم فورم استبياني نموذج نماذج استمارة استمارات',
+      formsTab,document.getElementById('content-important-services'),'تصنيف خدمات',{serviceCategory:'forms'});
     const textNodes=root.querySelectorAll('h1,h2,h3,h4,h5,h6,p,li,a,button,strong,span,label,td,th,dt,dd,summary,figcaption,[data-search-text],[data-search-title]');
     textNodes.forEach(el=>{
-      if(el.closest('#site-menu-panel,script,style,form'))return;
+      if(el.closest('#site-menu-panel,script,style,form,#importantServicesFormsTab'))return;
       const section=sectionFor(el);
       const directText=Array.from(el.childNodes||[]).filter(node=>node.nodeType===3).map(node=>node.textContent||'').join(' ');
       add(el.getAttribute('data-search-text')||el.getAttribute('data-search-title')||directText||el.textContent,el,section,
@@ -11507,7 +11513,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     if(!searchIndex.length)searchIndex=buildIndex();
     const words=query.split(' ').filter(Boolean);
     const matches=searchIndex.map(item=>({item,score:words.filter(word=>normalize(item.text).includes(word)).length}))
-      .filter(x=>x.score===words.length).sort((a,b)=>b.score-a.score||a.item.text.length-b.item.text.length).slice(0,12);
+      .filter(x=>x.score===words.length).sort((a,b)=>b.score-a.score||a.item.text.length-b.item.text.length);
     results.classList.remove('hidden');
     if(!matches.length){const empty=document.createElement('p');empty.className='bg-white p-4 text-sm text-slate-600';empty.textContent='لم يتم العثور على نتائج مطابقة. جرّب كلمة أخرى.';results.appendChild(empty);return;}
     matches.forEach(({item})=>{
@@ -11524,6 +11530,16 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         if(item.categoryId){
           shut();if(typeof window.switchTab==='function')window.switchTab('alerts',{focus:false,scroll:false});
           window.setTimeout(()=>{if(typeof window.openPhotoAlbumCategory==='function')window.openPhotoAlbumCategory(item.categoryId);},100);return;
+        }
+        if(item.serviceCategory){
+          if(typeof window.switchTab==='function')window.switchTab('important-services',{focus:false,scroll:false});
+          shut();
+          window.setTimeout(()=>{
+            if(typeof window.setImportantServicesCategory==='function')window.setImportantServicesCategory(item.serviceCategory);
+            const target=document.getElementById('importantServicesList');
+            if(target)target.scrollIntoView({behavior:'smooth',block:'start'});
+          },100);
+          return;
         }
         if(item.serviceId){
           const service=typeof importantServicesState!=='undefined'&&Array.isArray(importantServicesState.items)
@@ -11544,7 +11560,16 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       results.appendChild(button);
     });
   }
-  input.addEventListener('input',showMatches);
+  let servicesLoadRequestedForSearch=false;
+  input.addEventListener('input',()=>{
+    const query=normalize(input.value);
+    // البحث العام يشمل الخدمات والنماذج المنشورة حتى لو لم يفتح الزائر قسمها بعد.
+    if(query&&!importantServicesLoaded&&!servicesLoadRequestedForSearch&&typeof loadImportantServices==='function'){
+      servicesLoadRequestedForSearch=true;
+      loadImportantServices(false);
+    }
+    showMatches();
+  });
   input.addEventListener('focus',()=>{if(!searchIndex.length)searchIndex=buildIndex();});
   input.addEventListener('keydown',e=>{if(e.key==='Enter'){const first=results.querySelector('button');if(first)first.click();}});
   window.addEventListener('load',()=>{searchIndex=buildIndex();},{once:true});
