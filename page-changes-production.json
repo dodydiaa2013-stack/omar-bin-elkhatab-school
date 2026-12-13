@@ -271,7 +271,7 @@
     },
     {
       "id": "server-tip-3",
-      "text": "في حالة ظهور خطأ في التحميل، قم بعمل Refresh للصفحة دون إغلاق المتصفح."
+      "text": "في حالة ظهور خطأ في التحميل، قم بعمل إعادة تحميل للصفحة دون إغلاق المتصفح."
     },
     {
       "id": "server-tip-4",
@@ -315,7 +315,7 @@
     },
     {
       "id": "schedules-title",
-      "text": "قوائم فصول أولى"
+      "text": "قوائم فصول الصف الأول الثانوي"
     },
     {
       "id": "schedules-description",
@@ -447,7 +447,7 @@
     },
     {
       "id": "second-grade-secondGradeSchedules-title",
-      "text": "قوائم فصول تانية"
+      "text": "قوائم فصول الصف الثاني الثانوي"
     },
     {
       "id": "second-grade-secondGradeSchedules-description",
@@ -582,5 +582,5 @@
       "text": "مواعيد العمل:"
     }
   ],
-  "updatedAt": "2026-12-13T16:26:53.884Z"
+  "updatedAt": "2026-12-13T16:35:45.406Z"
 }
