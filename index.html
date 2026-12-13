@@ -11485,8 +11485,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     }
     if(typeof importantServicesState!=='undefined'&&Array.isArray(importantServicesState.items)){
       importantServicesState.items.filter(item=>item&&item.visible===true).forEach(item=>{
-        const formTerms=item.category==='forms'?' فورم فورم استبياني نموذج نماذج استبيان استبيانات استمارة استمارات':'';
-        add([item.title,item.description,item.keywords,formTerms].filter(Boolean).join(' '),null,
+        const formBaseTerms=item.category==='forms'?' فورم نموذج نماذج استمارة استمارات':'';
+        const formSpecificTerms=item.category==='forms'&&/استبيان/i.test([item.title,item.description,item.keywords].join(' '))
+          ?' فورم استبياني استبيان استبيانات':'';
+        add([item.title,item.description,item.keywords,formBaseTerms,formSpecificTerms].filter(Boolean).join(' '),null,
           document.getElementById('content-important-services'),item.category==='forms'?'نموذج إلكتروني':'خدمة',
           {serviceId:String(item.id)});
       });
