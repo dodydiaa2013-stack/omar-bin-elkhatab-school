@@ -11513,7 +11513,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     if(!searchIndex.length)searchIndex=buildIndex();
     const words=query.split(' ').filter(Boolean);
     const matches=searchIndex.map(item=>({item,score:words.filter(word=>normalize(item.text).includes(word)).length}))
-      .filter(x=>x.score===words.length).sort((a,b)=>b.score-a.score||a.item.text.length-b.item.text.length).slice(0,12);
+      .filter(x=>x.score===words.length).sort((a,b)=>b.score-a.score||a.item.text.length-b.item.text.length);
     results.classList.remove('hidden');
     if(!matches.length){const empty=document.createElement('p');empty.className='bg-white p-4 text-sm text-slate-600';empty.textContent='لم يتم العثور على نتائج مطابقة. جرّب كلمة أخرى.';results.appendChild(empty);return;}
     matches.forEach(({item})=>{
