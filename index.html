@@ -5517,6 +5517,20 @@ function fetchTabletGalleryImages() {
     return sharedRequest;
 }
 
+// صور مصغّرة لبطاقات المعرض فقط؛ يحتفظ العارض برابط 1200px وزر التحميل بالأصل.
+function getTabletGalleryPreviewUrl_(rawUrl) {
+    try {
+        const parsed = new URL(String(rawUrl || ''));
+        if (parsed.hostname === 'drive.google.com' &&
+            parsed.pathname === '/thumbnail' &&
+            parsed.searchParams.has('id')) {
+            parsed.searchParams.set('sz', 'w480');
+            return parsed.href;
+        }
+    } catch (_) {}
+    return rawUrl;
+}
+
 async function renderTabletGallery(imagesOverride) {
     const gallery = document.getElementById('tabletGallery');
     const management = document.getElementById('tabletImageManagement');
@@ -5573,7 +5587,7 @@ async function renderTabletGallery(imagesOverride) {
             });
 
             const img = document.createElement('img');
-            img.src = url;
+            img.src = getTabletGalleryPreviewUrl_(url);
             img.alt = image.name || 'نشرة إرشادية';
             img.loading = 'lazy';
             img.decoding = 'async';
