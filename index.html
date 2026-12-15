@@ -2619,7 +2619,7 @@ window.addEventListener('DOMContentLoaded', () => {
             if (options.updateHistory !== false && window.location.hash !== '#' + tabId) {
                 window.history.pushState({ tabId }, '', '#' + tabId);
             }
-            if (tabId === 'alerts') loadPhotoAlbums(false);
+            if (tabId === 'alerts' && options.loadPhotoAlbums !== false) loadPhotoAlbums(false);
             if (tabId === 'important-services') loadImportantServices(false);
 
 
@@ -9108,7 +9108,7 @@ async function deletePhotoAlbumImage(imageId) {
             // showing the categories/albums grid before the requested viewer opens.
             let album = photoAlbumsCache.find(item => String(item.id) === String(requestedAlbumId));
             if (album) {
-                switchTab('alerts', { updateHistory: false, focus: false, scroll: false });
+                switchTab('alerts', { updateHistory: false, focus: false, scroll: false, loadPhotoAlbums: false });
                 await openPhotoAlbum(album.id);
                 return;
             }
@@ -9119,12 +9119,12 @@ async function deletePhotoAlbumImage(imageId) {
             album = photoAlbumsCache.find(item => String(item.id) === String(requestedAlbumId));
             if (album) {
                 // Switch and open in the same task so the gallery grid is never painted.
-                switchTab('alerts', { updateHistory: false, focus: false, scroll: false });
+                switchTab('alerts', { updateHistory: false, focus: false, scroll: false, loadPhotoAlbums: false });
                 await openPhotoAlbum(album.id);
             } else {
                 const status = document.getElementById('photoAlbumsStatus');
                 if (status) {
-                    switchTab('alerts', { updateHistory: false, focus: false, scroll: false });
+                    switchTab('alerts', { updateHistory: false, focus: false, scroll: false, loadPhotoAlbums: false });
                     status.classList.remove('hidden');
                     status.textContent = 'الألبوم المطلوب غير متاح أو تم حذفه.';
                 }
