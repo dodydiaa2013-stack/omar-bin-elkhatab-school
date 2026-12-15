@@ -131,6 +131,111 @@ function deletePhotoAlbumCategory(p) {
   }
 }
 
+// قائمة خفيفة لبطاقات المعرض: بيانات الألبوم والغلاف والأعداد فقط.
+function getPhotoAlbumsSummary_() {
+  const root = getPhotoAlbumsFolder();
+  const topFolders = root.getFolders();
+  const albums = [];
+
+  function appendAlbumSummary_(folder, category) {
+    const metadata = getPhotoAlbumMetadata(folder);
+    const files = folder.getFiles();
+    let imageCount = 0;
+    let videoCount = 0;
+
+    while (files.hasNext()) {
+      const file = files.next();
+      const mime = String(file.getMimeType() || "").toLowerCase();
+      const id = file.getId();
+      if (isImageMimeType(mime)) {
+        if (id !== metadata.coverFileId) imageCount++;
+      } else if (mime === "video/mp4") {
+        videoCount++;
+      }
+    }
+
+    albums.push({
+      id: folder.getId(),
+      title: metadata.title,
+      description: metadata.description,
+      categoryId: category ? category.id : "legacy",
+      categoryTitle: category ? category.title : "ألبومات سابقة",
+      coverFileId: metadata.coverFileId || "",
+      coverUrl: metadata.coverFileId ? getImageUrl(metadata.coverFileId) : "",
+      imageCount: imageCount,
+      videoCount: videoCount,
+      updatedAt: metadata.updatedAt
+    });
+  }
+
+  while (topFolders.hasNext()) {
+    const folder = topFolders.next();
+    const category = getPhotoAlbumCategoryMetadata_(folder);
+    if (category) {
+      const children = folder.getFolders();
+      while (children.hasNext()) appendAlbumSummary_(children.next(), category);
+    } else {
+      appendAlbumSummary_(folder, null);
+    }
+  }
+
+  return applySavedPhotoContentOrder_(albums, "albums", "");
+}
+
+// تحميل محتويات ألبوم واحد فقط بعد التحقق من انتمائه إلى معرض المدرسة.
+function getPhotoAlbumById_(albumId) {
+  const folder = getPhotoAlbumFolder(albumId);
+  const metadata = getPhotoAlbumMetadata(folder);
+  const root = getPhotoAlbumsFolder();
+  const parents = folder.getParents();
+  const parent = parents.hasNext() ? parents.next() : null;
+  const category = parent && parent.getId() !== root.getId()
+    ? getPhotoAlbumCategoryMetadata_(parent)
+    : null;
+  const files = folder.getFiles();
+  const images = [];
+  const media = [];
+  let coverUrl = "";
+
+  while (files.hasNext()) {
+    const file = files.next();
+    const mime = String(file.getMimeType() || "").toLowerCase();
+    const id = file.getId();
+    if (isImageMimeType(mime)) {
+      if (id === metadata.coverFileId) {
+        coverUrl = getImageUrl(id);
+        continue;
+      }
+      const image = { id: id, name: file.getName(), url: getImageUrl(id) };
+      images.push(image);
+      media.push({ type: "image", id: id, name: file.getName(), url: image.url });
+    } else if (mime === "video/mp4") {
+      media.push({ type: "video", id: id, driveFileId: id, name: file.getName() });
+    }
+  }
+
+  const orderedImages = applySavedPhotoContentOrder_(images, "albumImages", folder.getId());
+  const imageById = new Map(orderedImages.map(function(item) { return [String(item.id), item]; }));
+  const orderedMedia = media.filter(function(item) {
+    return item.type === "video" || imageById.has(String(item.id));
+  });
+
+  return {
+    id: folder.getId(),
+    title: metadata.title,
+    description: metadata.description,
+    categoryId: category ? category.id : "legacy",
+    categoryTitle: category ? category.title : "ألبومات سابقة",
+    coverFileId: metadata.coverFileId || "",
+    coverUrl: coverUrl || (metadata.coverFileId ? getImageUrl(metadata.coverFileId) : ""),
+    imageCount: orderedImages.length,
+    videoCount: media.filter(function(item) { return item.type === "video"; }).length,
+    images: orderedImages,
+    media: orderedMedia,
+    updatedAt: metadata.updatedAt
+  };
+}
+
 function getPhotoAlbums() {
   const root = getPhotoAlbumsFolder();
   const topFolders = root.getFolders();
@@ -1770,6 +1875,28 @@ function doGet(e) {
       { success: true, categories: getPhotoAlbumCategories() },
       p.callback
     );
+  }
+
+  if (action === "photoAlbumsSummary") {
+    try {
+      return outputWithCallback(
+        { success: true, albums: getPhotoAlbumsSummary_() },
+        p.callback
+      );
+    } catch (error) {
+      return outputWithCallback({ success: false, message: error.message || "تعذر تحميل قائمة الألبومات." }, p.callback);
+    }
+  }
+
+  if (action === "photoAlbum") {
+    try {
+      return outputWithCallback(
+        { success: true, album: getPhotoAlbumById_(p.albumId) },
+        p.callback
+      );
+    } catch (error) {
+      return outputWithCallback({ success: false, message: error.message || "تعذر تحميل الألبوم." }, p.callback);
+    }
   }
 
   if (action === "photoAlbums") {
