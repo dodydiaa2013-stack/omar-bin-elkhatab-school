@@ -8551,7 +8551,10 @@ async function deletePhotoAlbumImage(imageId) {
             const params = new URLSearchParams(window.location.search);
             const albumId = params.get('album');
             const categoryId = params.get('category');
-            if (!albumId && !categoryId) return;
+            if (!albumId && !categoryId) {
+                showPhotoAlbumCategories({ updateHistory: false });
+                return;
+            }
             if (!photoAlbumsFreshFetched && !photoAlbumsCache.length) {
                 await loadPhotoAlbums(false);
             }
@@ -8570,6 +8573,7 @@ async function deletePhotoAlbumImage(imageId) {
         function showPhotoAlbumCategories(options={}) {
             currentPhotoAlbumCategoryId=null;
             if(options.updateHistory!==false) updatePhotoAlbumRoute({replace:!!options.replace});
+            document.getElementById('photoAlbumViewer')?.classList.add('hidden');
             document.getElementById('photoAlbumCategoriesPanel')?.classList.remove('hidden');
             document.getElementById('photoAlbumsNavigation')?.classList.add('hidden');
             document.getElementById('photoAlbumsGrid')?.classList.add('hidden');
@@ -8579,6 +8583,7 @@ async function deletePhotoAlbumImage(imageId) {
         function openPhotoAlbumCategory(id, options={}) {
             currentPhotoAlbumCategoryId=String(id);
             if(options.updateHistory!==false) updatePhotoAlbumRoute({categoryId:id});
+            document.getElementById('photoAlbumViewer')?.classList.add('hidden');
             document.getElementById('photoAlbumCategoriesPanel')?.classList.add('hidden');
             document.getElementById('photoAlbumsNavigation')?.classList.remove('hidden');
             document.getElementById('photoAlbumsGrid')?.classList.remove('hidden');
