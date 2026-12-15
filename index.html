@@ -2543,6 +2543,8 @@ window.addEventListener('DOMContentLoaded', () => {
         const modal = document.getElementById('adminModal');
         if (modal) openAccessibleModal(modal, '#adminPasswordInput', toggleAdminModal);
     }
+    // Restore a directly shared album after the existing album snapshot finishes loading.
+    restorePhotoAlbumFromUrl();
 });
 
 
@@ -9065,8 +9067,113 @@ async function deletePhotoAlbumImage(imageId) {
                 endImageOperation(key);
             }
         }
-        async function openPhotoAlbum(id){let a=photoAlbumsCache.find(x=>String(x.id)===String(id));if(!a)return;const requestId=++photoAlbumOpenRequestId,requestedId=String(id);currentPhotoAlbumId=a.id;const viewer=document.getElementById('photoAlbumViewer'),grid=document.getElementById('photoAlbumImagesGrid');viewer.classList.remove('hidden');document.getElementById('photoAlbumsGrid').classList.add('hidden');document.getElementById('photoAlbumCategoriesPanel')?.classList.add('hidden');document.getElementById('photoAlbumsNavigation')?.classList.add('hidden');document.getElementById('photoAlbumsStatus').classList.add('hidden');document.getElementById('photoAlbumActions').classList.toggle('hidden',!hasDualAdminAuthorization());document.getElementById('albumImagesManagement')?.classList.toggle('hidden',!hasDualAdminAuthorization());if(!Array.isArray(a.images)&&!Array.isArray(a.media)){grid.innerHTML='<p class="col-span-full py-8 text-center text-slate-500">جارٍ تحميل محتويات الألبوم...</p>';try{const fresh=await fetchPhotoAlbumsSnapshot();if(requestId!==photoAlbumOpenRequestId||String(currentPhotoAlbumId)!==requestedId)return;photoAlbumsCache=fresh;await loadPhotoAlbumCategories();a=photoAlbumsCache.find(x=>String(x.id)===requestedId);if(!a)throw new Error('الألبوم لم يعد موجودًا.');savePhotoAlbumsLocalCache(photoAlbumsCache);}catch(error){if(requestId===photoAlbumOpenRequestId)grid.textContent=error.message||'تعذر تحميل الألبوم.';return;}}if(requestId!==photoAlbumOpenRequestId||String(currentPhotoAlbumId)!==requestedId)return;document.getElementById('photoAlbumViewerTitle').textContent=a.title||'ألبوم الصور';document.getElementById('photoAlbumViewerMeta').textContent=a.description||'';document.getElementById('photoAlbumViewerDescription').hidden=!String(a.description||'').trim();renderPhotoAlbumImages(a);viewer.scrollIntoView({behavior:'smooth',block:'start'});}
-        function closePhotoAlbumViewer(){photoAlbumOpenRequestId++;currentPhotoAlbumId=null;document.getElementById('photoAlbumViewer').classList.add('hidden');document.getElementById('photoAlbumsStatus').classList.remove('hidden');renderPhotoAlbums();}
+        function updatePhotoAlbumShareUrl(albumId) {
+            try {
+                const url = new URL(window.location.href);
+                url.searchParams.set('album', String(albumId));
+                url.hash = 'alerts';
+                window.history.replaceState(
+                    { ...(window.history.state || {}), tabId: 'alerts', albumId: String(albumId) },
+                    '',
+                    url
+                );
+            } catch (error) {
+                console.warn('تعذر تحديث رابط الألبوم:', error);
+            }
+        }
+
+        function clearPhotoAlbumShareUrl() {
+            try {
+                const url = new URL(window.location.href);
+                url.searchParams.delete('album');
+                url.hash = 'alerts';
+                window.history.replaceState(
+                    { ...(window.history.state || {}), tabId: 'alerts' },
+                    '',
+                    url
+                );
+            } catch (error) {
+                console.warn('تعذر إزالة رابط الألبوم:', error);
+            }
+        }
+
+        async function restorePhotoAlbumFromUrl() {
+            const requestedAlbumId = new URLSearchParams(window.location.search).get('album');
+            if (!requestedAlbumId) return;
+
+            switchTab('alerts', { updateHistory: false, focus: false, scroll: false });
+            const albums = await loadPhotoAlbums(false);
+            if (!Array.isArray(albums)) return;
+
+            const album = photoAlbumsCache.find(item => String(item.id) === String(requestedAlbumId));
+            if (album) {
+                await openPhotoAlbum(album.id);
+            } else {
+                const status = document.getElementById('photoAlbumsStatus');
+                if (status) {
+                    status.classList.remove('hidden');
+                    status.textContent = 'الألبوم المطلوب غير متاح أو تم حذفه.';
+                }
+            }
+        }
+
+        async function openPhotoAlbum(id) {
+            let album = photoAlbumsCache.find(item => String(item.id) === String(id));
+            if (!album) return;
+
+            const requestId = ++photoAlbumOpenRequestId;
+            const requestedId = String(id);
+            currentPhotoAlbumId = album.id;
+
+            const viewer = document.getElementById('photoAlbumViewer');
+            const grid = document.getElementById('photoAlbumImagesGrid');
+            viewer.classList.remove('hidden');
+            document.getElementById('photoAlbumsGrid').classList.add('hidden');
+            document.getElementById('photoAlbumCategoriesPanel')?.classList.add('hidden');
+            document.getElementById('photoAlbumsNavigation')?.classList.add('hidden');
+            document.getElementById('photoAlbumsStatus').classList.add('hidden');
+            document.getElementById('photoAlbumActions').classList.toggle('hidden', !hasDualAdminAuthorization());
+            document.getElementById('albumImagesManagement')?.classList.toggle('hidden', !hasDualAdminAuthorization());
+
+            if (!Array.isArray(album.images) && !Array.isArray(album.media)) {
+                grid.innerHTML = '<p class="col-span-full py-8 text-center text-slate-500">جارٍ تحميل محتويات الألبوم...</p>';
+                try {
+                    const fresh = await fetchPhotoAlbumsSnapshot();
+                    if (requestId !== photoAlbumOpenRequestId ||
+                        String(currentPhotoAlbumId) !== requestedId) return;
+
+                    photoAlbumsCache = fresh;
+                    await loadPhotoAlbumCategories();
+                    album = photoAlbumsCache.find(item => String(item.id) === requestedId);
+                    if (!album) throw new Error('الألبوم لم يعد موجودًا.');
+                    savePhotoAlbumsLocalCache(photoAlbumsCache);
+                } catch (error) {
+                    if (requestId === photoAlbumOpenRequestId) {
+                        grid.textContent = error.message || 'تعذر تحميل الألبوم.';
+                    }
+                    return;
+                }
+            }
+
+            if (requestId !== photoAlbumOpenRequestId ||
+                String(currentPhotoAlbumId) !== requestedId) return;
+
+            updatePhotoAlbumShareUrl(album.id);
+            document.getElementById('photoAlbumViewerTitle').textContent = album.title || 'ألبوم الصور';
+            document.getElementById('photoAlbumViewerMeta').textContent = album.description || '';
+            document.getElementById('photoAlbumViewerDescription').hidden =
+                !String(album.description || '').trim();
+            renderPhotoAlbumImages(album);
+            viewer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        function closePhotoAlbumViewer() {
+            photoAlbumOpenRequestId++;
+            currentPhotoAlbumId = null;
+            clearPhotoAlbumShareUrl();
+            document.getElementById('photoAlbumViewer').classList.add('hidden');
+            document.getElementById('photoAlbumsStatus').classList.remove('hidden');
+            renderPhotoAlbums();
+        }
 
 function loadSchoolMap() {
     const mount = document.getElementById('schoolMapMount');
