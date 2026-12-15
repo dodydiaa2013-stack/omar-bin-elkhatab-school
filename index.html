@@ -246,6 +246,32 @@
     </style>
 
 <style>
+    /* رابط الألبوم المشترك يفتح عارض الألبوم مباشرةً دون إظهار واجهة المعرض أثناء التحميل. */
+    html[data-shared-album-loading="true"] #content-alerts > .flex,
+    html[data-shared-album-loading="true"] #content-alerts .bg-white > :not(#photoAlbumViewer),
+    html[data-shared-album-open="true"] #content-alerts > .flex,
+    html[data-shared-album-open="true"] #content-alerts .bg-white > :not(#photoAlbumViewer) {
+        display: none !important;
+    }
+    html[data-shared-album-loading="true"] #photoAlbumViewer,
+    html[data-shared-album-open="true"] #photoAlbumViewer {
+        display: block !important;
+        border-top: 0 !important;
+        padding-top: 0 !important;
+    }
+    html[data-shared-album-loading="true"] #photoAlbumViewer::before {
+        content: "جارٍ فتح الألبوم...";
+        display: block;
+        margin: 1rem 0;
+        padding: 2.5rem 1rem;
+        border: 1px solid #e2e8f0;
+        border-radius: 1rem;
+        background: #f8fafc;
+        color: #334155;
+        text-align: center;
+        font-weight: 700;
+    }
+
     /* ثبّت القسم الحالي قبل تحميل Tailwind حتى لا تظهر الرئيسية أو أقسام أخرى أثناء التحديث. */
     html[data-current-tab] .tab-content { display: none !important; }
 
@@ -288,9 +314,17 @@
         const validTabs = ['home', 'results', 'leaders', 'tablet', 'schedules', 'exam-schedules', 'alerts', 'student-queries', 'important-services'];
         let tabId = 'home';
         try {
-            // احتفظ بالقسم الموجود في رابط الصفحة، حتى عند تحديث الصفحة (Refresh).
-            const requested = decodeURIComponent((window.location.hash || '').replace(/^#/, ''));
-            if (validTabs.includes(requested)) tabId = requested;
+            // رابط الألبوم يحدد المعرض من أول رسم، مع إخفاء واجهته العامة حتى يجهز الألبوم.
+            const params = new URLSearchParams(window.location.search);
+            const sharedAlbumId = params.get('album');
+            if (sharedAlbumId) {
+                tabId = 'alerts';
+                document.documentElement.setAttribute('data-shared-album-loading', 'true');
+            } else {
+                // احتفظ بالقسم الموجود في رابط الصفحة، حتى عند تحديث الصفحة (Refresh).
+                const requested = decodeURIComponent((window.location.hash || '').replace(/^#/, ''));
+                if (validTabs.includes(requested)) tabId = requested;
+            }
         } catch (_) {}
         document.documentElement.setAttribute('data-current-tab', tabId);
     })();
@@ -2527,6 +2561,10 @@ window.addEventListener('DOMContentLoaded', () => {
     const sharedAlbumId = new URLSearchParams(window.location.search).get('album');
     if (sharedAlbumId) {
         switchTab('alerts', { updateHistory: false, focus: false, scroll: false });
+        const viewerTitle = document.getElementById('photoAlbumViewerTitle');
+        const viewerGrid = document.getElementById('photoAlbumImagesGrid');
+        if (viewerTitle) viewerTitle.textContent = 'جارٍ فتح الألبوم...';
+        if (viewerGrid) viewerGrid.innerHTML = '<p class="col-span-full py-8 text-center text-slate-500">جارٍ تحميل صور الألبوم...</p>';
         (async () => {
             try {
                 // انتظر تحميل الألبومات الذي يبدأه switchTab، دون بدء طلب متعارض.
@@ -2551,20 +2589,22 @@ window.addEventListener('DOMContentLoaded', () => {
 
                 if (sharedAlbum) {
                     await openPhotoAlbum(sharedAlbum.id);
-                } else {
-                    const status = document.getElementById('photoAlbumsStatus');
-                    if (status) {
-                        status.classList.remove('hidden');
-                        status.textContent = 'تعذر العثور على الألبوم المطلوب؛ ربما تم حذفه أو لم يعد متاحًا.';
+                    if (String(currentPhotoAlbumId) === String(sharedAlbumId)) {
+                        document.documentElement.removeAttribute('data-shared-album-loading');
+                        document.documentElement.setAttribute('data-shared-album-open', 'true');
                     }
+                } else {
+                    if (viewerTitle) viewerTitle.textContent = 'الألبوم غير متاح';
+                    if (viewerGrid) viewerGrid.textContent = 'تعذر العثور على الألبوم المطلوب؛ ربما تم حذفه أو لم يعد متاحًا.';
+                    document.documentElement.removeAttribute('data-shared-album-loading');
+                    document.documentElement.setAttribute('data-shared-album-open', 'true');
                 }
             } catch (error) {
                 console.error('تعذر فتح الألبوم من رابط المشاركة:', error);
-                const status = document.getElementById('photoAlbumsStatus');
-                if (status) {
-                    status.classList.remove('hidden');
-                    status.textContent = 'تعذر فتح الألبوم الآن. حاول تحديث الصفحة مرة أخرى.';
-                }
+                if (viewerTitle) viewerTitle.textContent = 'تعذر فتح الألبوم';
+                if (viewerGrid) viewerGrid.textContent = error.message || 'تعذر فتح الألبوم الآن. حاول تحديث الصفحة مرة أخرى.';
+                document.documentElement.removeAttribute('data-shared-album-loading');
+                document.documentElement.setAttribute('data-shared-album-open', 'true');
             }
         })();
     }
@@ -9114,7 +9154,7 @@ async function deletePhotoAlbumImage(imageId) {
             }
         }
         async function openPhotoAlbum(id){let a=photoAlbumsCache.find(x=>String(x.id)===String(id));if(!a)return;const requestId=++photoAlbumOpenRequestId,requestedId=String(id);currentPhotoAlbumId=a.id;const viewer=document.getElementById('photoAlbumViewer'),grid=document.getElementById('photoAlbumImagesGrid');viewer.classList.remove('hidden');document.getElementById('photoAlbumsGrid').classList.add('hidden');document.getElementById('photoAlbumCategoriesPanel')?.classList.add('hidden');document.getElementById('photoAlbumsNavigation')?.classList.add('hidden');document.getElementById('photoAlbumsStatus').classList.add('hidden');document.getElementById('photoAlbumActions').classList.toggle('hidden',!hasDualAdminAuthorization());document.getElementById('albumImagesManagement')?.classList.toggle('hidden',!hasDualAdminAuthorization());if(!Array.isArray(a.images)&&!Array.isArray(a.media)){grid.innerHTML='<p class="col-span-full py-8 text-center text-slate-500">جارٍ تحميل محتويات الألبوم...</p>';try{const fresh=await fetchPhotoAlbumsSnapshot();if(requestId!==photoAlbumOpenRequestId||String(currentPhotoAlbumId)!==requestedId)return;photoAlbumsCache=fresh;await loadPhotoAlbumCategories();a=photoAlbumsCache.find(x=>String(x.id)===requestedId);if(!a)throw new Error('الألبوم لم يعد موجودًا.');savePhotoAlbumsLocalCache(photoAlbumsCache);}catch(error){if(requestId===photoAlbumOpenRequestId)grid.textContent=error.message||'تعذر تحميل الألبوم.';return;}}if(requestId!==photoAlbumOpenRequestId||String(currentPhotoAlbumId)!==requestedId)return;document.getElementById('photoAlbumViewerTitle').textContent=a.title||'ألبوم الصور';document.getElementById('photoAlbumViewerMeta').textContent=a.description||'';document.getElementById('photoAlbumViewerDescription').hidden=!String(a.description||'').trim();renderPhotoAlbumImages(a);viewer.scrollIntoView({behavior:'smooth',block:'start'});}
-        function closePhotoAlbumViewer(){photoAlbumOpenRequestId++;currentPhotoAlbumId=null;document.getElementById('photoAlbumViewer').classList.add('hidden');document.getElementById('photoAlbumsStatus').classList.remove('hidden');renderPhotoAlbums();}
+        function closePhotoAlbumViewer(){document.documentElement.removeAttribute('data-shared-album-loading');document.documentElement.removeAttribute('data-shared-album-open');photoAlbumOpenRequestId++;currentPhotoAlbumId=null;document.getElementById('photoAlbumViewer').classList.add('hidden');document.getElementById('photoAlbumsStatus').classList.remove('hidden');renderPhotoAlbums();}
 
         async function shareCurrentPhotoAlbum() {
             if (!currentPhotoAlbumId) return;
