@@ -5276,6 +5276,7 @@ async function loadSecondGradeSchedulesFromDrive() {
 let photoAlbumsSnapshotPromise = null;
 let photoAlbumsSummaryPromise = null;
 const photoAlbumDetailsPromises = new Map();
+const photoAlbumDetailsVersions = new Map();
 let photoAlbumDetailsGeneration = 0;
 
 function fetchPhotoAlbumsSummarySnapshot() {
@@ -5349,10 +5350,15 @@ async function loadPhotoAlbumDetails(albumId, options = {}) {
     if (!album) throw new Error('الألبوم المطلوب غير موجود.');
     if (!options.force && Array.isArray(album.images) && Array.isArray(album.media)) return album;
 
-    // لا تسمح لطلب تفاصيل بدأ قبل تحديث القائمة بأن يكتب بيانات قديمة فوقها.
+    // الطلب الإجباري الجديد يبطل أي طلب أقدم لنفس الألبوم.
+    if (options.force) {
+        photoAlbumDetailsVersions.set(id, (photoAlbumDetailsVersions.get(id) || 0) + 1);
+    }
+    const requestVersion = photoAlbumDetailsVersions.get(id) || 0;
     const generation = photoAlbumDetailsGeneration;
     const details = await fetchPhotoAlbumSnapshot(id, { force: options.force === true });
-    if (generation !== photoAlbumDetailsGeneration) {
+    if (generation !== photoAlbumDetailsGeneration ||
+        requestVersion !== (photoAlbumDetailsVersions.get(id) || 0)) {
         throw new Error('تم تحديث قائمة الألبومات أثناء التحميل. أعد فتح الألبوم.');
     }
     const current = photoAlbumsCache.find(item => String(item.id) === id);
