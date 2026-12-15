@@ -299,7 +299,7 @@ function doGet(e) {
 
   const json = JSON.stringify(payload);
 
-  if (callback && /^[a-zA-Z_$][\\w.$]*$/.test(callback)) {
+  if (callback && /^[a-zA-Z_$][\w.$]*$/.test(callback)) {
 
     return ContentService.createTextOutput(callback + "(" + json + ");").setMimeType(ContentService.MimeType.JAVASCRIPT);
 
