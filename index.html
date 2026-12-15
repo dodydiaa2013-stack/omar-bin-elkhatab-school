@@ -8175,13 +8175,29 @@ async function deleteSecondGradeScheduleImage(cls) {
                     window.dispatchEvent(new CustomEvent('school:albums-updated'));
                     if (!preserveAlbumRoute) renderPhotoAlbums();
 
+                    savePhotoAlbumsLocalCache(albums);
+
+                    // عند فتح رابط ألبوم مباشر، لا ننتظر طلب التصنيفات
+                    // لأنه لا يلزم لعرض صور الألبوم؛ نحدّثه في الخلفية.
+                    if (preserveAlbumRoute) {
+                        photoAlbumsFreshFetched = true;
+                        categoriesPromise.then(categories => {
+                            applyPhotoAlbumCategories(categories);
+                            window.dispatchEvent(new CustomEvent('school:albums-updated'));
+                            savePhotoAlbumCategoriesLocalCache(photoAlbumCategoriesCache);
+                        });
+                        status.textContent = albums.length
+                            ? 'جارٍ عرض الألبوم المطلوب...'
+                            : 'لا توجد ألبومات متاحة.';
+                        return albums;
+                    }
+
                     const categories = await categoriesPromise;
                     applyPhotoAlbumCategories(categories);
                     window.dispatchEvent(new CustomEvent('school:albums-updated'));
-                    savePhotoAlbumsLocalCache(albums);
                     savePhotoAlbumCategoriesLocalCache(photoAlbumCategoriesCache);
                     photoAlbumsFreshFetched = true;
-                    if (!preserveAlbumRoute) renderPhotoAlbums();
+                    renderPhotoAlbums();
                     status.textContent = albums.length
                         ? 'اختر ألبومًا لعرض الصور بداخله.'
                         : 'لا توجد ألبومات حتى الآن. يمكن للمعلم إضافة أول ألبوم.';
