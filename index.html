@@ -428,6 +428,99 @@
         }
     </style>
 
+
+    <style id="tablet-guidance-cards-preview">
+        /* لوحة موحدة مستوحاة مباشرة من ألوان قسم رؤيتنا ورسالتنا وبطاقات الرئيسية */
+        #content-tablet .tablet-guidance-panel {
+            position:relative; isolation:isolate; overflow:hidden;
+            padding:clamp(1.1rem,2.5vw,1.8rem);
+            border-radius:1.5rem;
+            color:#fff;
+            background:linear-gradient(145deg,#102b57 0%,#0b2349 100%);
+            border:1px solid rgba(242,195,76,.32);
+            box-shadow:0 12px 28px rgba(5,20,50,.18);
+        }
+        #content-tablet .tablet-guidance-panel::before {
+            content:""; position:absolute; inset:-5rem auto auto -4rem;
+            width:15rem; height:15rem; border:1px solid rgba(255,211,62,.12);
+            border-radius:50%; box-shadow:0 0 0 1.2rem rgba(255,255,255,.018),0 0 0 2.4rem rgba(255,255,255,.014);
+            z-index:-1; pointer-events:none;
+        }
+        #content-tablet .tablet-guidance-panel-title {
+            display:flex; align-items:center; justify-content:center; gap:.75rem;
+            margin:0 0 1.25rem; padding:0 0 1rem;
+            color:#f5cf68; border-bottom:1px solid rgba(242,195,76,.24);
+            text-align:center; font-size:clamp(1.25rem,2.4vw,1.75rem); font-weight:900;
+        }
+        #content-tablet .tablet-guidance-grid {
+            display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
+            gap:1.15rem; align-items:stretch;
+        }
+        #content-tablet .tablet-guidance-card {
+            position:relative; min-width:0; overflow:hidden;
+            display:flex; flex-direction:column; padding:0 0 1.25rem;
+            color:#fff; border-radius:1.25rem;
+            background:linear-gradient(155deg,#0a4b91 0%,#073777 58%,#052b62 100%);
+            border:1px solid rgba(111,177,244,.48);
+            box-shadow:0 10px 25px rgba(4,19,48,.24);
+            transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease;
+        }
+        #content-tablet .tablet-guidance-card:hover {
+            transform:translateY(-4px); border-color:rgba(255,211,62,.75);
+            box-shadow:0 17px 32px rgba(3,17,43,.3),0 0 20px rgba(48,126,220,.16);
+        }
+        #content-tablet .tablet-guidance-image {
+            width:100%; aspect-ratio:3/2; margin:0 0 1rem;
+            overflow:hidden; background:#071b43;
+            border-bottom:2px solid rgba(245,207,104,.65);
+        }
+        #content-tablet .tablet-guidance-image img {
+            display:block; width:100%; height:100%; object-fit:contain;
+        }
+        #content-tablet .tablet-guidance-heading {
+            display:flex; align-items:center; gap:.8rem;
+            min-height:3.6rem; margin:0 1.2rem 1rem; padding:0 0 .85rem;
+            color:#fff; border-bottom:1px solid rgba(226,238,255,.2);
+            font-size:clamp(1.05rem,2vw,1.25rem); font-weight:900;
+        }
+        #content-tablet .tablet-guidance-heading > i {
+            display:inline-flex; flex:0 0 3rem; width:3rem; height:3rem;
+            align-items:center; justify-content:center; border-radius:1rem;
+            color:#092654!important; background:linear-gradient(145deg,#ffe58a,#f5ad16);
+            border:1px solid rgba(255,255,255,.65);
+            box-shadow:0 7px 16px rgba(0,0,0,.2); font-size:1.3rem!important;
+        }
+        #content-tablet .tablet-guidance-heading h3 { margin:0; line-height:1.65; }
+        #content-tablet .tablet-guidance-list {
+            display:grid; gap:.55rem; margin:0; padding:0 1.2rem;
+            list-style:none;
+        }
+        #content-tablet .tablet-guidance-item {
+            display:flex; align-items:flex-start; gap:.7rem;
+            padding:.48rem .1rem; color:#f2f6fc;
+            border-bottom:1px solid rgba(226,238,255,.12);
+            font-size:.91rem; line-height:1.9;
+        }
+        #content-tablet .tablet-guidance-item:last-child { border-bottom:0; }
+        #content-tablet .tablet-guidance-item::before {
+            content:""; flex:0 0 .55rem; width:.55rem; height:.55rem;
+            margin-top:.7rem; border-radius:50%; background:#ffdc63;
+            box-shadow:0 0 0 4px rgba(242,195,76,.14);
+        }
+        @media(max-width:700px) {
+            #content-tablet .tablet-guidance-panel { padding:1rem; border-radius:1.2rem; }
+            #content-tablet .tablet-guidance-grid { grid-template-columns:1fr; gap:.9rem; }
+            #content-tablet .tablet-guidance-card { border-radius:1.05rem; padding-bottom:1rem; }
+            #content-tablet .tablet-guidance-heading { margin-inline:1rem; font-size:1.02rem; }
+            #content-tablet .tablet-guidance-list { padding-inline:1rem; }
+            #content-tablet .tablet-guidance-item { font-size:.86rem; }
+        }
+        @media(prefers-reduced-motion:reduce) {
+            #content-tablet .tablet-guidance-card { transition:none; }
+            #content-tablet .tablet-guidance-card:hover { transform:none; }
+        }
+    </style>
+
 </head>
 <body class="bg-slate-50 text-slate-800 flex flex-col min-h-screen">
 
@@ -1496,33 +1589,37 @@
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-                    <div class="flex items-center gap-3 text-navy font-bold text-lg border-b border-slate-100 pb-3">
+            <section class="tablet-guidance-panel" aria-label="إرشادات الدعم الفني والسيرفر">
+                <div class="tablet-guidance-grid">
+                <article class="tablet-guidance-card">
+                    <div class="tablet-guidance-image"><img src="./assets/server-network-guidance.webp" alt="رسم توضيحي لتعليمات السيرفر وشبكة المدرسة" width="1536" height="1024" loading="lazy" decoding="async"></div>
+                    <div class="tablet-guidance-heading">
                         <i class="fa-solid fa-server text-gold text-xl"></i>
                         <h3><span data-page-edit-id="server-title">تعليمات السيرفر وشبكة المدرسة</span></h3>
                     </div>
-                    <ul class="space-y-2 text-xs md:text-sm text-slate-700 list-disc list-inside leading-relaxed">
-                        <li><span data-page-edit-id="server-tip-1">تأكد من الاتصال بشبكة المدرسة الداخلية (School-WiFi) داخل اللجان الامتحانية.</span></li>
-                        <li><span data-page-edit-id="server-tip-2">عدم تغيير إعدادات الـ IP أو البروكسي الخاصة بالتابلت تجنباً للانقطاع عن السيرفر.</span></li>
-                        <li><span data-page-edit-id="server-tip-3">في حالة ظهور خطأ في التحميل، قم بعمل إعادة تحميل للصفحة دون إغلاق المتصفح.</span></li>
-                        <li><span data-page-edit-id="server-tip-4">التأكد من تحديث منصة الامتحان لأحدث إصدار معتمد من الوزارة.</span></li>
+                    <ul class="tablet-guidance-list">
+                        <li class="tablet-guidance-item"><span data-page-edit-id="server-tip-1">تأكد من الاتصال بشبكة المدرسة الداخلية (School-WiFi) داخل اللجان الامتحانية.</span></li>
+                        <li class="tablet-guidance-item"><span data-page-edit-id="server-tip-2">عدم تغيير إعدادات الـ IP أو البروكسي الخاصة بالتابلت تجنباً للانقطاع عن السيرفر.</span></li>
+                        <li class="tablet-guidance-item"><span data-page-edit-id="server-tip-3">في حالة ظهور خطأ في التحميل، قم بعمل إعادة تحميل للصفحة دون إغلاق المتصفح.</span></li>
+                        <li class="tablet-guidance-item"><span data-page-edit-id="server-tip-4">التأكد من تحديث منصة الامتحان لأحدث إصدار معتمد من الوزارة.</span></li>
                     </ul>
-                </div>
+                </article>
 
-                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-                    <div class="flex items-center gap-3 text-navy font-bold text-lg border-b border-slate-100 pb-3">
+                <article class="tablet-guidance-card">
+                    <div class="tablet-guidance-image"><img src="./assets/tablet-support-guidance.webp" alt="رسم توضيحي للدعم الفني واستخدام التابلت" width="1536" height="1024" loading="lazy" decoding="async"></div>
+                    <div class="tablet-guidance-heading">
                         <i class="fa-solid fa-shield-halved text-sky-600 text-xl"></i>
                         <h3><span data-page-edit-id="tablet-support-title">الدعم الفني واستخدام التابلت</span></h3>
                     </div>
-                    <ul class="space-y-2 text-xs md:text-sm text-slate-700 list-disc list-inside leading-relaxed">
-                        <li><span data-page-edit-id="tablet-support-tip-1">الحفاظ على الشريحة المدرسية مفعلة وبها رصيد بيانات كافٍ للطوارئ.</span></li>
-                        <li><span data-page-edit-id="tablet-support-tip-2">عدم محاولة الخروج من المنظومة  لعدم تعرض التابلت للخروج من الدعم.</span></li>
-                        <li><span data-page-edit-id="tablet-support-tip-3">مراجعة أ. ضياء يسري وأ. منى سعيد بقسم التطوير فور حدوث أي عطل فني.</span></li>
-                        <li><span data-page-edit-id="tablet-support-tip-4">شحن التابلت بنسبة لا تقل عن 80% قبل الحضور لليوم الدراسي وأداء الامتحانات.</span></li>
+                    <ul class="tablet-guidance-list">
+                        <li class="tablet-guidance-item"><span data-page-edit-id="tablet-support-tip-1">الحفاظ على الشريحة المدرسية مفعلة وبها رصيد بيانات كافٍ للطوارئ.</span></li>
+                        <li class="tablet-guidance-item"><span data-page-edit-id="tablet-support-tip-2">عدم محاولة الخروج من المنظومة  لعدم تعرض التابلت للخروج من الدعم.</span></li>
+                        <li class="tablet-guidance-item"><span data-page-edit-id="tablet-support-tip-3">مراجعة أ. ضياء يسري وأ. منى سعيد بقسم التطوير فور حدوث أي عطل فني.</span></li>
+                        <li class="tablet-guidance-item"><span data-page-edit-id="tablet-support-tip-4">شحن التابلت بنسبة لا تقل عن 80% قبل الحضور لليوم الدراسي وأداء الامتحانات.</span></li>
                     </ul>
+                </article>
                 </div>
-            </div>
+            </section>
 
             <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
                 <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-100 pb-3">
