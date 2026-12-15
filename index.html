@@ -9212,6 +9212,8 @@ async function deletePhotoAlbumImage(imageId) {
             photoAlbumOpenRequestId++;
             currentPhotoAlbumId = null;
             clearPhotoAlbumShareUrl();
+            // انتهى وضع الرابط المباشر؛ أعد إظهار تصنيفات وقوائم المعرض بصورة طبيعية.
+            document.documentElement.removeAttribute('data-direct-photo-album');
             document.getElementById('photoAlbumViewer').classList.add('hidden');
             document.getElementById('photoAlbumsStatus').classList.remove('hidden');
             renderPhotoAlbums();
