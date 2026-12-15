@@ -2262,6 +2262,18 @@
                 };
                 viewer._galleryItems = [];
                 viewer._galleryIndex = 0;
+                viewer._galleryImagePreloads = new Map();
+                viewer._preloadGalleryImage = function (item) {
+                    if (!item || !item.url) return null;
+                    let cached = viewer._galleryImagePreloads.get(item.url);
+                    if (!cached) {
+                        cached = new Image();
+                        cached.decoding = 'async';
+                        viewer._galleryImagePreloads.set(item.url, cached);
+                        cached.src = item.url;
+                    }
+                    return cached;
+                };
                 viewer._setGalleryIndex = function (nextIndex) {
                     const items = viewer._galleryItems || [];
                     if (!items.length) return;
@@ -2272,8 +2284,25 @@
                     image.alt = item.title || 'صورة من ألبوم المدرسة';
                     viewer.querySelector('#schoolImageViewerTitle').textContent = item.title || 'صورة من الألبوم';
                     viewer.querySelector('#schoolImageViewerCounter').textContent = (next + 1) + ' من ' + items.length;
-                    image.src = item.url;
+                    // اعرض النسخة المصغرة فورًا، ثم استبدلها بالنسخة الكبيرة بعد تجهيزها.
+                    image.src = item.previewUrl || item.url;
                     stage.scrollTo({ top: 0, left: 0 });
+                    const fullImage = viewer._preloadGalleryImage(item);
+                    const applyFullImage = () => {
+                        if (viewer._galleryIndex !== next || viewer.classList.contains('hidden')) return;
+                        if (fullImage && fullImage.complete && fullImage.naturalWidth) {
+                            image.src = item.url;
+                        }
+                    };
+                    if (fullImage) {
+                        if (fullImage.complete && fullImage.naturalWidth) applyFullImage();
+                        else fullImage.addEventListener('load', applyFullImage, { once: true });
+                    }
+                    // جهّز الصورة التالية والسابقة قبل ضغط المستخدم على أزرار التقليب.
+                    if (items.length > 1) {
+                        viewer._preloadGalleryImage(items[(next + 1) % items.length]);
+                        viewer._preloadGalleryImage(items[(next - 1 + items.length) % items.length]);
+                    }
                     if (image.complete && image.naturalWidth) viewer._scheduleFit(true);
                 };
                 viewer._stepGallery = function (step) {
@@ -2506,6 +2535,7 @@
             }
             const safeGallery = Array.isArray(galleryItems) ? galleryItems.map(item => ({
                 url: getSafeHttpsUrl(item && item.url),
+                previewUrl: getSafeHttpsUrl(item && item.previewUrl) || getSafeHttpsUrl(item && item.url),
                 title: String(item && item.title || 'صورة من الألبوم')
             })).filter(item => item.url) : [];
             viewer._galleryItems = safeGallery.length > 1 ? safeGallery : [];
@@ -5555,7 +5585,7 @@ async function renderTabletGallery(imagesOverride) {
         const tabletGalleryItems = images.map((item, idx) => {
             const image = typeof item === 'string' ? { url: item } : item;
             const url = getSafeHttpsUrl(image.url || image.imageUrl || image.thumbnailUrl || '');
-            return url ? { url, title: image.name || ('نشرة إرشادية رقم ' + (idx + 1)) } : null;
+            return url ? { url, previewUrl: getTabletGalleryPreviewUrl_(url), title: image.name || ('نشرة إرشادية رقم ' + (idx + 1)) } : null;
         }).filter(Boolean);
 
         images.forEach((item, idx) => {
