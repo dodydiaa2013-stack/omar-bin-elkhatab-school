@@ -2585,15 +2585,23 @@ window.addEventListener('DOMContentLoaded', () => {
             const hasAlbumRoute = params.has('album') || params.has('category');
             const requested = decodeRequestedTab();
             const initialTab = hasAlbumRoute ? 'alerts' : (VALID_TAB_IDS.includes(requested) ? requested : 'home');
-            switchTab(initialTab, { updateHistory: false, focus: false, scroll: false });
-            if (hasAlbumRoute) loadPhotoAlbums(false).then(() => restorePhotoAlbumRoute());
+            switchTab(initialTab, { updateHistory: false, focus: false, scroll: false, skipPhotoAlbumsLoad: hasAlbumRoute });
+            if (hasAlbumRoute) {
+                if (params.has('album')) preparePhotoAlbumRouteLoading();
+                loadPhotoAlbums(false, { preserveAlbumRoute: true }).then(() => restorePhotoAlbumRoute());
+            }
             window.addEventListener('popstate', () => {
                 const routeParams = new URLSearchParams(window.location.search);
-                const routeTab = routeParams.has('album') || routeParams.has('category') ? 'alerts' : decodeRequestedTab();
+                const hasRoute = routeParams.has('album') || routeParams.has('category');
+                const routeTab = hasRoute ? 'alerts' : decodeRequestedTab();
                 const tabId = routeTab;
-                switchTab(VALID_TAB_IDS.includes(tabId) ? tabId : 'home', { updateHistory: false, focus: false, scroll: false });
-                if (tabId === 'alerts') loadPhotoAlbums(false).then(() => restorePhotoAlbumRoute());
-                else showPhotoAlbumCategories({updateHistory:false});
+                switchTab(VALID_TAB_IDS.includes(tabId) ? tabId : 'home', { updateHistory: false, focus: false, scroll: false, skipPhotoAlbumsLoad: hasRoute });
+                if (hasRoute) {
+                    if (routeParams.has('album')) preparePhotoAlbumRouteLoading();
+                    loadPhotoAlbums(false, { preserveAlbumRoute: true }).then(() => restorePhotoAlbumRoute());
+                } else {
+                    showPhotoAlbumCategories({updateHistory:false});
+                }
             });
         }
 
@@ -2622,7 +2630,7 @@ window.addEventListener('DOMContentLoaded', () => {
             if (options.updateHistory !== false && window.location.hash !== '#' + tabId) {
                 window.history.pushState({ tabId }, '', '#' + tabId);
             }
-            if (tabId === 'alerts') loadPhotoAlbums(false);
+            if (tabId === 'alerts' && !options.skipPhotoAlbumsLoad) loadPhotoAlbums(false);
             if (tabId === 'important-services') loadImportantServices(false);
 
 
@@ -8122,7 +8130,8 @@ async function deleteSecondGradeScheduleImage(cls) {
             }
         }
 
-        async function loadPhotoAlbums(force = true) {
+        async function loadPhotoAlbums(force = true, options = {}) {
+            const preserveAlbumRoute = options.preserveAlbumRoute === true;
             const status = document.getElementById('photoAlbumsStatus');
             const grid = document.getElementById('photoAlbumsGrid');
             if (!status || !grid) return;
@@ -8137,7 +8146,7 @@ async function deleteSecondGradeScheduleImage(cls) {
                     applyPhotoAlbumCategories(readPhotoAlbumCategoriesLocalCache());
                     photoAlbumsLoadedOnce = true;
                     window.dispatchEvent(new CustomEvent('school:albums-updated'));
-                    renderPhotoAlbums();
+                    if (!preserveAlbumRoute) renderPhotoAlbums();
                     status.textContent = 'تم عرض آخر نسخة محفوظة؛ جارٍ تحديث الألبومات في الخلفية...';
                 }
             }
@@ -8164,7 +8173,7 @@ async function deleteSecondGradeScheduleImage(cls) {
                     applyPhotoAlbumCategories(readPhotoAlbumCategoriesLocalCache());
                     photoAlbumsLoadedOnce = true;
                     window.dispatchEvent(new CustomEvent('school:albums-updated'));
-                    renderPhotoAlbums();
+                    if (!preserveAlbumRoute) renderPhotoAlbums();
 
                     const categories = await categoriesPromise;
                     applyPhotoAlbumCategories(categories);
@@ -8172,7 +8181,7 @@ async function deleteSecondGradeScheduleImage(cls) {
                     savePhotoAlbumsLocalCache(albums);
                     savePhotoAlbumCategoriesLocalCache(photoAlbumCategoriesCache);
                     photoAlbumsFreshFetched = true;
-                    renderPhotoAlbums();
+                    if (!preserveAlbumRoute) renderPhotoAlbums();
                     status.textContent = albums.length
                         ? 'اختر ألبومًا لعرض الصور بداخله.'
                         : 'لا توجد ألبومات حتى الآن. يمكن للمعلم إضافة أول ألبوم.';
@@ -8184,6 +8193,12 @@ async function deleteSecondGradeScheduleImage(cls) {
                     } else {
                         status.textContent = error.message + ' بعد تفعيل وظائف الألبومات في Apps Script سيظهر المعرض هنا.';
                         grid.innerHTML = '';
+                    }
+                    if (preserveAlbumRoute && new URLSearchParams(window.location.search).has('album')) {
+                        const targetGrid = document.getElementById('photoAlbumImagesGrid');
+                        const targetTitle = document.getElementById('photoAlbumViewerTitle');
+                        if (targetTitle) targetTitle.textContent = 'تعذر تحميل الألبوم';
+                        if (targetGrid) targetGrid.textContent = 'تعذر تحميل بيانات الألبوم. حاول فتح الرابط مرة أخرى.';
                     }
                     return null;
                 }
@@ -8547,6 +8562,23 @@ async function deletePhotoAlbumImage(imageId) {
             window.history[replace ? 'replaceState' : 'pushState'](state, '', url);
         }
 
+        function preparePhotoAlbumRouteLoading() {
+            const viewer = document.getElementById('photoAlbumViewer');
+            const grid = document.getElementById('photoAlbumImagesGrid');
+            document.getElementById('photoAlbumCategoriesPanel')?.classList.add('hidden');
+            document.getElementById('photoAlbumsNavigation')?.classList.add('hidden');
+            document.getElementById('photoAlbumsGrid')?.classList.add('hidden');
+            document.getElementById('photoAlbumsManagement')?.classList.add('hidden');
+            if (viewer) viewer.classList.remove('hidden');
+            const title = document.getElementById('photoAlbumViewerTitle');
+            const meta = document.getElementById('photoAlbumViewerMeta');
+            const description = document.getElementById('photoAlbumViewerDescription');
+            if (title) title.textContent = 'جارٍ فتح الألبوم...';
+            if (meta) meta.textContent = '';
+            if (description) description.hidden = true;
+            if (grid) grid.innerHTML = '<p class="col-span-full py-8 text-center text-slate-500">جارٍ تحميل الألبوم المطلوب...</p>';
+        }
+
         async function restorePhotoAlbumRoute() {
             const params = new URLSearchParams(window.location.search);
             const albumId = params.get('album');
@@ -8555,12 +8587,15 @@ async function deletePhotoAlbumImage(imageId) {
                 showPhotoAlbumCategories({ updateHistory: false });
                 return;
             }
-            if (!photoAlbumsFreshFetched && !photoAlbumsCache.length) {
-                await loadPhotoAlbums(false);
-            }
             if (albumId) {
                 const album = photoAlbumsCache.find(item => String(item.id) === String(albumId));
-                if (!album) return;
+                if (!album) {
+                    const grid = document.getElementById('photoAlbumImagesGrid');
+                    const title = document.getElementById('photoAlbumViewerTitle');
+                    if (title) title.textContent = 'تعذر العثور على الألبوم';
+                    if (grid) grid.textContent = 'قد يكون الألبوم حُذف أو أن الرابط غير صحيح.';
+                    return;
+                }
                 currentPhotoAlbumCategoryId = String(album.categoryId || categoryId || 'legacy');
                 await openPhotoAlbum(albumId, { updateHistory: false });
                 return;
