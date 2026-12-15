@@ -247,10 +247,16 @@
 
 <style>
     /* رابط الألبوم المشترك يفتح عارض الألبوم مباشرةً دون إظهار واجهة المعرض أثناء التحميل. */
-    html[data-shared-album-loading="true"] #content-alerts > .flex,
-    html[data-shared-album-loading="true"] #content-alerts .bg-white > :not(#photoAlbumViewer),
-    html[data-shared-album-open="true"] #content-alerts > .flex,
-    html[data-shared-album-open="true"] #content-alerts .bg-white > :not(#photoAlbumViewer) {
+    html[data-shared-album-loading="true"] #photoAlbumCategoriesPanel,
+    html[data-shared-album-loading="true"] #photoAlbumsNavigation,
+    html[data-shared-album-loading="true"] #photoAlbumsGrid,
+    html[data-shared-album-loading="true"] #photoAlbumsStatus,
+    html[data-shared-album-loading="true"] #photoAlbumsManagement,
+    html[data-shared-album-open="true"] #photoAlbumCategoriesPanel,
+    html[data-shared-album-open="true"] #photoAlbumsNavigation,
+    html[data-shared-album-open="true"] #photoAlbumsGrid,
+    html[data-shared-album-open="true"] #photoAlbumsStatus,
+    html[data-shared-album-open="true"] #photoAlbumsManagement {
         display: none !important;
     }
     html[data-shared-album-loading="true"] #photoAlbumViewer,
@@ -1865,8 +1871,8 @@
                             <button type="button" onclick="document.getElementById('photoAlbumImagesInput').click()" class="rounded-lg bg-emerald-600 text-white px-3 py-2 text-xs font-bold"><i class="fa-solid fa-upload ml-1"></i> إضافة صور</button>
                             <button type="button" onclick="document.getElementById('photoAlbumVideoInput').click()" class="rounded-lg px-3 py-2 text-xs font-bold shadow-sm" style="background:#6d28d9 !important;color:#ffffff !important;border:1px solid #5b21b6;"><i class="fa-solid fa-upload ml-1"></i> رفع فيديو</button>
                             <button type="button" onclick="deleteCurrentPhotoAlbum()" class="rounded-lg bg-red-600 text-white px-3 py-2 text-xs font-bold"><i class="fa-solid fa-trash ml-1"></i> حذف الألبوم</button>
+                            <button type="button" onclick="shareCurrentPhotoAlbum()" class="rounded-lg bg-blue-700 hover:bg-blue-800 text-white px-3 py-2 text-xs font-bold shadow-sm"><i class="fa-solid fa-share-nodes ml-1"></i> مشاركة الألبوم</button>
                         </div>
-                        <button type="button" onclick="shareCurrentPhotoAlbum()" class="rounded-lg bg-blue-700 hover:bg-blue-800 text-white px-4 py-2 text-sm font-bold shadow-sm"><i class="fa-solid fa-share-nodes ml-1"></i> مشاركة الألبوم</button>
                     </div>
                     <input id="photoAlbumImagesInput" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple class="hidden" onchange="uploadPhotoAlbumImages(this)">
                     <input id="photoAlbumVideoInput" type="file" accept="video/mp4" class="hidden" onchange="uploadPhotoAlbumVideo(this)">
@@ -2568,7 +2574,8 @@ window.addEventListener('DOMContentLoaded', () => {
         (async () => {
             try {
                 // انتظر تحميل الألبومات الذي يبدأه switchTab، دون بدء طلب متعارض.
-                await loadPhotoAlbums(false);
+                // اجلب أحدث بيانات الألبومات من المصدر، ولا تعتمد على بطاقة محلية مختصرة.
+                await loadPhotoAlbums(true);
 
                 let sharedAlbum = photoAlbumsCache.find(
                     item => String(item.id) === String(sharedAlbumId)
