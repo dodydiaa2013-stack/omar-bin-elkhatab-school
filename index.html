@@ -1832,6 +1832,7 @@
                             <button type="button" onclick="document.getElementById('photoAlbumVideoInput').click()" class="rounded-lg px-3 py-2 text-xs font-bold shadow-sm" style="background:#6d28d9 !important;color:#ffffff !important;border:1px solid #5b21b6;"><i class="fa-solid fa-upload ml-1"></i> رفع فيديو</button>
                             <button type="button" onclick="deleteCurrentPhotoAlbum()" class="rounded-lg bg-red-600 text-white px-3 py-2 text-xs font-bold"><i class="fa-solid fa-trash ml-1"></i> حذف الألبوم</button>
                         </div>
+                        <button type="button" onclick="shareCurrentPhotoAlbum()" class="rounded-lg bg-blue-700 hover:bg-blue-800 text-white px-4 py-2 text-sm font-bold shadow-sm"><i class="fa-solid fa-share-nodes ml-1"></i> مشاركة الألبوم</button>
                     </div>
                     <input id="photoAlbumImagesInput" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple class="hidden" onchange="uploadPhotoAlbumImages(this)">
                     <input id="photoAlbumVideoInput" type="file" accept="video/mp4" class="hidden" onchange="uploadPhotoAlbumVideo(this)">
@@ -2521,6 +2522,29 @@
 window.addEventListener('DOMContentLoaded', () => {
     initLocalStorage();
     initializeTabNavigation();
+
+    // فتح الألبوم المطلوب مباشرةً عند زيارة رابط المشاركة.
+    const sharedAlbumId = new URLSearchParams(window.location.search).get('album');
+    if (sharedAlbumId) {
+        switchTab('alerts', { updateHistory: false, focus: false, scroll: false });
+        loadPhotoAlbums(true).then(albums => {
+            const sharedAlbum = Array.isArray(albums)
+                ? albums.find(item => String(item.id) === String(sharedAlbumId))
+                : null;
+            if (sharedAlbum) {
+                openPhotoAlbum(sharedAlbum.id);
+            } else {
+                const status = document.getElementById('photoAlbumsStatus');
+                if (status) {
+                    status.classList.remove('hidden');
+                    status.textContent = 'تعذر العثور على الألبوم المطلوب؛ ربما تم حذفه أو لم يعد متاحًا.';
+                }
+            }
+        }).catch(error => {
+            console.error('تعذر فتح الألبوم من رابط المشاركة:', error);
+        });
+    }
+
     // Restore the last known schedule image URLs before the first visible render.
     loadScheduleCachesFromLocal();
     // Photo albums are loaded independently after page initialization.
@@ -9067,6 +9091,33 @@ async function deletePhotoAlbumImage(imageId) {
         }
         async function openPhotoAlbum(id){let a=photoAlbumsCache.find(x=>String(x.id)===String(id));if(!a)return;const requestId=++photoAlbumOpenRequestId,requestedId=String(id);currentPhotoAlbumId=a.id;const viewer=document.getElementById('photoAlbumViewer'),grid=document.getElementById('photoAlbumImagesGrid');viewer.classList.remove('hidden');document.getElementById('photoAlbumsGrid').classList.add('hidden');document.getElementById('photoAlbumCategoriesPanel')?.classList.add('hidden');document.getElementById('photoAlbumsNavigation')?.classList.add('hidden');document.getElementById('photoAlbumsStatus').classList.add('hidden');document.getElementById('photoAlbumActions').classList.toggle('hidden',!hasDualAdminAuthorization());document.getElementById('albumImagesManagement')?.classList.toggle('hidden',!hasDualAdminAuthorization());if(!Array.isArray(a.images)&&!Array.isArray(a.media)){grid.innerHTML='<p class="col-span-full py-8 text-center text-slate-500">جارٍ تحميل محتويات الألبوم...</p>';try{const fresh=await fetchPhotoAlbumsSnapshot();if(requestId!==photoAlbumOpenRequestId||String(currentPhotoAlbumId)!==requestedId)return;photoAlbumsCache=fresh;await loadPhotoAlbumCategories();a=photoAlbumsCache.find(x=>String(x.id)===requestedId);if(!a)throw new Error('الألبوم لم يعد موجودًا.');savePhotoAlbumsLocalCache(photoAlbumsCache);}catch(error){if(requestId===photoAlbumOpenRequestId)grid.textContent=error.message||'تعذر تحميل الألبوم.';return;}}if(requestId!==photoAlbumOpenRequestId||String(currentPhotoAlbumId)!==requestedId)return;document.getElementById('photoAlbumViewerTitle').textContent=a.title||'ألبوم الصور';document.getElementById('photoAlbumViewerMeta').textContent=a.description||'';document.getElementById('photoAlbumViewerDescription').hidden=!String(a.description||'').trim();renderPhotoAlbumImages(a);viewer.scrollIntoView({behavior:'smooth',block:'start'});}
         function closePhotoAlbumViewer(){photoAlbumOpenRequestId++;currentPhotoAlbumId=null;document.getElementById('photoAlbumViewer').classList.add('hidden');document.getElementById('photoAlbumsStatus').classList.remove('hidden');renderPhotoAlbums();}
+
+        async function shareCurrentPhotoAlbum() {
+            if (!currentPhotoAlbumId) return;
+            const shareUrl = new URL(window.location.href);
+            shareUrl.searchParams.delete('adminD');
+            shareUrl.searchParams.delete('tab');
+            shareUrl.searchParams.set('album', String(currentPhotoAlbumId));
+            shareUrl.hash = '';
+            const album = photoAlbumsCache.find(item => String(item.id) === String(currentPhotoAlbumId));
+            const shareTitle = album && album.title ? 'ألبوم ' + album.title : 'ألبوم صور المدرسة';
+            const shareData = { title: shareTitle, text: 'شاهد الألبوم على موقع مدرسة عمر بن الخطاب ث بنين', url: shareUrl.href };
+
+            if (navigator.share) {
+                try {
+                    await navigator.share(shareData);
+                    return;
+                } catch (error) {
+                    if (error && error.name === 'AbortError') return;
+                }
+            }
+            try {
+                await navigator.clipboard.writeText(shareUrl.href);
+                alert('تم نسخ رابط الألبوم. يمكنك إرساله الآن.');
+            } catch (error) {
+                window.prompt('انسخ رابط الألبوم:', shareUrl.href);
+            }
+        }
 
 function loadSchoolMap() {
     const mount = document.getElementById('schoolMapMount');
