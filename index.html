@@ -5274,6 +5274,86 @@ async function loadSecondGradeSchedulesFromDrive() {
 }
 
 let photoAlbumsSnapshotPromise = null;
+let photoAlbumsSummaryPromise = null;
+const photoAlbumDetailsPromises = new Map();
+
+function fetchPhotoAlbumsSummarySnapshot() {
+    if (photoAlbumsSummaryPromise) return photoAlbumsSummaryPromise;
+    const request = new Promise((resolve, reject) => {
+        const callbackName = 'photoAlbumsSummary_' + Date.now() + '_' +
+            Math.random().toString(36).slice(2).replace(/[^a-zA-Z0-9_]/g, '');
+        const script = document.createElement('script');
+        let settled = false;
+        const cleanup = () => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            script.remove();
+            delete window[callbackName];
+        };
+        const timer = setTimeout(() => { cleanup(); reject(new Error('انتهت مهلة قراءة قائمة الألبومات.')); }, 15000);
+        window[callbackName] = result => {
+            cleanup();
+            if (result && result.success && Array.isArray(result.albums)) resolve(result.albums);
+            else reject(new Error((result && result.message) || 'تعذر قراءة قائمة الألبومات.'));
+        };
+        script.onerror = () => { cleanup(); reject(new Error('تعذر الاتصال بقائمة الألبومات.')); };
+        script.src = PHOTO_ALBUMS_SCRIPT_URL + '?action=photoAlbumsSummary&callback=' + encodeURIComponent(callbackName) + '&_=' + Date.now();
+        document.body.appendChild(script);
+    });
+    const sharedRequest = request.finally(() => {
+        if (photoAlbumsSummaryPromise === sharedRequest) photoAlbumsSummaryPromise = null;
+    });
+    photoAlbumsSummaryPromise = sharedRequest;
+    return sharedRequest;
+}
+
+function fetchPhotoAlbumSnapshot(albumId) {
+    const id = String(albumId || '');
+    if (!id) return Promise.reject(new Error('معرّف الألبوم غير صالح.'));
+    if (photoAlbumDetailsPromises.has(id)) return photoAlbumDetailsPromises.get(id);
+    const request = new Promise((resolve, reject) => {
+        const callbackName = 'photoAlbumDetails_' + Date.now() + '_' +
+            Math.random().toString(36).slice(2).replace(/[^a-zA-Z0-9_]/g, '');
+        const script = document.createElement('script');
+        let settled = false;
+        const cleanup = () => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            script.remove();
+            delete window[callbackName];
+        };
+        const timer = setTimeout(() => { cleanup(); reject(new Error('انتهت مهلة تحميل محتويات الألبوم.')); }, 15000);
+        window[callbackName] = result => {
+            cleanup();
+            if (result && result.success && result.album && String(result.album.id) === id) resolve(result.album);
+            else reject(new Error((result && result.message) || 'تعذر تحميل محتويات الألبوم.'));
+        };
+        script.onerror = () => { cleanup(); reject(new Error('تعذر الاتصال بمحتويات الألبوم.')); };
+        script.src = PHOTO_ALBUMS_SCRIPT_URL + '?action=photoAlbum&albumId=' + encodeURIComponent(id) +
+            '&callback=' + encodeURIComponent(callbackName) + '&_=' + Date.now();
+        document.body.appendChild(script);
+    });
+    const sharedRequest = request.finally(() => {
+        if (photoAlbumDetailsPromises.get(id) === sharedRequest) photoAlbumDetailsPromises.delete(id);
+    });
+    photoAlbumDetailsPromises.set(id, sharedRequest);
+    return sharedRequest;
+}
+
+async function loadPhotoAlbumDetails(albumId, options = {}) {
+    const id = String(albumId || '');
+    const album = photoAlbumsCache.find(item => String(item.id) === id);
+    if (!album) throw new Error('الألبوم المطلوب غير موجود.');
+    if (!options.force && Array.isArray(album.images) && Array.isArray(album.media)) return album;
+    const details = await fetchPhotoAlbumSnapshot(id);
+    const current = photoAlbumsCache.find(item => String(item.id) === id);
+    if (!current) throw new Error('الألبوم لم يعد موجودًا.');
+    Object.assign(current, details);
+    savePhotoAlbumsLocalCache(photoAlbumsCache);
+    return current;
+}
 
 function fetchPhotoAlbumsSnapshot() {
     if (photoAlbumsSnapshotPromise) return photoAlbumsSnapshotPromise;
@@ -8163,12 +8243,13 @@ async function deleteSecondGradeScheduleImage(cls) {
                 try {
                     // Start both requests together. Render the albums as soon as their
                     // response arrives, using cached category names while categories refresh.
-                    const albumsPromise = fetchPhotoAlbumsSnapshot();
+                    const albumsPromise = fetchPhotoAlbumsSummarySnapshot();
                     const categoriesPromise = fetchPhotoAlbumCategoriesSnapshot().catch(error => {
                         console.warn('تعذر تحديث تصنيفات المعرض الآن:', error);
                         return [];
                     });
                     const albums = await albumsPromise;
+                    photoAlbumDetailsPromises.clear();
                     photoAlbumsCache = albums;
                     applyPhotoAlbumCategories(readPhotoAlbumCategoriesLocalCache());
                     photoAlbumsLoadedOnce = true;
@@ -9137,7 +9218,7 @@ async function deletePhotoAlbumImage(imageId) {
 
                 setPhotoAlbumOperationProgress('تم تأكيد الحفظ. جارٍ التحقق من ظهور الفيديو داخل الألبوم...', 85);
                 await loadPhotoAlbums(true);
-                const album = photoAlbumsCache.find(item => String(item.id) === albumId);
+                const album = await loadPhotoAlbumDetails(albumId, { force: true });
                 const savedVideo = album && Array.isArray(album.media)
                     ? album.media.find(item =>
                         item && item.type === 'video' &&
@@ -9175,7 +9256,42 @@ async function deletePhotoAlbumImage(imageId) {
                 endImageOperation(key);
             }
         }
-        async function openPhotoAlbum(id,options={}){let a=photoAlbumsCache.find(x=>String(x.id)===String(id));if(!a)return;const requestId=++photoAlbumOpenRequestId,requestedId=String(id);currentPhotoAlbumId=a.id;currentPhotoAlbumCategoryId=String(a.categoryId||'legacy');if(options.updateHistory!==false)updatePhotoAlbumRoute({categoryId:currentPhotoAlbumCategoryId,albumId:a.id});const viewer=document.getElementById('photoAlbumViewer'),grid=document.getElementById('photoAlbumImagesGrid');viewer.classList.remove('hidden');document.getElementById('photoAlbumsGrid').classList.add('hidden');document.getElementById('photoAlbumCategoriesPanel')?.classList.add('hidden');document.getElementById('photoAlbumsNavigation')?.classList.add('hidden');document.getElementById('photoAlbumsStatus').classList.add('hidden');document.getElementById('photoAlbumActions').classList.toggle('hidden',!hasDualAdminAuthorization());document.getElementById('albumImagesManagement')?.classList.toggle('hidden',!hasDualAdminAuthorization());if(!Array.isArray(a.images)&&!Array.isArray(a.media)){grid.innerHTML='<p class="col-span-full py-8 text-center text-slate-500">جارٍ تحميل محتويات الألبوم...</p>';try{const fresh=await fetchPhotoAlbumsSnapshot();if(requestId!==photoAlbumOpenRequestId||String(currentPhotoAlbumId)!==requestedId)return;photoAlbumsCache=fresh;await loadPhotoAlbumCategories();a=photoAlbumsCache.find(x=>String(x.id)===requestedId);if(!a)throw new Error('الألبوم لم يعد موجودًا.');savePhotoAlbumsLocalCache(photoAlbumsCache);}catch(error){if(requestId===photoAlbumOpenRequestId)grid.textContent=error.message||'تعذر تحميل الألبوم.';return;}}if(requestId!==photoAlbumOpenRequestId||String(currentPhotoAlbumId)!==requestedId)return;document.getElementById('photoAlbumViewerTitle').textContent=a.title||'ألبوم الصور';document.getElementById('photoAlbumViewerMeta').textContent=a.description||'';document.getElementById('photoAlbumViewerDescription').hidden=!String(a.description||'').trim();renderPhotoAlbumImages(a);viewer.scrollIntoView({behavior:'smooth',block:'start'});}
+        async function openPhotoAlbum(id,options={}) {
+            let album = photoAlbumsCache.find(item => String(item.id) === String(id));
+            if (!album) return;
+            const requestId = ++photoAlbumOpenRequestId;
+            const requestedId = String(id);
+            currentPhotoAlbumId = album.id;
+            currentPhotoAlbumCategoryId = String(album.categoryId || 'legacy');
+            if (options.updateHistory !== false) {
+                updatePhotoAlbumRoute({ categoryId: currentPhotoAlbumCategoryId, albumId: album.id });
+            }
+            const viewer = document.getElementById('photoAlbumViewer');
+            const grid = document.getElementById('photoAlbumImagesGrid');
+            viewer.classList.remove('hidden');
+            document.getElementById('photoAlbumsGrid').classList.add('hidden');
+            document.getElementById('photoAlbumCategoriesPanel')?.classList.add('hidden');
+            document.getElementById('photoAlbumsNavigation')?.classList.add('hidden');
+            document.getElementById('photoAlbumsStatus').classList.add('hidden');
+            document.getElementById('photoAlbumActions').classList.toggle('hidden', !hasDualAdminAuthorization());
+            document.getElementById('albumImagesManagement')?.classList.toggle('hidden', !hasDualAdminAuthorization());
+            if (!Array.isArray(album.images) || !Array.isArray(album.media)) {
+                grid.innerHTML = '<p class="col-span-full py-8 text-center text-slate-500">جارٍ تحميل محتويات الألبوم...</p>';
+                try {
+                    album = await loadPhotoAlbumDetails(requestedId);
+                    if (requestId !== photoAlbumOpenRequestId || String(currentPhotoAlbumId) !== requestedId) return;
+                } catch (error) {
+                    if (requestId === photoAlbumOpenRequestId) grid.textContent = error.message || 'تعذر تحميل الألبوم.';
+                    return;
+                }
+            }
+            if (requestId !== photoAlbumOpenRequestId || String(currentPhotoAlbumId) !== requestedId) return;
+            document.getElementById('photoAlbumViewerTitle').textContent = album.title || 'ألبوم الصور';
+            document.getElementById('photoAlbumViewerMeta').textContent = album.description || '';
+            document.getElementById('photoAlbumViewerDescription').hidden = !String(album.description || '').trim();
+            renderPhotoAlbumImages(album);
+            viewer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
         function closePhotoAlbumViewer(options={}){photoAlbumOpenRequestId++;currentPhotoAlbumId=null;if(options.updateHistory!==false)updatePhotoAlbumRoute({categoryId:currentPhotoAlbumCategoryId});document.getElementById('photoAlbumViewer').classList.add('hidden');document.getElementById('photoAlbumsStatus').classList.remove('hidden');renderPhotoAlbums();}
 
 function loadSchoolMap() {
