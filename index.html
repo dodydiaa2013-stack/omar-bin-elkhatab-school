@@ -400,60 +400,90 @@
 
 
     <style id="tablet-guidance-cards-preview">
-        /* بطاقات إرشادات التابلت: نفس هوية بطاقات الرؤية والرسالة */
+        /* لوحة موحدة مستوحاة مباشرة من ألوان قسم رؤيتنا ورسالتنا وبطاقات الرئيسية */
+        #content-tablet .tablet-guidance-panel {
+            position:relative; isolation:isolate; overflow:hidden;
+            padding:clamp(1.1rem,2.5vw,1.8rem);
+            border-radius:1.5rem;
+            color:#fff;
+            background:linear-gradient(145deg,#102b57 0%,#0b2349 100%);
+            border:1px solid rgba(242,195,76,.32);
+            box-shadow:0 12px 28px rgba(5,20,50,.18);
+        }
+        #content-tablet .tablet-guidance-panel::before {
+            content:""; position:absolute; inset:-5rem auto auto -4rem;
+            width:15rem; height:15rem; border:1px solid rgba(255,211,62,.12);
+            border-radius:50%; box-shadow:0 0 0 1.2rem rgba(255,255,255,.018),0 0 0 2.4rem rgba(255,255,255,.014);
+            z-index:-1; pointer-events:none;
+        }
+        #content-tablet .tablet-guidance-panel-title {
+            display:flex; align-items:center; justify-content:center; gap:.75rem;
+            margin:0 0 1.25rem; padding:0 0 1rem;
+            color:#f5cf68; border-bottom:1px solid rgba(242,195,76,.24);
+            text-align:center; font-size:clamp(1.25rem,2.4vw,1.75rem); font-weight:900;
+        }
         #content-tablet .tablet-guidance-grid {
-            display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1.25rem;
-            align-items:stretch;
+            display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
+            gap:1.15rem; align-items:stretch;
         }
         #content-tablet .tablet-guidance-card {
-            position:relative; min-width:0; overflow:hidden; padding:1.45rem;
-            background:linear-gradient(145deg,#fff 0%,#f8fbff 100%);
-            border:1px solid #dbe5f1; border-radius:1.35rem;
-            box-shadow:0 10px 26px rgba(8,35,76,.09);
+            position:relative; min-width:0; overflow:hidden;
+            display:flex; flex-direction:column; padding:0 0 1.25rem;
+            color:#fff; border-radius:1.25rem;
+            background:linear-gradient(155deg,#0a4b91 0%,#073777 58%,#052b62 100%);
+            border:1px solid rgba(111,177,244,.48);
+            box-shadow:0 10px 25px rgba(4,19,48,.24);
             transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease;
         }
-        #content-tablet .tablet-guidance-card::before {
-            content:""; position:absolute; inset:0 0 auto; height:5px;
-            background:linear-gradient(90deg,#f2c34c,#0b2d66 72%);
-        }
         #content-tablet .tablet-guidance-card:hover {
-            transform:translateY(-3px); border-color:#e6c56e;
-            box-shadow:0 16px 32px rgba(8,35,76,.13);
+            transform:translateY(-4px); border-color:rgba(255,211,62,.75);
+            box-shadow:0 17px 32px rgba(3,17,43,.3),0 0 20px rgba(48,126,220,.16);
         }
-        #content-tablet .tablet-guidance-image { width:100%; aspect-ratio:3/2; margin:0 0 1.1rem; overflow:hidden; border-radius:1rem; background:#0b1730; border:1px solid #e2e8f0; }
-        #content-tablet .tablet-guidance-image img { display:block; width:100%; height:100%; object-fit:contain; }
+        #content-tablet .tablet-guidance-image {
+            width:100%; aspect-ratio:3/2; margin:0 0 1rem;
+            overflow:hidden; background:#071b43;
+            border-bottom:2px solid rgba(245,207,104,.65);
+        }
+        #content-tablet .tablet-guidance-image img {
+            display:block; width:100%; height:100%; object-fit:contain;
+        }
         #content-tablet .tablet-guidance-heading {
-            display:flex; align-items:center; gap:.85rem; min-height:3.7rem;
-            margin-bottom:1rem; padding-bottom:.9rem;
-            color:#0b2854; border-bottom:1px solid #e7edf5;
+            display:flex; align-items:center; gap:.8rem;
+            min-height:3.6rem; margin:0 1.2rem 1rem; padding:0 0 .85rem;
+            color:#fff; border-bottom:1px solid rgba(226,238,255,.2);
             font-size:clamp(1.05rem,2vw,1.25rem); font-weight:900;
         }
         #content-tablet .tablet-guidance-heading > i {
             display:inline-flex; flex:0 0 3rem; width:3rem; height:3rem;
             align-items:center; justify-content:center; border-radius:1rem;
-            color:#092654!important; background:linear-gradient(145deg,#ffe58a,#f2b82f);
-            box-shadow:0 5px 12px rgba(12,39,79,.12); font-size:1.35rem!important;
+            color:#092654!important; background:linear-gradient(145deg,#ffe58a,#f5ad16);
+            border:1px solid rgba(255,255,255,.65);
+            box-shadow:0 7px 16px rgba(0,0,0,.2); font-size:1.3rem!important;
         }
         #content-tablet .tablet-guidance-heading h3 { margin:0; line-height:1.65; }
         #content-tablet .tablet-guidance-list {
-            display:grid; gap:.7rem; margin:0; padding:0; list-style:none;
+            display:grid; gap:.55rem; margin:0; padding:0 1.2rem;
+            list-style:none;
         }
         #content-tablet .tablet-guidance-item {
-            position:relative; display:flex; align-items:flex-start; gap:.7rem;
-            padding:.72rem .8rem; border:1px solid #edf1f7; border-radius:.9rem;
-            background:rgba(255,255,255,.88); color:#334155;
-            font-size:.9rem; line-height:1.9;
+            display:flex; align-items:flex-start; gap:.7rem;
+            padding:.48rem .1rem; color:#f2f6fc;
+            border-bottom:1px solid rgba(226,238,255,.12);
+            font-size:.91rem; line-height:1.9;
         }
+        #content-tablet .tablet-guidance-item:last-child { border-bottom:0; }
         #content-tablet .tablet-guidance-item::before {
             content:""; flex:0 0 .55rem; width:.55rem; height:.55rem;
-            margin-top:.65rem; border-radius:50%; background:#d6a52e;
-            box-shadow:0 0 0 4px rgba(242,195,76,.16);
+            margin-top:.7rem; border-radius:50%; background:#ffdc63;
+            box-shadow:0 0 0 4px rgba(242,195,76,.14);
         }
         @media(max-width:700px) {
+            #content-tablet .tablet-guidance-panel { padding:1rem; border-radius:1.2rem; }
             #content-tablet .tablet-guidance-grid { grid-template-columns:1fr; gap:.9rem; }
-            #content-tablet .tablet-guidance-card { padding:1.1rem; border-radius:1.1rem; }
-            #content-tablet .tablet-guidance-heading { font-size:1.02rem; }
-            #content-tablet .tablet-guidance-item { font-size:.84rem; padding:.65rem; }
+            #content-tablet .tablet-guidance-card { border-radius:1.05rem; padding-bottom:1rem; }
+            #content-tablet .tablet-guidance-heading { margin-inline:1rem; font-size:1.02rem; }
+            #content-tablet .tablet-guidance-list { padding-inline:1rem; }
+            #content-tablet .tablet-guidance-item { font-size:.86rem; }
         }
         @media(prefers-reduced-motion:reduce) {
             #content-tablet .tablet-guidance-card { transition:none; }
@@ -1529,7 +1559,12 @@
                 </div>
             </div>
 
-            <div class="tablet-guidance-grid">
+            <section class="tablet-guidance-panel" aria-labelledby="tablet-guidance-panel-title">
+                <h3 id="tablet-guidance-panel-title" class="tablet-guidance-panel-title">
+                    <i class="fa-solid fa-laptop-code" aria-hidden="true"></i>
+                    <span>إرشادات الدعم الفني والسيرفر</span>
+                </h3>
+                <div class="tablet-guidance-grid">
                 <article class="tablet-guidance-card">
                     <div class="tablet-guidance-image"><img src="./assets/server-network-guidance.webp" alt="رسم توضيحي لتعليمات السيرفر وشبكة المدرسة" width="1536" height="1024" loading="lazy" decoding="async"></div>
                     <div class="tablet-guidance-heading">
@@ -1557,7 +1592,8 @@
                         <li class="tablet-guidance-item"><span data-page-edit-id="tablet-support-tip-4">شحن التابلت بنسبة لا تقل عن 80% قبل الحضور لليوم الدراسي وأداء الامتحانات.</span></li>
                     </ul>
                 </article>
-            </div>
+                </div>
+            </section>
 
             <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
                 <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-100 pb-3">
