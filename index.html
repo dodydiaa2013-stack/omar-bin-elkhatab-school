@@ -5276,6 +5276,7 @@ async function loadSecondGradeSchedulesFromDrive() {
 let photoAlbumsSnapshotPromise = null;
 let photoAlbumsSummaryPromise = null;
 const photoAlbumDetailsPromises = new Map();
+let photoAlbumDetailsGeneration = 0;
 
 function fetchPhotoAlbumsSummarySnapshot() {
     if (photoAlbumsSummaryPromise) return photoAlbumsSummaryPromise;
@@ -5308,10 +5309,10 @@ function fetchPhotoAlbumsSummarySnapshot() {
     return sharedRequest;
 }
 
-function fetchPhotoAlbumSnapshot(albumId) {
+function fetchPhotoAlbumSnapshot(albumId, options = {}) {
     const id = String(albumId || '');
     if (!id) return Promise.reject(new Error('معرّف الألبوم غير صالح.'));
-    if (photoAlbumDetailsPromises.has(id)) return photoAlbumDetailsPromises.get(id);
+    if (!options.force && photoAlbumDetailsPromises.has(id)) return photoAlbumDetailsPromises.get(id);
     const request = new Promise((resolve, reject) => {
         const callbackName = 'photoAlbumDetails_' + Date.now() + '_' +
             Math.random().toString(36).slice(2).replace(/[^a-zA-Z0-9_]/g, '');
@@ -5347,10 +5348,17 @@ async function loadPhotoAlbumDetails(albumId, options = {}) {
     const album = photoAlbumsCache.find(item => String(item.id) === id);
     if (!album) throw new Error('الألبوم المطلوب غير موجود.');
     if (!options.force && Array.isArray(album.images) && Array.isArray(album.media)) return album;
-    const details = await fetchPhotoAlbumSnapshot(id);
+
+    // لا تسمح لطلب تفاصيل بدأ قبل تحديث القائمة بأن يكتب بيانات قديمة فوقها.
+    const generation = photoAlbumDetailsGeneration;
+    const details = await fetchPhotoAlbumSnapshot(id, { force: options.force === true });
+    if (generation !== photoAlbumDetailsGeneration) {
+        throw new Error('تم تحديث قائمة الألبومات أثناء التحميل. أعد فتح الألبوم.');
+    }
     const current = photoAlbumsCache.find(item => String(item.id) === id);
     if (!current) throw new Error('الألبوم لم يعد موجودًا.');
     Object.assign(current, details);
+    current.detailsLoaded = true;
     savePhotoAlbumsLocalCache(photoAlbumsCache);
     return current;
 }
@@ -8127,7 +8135,20 @@ async function deleteSecondGradeScheduleImage(cls) {
                 if (!raw) return null;
                 const albums = JSON.parse(raw);
                 if (!Array.isArray(albums)) return null;
-                return albums.filter(album => album && album.id != null);
+                return albums.filter(album => album && album.id != null).map(album => ({
+                    id: album.id,
+                    title: String(album.title || ''),
+                    description: String(album.description || ''),
+                    categoryId: String(album.categoryId || 'legacy'),
+                    categoryTitle: String(album.categoryTitle || ''),
+                    coverUrl: String(album.coverUrl || ''),
+                    imageCount: Array.isArray(album.images)
+                        ? album.images.length
+                        : Math.max(0, Number(album.imageCount) || 0),
+                    videoCount: Array.isArray(album.media)
+                        ? album.media.filter(item => item && item.type === 'video').length
+                        : Math.max(0, Number(album.videoCount) || 0)
+                }));
             } catch (error) {
                 console.warn('تعذر قراءة النسخة المحلية من الألبومات:', error);
                 return null;
@@ -8249,8 +8270,16 @@ async function deleteSecondGradeScheduleImage(cls) {
                         return [];
                     });
                     const albums = await albumsPromise;
+                    // إبطال أي تفاصيل قديمة أو طلبات كانت جارية قبل وصول القائمة الأحدث.
+                    photoAlbumDetailsGeneration++;
                     photoAlbumDetailsPromises.clear();
-                    photoAlbumsCache = albums;
+                    photoAlbumsCache = albums.map(album => {
+                        const clean = { ...album };
+                        delete clean.images;
+                        delete clean.media;
+                        delete clean.detailsLoaded;
+                        return clean;
+                    });
                     applyPhotoAlbumCategories(readPhotoAlbumCategoriesLocalCache());
                     photoAlbumsLoadedOnce = true;
                     window.dispatchEvent(new CustomEvent('school:albums-updated'));
@@ -8323,7 +8352,7 @@ async function refreshPhotoAlbums(button) {
             try {
                 await loadPhotoAlbums();
                 const album = photoAlbumsCache.find(item => String(item.id) === String(albumId));
-                if (album) openPhotoAlbum(album.id);
+                if (album) await openPhotoAlbum(album.id, { forceDetails: true });
             } finally {
                 if (button) { button.disabled = false; button.innerHTML = oldHtml; }
             }
@@ -9275,10 +9304,10 @@ async function deletePhotoAlbumImage(imageId) {
             document.getElementById('photoAlbumsStatus').classList.add('hidden');
             document.getElementById('photoAlbumActions').classList.toggle('hidden', !hasDualAdminAuthorization());
             document.getElementById('albumImagesManagement')?.classList.toggle('hidden', !hasDualAdminAuthorization());
-            if (!Array.isArray(album.images) || !Array.isArray(album.media)) {
+            if (options.forceDetails === true || !Array.isArray(album.images) || !Array.isArray(album.media)) {
                 grid.innerHTML = '<p class="col-span-full py-8 text-center text-slate-500">جارٍ تحميل محتويات الألبوم...</p>';
                 try {
-                    album = await loadPhotoAlbumDetails(requestedId);
+                    album = await loadPhotoAlbumDetails(requestedId, { force: options.forceDetails === true });
                     if (requestId !== photoAlbumOpenRequestId || String(currentPhotoAlbumId) !== requestedId) return;
                 } catch (error) {
                     if (requestId === photoAlbumOpenRequestId) grid.textContent = error.message || 'تعذر تحميل الألبوم.';
