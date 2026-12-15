@@ -398,6 +398,67 @@
         }
     </style>
 
+
+    <style id="tablet-guidance-cards-preview">
+        /* بطاقات إرشادات التابلت: نفس هوية بطاقات الرؤية والرسالة */
+        #content-tablet .tablet-guidance-grid {
+            display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1.25rem;
+            align-items:stretch;
+        }
+        #content-tablet .tablet-guidance-card {
+            position:relative; min-width:0; overflow:hidden; padding:1.45rem;
+            background:linear-gradient(145deg,#fff 0%,#f8fbff 100%);
+            border:1px solid #dbe5f1; border-radius:1.35rem;
+            box-shadow:0 10px 26px rgba(8,35,76,.09);
+            transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease;
+        }
+        #content-tablet .tablet-guidance-card::before {
+            content:""; position:absolute; inset:0 0 auto; height:5px;
+            background:linear-gradient(90deg,#f2c34c,#0b2d66 72%);
+        }
+        #content-tablet .tablet-guidance-card:hover {
+            transform:translateY(-3px); border-color:#e6c56e;
+            box-shadow:0 16px 32px rgba(8,35,76,.13);
+        }
+        #content-tablet .tablet-guidance-heading {
+            display:flex; align-items:center; gap:.85rem; min-height:3.7rem;
+            margin-bottom:1rem; padding-bottom:.9rem;
+            color:#0b2854; border-bottom:1px solid #e7edf5;
+            font-size:clamp(1.05rem,2vw,1.25rem); font-weight:900;
+        }
+        #content-tablet .tablet-guidance-heading > i {
+            display:inline-flex; flex:0 0 3rem; width:3rem; height:3rem;
+            align-items:center; justify-content:center; border-radius:1rem;
+            color:#092654!important; background:linear-gradient(145deg,#ffe58a,#f2b82f);
+            box-shadow:0 5px 12px rgba(12,39,79,.12); font-size:1.35rem!important;
+        }
+        #content-tablet .tablet-guidance-heading h3 { margin:0; line-height:1.65; }
+        #content-tablet .tablet-guidance-list {
+            display:grid; gap:.7rem; margin:0; padding:0; list-style:none;
+        }
+        #content-tablet .tablet-guidance-item {
+            position:relative; display:flex; align-items:flex-start; gap:.7rem;
+            padding:.72rem .8rem; border:1px solid #edf1f7; border-radius:.9rem;
+            background:rgba(255,255,255,.88); color:#334155;
+            font-size:.9rem; line-height:1.9;
+        }
+        #content-tablet .tablet-guidance-item::before {
+            content:""; flex:0 0 .55rem; width:.55rem; height:.55rem;
+            margin-top:.65rem; border-radius:50%; background:#d6a52e;
+            box-shadow:0 0 0 4px rgba(242,195,76,.16);
+        }
+        @media(max-width:700px) {
+            #content-tablet .tablet-guidance-grid { grid-template-columns:1fr; gap:.9rem; }
+            #content-tablet .tablet-guidance-card { padding:1.1rem; border-radius:1.1rem; }
+            #content-tablet .tablet-guidance-heading { font-size:1.02rem; }
+            #content-tablet .tablet-guidance-item { font-size:.84rem; padding:.65rem; }
+        }
+        @media(prefers-reduced-motion:reduce) {
+            #content-tablet .tablet-guidance-card { transition:none; }
+            #content-tablet .tablet-guidance-card:hover { transform:none; }
+        }
+    </style>
+
 </head>
 <body class="bg-slate-50 text-slate-800 flex flex-col min-h-screen">
 
@@ -1466,32 +1527,32 @@
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-                    <div class="flex items-center gap-3 text-navy font-bold text-lg border-b border-slate-100 pb-3">
+            <div class="tablet-guidance-grid">
+                <article class="tablet-guidance-card">
+                    <div class="tablet-guidance-heading">
                         <i class="fa-solid fa-server text-gold text-xl"></i>
                         <h3><span data-page-edit-id="server-title">تعليمات السيرفر وشبكة المدرسة</span></h3>
                     </div>
-                    <ul class="space-y-2 text-xs md:text-sm text-slate-700 list-disc list-inside leading-relaxed">
-                        <li><span data-page-edit-id="server-tip-1">تأكد من الاتصال بشبكة المدرسة الداخلية (School-WiFi) داخل اللجان الامتحانية.</span></li>
-                        <li><span data-page-edit-id="server-tip-2">عدم تغيير إعدادات الـ IP أو البروكسي الخاصة بالتابلت تجنباً للانقطاع عن السيرفر.</span></li>
-                        <li><span data-page-edit-id="server-tip-3">في حالة ظهور خطأ في التحميل، قم بعمل إعادة تحميل للصفحة دون إغلاق المتصفح.</span></li>
-                        <li><span data-page-edit-id="server-tip-4">التأكد من تحديث منصة الامتحان لأحدث إصدار معتمد من الوزارة.</span></li>
+                    <ul class="tablet-guidance-list">
+                        <li class="tablet-guidance-item"><span data-page-edit-id="server-tip-1">تأكد من الاتصال بشبكة المدرسة الداخلية (School-WiFi) داخل اللجان الامتحانية.</span></li>
+                        <li class="tablet-guidance-item"><span data-page-edit-id="server-tip-2">عدم تغيير إعدادات الـ IP أو البروكسي الخاصة بالتابلت تجنباً للانقطاع عن السيرفر.</span></li>
+                        <li class="tablet-guidance-item"><span data-page-edit-id="server-tip-3">في حالة ظهور خطأ في التحميل، قم بعمل إعادة تحميل للصفحة دون إغلاق المتصفح.</span></li>
+                        <li class="tablet-guidance-item"><span data-page-edit-id="server-tip-4">التأكد من تحديث منصة الامتحان لأحدث إصدار معتمد من الوزارة.</span></li>
                     </ul>
-                </div>
+                </article>
 
-                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-                    <div class="flex items-center gap-3 text-navy font-bold text-lg border-b border-slate-100 pb-3">
+                <article class="tablet-guidance-card">
+                    <div class="tablet-guidance-heading">
                         <i class="fa-solid fa-shield-halved text-sky-600 text-xl"></i>
                         <h3><span data-page-edit-id="tablet-support-title">الدعم الفني واستخدام التابلت</span></h3>
                     </div>
-                    <ul class="space-y-2 text-xs md:text-sm text-slate-700 list-disc list-inside leading-relaxed">
-                        <li><span data-page-edit-id="tablet-support-tip-1">الحفاظ على الشريحة المدرسية مفعلة وبها رصيد بيانات كافٍ للطوارئ.</span></li>
-                        <li><span data-page-edit-id="tablet-support-tip-2">عدم محاولة الخروج من المنظومة  لعدم تعرض التابلت للخروج من الدعم.</span></li>
-                        <li><span data-page-edit-id="tablet-support-tip-3">مراجعة أ. ضياء يسري وأ. منى سعيد بقسم التطوير فور حدوث أي عطل فني.</span></li>
-                        <li><span data-page-edit-id="tablet-support-tip-4">شحن التابلت بنسبة لا تقل عن 80% قبل الحضور لليوم الدراسي وأداء الامتحانات.</span></li>
+                    <ul class="tablet-guidance-list">
+                        <li class="tablet-guidance-item"><span data-page-edit-id="tablet-support-tip-1">الحفاظ على الشريحة المدرسية مفعلة وبها رصيد بيانات كافٍ للطوارئ.</span></li>
+                        <li class="tablet-guidance-item"><span data-page-edit-id="tablet-support-tip-2">عدم محاولة الخروج من المنظومة  لعدم تعرض التابلت للخروج من الدعم.</span></li>
+                        <li class="tablet-guidance-item"><span data-page-edit-id="tablet-support-tip-3">مراجعة أ. ضياء يسري وأ. منى سعيد بقسم التطوير فور حدوث أي عطل فني.</span></li>
+                        <li class="tablet-guidance-item"><span data-page-edit-id="tablet-support-tip-4">شحن التابلت بنسبة لا تقل عن 80% قبل الحضور لليوم الدراسي وأداء الامتحانات.</span></li>
                     </ul>
-                </div>
+                </article>
             </div>
 
             <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
