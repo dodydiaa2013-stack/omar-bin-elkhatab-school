@@ -5600,10 +5600,6 @@ async function renderTabletGallery(imagesOverride) {
     const gallery = document.getElementById('tabletGallery');
     const management = document.getElementById('tabletImageManagement');
     if (management) management.classList.toggle('hidden', !hasDualAdminAuthorization());
-    if (!Array.isArray(imagesOverride)) {
-        gallery.innerHTML = '<p class="text-xs text-slate-400 col-span-full text-center py-4">جارٍ تحميل النشرات...</p>';
-    }
-
     try {
         const images = Array.isArray(imagesOverride)
             ? imagesOverride
