@@ -5617,7 +5617,7 @@ async function renderTabletGallery(imagesOverride) {
             return images;
         }
 
-        visibleImages.forEach(({ item, idx, album }) => {
+        visibleImages.forEach(({ item, idx, album }, visibleIndex) => {
             const image = typeof item === 'string' ? { url: item } : item;
             const url = getSafeHttpsUrl(image.url || image.imageUrl || image.thumbnailUrl || '');
 
@@ -5731,12 +5731,12 @@ if (fileId && googleUploadToken) {
                 attachContentDragSort(div, 'gallery', fileId, controls);
                 const up = document.createElement('button');
                 up.type = 'button'; up.textContent = '↑'; up.title = 'تقديم الصورة';
-                up.disabled = idx === 0;
+                up.disabled = visibleIndex === 0;
                 up.className = 'rounded-md border bg-slate-50 px-3 py-1 text-sm disabled:opacity-30';
                 up.addEventListener('click', () => moveContentItem('gallery', fileId, -1));
                 const down = document.createElement('button');
                 down.type = 'button'; down.textContent = '↓'; down.title = 'تأخير الصورة';
-                down.disabled = idx === images.length - 1;
+                down.disabled = visibleIndex === visibleImages.length - 1;
                 down.className = 'rounded-md border bg-slate-50 px-3 py-1 text-sm disabled:opacity-30';
                 down.addEventListener('click', () => moveContentItem('gallery', fileId, 1));
                 controls.append(up, down);
@@ -8015,9 +8015,9 @@ async function deleteSecondGradeScheduleImage(cls) {
                     await photoAlbumPost('savePhotoContentOrder', {
                         scope: scope,
                         albumId: albumId,
-                        ids: JSON.stringify(reordered.map(contentItemId))
+                        ids: JSON.stringify(orderedItems.map(contentItemId))
                     });
-                    if (scope === 'gallery') tabletGalleryCache = reordered;
+                    if (scope === 'gallery') tabletGalleryCache = orderedItems;
                     else if (scope === 'albums') photoAlbumsCache = reordered;
                     else {
                         const album = photoAlbumsCache.find(item => String(item.id) === albumId);
@@ -8054,6 +8054,19 @@ async function deleteSecondGradeScheduleImage(cls) {
                 const reordered = items.slice();
                 const moved = reordered.splice(from, 1)[0];
                 reordered.splice(to, 0, moved);
+
+                // Keep the other album untouched while saving the full gallery order.
+                let orderedItems = reordered;
+                if (scope === 'gallery') {
+                    const categoryIndexes = tabletGalleryCache
+                        .map((item, index) => getTabletGalleryAlbumInfo_(item).category === tabletGalleryAlbumFilter ? index : -1)
+                        .filter(index => index >= 0);
+                    orderedItems = tabletGalleryCache.slice();
+                    categoryIndexes.forEach((index, position) => {
+                        orderedItems[index] = reordered[position];
+                    });
+                }
+
                 const statusId = scope === 'gallery' ? 'googleSignInStatus'
                     : scope === 'albums' ? 'photoAlbumsStatus' : 'photoAlbumViewerMeta';
                 const status = document.getElementById(statusId);
