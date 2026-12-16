@@ -1674,16 +1674,18 @@
                 </div>
                 <div id="tabletGalleryAlbumFilters" class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3" aria-label="مجلدات معرض النشرات ودلائل التابلت">
                     <button type="button" data-gallery-album="newsletter" onclick="setTabletGalleryAlbumFilter('newsletter')" class="group flex min-h-40 items-center gap-4 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-right shadow-sm transition hover:-translate-y-1 hover:shadow-md" aria-pressed="false">
-                        <span class="relative flex h-24 w-28 shrink-0 items-end justify-center rounded-xl bg-amber-100/70">
-                            <span data-gallery-cover="newsletter" class="absolute inset-x-1 top-1 h-16"></span>
-                            <i class="fa-solid fa-folder-open relative z-10 mb-0.5 text-5xl text-amber-500 drop-shadow-sm"></i>
+                        <span class="relative flex h-24 w-28 shrink-0 items-end justify-center overflow-visible rounded-xl bg-amber-100/70">
+                            <span aria-hidden="true" class="absolute left-3 top-4 z-0 h-5 w-10 rounded-t-md bg-amber-400"></span>
+                            <span data-gallery-cover="newsletter" class="absolute inset-x-1 top-1 z-10 h-16 overflow-visible"></span>
+                            <span aria-hidden="true" class="absolute inset-x-2 bottom-2 z-20 h-12 rounded-b-xl rounded-tr-xl border-2 border-amber-500 bg-amber-300 shadow-sm" style="clip-path:polygon(0 12%,42% 12%,49% 0,100% 0,100% 100%,0 100%)"></span>
                         </span>
                         <span class="min-w-0 flex-1"><strong class="block text-lg font-extrabold text-navy">نشرات التطوير</strong><span class="mt-1 block text-xs text-slate-500">افتح المجلد لعرض الصور</span><span class="mt-3 inline-flex rounded-full bg-white px-3 py-1 text-xs font-bold text-slate-700"><span id="newsletterGalleryCount">—</span>&nbsp; صورة</span></span>
                     </button>
                     <button type="button" data-gallery-album="tablet-guide" onclick="setTabletGalleryAlbumFilter('tablet-guide')" class="group flex min-h-40 items-center gap-4 rounded-2xl border border-sky-200 bg-sky-50 p-5 text-right shadow-sm transition hover:-translate-y-1 hover:shadow-md" aria-pressed="false">
-                        <span class="relative flex h-24 w-28 shrink-0 items-end justify-center rounded-xl bg-sky-100/70">
-                            <span data-gallery-cover="tablet-guide" class="absolute inset-x-1 top-1 h-16"></span>
-                            <i class="fa-solid fa-folder-open relative z-10 mb-0.5 text-5xl text-sky-500 drop-shadow-sm"></i>
+                        <span class="relative flex h-24 w-28 shrink-0 items-end justify-center overflow-visible rounded-xl bg-sky-100/70">
+                            <span aria-hidden="true" class="absolute left-3 top-4 z-0 h-5 w-10 rounded-t-md bg-sky-400"></span>
+                            <span data-gallery-cover="tablet-guide" class="absolute inset-x-1 top-1 z-10 h-16 overflow-visible"></span>
+                            <span aria-hidden="true" class="absolute inset-x-2 bottom-2 z-20 h-12 rounded-b-xl rounded-tr-xl border-2 border-sky-500 bg-sky-300 shadow-sm" style="clip-path:polygon(0 12%,42% 12%,49% 0,100% 0,100% 100%,0 100%)"></span>
                         </span>
                         <span class="min-w-0 flex-1"><strong class="block text-lg font-extrabold text-navy">دلائل التابلت</strong><span class="mt-1 block text-xs text-slate-500">افتح المجلد لعرض الصور</span><span class="mt-3 inline-flex rounded-full bg-white px-3 py-1 text-xs font-bold text-slate-700"><span id="tabletGuideGalleryCount">—</span>&nbsp; صورة</span></span>
                     </button>
@@ -5607,10 +5609,11 @@ function renderTabletGalleryAlbumCards_(images) {
             img.setAttribute('aria-hidden', 'true');
             img.loading = 'lazy';
             img.decoding = 'async';
-            img.className = 'absolute top-0 h-14 w-11 rounded-md border-2 border-white object-cover shadow-md';
-            img.style.left = (8 + index * 17) + 'px';
-            img.style.transform = 'rotate(' + ((index - 1) * 8) + 'deg)';
-            img.style.zIndex = String(index + 1);
+            img.className = 'absolute h-16 w-12 rounded-md border-2 border-white object-cover shadow-lg';
+            img.style.top = '-10px';
+            img.style.left = (5 + index * 18) + 'px';
+            img.style.transform = 'rotate(' + ((index - 1) * 9) + 'deg)';
+            img.style.zIndex = String(11 + index);
             target.appendChild(img);
         });
     });
