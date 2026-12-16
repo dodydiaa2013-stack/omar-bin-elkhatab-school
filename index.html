@@ -5554,11 +5554,30 @@ function getTabletGalleryAlbumInfo_(rawImage) {
     return { category: 'legacy', title: rawName || 'صورة إرشادية' };
 }
 
+function getTabletGalleryDisplayAlbum_(images, targetIndex) {
+    const source = Array.isArray(images) ? images : [];
+    const current = getTabletGalleryAlbumInfo_(source[targetIndex]);
+    if (current.category !== 'legacy') return current;
+
+    const legacyIndexes = [];
+    source.forEach((item, index) => {
+        if (getTabletGalleryAlbumInfo_(item).category === 'legacy') legacyIndexes.push(index);
+    });
+    const legacyPosition = legacyIndexes.indexOf(targetIndex);
+    const splitAt = Math.ceil(legacyIndexes.length / 2);
+    const category = legacyPosition < splitAt ? 'newsletter' : 'tablet-guide';
+    return {
+        category,
+        title: category === 'newsletter' ? 'صورة تجريبية من النشرات' : 'صورة تجريبية من دلائل التابلت',
+        temporary: true
+    };
+}
+
 function renderTabletGalleryAlbumCards_(images) {
     const cards = document.querySelectorAll('#tabletGalleryAlbumFilters [data-gallery-album]');
     const groups = { newsletter: [], 'tablet-guide': [] };
-    (Array.isArray(images) ? images : []).forEach(raw => {
-        const album = getTabletGalleryAlbumInfo_(raw);
+    (Array.isArray(images) ? images : []).forEach((raw, index) => {
+        const album = getTabletGalleryDisplayAlbum_(images, index);
         if (!Object.prototype.hasOwnProperty.call(groups, album.category)) return;
         const image = typeof raw === 'string' ? { url: raw } : (raw || {});
         const url = getSafeHttpsUrl(image.thumbnailUrl || image.url || image.imageUrl || '');
@@ -5601,8 +5620,8 @@ function renderTabletGalleryAlbumCards_(images) {
 
 function updateTabletGalleryAlbumCounts_(images) {
     const counts = { newsletter: 0, 'tablet-guide': 0 };
-    (Array.isArray(images) ? images : []).forEach(item => {
-        const album = getTabletGalleryAlbumInfo_(item);
+    (Array.isArray(images) ? images : []).forEach((item, index) => {
+        const album = getTabletGalleryDisplayAlbum_(images, index);
         if (Object.prototype.hasOwnProperty.call(counts, album.category)) counts[album.category] += 1;
     });
     const newsletterCount = document.getElementById('newsletterGalleryCount');
@@ -5641,7 +5660,7 @@ async function renderTabletGallery(imagesOverride) {
             return images;
         }
 
-        const visibleImages = images.map((item, idx) => ({ item, idx, album: getTabletGalleryAlbumInfo_(item) }))
+        const visibleImages = images.map((item, idx) => ({ item, idx, album: getTabletGalleryDisplayAlbum_(images, idx) }))
             .filter(entry => entry.album.category === tabletGalleryAlbumFilter);
         const tabletGalleryItems = visibleImages.map(entry => {
             const image = typeof entry.item === 'string' ? { url: entry.item } : entry.item;
