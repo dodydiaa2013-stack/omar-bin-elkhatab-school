@@ -5604,10 +5604,9 @@ function renderTabletGalleryAlbumCards_(images) {
         const target = document.querySelector('[data-gallery-cover="' + key + '"]');
         if (!target) return;
         target.replaceChildren();
-        // ضع الصور فوق واجهة المجلد حتى تظهر كأغلفة متداخلة بوضوح.
-        // كانت الحاوية أسفل الواجهة (z-index: 10) فكانت الواجهة تحجب الصور وتُظهر حوافها البيضاء فقط.
+        // الصور تخرج من أعلى جسم المجلد، بينما يبقى جسمه الأمامي فوق أطرافها السفلية.
         target.style.position = 'absolute';
-        target.style.zIndex = '30';
+        target.style.zIndex = '10';
         target.style.pointerEvents = 'none';
         groups[key].forEach((url, index) => {
             const img = document.createElement('img');
@@ -5619,15 +5618,15 @@ function renderTabletGalleryAlbumCards_(images) {
             img.draggable = false;
             img.style.position = 'absolute';
             img.style.display = 'block';
-            img.style.width = '48px';
-            img.style.height = '64px';
-            img.style.top = '-10px';
-            img.style.left = (5 + index * 18) + 'px';
+            img.style.width = '44px';
+            img.style.height = '58px';
+            img.style.top = '-22px';
+            img.style.left = (4 + index * 28) + 'px';
             img.style.objectFit = 'cover';
             img.style.border = '2px solid #fff';
             img.style.borderRadius = '6px';
             img.style.boxShadow = '0 4px 8px rgba(0,0,0,.22)';
-            img.style.transform = 'rotate(' + ((index - 1) * 9) + 'deg)';
+            img.style.transform = 'rotate(' + ((index - 1) * 7) + 'deg)';
             img.style.zIndex = String(index + 1);
             target.appendChild(img);
         });
