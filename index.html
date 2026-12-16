@@ -1672,22 +1672,7 @@
                     <button type="button" onclick="bulkDeleteSelectedContent('gallery')" class="rounded-lg bg-red-600 text-white px-3 py-2 text-xs font-bold">حذف المحدد</button>
                     <span id="gallerySelectionStatus" class="text-xs text-slate-500" aria-live="polite">لم يتم تحديد صور.</span>
                 </div>
-                <div id="tabletGalleryAlbumFilters" class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3" aria-label="مجلدات معرض النشرات ودلائل التابلت">
-                    <button type="button" data-gallery-album="newsletter" onclick="setTabletGalleryAlbumFilter('newsletter')" class="group flex min-h-40 items-center gap-4 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-right shadow-sm transition hover:-translate-y-1 hover:shadow-md" aria-pressed="false">
-                        <span class="relative flex h-24 w-28 shrink-0 items-end justify-center overflow-visible rounded-xl bg-amber-100/70">
-                            <span aria-hidden="true" class="absolute left-3 top-4 z-0 h-5 w-10 rounded-t-md bg-amber-400"></span>
-                            <span data-gallery-cover="newsletter" class="absolute inset-x-2 bottom-2 z-20 h-16 overflow-hidden rounded-b-xl rounded-tr-xl border-2 border-amber-500 bg-amber-300 shadow-sm" style="clip-path:polygon(0 12%,42% 12%,49% 0,100% 0,100% 100%,0 100%)"></span>
-                        </span>
-                        <span class="min-w-0 flex-1"><strong class="block text-lg font-extrabold text-navy">نشرات التطوير</strong><span class="mt-1 block text-xs text-slate-500">افتح المجلد لعرض الصور</span><span class="mt-3 inline-flex rounded-full bg-white px-3 py-1 text-xs font-bold text-slate-700"><span id="newsletterGalleryCount">—</span>&nbsp; صورة</span></span>
-                    </button>
-                    <button type="button" data-gallery-album="tablet-guide" onclick="setTabletGalleryAlbumFilter('tablet-guide')" class="group flex min-h-40 items-center gap-4 rounded-2xl border border-sky-200 bg-sky-50 p-5 text-right shadow-sm transition hover:-translate-y-1 hover:shadow-md" aria-pressed="false">
-                        <span class="relative flex h-24 w-28 shrink-0 items-end justify-center overflow-visible rounded-xl bg-sky-100/70">
-                            <span aria-hidden="true" class="absolute left-3 top-4 z-0 h-5 w-10 rounded-t-md bg-sky-400"></span>
-                            <span data-gallery-cover="tablet-guide" class="absolute inset-x-2 bottom-2 z-20 h-16 overflow-hidden rounded-b-xl rounded-tr-xl border-2 border-sky-500 bg-sky-300 shadow-sm" style="clip-path:polygon(0 12%,42% 12%,49% 0,100% 0,100% 100%,0 100%)"></span>
-                        </span>
-                        <span class="min-w-0 flex-1"><strong class="block text-lg font-extrabold text-navy">دلائل التابلت</strong><span class="mt-1 block text-xs text-slate-500">افتح المجلد لعرض الصور</span><span class="mt-3 inline-flex rounded-full bg-white px-3 py-1 text-xs font-bold text-slate-700"><span id="tabletGuideGalleryCount">—</span>&nbsp; صورة</span></span>
-                    </button>
-                </div>
+                <div id="tabletGalleryAlbumFilters" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 pt-3" aria-label="ألبومات معرض النشرات ودلائل التابلت"></div>
                 <div id="tabletGalleryFolderView" class="hidden pt-3">
                     <div class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
                         <div class="flex items-center gap-2"><i class="fa-solid fa-folder-open text-2xl text-amber-500"></i><strong id="tabletGalleryFolderTitle" class="text-base text-navy">الألبوم</strong></div>
@@ -5586,50 +5571,82 @@ function getTabletGalleryDisplayAlbum_(images, targetIndex) {
 }
 
 function renderTabletGalleryAlbumCards_(images) {
-    const cards = document.querySelectorAll('#tabletGalleryAlbumFilters [data-gallery-album]');
-    const covers = { newsletter: [], 'tablet-guide': [] };
+    const container = document.getElementById('tabletGalleryAlbumFilters');
+    if (!container) return;
+
+    const albumDefinitions = [
+        { key: 'newsletter', title: 'نشرات التطوير', description: 'ألبوم نشرات التطوير ودلائل العمل المدرسي', icon: 'fa-file-lines' },
+        { key: 'tablet-guide', title: 'دلائل التابلت', description: 'ألبوم أدلة استخدام التابلت والتعليمات', icon: 'fa-tablet-screen-button' }
+    ];
+    const entries = { newsletter: [], 'tablet-guide': [] };
+
     (Array.isArray(images) ? images : []).forEach((raw, index) => {
         const album = getTabletGalleryDisplayAlbum_(images, index);
-        if (!Object.prototype.hasOwnProperty.call(covers, album.category) || covers[album.category].length) return;
+        if (!Object.prototype.hasOwnProperty.call(entries, album.category)) return;
         const image = typeof raw === 'string' ? { url: raw } : (raw || {});
         const url = getSafeHttpsUrl(image.url || image.imageUrl || image.thumbnailUrl || '');
-        if (url) covers[album.category].push(url);
+        if (url) entries[album.category].push({ image, url, album });
     });
 
-    Object.keys(covers).forEach(key => {
-        const target = document.querySelector('[data-gallery-cover="' + key + '"]');
-        if (!target) return;
-        target.replaceChildren();
-        const url = covers[key][0];
-        if (!url) return;
-        const img = document.createElement('img');
-        img.src = url;
-        img.alt = '';
-        img.setAttribute('aria-hidden', 'true');
-        img.loading = 'eager';
-        img.decoding = 'async';
-        img.draggable = false;
-        // اجعل الصورة طبقة مستقلة تملأ غلاف المجلد صراحةً؛
-        // لا تعتمد على قياسات inline img داخل عنصر span المطلق.
-        target.style.display = 'block';
-        target.style.position = 'absolute';
-        target.style.zIndex = '20';
-        target.style.pointerEvents = 'none';
-        img.style.position = 'absolute';
-        img.style.inset = '0';
-        img.style.display = 'block';
-        img.style.width = '100%';
-        img.style.height = '100%';
-        img.style.maxWidth = 'none';
-        img.style.objectFit = 'cover';
-        img.style.objectPosition = 'center';
-        img.onerror = () => {
-            target.replaceChildren();
-            target.style.backgroundImage = 'none';
-        };
-        target.appendChild(img);
+    container.innerHTML = '';
+    albumDefinitions.forEach((definition, index) => {
+        const items = entries[definition.key];
+        const cover = items.length ? items[0].url : '';
+        const card = document.createElement('article');
+        card.className = 'bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm';
+
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'block w-full text-right';
+        button.setAttribute('aria-label', 'فتح ألبوم ' + definition.title);
+
+        const coverArea = document.createElement('div');
+        coverArea.className = 'relative w-full h-48 overflow-hidden';
+        coverArea.style.background = index === 0
+            ? 'linear-gradient(135deg,#102a43 0%,#1d4e89 55%,#d69e36 100%)'
+            : 'linear-gradient(135deg,#164e63 0%,#0e7490 55%,#7c3aed 100%)';
+
+        if (cover) {
+            const img = document.createElement('img');
+            img.src = cover;
+            img.alt = '';
+            img.loading = 'lazy';
+            img.decoding = 'async';
+            img.className = 'w-full h-full object-cover';
+            img.onerror = () => {
+                img.remove();
+                coverArea.innerHTML = '<i class="fa-solid ' + definition.icon + ' absolute left-6 top-6 text-6xl text-white/30" aria-hidden="true"></i>';
+            };
+            coverArea.appendChild(img);
+        } else {
+            const icon = document.createElement('i');
+            icon.className = 'fa-solid ' + definition.icon + ' absolute left-6 top-6 text-6xl text-white/30';
+            icon.setAttribute('aria-hidden', 'true');
+            coverArea.appendChild(icon);
+        }
+
+        const details = document.createElement('div');
+        details.className = 'p-4';
+        const title = document.createElement('h3');
+        title.className = 'font-extrabold text-navy';
+        title.textContent = definition.title;
+        const description = document.createElement('p');
+        description.className = 'text-xs text-slate-500 mt-1';
+        description.textContent = definition.description;
+        const count = document.createElement('span');
+        count.className = 'text-xs text-slate-500';
+        count.textContent = items.length + ' صورة';
+        details.append(title, description, count);
+        button.append(coverArea, details);
+        button.addEventListener('click', () => setTabletGalleryAlbumFilter(definition.key));
+        card.appendChild(button);
+        container.appendChild(card);
+
+        const countTarget = document.getElementById(
+            definition.key === 'newsletter' ? 'newsletterGalleryCount' : 'tabletGuideGalleryCount'
+        );
+        if (countTarget) countTarget.textContent = String(items.length);
     });
-    cards.forEach(button => button.setAttribute('aria-pressed', 'false'));
 }
 function closeTabletGalleryFolder() {
     const filters = document.getElementById('tabletGalleryAlbumFilters');
@@ -5640,15 +5657,6 @@ function closeTabletGalleryFolder() {
 
 
 function updateTabletGalleryAlbumCounts_(images) {
-    const counts = { newsletter: 0, 'tablet-guide': 0 };
-    (Array.isArray(images) ? images : []).forEach((item, index) => {
-        const album = getTabletGalleryDisplayAlbum_(images, index);
-        if (Object.prototype.hasOwnProperty.call(counts, album.category)) counts[album.category] += 1;
-    });
-    const newsletterCount = document.getElementById('newsletterGalleryCount');
-    const guideCount = document.getElementById('tabletGuideGalleryCount');
-    if (newsletterCount) newsletterCount.textContent = String(counts.newsletter);
-    if (guideCount) guideCount.textContent = String(counts['tablet-guide']);
     renderTabletGalleryAlbumCards_(images);
 }
 
