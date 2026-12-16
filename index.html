@@ -1638,11 +1638,7 @@
 
                 <div id="tabletTeacherUpload" class="hidden bg-slate-50 p-4 rounded-xl border border-slate-300 space-y-2">
                     <label for="tabletImgInput" class="block text-xs font-bold text-navy">إضافة صورة إلى ألبوم النشرات أو دلائل التابلت (خاص بالمعلم):</label>
-                    <label for="tabletGalleryUploadAlbum" class="block text-xs font-semibold text-slate-600">الألبوم الذي ستضاف إليه الصور:</label>
-                    <select id="tabletGalleryUploadAlbum" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-navy">
-                        <option value="newsletter">نشرات التطوير</option>
-                        <option value="tablet-guide">دلائل التابلت</option>
-                    </select>
+                    <p class="text-xs text-slate-600">سيتم حفظ الصور الجديدة في معرض نشرات التطوير والتابلت الموحد.</p>
                     <div id="tabletImageUploadControls" class="hidden gap-2">
                         <input type="file" id="tabletImgInput" accept="image/jpeg,image/png,image/webp,image/gif" multiple class="block w-full text-xs text-slate-500 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-navy file:text-white" aria-label="اختيار عدة صور لنشرات التطوير والتابلت">
                         <button type="button" onclick="uploadTabletImage()" class="bg-navy hover:bg-navy-light text-gold font-bold px-4 py-2 rounded-lg text-xs shrink-0">
@@ -1672,11 +1668,10 @@
                     <button type="button" onclick="bulkDeleteSelectedContent('gallery')" class="rounded-lg bg-red-600 text-white px-3 py-2 text-xs font-bold">حذف المحدد</button>
                     <span id="gallerySelectionStatus" class="text-xs text-slate-500" aria-live="polite">لم يتم تحديد صور.</span>
                 </div>
-                <div id="tabletGalleryAlbumFilters" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 pt-3" aria-label="ألبومات معرض النشرات ودلائل التابلت"></div>
-                <div id="tabletGalleryFolderView" class="hidden pt-3">
-                    <div class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
-                        <div class="flex items-center gap-2"><i class="fa-solid fa-folder-open text-2xl text-amber-500"></i><strong id="tabletGalleryFolderTitle" class="text-base text-navy">الألبوم</strong></div>
-                        <button type="button" onclick="closeTabletGalleryFolder()" class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-navy hover:bg-slate-100"><i class="fa-solid fa-arrow-right ml-1"></i>رجوع للألبومات</button>
+                <div class="pt-3">
+                    <div class="mb-4 rounded-xl border border-slate-200 bg-slate-50 p-3">
+                        <div class="flex items-center gap-2"><i class="fa-solid fa-images text-2xl text-amber-500"></i><strong class="text-base text-navy">نشرات التطوير والتابلت</strong></div>
+                        <p class="mt-1 text-xs text-slate-500">جميع الصور في معرض واحد، ويمكن توزيعها على ألبومات لاحقًا.</p>
                     </div>
                     <div id="tabletGallery" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"></div>
                 </div>
@@ -5674,11 +5669,10 @@ function setTabletGalleryAlbumFilter(filter) {
 
 async function renderTabletGallery(imagesOverride) {
     const gallery = document.getElementById('tabletGallery');
-    const folderView = document.getElementById('tabletGalleryFolderView');
-    const filters = document.getElementById('tabletGalleryAlbumFilters');
     const management = document.getElementById('tabletImageManagement');
+    if (!gallery) return null;
     if (management) management.classList.toggle('hidden', !hasDualAdminAuthorization());
-    if (!Array.isArray(imagesOverride) && gallery) {
+    if (!Array.isArray(imagesOverride)) {
         gallery.innerHTML = '<p class="text-xs text-slate-400 col-span-full text-center py-4">جارٍ تحميل النشرات...</p>';
     }
 
@@ -5687,38 +5681,29 @@ async function renderTabletGallery(imagesOverride) {
             ? imagesOverride
             : await fetchTabletGalleryImages();
         tabletGalleryCache = images.slice();
-        updateTabletGalleryAlbumCounts_(tabletGalleryCache);
-
         gallery.innerHTML = '';
 
         if (images.length === 0) {
-            if (gallery) gallery.innerHTML = '<p class="text-xs text-slate-400 col-span-full text-center py-4">لا توجد صور مضافة حتى الآن.</p>';
+            gallery.innerHTML = '<p class="text-xs text-slate-400 col-span-full text-center py-4">لا توجد صور مضافة حتى الآن.</p>';
+            contentSelectionStatus('gallery');
             return images;
         }
 
-        const visibleImages = images.map((item, idx) => ({ item, idx, album: getTabletGalleryDisplayAlbum_(images, idx) }))
-            .filter(entry => entry.album.category === tabletGalleryAlbumFilter);
-        const tabletGalleryItems = visibleImages.map(entry => {
-            const image = typeof entry.item === 'string' ? { url: entry.item } : entry.item;
+        // اعرض جميع الصور معًا دون تصنيف أو تقسيم حسب بادئات أسماء الملفات.
+        const visibleImages = images.map((item, idx) => {
+            const image = typeof item === 'string' ? { url: item } : (item || {});
+            const albumInfo = getTabletGalleryAlbumInfo_(image);
+            const title = albumInfo.title || 'نشرات التطوير والتابلت';
             const url = getSafeHttpsUrl(image.url || image.imageUrl || image.thumbnailUrl || '');
-            return url ? { url, title: entry.album.title } : null;
+            return url ? { item, idx, image, url, title } : null;
         }).filter(Boolean);
 
-        gallery.innerHTML = '';
-        if (!visibleImages.length) {
-            const emptyText = tabletGalleryAlbumFilter === 'newsletter'
-                ? 'لا توجد نشرات تطوير في هذا الألبوم حتى الآن.'
-                : 'لا توجد دلائل تابلت في هذا الألبوم حتى الآن.';
-            gallery.innerHTML = '<p class="text-xs text-slate-400 col-span-full text-center py-4">' + emptyText + '</p>';
-            return images;
-        }
+        const tabletGalleryItems = visibleImages.map(entry => ({
+            url: entry.url,
+            title: entry.title
+        }));
 
-        visibleImages.forEach(({ item, idx, album }, visibleIndex) => {
-            const image = typeof item === 'string' ? { url: item } : item;
-            const url = getSafeHttpsUrl(image.url || image.imageUrl || image.thumbnailUrl || '');
-
-            if (!url) return;
-
+        visibleImages.forEach(({ image, url, title }, visibleIndex) => {
             const fileId = image.id || '';
             const downloadUrl = fileId
                 ? 'https://drive.google.com/uc?export=download&id=' + encodeURIComponent(fileId)
@@ -5734,29 +5719,27 @@ async function renderTabletGallery(imagesOverride) {
             const imagePreview = document.createElement('button');
             imagePreview.type = 'button';
             imagePreview.title = 'عرض الصورة داخل الموقع';
-            imagePreview.setAttribute('aria-label', 'عرض ' + album.title + ' داخل الموقع');
+            imagePreview.setAttribute('aria-label', 'عرض ' + title + ' داخل الموقع');
             imagePreview.className = 'block w-full overflow-hidden cursor-zoom-in';
             imagePreview.addEventListener('click', () => {
                 const galleryIndex = tabletGalleryItems.findIndex(entry => entry.url === url);
-                openSchoolImageViewer(url, album.title, tabletGalleryItems, galleryIndex);
+                openSchoolImageViewer(url, title, tabletGalleryItems, galleryIndex);
             });
 
             const img = document.createElement('img');
             img.src = url;
-            img.alt = album.title;
+            img.alt = title;
             img.loading = 'lazy';
             img.decoding = 'async';
             img.className = 'w-full h-48 object-cover group-hover:scale-105 transition duration-300';
-
             imagePreview.appendChild(img);
             div.appendChild(imagePreview);
 
             const footer = document.createElement('div');
             footer.className = 'p-2 text-xs font-bold text-navy bg-white';
-
             const label = document.createElement('p');
             label.className = 'text-center mb-2';
-            label.textContent = album.title;
+            label.textContent = title;
             footer.appendChild(label);
 
             const actions = document.createElement('div');
@@ -5768,7 +5751,7 @@ async function renderTabletGallery(imagesOverride) {
             openButton.className = 'inline-block rounded-lg bg-blue-600 text-white px-3 py-2 hover:bg-blue-700';
             openButton.addEventListener('click', () => {
                 const galleryIndex = tabletGalleryItems.findIndex(entry => entry.url === url);
-                openSchoolImageViewer(url, album.title, tabletGalleryItems, galleryIndex);
+                openSchoolImageViewer(url, title, tabletGalleryItems, galleryIndex);
             });
             actions.appendChild(openButton);
 
@@ -5782,31 +5765,27 @@ async function renderTabletGallery(imagesOverride) {
                 actions.appendChild(downloadButton);
             }
 
-            
-if (fileId && hasDualAdminAuthorization()) {
-    const replaceButton = document.createElement('button');
-    replaceButton.type = 'button';
-    replaceButton.textContent = 'استبدال الصورة';
-    replaceButton.className = 'inline-block rounded-lg bg-amber-500 text-white px-3 py-2 hover:bg-amber-600';
-    replaceButton.addEventListener('click', () => {
-        replaceDriveTabletImage(fileId, image.name || 'هذه الصورة', replaceButton);
-    });
-    actions.appendChild(replaceButton);
-}
+            if (fileId && hasDualAdminAuthorization()) {
+                const replaceButton = document.createElement('button');
+                replaceButton.type = 'button';
+                replaceButton.textContent = 'استبدال الصورة';
+                replaceButton.className = 'inline-block rounded-lg bg-amber-500 text-white px-3 py-2 hover:bg-amber-600';
+                replaceButton.addEventListener('click', () => {
+                    replaceDriveTabletImage(fileId, image.name || 'هذه الصورة', replaceButton);
+                });
+                actions.appendChild(replaceButton);
+            }
 
-if (fileId && googleUploadToken) {
-    const deleteButton = document.createElement('button');
-    deleteButton.type = 'button';
-    deleteButton.textContent = 'حذف الصورة';
-    deleteButton.className = 'inline-block rounded-lg bg-red-600 text-white px-3 py-2 hover:bg-red-700';
-
-    deleteButton.addEventListener('click', () => {
-        deleteDriveTabletImage(fileId, image.name || 'هذه الصورة');
-    });
-
-    actions.appendChild(deleteButton);
-}
-
+            if (fileId && googleUploadToken) {
+                const deleteButton = document.createElement('button');
+                deleteButton.type = 'button';
+                deleteButton.textContent = 'حذف الصورة';
+                deleteButton.className = 'inline-block rounded-lg bg-red-600 text-white px-3 py-2 hover:bg-red-700';
+                deleteButton.addEventListener('click', () => {
+                    deleteDriveTabletImage(fileId, image.name || 'هذه الصورة');
+                });
+                actions.appendChild(deleteButton);
+            }
 
             footer.appendChild(actions);
             div.appendChild(footer);
@@ -5820,18 +5799,24 @@ if (fileId && googleUploadToken) {
                 checkbox.checked = imageContentSelections.gallery.has(String(fileId));
                 checkbox.setAttribute('aria-label', 'تحديد الصورة ' + (image.name || ''));
                 checkbox.addEventListener('change', () => toggleContentSelection('gallery', fileId, checkbox.checked));
-                const label = document.createElement('span');
-                label.className = 'text-xs text-slate-600 ml-auto';
-                label.textContent = 'تحديد';
-                controls.append(checkbox, label);
+                const selectionLabel = document.createElement('span');
+                selectionLabel.className = 'text-xs text-slate-600 ml-auto';
+                selectionLabel.textContent = 'تحديد';
+                controls.append(checkbox, selectionLabel);
                 attachContentDragSort(div, 'gallery', fileId, controls);
+
                 const up = document.createElement('button');
-                up.type = 'button'; up.textContent = '↑'; up.title = 'تقديم الصورة';
+                up.type = 'button';
+                up.textContent = '↑';
+                up.title = 'تقديم الصورة';
                 up.disabled = visibleIndex === 0;
                 up.className = 'rounded-md border bg-slate-50 px-3 py-1 text-sm disabled:opacity-30';
                 up.addEventListener('click', () => moveContentItem('gallery', fileId, -1));
+
                 const down = document.createElement('button');
-                down.type = 'button'; down.textContent = '↓'; down.title = 'تأخير الصورة';
+                down.type = 'button';
+                down.textContent = '↓';
+                down.title = 'تأخير الصورة';
                 down.disabled = visibleIndex === visibleImages.length - 1;
                 down.className = 'rounded-md border bg-slate-50 px-3 py-1 text-sm disabled:opacity-30';
                 down.addEventListener('click', () => moveContentItem('gallery', fileId, 1));
@@ -5844,7 +5829,6 @@ if (fileId && googleUploadToken) {
         if (!gallery.children.length) {
             gallery.innerHTML = '<p class="text-xs text-slate-400 col-span-full text-center py-4">لا توجد صور قابلة للعرض.</p>';
         }
-
         contentSelectionStatus('gallery');
         return images;
     } catch (error) {
@@ -6013,12 +5997,8 @@ async function uploadTabletImage() {
                 }
 
                 const data = await prepareImageUploadData(file, readScheduleFileAsBase64);
-                const albumSelect = document.getElementById('tabletGalleryUploadAlbum');
-                const albumPrefix = albumSelect && albumSelect.value === 'tablet-guide'
-                    ? '__TABLET_GUIDE__ '
-                    : '__SCHOOL_NEWSLETTER__ ';
                 await galleryUploadPost({
-                    fileName: albumPrefix + file.name,
+                    fileName: file.name,
                     mimeType: file.type,
                     data: data
                 }, baselineImages);
