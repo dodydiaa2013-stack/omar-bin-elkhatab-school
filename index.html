@@ -5652,8 +5652,7 @@ async function renderTabletGallery(imagesOverride) {
             });
 
             const img = document.createElement('img');
-            const previewUrl = getTabletGalleryPreviewUrl_(url);
-            img.src = previewUrl;
+            img.src = url;
             img.alt = image.name || 'نشرة إرشادية';
             img.loading = idx < 4 ? 'eager' : 'lazy';
             img.decoding = 'async';
