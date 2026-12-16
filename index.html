@@ -2323,6 +2323,9 @@
                     };
                     if (previewImage && previewImage.complete && previewImage.naturalWidth) {
                         showImage(previewUrl);
+                    } else if (previewImage && previewUrl !== item.url) {
+                        showImage(item.url);
+                        previewImage.addEventListener('load', () => showImage(previewUrl), { once: true });
                     } else {
                         showImage(item.url);
                     }
