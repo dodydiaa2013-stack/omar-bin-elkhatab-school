@@ -5604,6 +5604,11 @@ function renderTabletGalleryAlbumCards_(images) {
         const target = document.querySelector('[data-gallery-cover="' + key + '"]');
         if (!target) return;
         target.replaceChildren();
+        // طبقة الغلاف تكون أعلى لسان المجلد الخلفي وأقل من واجهته الأمامية.
+        // تحديد طبقة الحاوية صراحة يمنع اختلاف ترتيب التكديس بين المتصفحات.
+        target.style.position = 'absolute';
+        target.style.zIndex = '10';
+        target.style.pointerEvents = 'none';
         groups[key].forEach((url, index) => {
             const img = document.createElement('img');
             img.src = url;
@@ -5611,11 +5616,19 @@ function renderTabletGalleryAlbumCards_(images) {
             img.setAttribute('aria-hidden', 'true');
             img.loading = 'eager';
             img.decoding = 'async';
-            img.className = 'absolute h-16 w-12 rounded-md border-2 border-white object-cover shadow-lg';
+            img.draggable = false;
+            img.style.position = 'absolute';
+            img.style.display = 'block';
+            img.style.width = '48px';
+            img.style.height = '64px';
             img.style.top = '-10px';
             img.style.left = (5 + index * 18) + 'px';
+            img.style.objectFit = 'cover';
+            img.style.border = '2px solid #fff';
+            img.style.borderRadius = '6px';
+            img.style.boxShadow = '0 4px 8px rgba(0,0,0,.22)';
             img.style.transform = 'rotate(' + ((index - 1) * 9) + 'deg)';
-            img.style.zIndex = String(11 + index);
+            img.style.zIndex = String(index + 1);
             target.appendChild(img);
         });
     });
