@@ -1673,9 +1673,8 @@
                     <span id="gallerySelectionStatus" class="text-xs text-slate-500" aria-live="polite">لم يتم تحديد صور.</span>
                 </div>
                 <div id="tabletGalleryAlbumFilters" class="flex flex-wrap gap-2 pt-2" aria-label="ألبومات معرض النشرات ودلائل التابلت">
-                    <button type="button" data-gallery-album="all" onclick="setTabletGalleryAlbumFilter('all')" class="rounded-full bg-navy px-4 py-2 text-xs font-bold text-white">كل الصور</button>
-                    <button type="button" data-gallery-album="newsletter" onclick="setTabletGalleryAlbumFilter('newsletter')" class="rounded-full border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-navy">نشرات التطوير</button>
-                    <button type="button" data-gallery-album="tablet-guide" onclick="setTabletGalleryAlbumFilter('tablet-guide')" class="rounded-full border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-navy">دلائل التابلت</button>
+                    <button type="button" data-gallery-album="newsletter" onclick="setTabletGalleryAlbumFilter('newsletter')" class="rounded-full bg-navy px-4 py-2 text-xs font-bold text-white">نشرات التطوير <span id="newsletterGalleryCount" class="mr-1 inline-flex min-w-6 items-center justify-center rounded-full bg-white/20 px-2 py-0.5 text-[11px] tabular-nums">—</span></button>
+                    <button type="button" data-gallery-album="tablet-guide" onclick="setTabletGalleryAlbumFilter('tablet-guide')" class="rounded-full border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-navy">دلائل التابلت <span id="tabletGuideGalleryCount" class="mr-1 inline-flex min-w-6 items-center justify-center rounded-full bg-slate-100 px-2 py-0.5 text-[11px] tabular-nums">—</span></button>
                 </div>
                 <div id="tabletGallery" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 pt-2"></div>
             </div>
@@ -5549,11 +5548,25 @@ function getTabletGalleryAlbumInfo_(rawImage) {
     return { category: 'legacy', title: rawName || 'صورة إرشادية' };
 }
 
+function updateTabletGalleryAlbumCounts_(images) {
+    const counts = { newsletter: 0, 'tablet-guide': 0 };
+    (Array.isArray(images) ? images : []).forEach(item => {
+        const album = getTabletGalleryAlbumInfo_(item);
+        if (Object.prototype.hasOwnProperty.call(counts, album.category)) {
+            counts[album.category] += 1;
+        }
+    });
+    const newsletterCount = document.getElementById('newsletterGalleryCount');
+    const guideCount = document.getElementById('tabletGuideGalleryCount');
+    if (newsletterCount) newsletterCount.textContent = String(counts.newsletter);
+    if (guideCount) guideCount.textContent = String(counts['tablet-guide']);
+}
+
 function setTabletGalleryAlbumFilter(filter) {
-    const allowed = ['all', 'newsletter', 'tablet-guide'];
+    const allowed = ['newsletter', 'tablet-guide'];
     if (!allowed.includes(filter)) return;
     tabletGalleryAlbumFilter = filter;
-    document.querySelectorAll('[data-gallery-album]').forEach(button => {
+    document.querySelectorAll('#tabletGalleryAlbumFilters [data-gallery-album]').forEach(button => {
         const active = button.dataset.galleryAlbum === filter;
         button.classList.toggle('bg-navy', active);
         button.classList.toggle('text-white', active);
@@ -5578,6 +5591,7 @@ async function renderTabletGallery(imagesOverride) {
             ? imagesOverride
             : await fetchTabletGalleryImages();
         tabletGalleryCache = images.slice();
+        updateTabletGalleryAlbumCounts_(tabletGalleryCache);
 
         gallery.innerHTML = '';
 
@@ -5587,8 +5601,7 @@ async function renderTabletGallery(imagesOverride) {
         }
 
         const visibleImages = images.map((item, idx) => ({ item, idx, album: getTabletGalleryAlbumInfo_(item) }))
-            .filter(entry => tabletGalleryAlbumFilter === 'all' ||
-                entry.album.category === tabletGalleryAlbumFilter);
+            .filter(entry => entry.album.category === tabletGalleryAlbumFilter);
         const tabletGalleryItems = visibleImages.map(entry => {
             const image = typeof entry.item === 'string' ? { url: entry.item } : entry.item;
             const url = getSafeHttpsUrl(image.url || image.imageUrl || image.thumbnailUrl || '');
@@ -5599,9 +5612,7 @@ async function renderTabletGallery(imagesOverride) {
         if (!visibleImages.length) {
             const emptyText = tabletGalleryAlbumFilter === 'newsletter'
                 ? 'لا توجد نشرات تطوير في هذا الألبوم حتى الآن.'
-                : tabletGalleryAlbumFilter === 'tablet-guide'
-                    ? 'لا توجد دلائل تابلت في هذا الألبوم حتى الآن.'
-                    : 'لا توجد نشرات مضافة حتى الآن.';
+                : 'لا توجد دلائل تابلت في هذا الألبوم حتى الآن.';
             gallery.innerHTML = '<p class="text-xs text-slate-400 col-span-full text-center py-4">' + emptyText + '</p>';
             return images;
         }
@@ -5704,7 +5715,7 @@ if (fileId && googleUploadToken) {
             footer.appendChild(actions);
             div.appendChild(footer);
 
-            if (hasDualAdminAuthorization() && fileId && tabletGalleryAlbumFilter === 'all') {
+            if (hasDualAdminAuthorization() && fileId) {
                 const controls = document.createElement('div');
                 controls.className = 'flex items-center gap-2 border-t bg-white p-2';
                 const checkbox = document.createElement('input');
@@ -7807,10 +7818,11 @@ async function deleteSecondGradeScheduleImage(cls) {
             albumImages: new Set()
         };
         let tabletGalleryCache = [];
-        let tabletGalleryAlbumFilter = 'all';
+        let tabletGalleryAlbumFilter = 'newsletter';
 
         function getContentItems(scope) {
-            if (scope === 'gallery') return tabletGalleryCache;
+            if (scope === 'gallery') return tabletGalleryCache.filter(item =>
+                getTabletGalleryAlbumInfo_(item).category === tabletGalleryAlbumFilter);
             if (scope === 'albums') return photoAlbumsCache;
             const album = photoAlbumsCache.find(item => String(item.id) === String(currentPhotoAlbumId));
             return album ? (album.images || []) : [];
