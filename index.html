@@ -5609,12 +5609,24 @@ function renderTabletGalleryAlbumCards_(images) {
         img.loading = 'eager';
         img.decoding = 'async';
         img.draggable = false;
+        // اجعل الصورة طبقة مستقلة تملأ غلاف المجلد صراحةً؛
+        // لا تعتمد على قياسات inline img داخل عنصر span المطلق.
+        target.style.display = 'block';
+        target.style.position = 'absolute';
+        target.style.zIndex = '20';
+        target.style.pointerEvents = 'none';
+        img.style.position = 'absolute';
+        img.style.inset = '0';
         img.style.display = 'block';
         img.style.width = '100%';
         img.style.height = '100%';
+        img.style.maxWidth = 'none';
         img.style.objectFit = 'cover';
         img.style.objectPosition = 'center';
-        img.onerror = () => { img.remove(); };
+        img.onerror = () => {
+            target.replaceChildren();
+            target.style.backgroundImage = 'none';
+        };
         target.appendChild(img);
     });
     cards.forEach(button => button.setAttribute('aria-pressed', 'false'));
