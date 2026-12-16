@@ -2262,19 +2262,80 @@
                 };
                 viewer._galleryItems = [];
                 viewer._galleryIndex = 0;
+                viewer._galleryImagePreloads = new Map();
+                viewer._galleryRenderToken = 0;
+                viewer._getGalleryPreviewUrl = function (item) {
+                    const supplied = getSafeHttpsUrl(item && item.previewUrl);
+                    if (supplied) return supplied;
+                    try {
+                        const parsed = new URL(String(item && item.url || ''));
+                        if (parsed.hostname === 'drive.google.com' &&
+                            parsed.pathname === '/thumbnail' &&
+                            parsed.searchParams.has('id')) {
+                            parsed.searchParams.set('sz', 'w480');
+                            return parsed.href;
+                        }
+                    } catch (_) {}
+                    return item && item.url || '';
+                };
+                viewer._preloadGalleryUrl = function (url) {
+                    if (!url) return null;
+                    let cached = viewer._galleryImagePreloads.get(url);
+                    if (!cached) {
+                        cached = new Image();
+                        cached.decoding = 'async';
+                        viewer._galleryImagePreloads.set(url, cached);
+                        cached.src = url;
+                    }
+                    return cached;
+                };
+                viewer._preloadGalleryNeighbors = function (index) {
+                    const items = viewer._galleryItems || [];
+                    if (items.length < 2) return;
+                    [-1, 1].forEach(offset => {
+                        const item = items[(index + offset + items.length) % items.length];
+                        const previewUrl = viewer._getGalleryPreviewUrl(item);
+                        if (previewUrl && previewUrl !== item.url) viewer._preloadGalleryUrl(previewUrl);
+                        viewer._preloadGalleryUrl(item.url);
+                    });
+                };
                 viewer._setGalleryIndex = function (nextIndex) {
                     const items = viewer._galleryItems || [];
                     if (!items.length) return;
                     const next = (nextIndex + items.length) % items.length;
                     viewer._galleryIndex = next;
                     const item = items[next];
+                    const renderToken = ++viewer._galleryRenderToken;
+                    const previewUrl = viewer._getGalleryPreviewUrl(item);
+                    const fullImage = viewer._preloadGalleryUrl(item.url);
+                    const previewImage = previewUrl && previewUrl !== item.url
+                        ? viewer._preloadGalleryUrl(previewUrl)
+                        : fullImage;
                     viewer._zoom = 1;
                     image.alt = item.title || 'صورة من ألبوم المدرسة';
                     viewer.querySelector('#schoolImageViewerTitle').textContent = item.title || 'صورة من الألبوم';
                     viewer.querySelector('#schoolImageViewerCounter').textContent = (next + 1) + ' من ' + items.length;
-                    image.src = item.url;
                     stage.scrollTo({ top: 0, left: 0 });
-                    if (image.complete && image.naturalWidth) viewer._scheduleFit(true);
+                    const showImage = url => {
+                        if (renderToken !== viewer._galleryRenderToken || viewer._galleryIndex !== next) return;
+                        if (image.src !== url) image.src = url;
+                        if (image.complete && image.naturalWidth) viewer._scheduleFit(true);
+                    };
+                    if (previewImage && previewImage.complete && previewImage.naturalWidth) {
+                        showImage(previewUrl);
+                    } else {
+                        showImage(item.url);
+                    }
+                    const showFullImage = () => {
+                        if (renderToken !== viewer._galleryRenderToken || viewer._galleryIndex !== next) return;
+                        if (fullImage && fullImage.complete && fullImage.naturalWidth) showImage(item.url);
+                    };
+                    if (fullImage && fullImage.complete && fullImage.naturalWidth) {
+                        showFullImage();
+                    } else if (fullImage) {
+                        fullImage.addEventListener('load', showFullImage, { once: true });
+                    }
+                    viewer._preloadGalleryNeighbors(next);
                 };
                 viewer._stepGallery = function (step) {
                     if (viewer._galleryItems && viewer._galleryItems.length > 1) viewer._setGalleryIndex(viewer._galleryIndex + step);
@@ -2506,10 +2567,12 @@
             }
             const safeGallery = Array.isArray(galleryItems) ? galleryItems.map(item => ({
                 url: getSafeHttpsUrl(item && item.url),
+                previewUrl: getSafeHttpsUrl(item && item.previewUrl),
                 title: String(item && item.title || 'صورة من الألبوم')
             })).filter(item => item.url) : [];
             viewer._galleryItems = safeGallery.length > 1 ? safeGallery : [];
             viewer._galleryIndex = Math.max(0, Math.min(Number(galleryIndex) || 0, Math.max(0, safeGallery.length - 1)));
+            viewer._galleryRenderToken = (viewer._galleryRenderToken || 0) + 1;
             const hasGallery = viewer._galleryItems.length > 1;
             viewer.querySelector('#schoolImageViewerPrev').classList.toggle('hidden', !hasGallery);
             viewer.querySelector('#schoolImageViewerNext').classList.toggle('hidden', !hasGallery);
@@ -5517,6 +5580,19 @@ function fetchTabletGalleryImages() {
     return sharedRequest;
 }
 
+function getTabletGalleryPreviewUrl_(rawUrl) {
+    try {
+        const parsed = new URL(String(rawUrl || ''));
+        if (parsed.hostname === 'drive.google.com' &&
+            parsed.pathname === '/thumbnail' &&
+            parsed.searchParams.has('id')) {
+            parsed.searchParams.set('sz', 'w480');
+            return parsed.href;
+        }
+    } catch (_) {}
+    return rawUrl;
+}
+
 async function renderTabletGallery(imagesOverride) {
     const gallery = document.getElementById('tabletGallery');
     const management = document.getElementById('tabletImageManagement');
@@ -5541,7 +5617,7 @@ async function renderTabletGallery(imagesOverride) {
         const tabletGalleryItems = images.map((item, idx) => {
             const image = typeof item === 'string' ? { url: item } : item;
             const url = getSafeHttpsUrl(image.url || image.imageUrl || image.thumbnailUrl || '');
-            return url ? { url, title: image.name || ('نشرة إرشادية رقم ' + (idx + 1)) } : null;
+            return url ? { url, previewUrl: getTabletGalleryPreviewUrl_(url), title: image.name || ('نشرة إرشادية رقم ' + (idx + 1)) } : null;
         }).filter(Boolean);
 
         images.forEach((item, idx) => {
