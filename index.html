@@ -5604,10 +5604,10 @@ function renderTabletGalleryAlbumCards_(images) {
         const target = document.querySelector('[data-gallery-cover="' + key + '"]');
         if (!target) return;
         target.replaceChildren();
-        // طبقة الغلاف تكون أعلى لسان المجلد الخلفي وأقل من واجهته الأمامية.
-        // تحديد طبقة الحاوية صراحة يمنع اختلاف ترتيب التكديس بين المتصفحات.
+        // ضع الصور فوق واجهة المجلد حتى تظهر كأغلفة متداخلة بوضوح.
+        // كانت الحاوية أسفل الواجهة (z-index: 10) فكانت الواجهة تحجب الصور وتُظهر حوافها البيضاء فقط.
         target.style.position = 'absolute';
-        target.style.zIndex = '10';
+        target.style.zIndex = '30';
         target.style.pointerEvents = 'none';
         groups[key].forEach((url, index) => {
             const img = document.createElement('img');
