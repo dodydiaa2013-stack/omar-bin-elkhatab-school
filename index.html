@@ -5546,127 +5546,6 @@ function getTabletGalleryAlbumInfo_(rawImage) {
     return { category: 'legacy', title: rawName || 'صورة إرشادية' };
 }
 
-function getTabletGalleryDisplayAlbum_(images, targetIndex) {
-    const source = Array.isArray(images) ? images : [];
-    const current = getTabletGalleryAlbumInfo_(source[targetIndex]);
-    if (current.category !== 'legacy') return current;
-
-    const legacyIndexes = [];
-    source.forEach((item, index) => {
-        if (getTabletGalleryAlbumInfo_(item).category === 'legacy') legacyIndexes.push(index);
-    });
-    const legacyPosition = legacyIndexes.indexOf(targetIndex);
-    const splitAt = Math.ceil(legacyIndexes.length / 2);
-    const category = legacyPosition < splitAt ? 'newsletter' : 'tablet-guide';
-    return {
-        category,
-        title: category === 'newsletter' ? 'صورة تجريبية من النشرات' : 'صورة تجريبية من دلائل التابلت',
-        temporary: true
-    };
-}
-
-function renderTabletGalleryAlbumCards_(images) {
-    const container = document.getElementById('tabletGalleryAlbumFilters');
-    if (!container) return;
-
-    const albumDefinitions = [
-        { key: 'newsletter', title: 'نشرات التطوير', description: 'ألبوم نشرات التطوير ودلائل العمل المدرسي', icon: 'fa-file-lines' },
-        { key: 'tablet-guide', title: 'دلائل التابلت', description: 'ألبوم أدلة استخدام التابلت والتعليمات', icon: 'fa-tablet-screen-button' }
-    ];
-    const entries = { newsletter: [], 'tablet-guide': [] };
-
-    (Array.isArray(images) ? images : []).forEach((raw, index) => {
-        const album = getTabletGalleryDisplayAlbum_(images, index);
-        if (!Object.prototype.hasOwnProperty.call(entries, album.category)) return;
-        const image = typeof raw === 'string' ? { url: raw } : (raw || {});
-        const url = getSafeHttpsUrl(image.url || image.imageUrl || image.thumbnailUrl || '');
-        if (url) entries[album.category].push({ image, url, album });
-    });
-
-    container.innerHTML = '';
-    albumDefinitions.forEach((definition, index) => {
-        const items = entries[definition.key];
-        const cover = items.length ? items[0].url : '';
-        const card = document.createElement('article');
-        card.className = 'bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm';
-
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'block w-full text-right';
-        button.setAttribute('aria-label', 'فتح ألبوم ' + definition.title);
-
-        const coverArea = document.createElement('div');
-        coverArea.className = 'relative w-full h-48 overflow-hidden';
-        coverArea.style.background = index === 0
-            ? 'linear-gradient(135deg,#102a43 0%,#1d4e89 55%,#d69e36 100%)'
-            : 'linear-gradient(135deg,#164e63 0%,#0e7490 55%,#7c3aed 100%)';
-
-        if (cover) {
-            const img = document.createElement('img');
-            img.src = cover;
-            img.alt = '';
-            img.loading = 'lazy';
-            img.decoding = 'async';
-            img.className = 'w-full h-full object-cover';
-            img.onerror = () => {
-                img.remove();
-                coverArea.innerHTML = '<i class="fa-solid ' + definition.icon + ' absolute left-6 top-6 text-6xl text-white/30" aria-hidden="true"></i>';
-            };
-            coverArea.appendChild(img);
-        } else {
-            const icon = document.createElement('i');
-            icon.className = 'fa-solid ' + definition.icon + ' absolute left-6 top-6 text-6xl text-white/30';
-            icon.setAttribute('aria-hidden', 'true');
-            coverArea.appendChild(icon);
-        }
-
-        const details = document.createElement('div');
-        details.className = 'p-4';
-        const title = document.createElement('h3');
-        title.className = 'font-extrabold text-navy';
-        title.textContent = definition.title;
-        const description = document.createElement('p');
-        description.className = 'text-xs text-slate-500 mt-1';
-        description.textContent = definition.description;
-        const count = document.createElement('span');
-        count.className = 'text-xs text-slate-500';
-        count.textContent = items.length + ' صورة';
-        details.append(title, description, count);
-        button.append(coverArea, details);
-        button.addEventListener('click', () => setTabletGalleryAlbumFilter(definition.key));
-        card.appendChild(button);
-        container.appendChild(card);
-
-        const countTarget = document.getElementById(
-            definition.key === 'newsletter' ? 'newsletterGalleryCount' : 'tabletGuideGalleryCount'
-        );
-        if (countTarget) countTarget.textContent = String(items.length);
-    });
-}
-function closeTabletGalleryFolder() {
-    const filters = document.getElementById('tabletGalleryAlbumFilters');
-    const folderView = document.getElementById('tabletGalleryFolderView');
-    if (filters) filters.classList.remove('hidden');
-    if (folderView) folderView.classList.add('hidden');
-}
-
-
-function updateTabletGalleryAlbumCounts_(images) {
-    renderTabletGalleryAlbumCards_(images);
-}
-
-function setTabletGalleryAlbumFilter(filter) {
-    if (!['newsletter', 'tablet-guide'].includes(filter)) return;
-    tabletGalleryAlbumFilter = filter;
-    const filters = document.getElementById('tabletGalleryAlbumFilters');
-    const folderView = document.getElementById('tabletGalleryFolderView');
-    const folderTitle = document.getElementById('tabletGalleryFolderTitle');
-    if (filters) filters.classList.add('hidden');
-    if (folderView) folderView.classList.remove('hidden');
-    if (folderTitle) folderTitle.textContent = filter === 'newsletter' ? 'نشرات التطوير' : 'دلائل التابلت';
-    renderTabletGallery(tabletGalleryCache);
-}
-
 async function renderTabletGallery(imagesOverride) {
     const gallery = document.getElementById('tabletGallery');
     const management = document.getElementById('tabletImageManagement');
@@ -7894,11 +7773,9 @@ async function deleteSecondGradeScheduleImage(cls) {
             albumImages: new Set()
         };
         let tabletGalleryCache = [];
-        let tabletGalleryAlbumFilter = 'newsletter';
 
         function getContentItems(scope) {
-            if (scope === 'gallery') return tabletGalleryCache.filter(item =>
-                getTabletGalleryAlbumInfo_(item).category === tabletGalleryAlbumFilter);
+            if (scope === 'gallery') return tabletGalleryCache;
             if (scope === 'albums') return photoAlbumsCache;
             const album = photoAlbumsCache.find(item => String(item.id) === String(currentPhotoAlbumId));
             return album ? (album.images || []) : [];
@@ -8132,16 +8009,7 @@ async function deleteSecondGradeScheduleImage(cls) {
                 reordered.splice(to, 0, moved);
 
                 // Keep the other album untouched while saving the full gallery order.
-                let orderedItems = reordered;
-                if (scope === 'gallery') {
-                    const categoryIndexes = tabletGalleryCache
-                        .map((item, index) => getTabletGalleryAlbumInfo_(item).category === tabletGalleryAlbumFilter ? index : -1)
-                        .filter(index => index >= 0);
-                    orderedItems = tabletGalleryCache.slice();
-                    categoryIndexes.forEach((index, position) => {
-                        orderedItems[index] = reordered[position];
-                    });
-                }
+                const orderedItems = reordered;
 
                 const statusId = scope === 'gallery' ? 'googleSignInStatus'
                     : scope === 'albums' ? 'photoAlbumsStatus' : 'photoAlbumViewerMeta';
