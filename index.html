@@ -5652,10 +5652,14 @@ async function renderTabletGallery(imagesOverride) {
             });
 
             const img = document.createElement('img');
-            img.src = url;
+            const previewUrl = getTabletGalleryPreviewUrl_(url);
+            img.src = previewUrl;
             img.alt = image.name || 'نشرة إرشادية';
-            img.loading = 'lazy';
+            img.loading = idx < 4 ? 'eager' : 'lazy';
             img.decoding = 'async';
+            img.fetchPriority = idx < 2 ? 'high' : 'auto';
+            img.width = 480;
+            img.height = 192;
             img.className = 'w-full h-48 object-cover group-hover:scale-105 transition duration-300';
 
             imagePreview.appendChild(img);
