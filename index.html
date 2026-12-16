@@ -5594,7 +5594,9 @@ function renderTabletGalleryAlbumCards_(images) {
         const album = getTabletGalleryDisplayAlbum_(images, index);
         if (!Object.prototype.hasOwnProperty.call(groups, album.category)) return;
         const image = typeof raw === 'string' ? { url: raw } : (raw || {});
-        const url = getSafeHttpsUrl(image.thumbnailUrl || image.url || image.imageUrl || '');
+        // استخدم نفس أولوية الرابط التي يعتمد عليها المعرض الداخلي؛
+        // بعض سجلات Drive تحتوي thumbnailUrl لا يعرض الصورة بينما url الأصلي يعمل.
+        const url = getSafeHttpsUrl(image.url || image.imageUrl || image.thumbnailUrl || '');
         if (url && groups[album.category].length < 3) groups[album.category].push(url);
     });
 
@@ -5607,7 +5609,7 @@ function renderTabletGalleryAlbumCards_(images) {
             img.src = url;
             img.alt = '';
             img.setAttribute('aria-hidden', 'true');
-            img.loading = 'lazy';
+            img.loading = 'eager';
             img.decoding = 'async';
             img.className = 'absolute h-16 w-12 rounded-md border-2 border-white object-cover shadow-lg';
             img.style.top = '-10px';
