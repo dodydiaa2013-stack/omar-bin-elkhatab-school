@@ -5487,6 +5487,7 @@ function fetchPhotoAlbumsSnapshot() {
 
 // طلب واحد مشترك يمنع تكرار استدعاء Apps Script عند تزامن تحديثات المعرض.
 function requestTabletGalleryImagesAttempt_(attemptNumber) {
+    const requestStartedAt = performance.now();
     const scriptUrl = GOOGLE_SCRIPT_URL;
     const callbackName = 'schoolGalleryFetch_' + Date.now() + '_' +
         Math.random().toString(36).slice(2).replace(/[^a-zA-Z0-9_]/g, '');
@@ -5519,7 +5520,14 @@ function requestTabletGalleryImagesAttempt_(attemptNumber) {
 
         window[callbackName] = result => {
             cleanup();
+            const requestDurationMs = Math.round(performance.now() - requestStartedAt);
             if (result && result.success && Array.isArray(result.images)) {
+                window.__tabletGalleryLastTiming = {
+                    requestDurationMs,
+                    imageCount: result.images.length,
+                    attempt: attemptNumber
+                };
+                console.info('[Gallery timing] Apps Script response received', window.__tabletGalleryLastTiming);
                 resolve(result.images);
                 return;
             }
@@ -5597,6 +5605,8 @@ function getTabletGalleryPreviewUrl_(rawUrl) {
 }
 
 async function renderTabletGallery(imagesOverride) {
+    const galleryRenderStartedAt = performance.now();
+    let firstThumbnailTimingRecorded = false;
     const gallery = document.getElementById('tabletGallery');
     const management = document.getElementById('tabletImageManagement');
     if (management) management.classList.toggle('hidden', !hasDualAdminAuthorization());
@@ -5607,6 +5617,13 @@ async function renderTabletGallery(imagesOverride) {
         const images = Array.isArray(imagesOverride)
             ? imagesOverride
             : await fetchTabletGalleryImages();
+        console.info('[Gallery timing] response-to-render wait', {
+            waitAfterRenderStartMs: Math.round(performance.now() - galleryRenderStartedAt),
+            requestDurationMs: window.__tabletGalleryLastTiming
+                ? window.__tabletGalleryLastTiming.requestDurationMs
+                : null,
+            imageCount: images.length
+        });
         tabletGalleryCache = images.slice();
 
         gallery.innerHTML = '';
@@ -5651,11 +5668,18 @@ async function renderTabletGallery(imagesOverride) {
             });
 
             const img = document.createElement('img');
-            img.src = url;
             img.alt = image.name || 'نشرة إرشادية';
             img.loading = 'lazy';
             img.decoding = 'async';
             img.className = 'w-full h-48 object-cover group-hover:scale-105 transition duration-300';
+            img.addEventListener('load', () => {
+                if (firstThumbnailTimingRecorded) return;
+                firstThumbnailTimingRecorded = true;
+                console.info('[Gallery timing] first thumbnail loaded', {
+                    fromRenderStartMs: Math.round(performance.now() - galleryRenderStartedAt)
+                });
+            }, { once: true });
+            img.src = url;
 
             imagePreview.appendChild(img);
             div.appendChild(imagePreview);
@@ -5755,6 +5779,10 @@ if (fileId && googleUploadToken) {
         }
 
         contentSelectionStatus('gallery');
+        console.info('[Gallery timing] cards built', {
+            cardBuildMs: Math.round(performance.now() - galleryRenderStartedAt),
+            cardCount: gallery.children.length
+        });
         return images;
     } catch (error) {
         gallery.innerHTML = '<p class="text-xs text-red-500 col-span-full text-center py-4">تعذر تحميل النشرات. حدّث الصفحة وحاول مرة أخرى.</p>';
