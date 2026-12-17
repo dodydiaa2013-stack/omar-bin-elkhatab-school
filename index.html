@@ -8102,6 +8102,19 @@ async function deleteSecondGradeScheduleImage(cls) {
                 const reordered = items.slice();
                 const moved = reordered.splice(from, 1)[0];
                 reordered.splice(to, 0, moved);
+
+                // Keep the other album untouched while saving the full gallery order.
+                let orderedItems = reordered;
+                if (scope === 'gallery') {
+                    const categoryIndexes = tabletGalleryCache
+                        .map((item, index) => getTabletGalleryAlbumInfo_(item).category === tabletGalleryAlbumFilter ? index : -1)
+                        .filter(index => index >= 0);
+                    orderedItems = tabletGalleryCache.slice();
+                    categoryIndexes.forEach((index, position) => {
+                        orderedItems[index] = reordered[position];
+                    });
+                }
+
                 const statusId = scope === 'gallery' ? 'googleSignInStatus'
                     : scope === 'albums' ? 'photoAlbumsStatus' : 'photoAlbumViewerMeta';
                 const status = document.getElementById(statusId);
@@ -8172,9 +8185,9 @@ async function deleteSecondGradeScheduleImage(cls) {
                     await photoAlbumPost('savePhotoContentOrder', {
                         scope: scope,
                         albumId: albumId,
-                        ids: JSON.stringify(reordered.map(contentItemId))
+                        ids: JSON.stringify(orderedItems.map(contentItemId))
                     });
-                    if (scope === 'gallery') tabletGalleryCache = reordered;
+                    if (scope === 'gallery') tabletGalleryCache = orderedItems;
                     else if (scope === 'albums') photoAlbumsCache = reordered;
                     else {
                         const album = photoAlbumsCache.find(item => String(item.id) === albumId);
