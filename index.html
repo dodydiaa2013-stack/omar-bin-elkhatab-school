@@ -802,14 +802,26 @@
                         if(tab==='tablet'&&target.mediaId){
                             try{
                                 const images=await fetchTabletGalleryImages();
-                                await renderTabletGallery(images);
                                 const mediaId=String(target.mediaId);
+                                const targetIndex=images.findIndex(raw=>{
+                                    const image=typeof raw==='string'?{url:raw}:(raw||{});
+                                    return String(image.id||'')===mediaId;
+                                });
+                                if(targetIndex<0){
+                                    status.textContent='الصورة المرتبطة بالإشعار لم تعد موجودة في المعرض.';
+                                    return;
+                                }
+                                const targetAlbum=getTabletGalleryDisplayAlbum_(images,targetIndex);
+                                tabletGalleryAlbumFilter=targetAlbum.category;
+                                await renderTabletGallery(images);
                                 const cards=Array.from(document.querySelectorAll('#tabletGallery [data-notification-media-id]'));
                                 const card=cards.find(el=>el.dataset.notificationMediaId===mediaId);
                                 if(card){
                                     card.scrollIntoView({behavior:'smooth',block:'center'});
-                                    const opener=card.querySelector('button');
+                                    const opener=card.querySelector('.cursor-zoom-in')||card.querySelector('button');
                                     if(opener)opener.click();
+                                }else{
+                                    status.textContent='تم العثور على الصورة، لكن تعذر فتحها داخل المعرض.';
                                 }
                                 return;
                             }catch(error){status.textContent=error.message||'تعذر فتح النشرة المرتبطة بالإشعار.';return;}
