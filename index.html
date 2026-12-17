@@ -8664,7 +8664,7 @@ async function refreshPhotoAlbums(button) {
 
                 if (hasDualAdminAuthorization()) {
                     const controls = document.createElement('div');
-                    controls.className = 'flex items-center gap-2 border-t bg-white p-2';
+                    controls.className = 'flex flex-wrap items-center gap-2 border-t bg-white p-2';
                     const checkbox = document.createElement('input');
                     checkbox.type = 'checkbox';
                     checkbox.className = 'h-4 w-4 accent-blue-700';
@@ -8679,12 +8679,12 @@ async function refreshPhotoAlbums(button) {
                     const up = document.createElement('button');
                     up.type = 'button'; up.textContent = '↑'; up.title = 'تقديم الصورة';
                     up.disabled = index === 0;
-                    up.className = 'rounded-md border bg-slate-50 px-2 py-1 text-xs disabled:opacity-30';
+                    up.className = 'shrink-0 inline-flex min-w-9 min-h-9 items-center justify-center rounded-md border bg-slate-50 px-3 py-1 text-base font-bold leading-none disabled:opacity-30';
                     up.addEventListener('click', () => moveContentItem('albumImages', id, -1));
                     const down = document.createElement('button');
                     down.type = 'button'; down.textContent = '↓'; down.title = 'تأخير الصورة';
                     down.disabled = index === album.images.length - 1;
-                    down.className = 'rounded-md border bg-slate-50 px-2 py-1 text-xs disabled:opacity-30';
+                    down.className = 'shrink-0 inline-flex min-w-9 min-h-9 items-center justify-center rounded-md border bg-slate-50 px-3 py-1 text-base font-bold leading-none disabled:opacity-30';
                     down.addEventListener('click', () => moveContentItem('albumImages', id, 1));
                     controls.append(up, down);
                     card.appendChild(controls);
