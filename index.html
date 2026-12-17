@@ -9049,7 +9049,42 @@ async function deletePhotoAlbumImage(imageId) {
                 const button = document.createElement('button');
                 button.type = 'button';
                 button.className = 'block w-full text-right';
-                button.innerHTML = '<img src="' + photoAlbumEscape(cover) + '" alt="' + photoAlbumEscape(album.title || 'ألبوم') + '" loading="' + (index === 0 ? 'eager' : 'lazy') + '" decoding="async" fetchpriority="' + (index === 0 ? 'high' : 'auto') + '" class="w-full h-48 object-cover"><div class="p-4"><h3 class="font-extrabold text-navy">' + photoAlbumEscape(album.title || 'ألبوم') + '</h3><p class="text-xs text-slate-500 mt-1">' + photoAlbumEscape(album.description || 'اضغط لعرض المحتويات') + '</p><span class="text-xs text-slate-500">' + images + ' صورة · ' + videos + ' فيديو</span></div>';
+
+                // استخدم نفس أسلوب أغلفة معرض التطوير والتابلت:
+                // إنشاء الصورة مباشرة، ورفع أولوية أول غلاف، وإزالة الصورة المكسورة عند فشلها.
+                const coverArea = document.createElement('div');
+                coverArea.className = 'relative w-full h-48 overflow-hidden';
+                coverArea.style.background = '#fff';
+
+                const coverImage = document.createElement('img');
+                coverImage.src = cover;
+                coverImage.alt = album.title || 'ألبوم';
+                coverImage.loading = index === 0 ? 'eager' : 'lazy';
+                coverImage.fetchPriority = index === 0 ? 'high' : 'auto';
+                coverImage.decoding = 'async';
+                coverImage.className = 'w-full h-full object-cover';
+                coverImage.onerror = () => {
+                    coverImage.remove();
+                    const fallback = document.createElement('i');
+                    fallback.className = 'fa-solid fa-images absolute left-6 top-6 text-6xl text-slate-300';
+                    fallback.setAttribute('aria-hidden', 'true');
+                    coverArea.appendChild(fallback);
+                };
+                coverArea.appendChild(coverImage);
+
+                const details = document.createElement('div');
+                details.className = 'p-4';
+                const title = document.createElement('h3');
+                title.className = 'font-extrabold text-navy';
+                title.textContent = album.title || 'ألبوم';
+                const description = document.createElement('p');
+                description.className = 'text-xs text-slate-500 mt-1';
+                description.textContent = album.description || 'اضغط لعرض المحتويات';
+                const count = document.createElement('span');
+                count.className = 'text-xs text-slate-500';
+                count.textContent = images + ' صورة · ' + videos + ' فيديو';
+                details.append(title, description, count);
+                button.append(coverArea, details);
                 button.onclick = () => openPhotoAlbum(album.id);
                 card.appendChild(button);
                 if (admin) {
