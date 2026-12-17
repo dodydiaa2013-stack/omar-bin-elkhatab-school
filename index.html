@@ -8130,7 +8130,11 @@ async function deleteSecondGradeScheduleImage(cls) {
                     else if (scope === 'albums') photoAlbumsCache = reordered;
                     else {
                         const album = photoAlbumsCache.find(item => String(item.id) === albumId);
-                        if (album) album.images = reordered;
+                        if (album) {
+                            album.images = reordered;
+                            const firstImage = reordered.find(item => item && getSafeHttpsUrl(item.url));
+                            if (firstImage) album.coverUrl = getSafeHttpsUrl(firstImage.url);
+                        }
                     }
                     renderContentScope(scope);
                     if (status) status.textContent = 'تم حفظ الترتيب الجديد بنجاح.';
@@ -8191,7 +8195,11 @@ async function deleteSecondGradeScheduleImage(cls) {
                     else if (scope === 'albums') photoAlbumsCache = reordered;
                     else {
                         const album = photoAlbumsCache.find(item => String(item.id) === albumId);
-                        if (album) album.images = reordered;
+                        if (album) {
+                            album.images = reordered;
+                            const firstImage = reordered.find(item => item && getSafeHttpsUrl(item.url));
+                            if (firstImage) album.coverUrl = getSafeHttpsUrl(firstImage.url);
+                        }
                     }
                     renderContentScope(scope);
                     if (status) status.textContent = 'تم حفظ الترتيب الجديد.';
@@ -8975,7 +8983,13 @@ async function deletePhotoAlbumImage(imageId) {
             albums.forEach((album, index) => {
                 const card = document.createElement('article');
                 card.className = 'bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm';
-                const cover = getSafeHttpsUrl(album.coverUrl) || photoAlbumPlaceholder(album.title);
+                // صورة الغلاف تتبع أول صورة في ترتيب الألبوم متى كانت قائمة الصور متاحة.
+                // يظل الغلاف المحفوظ هو البديل للألبومات التي لم تُحمّل صورها بعد.
+                const firstOrderedImage = Array.isArray(album.images)
+                    ? album.images.find(image => image && getSafeHttpsUrl(image.url))
+                    : null;
+                const cover = getSafeHttpsUrl(firstOrderedImage && firstOrderedImage.url) ||
+                    getSafeHttpsUrl(album.coverUrl) || photoAlbumPlaceholder(album.title);
                 const images = Array.isArray(album.images) ? album.images.length : Number(album.imageCount || 0);
                 const videos = Array.isArray(album.media)
                     ? album.media.filter(item => item.type === 'video').length
