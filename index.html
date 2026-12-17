@@ -830,6 +830,13 @@
                             if(typeof loadSchedulesFromDrive==='function')await loadSchedulesFromDrive();
                             if(typeof loadSecondGradeSchedulesFromDrive==='function')await loadSecondGradeSchedulesFromDrive();
                         }
+                        if(tab==='exam-schedules'&&typeof window.openExamScheduleNotificationTarget==='function'){
+                            try{
+                                const opened=await window.openExamScheduleNotificationTarget(target,item);
+                                if(opened&&opened.opened)return;
+                                if(opened&&opened.message)status.textContent=opened.message;
+                            }catch(error){status.textContent=error.message||'تعذر فتح صورة جدول الامتحانات المرتبطة بالإشعار.';return;}
+                        }
                         if(tab==='exam-schedules'&&typeof window.refreshExamSchedulesForChatbot==='function'){
                             try{await window.refreshExamSchedulesForChatbot();}catch(error){console.warn('[Notifications] تعذر تحديث الجداول قبل فتح الإشعار.',error);}
                         }
@@ -11849,6 +11856,30 @@ async function load(force){
 // يتيح للمساعد طلب أحدث صور الجداول مباشرة قبل الإجابة، حتى لو لم يفتح الزائر القسم.
 window.refreshExamSchedulesForChatbot = function(){
  return load(true);
+};
+// يفتح صورة الجدول المقصودة مباشرة عند الضغط على إشعارها.
+window.openExamScheduleNotificationTarget = async function(target,notification){
+ const latest=await load(true);
+ const data=target&&typeof target==='object'?target:{};
+ const imageId=String(data.mediaId||data.imageId||data.fileId||data.driveFileId||'');
+ const gradeValue=String(data.grade||data.gradeKey||data.examGrade||data.gradeTitle||data.className||'').toLowerCase();
+ const noticeText=[notification&&notification.title,notification&&notification.message,notification&&notification.description,data.title,data.name,data.fileName,data.label].filter(Boolean).join(' ').toLowerCase();
+ let gradeKey='';
+ if(/second|2nd|الثاني|الثانى|تانية|الثانيه|الثانية|\b2\b/.test(gradeValue)||/الصف\s*(الثاني|الثانى)|الصف\s*الثاني\s*الثانوي/.test(noticeText))gradeKey='second';
+ else if(/first|1st|الأول|الاول|اولى|الأولى|الاولى|\b1\b/.test(gradeValue)||/الصف\s*(الأول|الاول)|الصف\s*الأول\s*الثانوي/.test(noticeText))gradeKey='first';
+ const available=grades.flatMap(g=>(Array.isArray(latest[g.key])?latest[g.key]:[]).map(image=>({grade:g,image})));
+ let match=imageId?available.find(x=>String(x.image.id||'')===imageId):null;
+ if(!match&&gradeKey)match=available.find(x=>x.grade.key===gradeKey);
+ if(!match&&available.length===1)match=available[0];
+ if(!match){
+  return {opened:false,message:available.length>1?'وصلت إلى جداول الامتحانات، لكن الإشعار لا يحدد الصف أو الصورة المقصودة.':'لم يتم العثور على صورة جدول مرتبطة بهذا الإشعار.'};
+ }
+ const title=match.image.name||('جدول '+match.grade.title);
+ const section=document.getElementById(match.grade.target);
+ if(section)section.scrollIntoView({behavior:'smooth',block:'center'});
+ if(typeof openSchoolImageViewer!=='function')return {opened:false,message:'تعذر تشغيل عارض صور الجداول.'};
+ openSchoolImageViewer(match.image.url,title,[{url:match.image.url,title}],0);
+ return {opened:true};
 };
 function post(action,fields){
  return new Promise((resolve,reject)=>{
