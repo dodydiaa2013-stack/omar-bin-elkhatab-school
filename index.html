@@ -8539,6 +8539,8 @@ async function deleteSecondGradeScheduleImage(cls) {
                     });
                     const albums = await albumsPromise;
                     photoAlbumsCache = albums;
+                    // أصبحت روابط الأغلفة موثوقة بعد وصول بيانات الخادم؛ أظهرها الآن.
+                    photoAlbumsFreshFetched = true;
                     applyPhotoAlbumCategories(readPhotoAlbumCategoriesLocalCache());
                     photoAlbumsLoadedOnce = true;
                     window.dispatchEvent(new CustomEvent('school:albums-updated'));
@@ -8936,7 +8938,10 @@ async function deletePhotoAlbumImage(imageId) {
                         String(album.categoryId || 'legacy') === id
                     );
                     const count = categoryAlbums.length;
-                    const coverAlbum = categoryAlbums.find(album => getSafeHttpsUrl(album.coverUrl));
+                    // لا نعرض غلافًا من الذاكرة المحلية قبل تأكيد روابطه من الخادم.
+                    const coverAlbum = photoAlbumsFreshFetched
+                        ? categoryAlbums.find(album => getSafeHttpsUrl(album.coverUrl))
+                        : null;
                     const coverUrl = coverAlbum ? getSafeHttpsUrl(coverAlbum.coverUrl) : '';
                     const title = String(category.title || 'تصنيف');
                     const description = String(category.description || 'لحظات وذكريات من أنشطة المدرسة');
@@ -9040,8 +9045,12 @@ async function deletePhotoAlbumImage(imageId) {
                 const firstOrderedImage = Array.isArray(album.images)
                     ? album.images.find(image => image && getSafeHttpsUrl(image.url))
                     : null;
-                const cover = getSafeHttpsUrl(firstOrderedImage && firstOrderedImage.url) ||
-                    getSafeHttpsUrl(album.coverUrl) || photoAlbumPlaceholder(album.title);
+                // بيانات التخزين المحلي قد تحتوي رابط غلاف قديمًا؛ لا نستخدمه
+                // إلا بعد وصول لقطة حديثة من الخادم.
+                const cover = photoAlbumsFreshFetched
+                    ? (getSafeHttpsUrl(firstOrderedImage && firstOrderedImage.url) ||
+                        getSafeHttpsUrl(album.coverUrl) || photoAlbumPlaceholder(album.title))
+                    : '';
                 const images = Array.isArray(album.images) ? album.images.length : Number(album.imageCount || 0);
                 const videos = Array.isArray(album.media)
                     ? album.media.filter(item => item.type === 'video').length
@@ -9049,7 +9058,10 @@ async function deletePhotoAlbumImage(imageId) {
                 const button = document.createElement('button');
                 button.type = 'button';
                 button.className = 'block w-full text-right';
-                button.innerHTML = '<img src="' + photoAlbumEscape(cover) + '" alt="' + photoAlbumEscape(album.title || 'ألبوم') + '" loading="' + (index === 0 ? 'eager' : 'lazy') + '" decoding="async" fetchpriority="' + (index === 0 ? 'high' : 'auto') + '" class="w-full h-48 object-cover"><div class="p-4"><h3 class="font-extrabold text-navy">' + photoAlbumEscape(album.title || 'ألبوم') + '</h3><p class="text-xs text-slate-500 mt-1">' + photoAlbumEscape(album.description || 'اضغط لعرض المحتويات') + '</p><span class="text-xs text-slate-500">' + images + ' صورة · ' + videos + ' فيديو</span></div>';
+                const coverMarkup = cover
+                    ? '<img src="' + photoAlbumEscape(cover) + '" alt="' + photoAlbumEscape(album.title || 'ألبوم') + '" loading="' + (index === 0 ? 'eager' : 'lazy') + '" decoding="async" fetchpriority="' + (index === 0 ? 'high' : 'auto') + '" class="w-full h-48 object-cover">'
+                    : '<div class="w-full h-48 flex items-center justify-center bg-slate-100"><i class="fa-solid fa-images text-5xl text-slate-300" aria-hidden="true"></i></div>';
+                button.innerHTML = coverMarkup + '<div class="p-4"><h3 class="font-extrabold text-navy">' + photoAlbumEscape(album.title || 'ألبوم') + '</h3><p class="text-xs text-slate-500 mt-1">' + photoAlbumEscape(album.description || 'اضغط لعرض المحتويات') + '</p><span class="text-xs text-slate-500">' + images + ' صورة · ' + videos + ' فيديو</span></div>';
                 button.onclick = () => openPhotoAlbum(album.id);
                 card.appendChild(button);
                 if (admin) {
