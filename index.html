@@ -5508,6 +5508,27 @@ function requestTabletGalleryImagesAttempt_(attemptNumber) {
     });
 }
 
+const TABLET_GALLERY_CACHE_KEY = 'obk_tablet_gallery_cache_v1';
+
+function readTabletGalleryLocalCache_() {
+    try {
+        const cached = JSON.parse(localStorage.getItem(TABLET_GALLERY_CACHE_KEY) || 'null');
+        return Array.isArray(cached) ? cached.filter(item => item && (typeof item === 'string' || typeof item === 'object')) : null;
+    } catch (error) {
+        console.warn('تعذر قراءة النسخة المحلية من معرض التطوير والتابلت:', error);
+        return null;
+    }
+}
+
+function saveTabletGalleryLocalCache_(images) {
+    try {
+        if (Array.isArray(images)) localStorage.setItem(TABLET_GALLERY_CACHE_KEY, JSON.stringify(images));
+    } catch (error) {
+        // امتلاء التخزين المحلي لا يمنع تحميل المعرض من المصدر الأساسي.
+        console.warn('تعذر حفظ النسخة المحلية من معرض التطوير والتابلت:', error);
+    }
+}
+
 function fetchTabletGalleryImages() {
     // جميع المستدعين المتزامنين ينتظرون الطلب نفسه بدل إنشاء عدة عناصر script.
     if (window.__tabletGalleryFetchPromise) {
@@ -5515,8 +5536,9 @@ function fetchTabletGalleryImages() {
     }
 
     const sharedRequest = (async () => {
+        let images;
         try {
-            return await requestTabletGalleryImagesAttempt_(1);
+            images = await requestTabletGalleryImagesAttempt_(1);
         } catch (firstError) {
             // أعد المحاولة مرة واحدة لأخطاء الشبكة والمهلة فقط؛
             // أخطاء رد الخادم لا تُعاد حتى لا نخفي مشكلة حقيقية في البيانات.
@@ -5527,8 +5549,10 @@ function fetchTabletGalleryImages() {
             }
 
             await new Promise(resolve => setTimeout(resolve, 1200));
-            return await requestTabletGalleryImagesAttempt_(2);
+            images = await requestTabletGalleryImagesAttempt_(2);
         }
+        saveTabletGalleryLocalCache_(images);
+        return images;
     })();
 
     window.__tabletGalleryFetchPromise = sharedRequest;
@@ -5614,15 +5638,16 @@ function renderTabletGalleryAlbumCards_(images) {
 
         const coverArea = document.createElement('div');
         coverArea.className = 'relative w-full h-48 overflow-hidden';
-        coverArea.style.background = index === 0
+        coverArea.style.background = cover ? '#fff' : (index === 0
             ? 'linear-gradient(135deg,#102a43 0%,#1d4e89 55%,#d69e36 100%)'
-            : 'linear-gradient(135deg,#164e63 0%,#0e7490 55%,#7c3aed 100%)';
+            : 'linear-gradient(135deg,#164e63 0%,#0e7490 55%,#7c3aed 100%)');
 
         if (cover) {
             const img = document.createElement('img');
             img.src = cover;
             img.alt = '';
-            img.loading = 'lazy';
+            img.loading = 'eager';
+            img.fetchPriority = 'high';
             img.decoding = 'async';
             img.className = 'w-full h-full object-cover';
             img.onerror = () => {
@@ -5690,8 +5715,16 @@ async function renderTabletGallery(imagesOverride) {
     const filters = document.getElementById('tabletGalleryAlbumFilters');
     const management = document.getElementById('tabletImageManagement');
     if (management) management.classList.toggle('hidden', !hasDualAdminAuthorization());
-    if (!Array.isArray(imagesOverride) && gallery) {
-        gallery.innerHTML = '<p class="text-xs text-slate-400 col-span-full text-center py-4">جارٍ تحميل النشرات...</p>';
+    if (!Array.isArray(imagesOverride)) {
+        const cachedImages = tabletGalleryCache.length
+            ? tabletGalleryCache
+            : readTabletGalleryLocalCache_();
+        if (Array.isArray(cachedImages) && cachedImages.length) {
+            // اعرض آخر نسخة فورًا، ثم حدّثها من Apps Script دون وميض حالة التحميل.
+            await renderTabletGallery(cachedImages);
+        } else if (gallery) {
+            gallery.innerHTML = '<p class="text-xs text-slate-400 col-span-full text-center py-4">جارٍ تحميل النشرات...</p>';
+        }
     }
 
     try {
@@ -8924,12 +8957,12 @@ async function deletePhotoAlbumImage(imageId) {
                     button.type = 'button';
                     button.className = 'relative block w-full text-right overflow-hidden';
                     button.style.minHeight = '224px';
-                    button.style.background = palettes[index % palettes.length];
+                    button.style.background = coverUrl ? '#fff' : palettes[index % palettes.length];
                     button.style.color = '#fff';
                     button.setAttribute('aria-label', 'فتح تصنيف ' + title);
 
                     const image = coverUrl
-                        ? '<img src="' + photoAlbumEscape(coverUrl) + '" alt="" aria-hidden="true" loading="lazy" decoding="async" class="absolute inset-0 w-full h-full object-cover" style="opacity:.88">'
+                        ? '<img src="' + photoAlbumEscape(coverUrl) + '" alt="" aria-hidden="true" loading="eager" fetchpriority="high" decoding="async" class="absolute inset-0 w-full h-full object-cover" style="opacity:1">'
                         : '';
                     const decorative = coverUrl ? '' :
                         '<div aria-hidden="true" class="absolute" style="width:190px;height:190px;left:-42px;top:-48px;border:1px solid rgba(255,255,255,.22);border-radius:50%;box-shadow:0 0 0 22px rgba(255,255,255,.06),0 0 0 48px rgba(255,255,255,.04)"></div>' +
