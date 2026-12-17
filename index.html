@@ -1971,7 +1971,7 @@
                 <div id="photoAlbumViewer" class="hidden space-y-4 border-t border-slate-100 pt-5">
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <div>
-                            <button type="button" onclick="closePhotoAlbumViewer()" class="text-sm text-slate-500 hover:text-navy mb-2"><i class="fa-solid fa-arrow-right ml-1"></i> كل الألبومات</button>
+                            <button type="button" onclick="closePhotoAlbumViewer()" class="inline-flex items-center rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-bold text-navy hover:bg-slate-50 mb-2"><i class="fa-solid fa-arrow-right ml-2"></i> رجوع للألبومات</button>
                             <h3 id="photoAlbumViewerTitle" class="text-xl font-extrabold text-navy"></h3>
                             <details id="photoAlbumViewerDescription" class="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3" hidden>
                                 <summary class="cursor-pointer text-sm font-bold text-blue-800">اقرأ تفاصيل النشاط</summary>
@@ -9573,10 +9573,14 @@ async function deletePhotoAlbumImage(imageId) {
             photoAlbumOpenRequestId++;
             currentPhotoAlbumId = null;
             clearPhotoAlbumShareUrl();
-            // انتهى وضع الرابط المباشر؛ أعد إظهار تصنيفات وقوائم المعرض بصورة طبيعية.
+            // ارجع إلى قائمة ألبومات التصنيف الحالي بدل الخروج إلى القسم الرئيسي.
             document.documentElement.removeAttribute('data-direct-photo-album');
             document.getElementById('photoAlbumViewer').classList.add('hidden');
             document.getElementById('photoAlbumsStatus').classList.remove('hidden');
+            const categoryView = currentPhotoAlbumCategoryId != null;
+            document.getElementById('photoAlbumCategoriesPanel')?.classList.toggle('hidden', categoryView);
+            document.getElementById('photoAlbumsNavigation')?.classList.toggle('hidden', !categoryView);
+            document.getElementById('photoAlbumsGrid')?.classList.toggle('hidden', !categoryView);
             renderPhotoAlbums();
         }
 
