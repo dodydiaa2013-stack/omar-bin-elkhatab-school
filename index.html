@@ -1913,8 +1913,8 @@
                             <span data-page-edit-id="exam-first-grade-title">جدول امتحانات الصف الأول الثانوي</span>
                         </h3>
                         <div id="exam-first-grade-images" class="min-h-64 rounded-xl border-2 border-dashed border-slate-300 bg-white flex flex-col items-center justify-center gap-3 text-center p-5" aria-label="صور جدول امتحانات الصف الأول الثانوي">
-                            <i class="fa-regular fa-image text-4xl text-slate-300" aria-hidden="true"></i>
-                            <p class="font-bold text-slate-500">لا توجد صورة مضافة حتى الآن</p>
+                            <i class="fa-solid fa-spinner fa-spin text-4xl text-slate-300" aria-hidden="true"></i>
+                            <p class="font-bold text-slate-500">جارٍ تحميل جداول الامتحانات...</p>
                         </div>
                     </article>
                     <article class="rounded-2xl border border-slate-200 bg-slate-50 p-4 md:p-5 space-y-4">
@@ -1923,8 +1923,8 @@
                             <span data-page-edit-id="exam-second-grade-title">جدول امتحانات الصف الثاني الثانوي</span>
                         </h3>
                         <div id="exam-second-grade-images" class="min-h-64 rounded-xl border-2 border-dashed border-slate-300 bg-white flex flex-col items-center justify-center gap-3 text-center p-5" aria-label="صور جدول امتحانات الصف الثاني الثانوي">
-                            <i class="fa-regular fa-image text-4xl text-slate-300" aria-hidden="true"></i>
-                            <p class="font-bold text-slate-500">لا توجد صورة مضافة حتى الآن</p>
+                            <i class="fa-solid fa-spinner fa-spin text-4xl text-slate-300" aria-hidden="true"></i>
+                            <p class="font-bold text-slate-500">جارٍ تحميل جداول الامتحانات...</p>
                         </div>
                     </article>
                 </div>
@@ -11779,7 +11779,7 @@ function render(g,images){
  const box=document.getElementById(g.target);if(!box)return;
  box.replaceChildren();
  const item=Array.isArray(images)?images.find(x=>x&&/^https:\/\//i.test(String(x.url||''))):null;
- if(!item){message(box,'لا توجد صورة مضافة حتى الآن');return;}
+ if(!item){message(box,'جارٍ تحميل جداول الامتحانات...');return;}
  box.className='rounded-xl bg-white p-2';
  const card=document.createElement('div');card.className='overflow-hidden rounded-xl border border-slate-200 bg-white';
  const img=document.createElement('img');img.src=String(item.url);img.alt=item.name||('جدول '+g.title);img.loading='eager';img.fetchPriority='high';img.decoding='async';img.className='block w-full h-auto max-h-[1100px] object-contain';img.style.cursor='zoom-in';img.tabIndex=0;img.setAttribute('role','button');img.setAttribute('aria-label','تكبير صورة '+(item.name||g.title));const openPreview=()=>openSchoolImageViewer(item.url,item.name||('جدول '+g.title),[{url:item.url,title:item.name||('جدول '+g.title)}],0);img.addEventListener('click',openPreview);img.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openPreview();}});card.appendChild(img);
@@ -11894,6 +11894,8 @@ async function remove(grade,imageId){
  if(!admin()||!driveReady)return;if(!confirm('سيتم نقل جميع صور جدول هذا الصف إلى سلة مهملات Google Drive، ولن يتأثر جدول الصف الآخر. هل تريد المتابعة؟'))return;
  try{await post('deleteExamScheduleImage',{grade,imageId});await load(true);}catch(e){alert(e.message||'تعذر حذف الصورة.');}
 }
+// اعرض النسخة المحلية من الصور فور تنفيذ الوحدة، قبل بدء أي طلب شبكي.
+if(hasLocalScheduleCache)grades.forEach(g=>render(g,items[g.key]));
 const tab=document.getElementById('tab-exam-schedules');if(tab)tab.addEventListener('click',()=>load(true));
 if((location.hash||'').replace(/^#/,'')==='exam-schedules'){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>load(true),{once:true});else load(true);}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',refreshAuthorization,{once:true});else refreshAuthorization();
