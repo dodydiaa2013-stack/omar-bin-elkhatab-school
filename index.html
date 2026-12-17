@@ -11733,7 +11733,28 @@ const grades=[
  {key:'second',title:'الصف الثاني الثانوي',target:'exam-second-grade-images',path:'جداول الامتحانات/جدول امتحانات الصف الثاني الثانوي'}
 ];
 const extensions=/\.(jpe?g|png|webp|gif)$/i;
-let driveReady=false,loadPromise=null,items={first:[],second:[]};
+const EXAM_SCHEDULES_CACHE_KEY='obk_exam_schedules_cache_v1';
+function readLocalCache(){
+ try{
+  const saved=JSON.parse(localStorage.getItem(EXAM_SCHEDULES_CACHE_KEY)||'null');
+  if(!saved||saved.version!==1||!saved.items)return {first:[],second:[]};
+  const clean=key=>(Array.isArray(saved.items[key])?saved.items[key]:[])
+   .filter(x=>x&&/^https:/i.test(String(x.url||'')))
+   .slice(0,1).map(x=>({id:String(x.id||''),name:String(x.name||''),url:String(x.url)}));
+  return {first:clean('first'),second:clean('second')};
+ }catch(_){return {first:[],second:[]};}
+}
+function saveLocalCache(value){
+ try{
+  const clean=key=>(Array.isArray(value[key])?value[key]:[])
+   .filter(x=>x&&/^https:/i.test(String(x.url||'')))
+   .slice(0,1).map(x=>({id:String(x.id||''),name:String(x.name||''),url:String(x.url)}));
+  localStorage.setItem(EXAM_SCHEDULES_CACHE_KEY,JSON.stringify({version:1,savedAt:Date.now(),items:{first:clean('first'),second:clean('second')}}));
+ }catch(error){console.info('[ExamSchedules] تعذر تحديث النسخة المحلية:',error);}
+}
+let driveReady=false,loadPromise=null;
+let items=readLocalCache();
+const hasLocalScheduleCache=items.first.length>0||items.second.length>0;
 
 function admin(){return typeof window.hasDualAdminAuthorization==='function'&&window.hasDualAdminAuthorization();}
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -11761,7 +11782,7 @@ function render(g,images){
  if(!item){message(box,'لا توجد صورة مضافة حتى الآن');return;}
  box.className='rounded-xl bg-white p-2';
  const card=document.createElement('div');card.className='overflow-hidden rounded-xl border border-slate-200 bg-white';
- const img=document.createElement('img');img.src=String(item.url);img.alt=item.name||('جدول '+g.title);img.loading='lazy';img.decoding='async';img.className='block w-full h-auto max-h-[1100px] object-contain';img.style.cursor='zoom-in';img.tabIndex=0;img.setAttribute('role','button');img.setAttribute('aria-label','تكبير صورة '+(item.name||g.title));const openPreview=()=>openSchoolImageViewer(item.url,item.name||('جدول '+g.title),[{url:item.url,title:item.name||('جدول '+g.title)}],0);img.addEventListener('click',openPreview);img.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openPreview();}});card.appendChild(img);
+ const img=document.createElement('img');img.src=String(item.url);img.alt=item.name||('جدول '+g.title);img.loading='eager';img.fetchPriority='high';img.decoding='async';img.className='block w-full h-auto max-h-[1100px] object-contain';img.style.cursor='zoom-in';img.tabIndex=0;img.setAttribute('role','button');img.setAttribute('aria-label','تكبير صورة '+(item.name||g.title));const openPreview=()=>openSchoolImageViewer(item.url,item.name||('جدول '+g.title),[{url:item.url,title:item.name||('جدول '+g.title)}],0);img.addEventListener('click',openPreview);img.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openPreview();}});card.appendChild(img);
  if(driveReady&&admin()&&item.id){
   const row=document.createElement('div');row.className='flex gap-2 border-t bg-slate-50 p-2';
   const rep=document.createElement('button');rep.type='button';rep.className='flex-1 rounded-lg bg-amber-100 px-3 py-2 text-xs font-bold text-amber-900';rep.textContent='استبدال';rep.addEventListener('click',()=>replace(g.key,item.id));
@@ -11799,8 +11820,28 @@ async function githubFallback(){
 async function load(force){
  if(loadPromise&&!force)return loadPromise;
  loadPromise=(async()=>{
-  try{const s=await driveFetch();driveReady=true;items={first:Array.isArray(s.first)?s.first:[],second:Array.isArray(s.second)?s.second:[]};}
-  catch(e){driveReady=false;console.info('[ExamSchedules] GitHub fallback until Apps Script is updated:',e.message);items=await githubFallback();}
+  // اعرض آخر نسخة محلية فورًا، ولا تعرض حالة عدم وجود صور أثناء انتظار المصدر.
+  const cached=readLocalCache();
+  if(cached.first.length||cached.second.length){
+   items=cached;
+   grades.forEach(g=>render(g,items[g.key]));
+  }else if(!hasLocalScheduleCache){
+   grades.forEach(g=>{const box=document.getElementById(g.target);if(box)message(box,'جارٍ تحميل جداول الامتحانات...');});
+  }
+  try{
+   const s=await driveFetch();
+   driveReady=true;
+   items={first:Array.isArray(s.first)?s.first:[],second:Array.isArray(s.second)?s.second:[]};
+   saveLocalCache(items);
+  }catch(e){
+   driveReady=false;
+   console.info('[ExamSchedules] GitHub fallback until Apps Script is updated:',e.message);
+   const fallback=await githubFallback();
+   const fallbackHasImages=fallback.first.length||fallback.second.length;
+   if(fallbackHasImages||(!items.first.length&&!items.second.length))items=fallback;
+   // لا تستبدل نسخة سليمة محفوظة بنتيجة فارغة ناتجة عن تعذر الوصول.
+   if(fallbackHasImages)saveLocalCache(items);
+  }
   grades.forEach(g=>render(g,items[g.key]));refreshAuthorization();return items;
  })().finally(()=>{loadPromise=null;});
  return loadPromise;
