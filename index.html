@@ -9491,8 +9491,7 @@ async function deletePhotoAlbumImage(imageId) {
             const requestedAlbumId = new URLSearchParams(window.location.search).get('album');
             if (!requestedAlbumId) return;
 
-            // Enter the gallery immediately, but keep its lists hidden while resolving
-            // the requested album so neither the home page nor the full album list flashes.
+            // Enter the gallery immediately and keep the album viewer visible.
             switchTab('alerts', { updateHistory: false, focus: false, scroll: false, loadPhotoAlbums: false });
             const categoriesPanel = document.getElementById('photoAlbumCategoriesPanel');
             const albumsGrid = document.getElementById('photoAlbumsGrid');
@@ -9511,13 +9510,29 @@ async function deletePhotoAlbumImage(imageId) {
             }
 
             let album = photoAlbumsCache.find(item => String(item.id) === String(requestedAlbumId));
-            if (!album) {
-                const albums = await loadPhotoAlbums(false);
-                if (!Array.isArray(albums)) {
+            if (!album || (!Array.isArray(album.images) && !Array.isArray(album.media))) {
+                try {
+                    // The album snapshot contains the media needed by the viewer.
+                    // Do not wait for the separate category-metadata request before opening it.
+                    const albums = await fetchPhotoAlbumsSnapshot();
+                    photoAlbumsCache = albums;
+                    photoAlbumsLoadedOnce = true;
+                    photoAlbumsFreshFetched = true;
+                    savePhotoAlbumsLocalCache(albums);
+                    window.dispatchEvent(new CustomEvent('school:albums-updated'));
+                    album = photoAlbumsCache.find(item => String(item.id) === String(requestedAlbumId));
+
+                    // Category labels are only needed for the gallery index; refresh them
+                    // in the background so they cannot delay a shared album's first display.
+                    loadPhotoAlbumCategories().then(() => {
+                        savePhotoAlbumCategoriesLocalCache(photoAlbumCategoriesCache);
+                        if (!currentPhotoAlbumId) renderPhotoAlbums();
+                    });
+                } catch (error) {
+                    console.warn('تعذر تحميل بيانات رابط الألبوم:', error);
                     if (imagesGrid) imagesGrid.textContent = 'تعذر تحميل الألبوم المطلوب. حاول تحديث الصفحة.';
                     return;
                 }
-                album = photoAlbumsCache.find(item => String(item.id) === String(requestedAlbumId));
             }
 
             if (album) {
