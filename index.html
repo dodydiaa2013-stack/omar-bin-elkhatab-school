@@ -8918,6 +8918,39 @@ async function deletePhotoAlbumImage(imageId) {
         async function loadPhotoAlbumCategories(){try{photoAlbumCategoriesCache=await fetchPhotoAlbumCategoriesSnapshot();}catch(e){console.warn('تصنيفات المعرض غير متاحة بعد:',e);photoAlbumCategoriesCache=[];}const ids=new Set(photoAlbumCategoriesCache.map(x=>String(x.id)));photoAlbumsCache.forEach(a=>{const id=String(a.categoryId||'legacy');a.categoryId=id;if(id!=='legacy'&&!ids.has(id)){photoAlbumCategoriesCache.push({id,title:a.categoryTitle||'تصنيف',description:''});ids.add(id);}});if((photoAlbumsCache.some(a=>String(a.categoryId)==='legacy')||!photoAlbumCategoriesCache.length)&&!ids.has('legacy'))photoAlbumCategoriesCache.unshift({id:'legacy',title:'ألبومات سابقة',description:'الألبومات الموجودة قبل إنشاء التصنيفات',legacy:true});}
         function showPhotoAlbumCategories(){currentPhotoAlbumCategoryId=null;document.getElementById('photoAlbumCategoriesPanel')?.classList.remove('hidden');document.getElementById('photoAlbumsNavigation')?.classList.add('hidden');document.getElementById('photoAlbumsGrid')?.classList.add('hidden');document.getElementById('photoAlbumsManagement')?.classList.add('hidden');renderPhotoAlbums();}
         function openPhotoAlbumCategory(id){currentPhotoAlbumCategoryId=String(id);document.getElementById('photoAlbumCategoriesPanel')?.classList.add('hidden');document.getElementById('photoAlbumsNavigation')?.classList.remove('hidden');document.getElementById('photoAlbumsGrid')?.classList.remove('hidden');renderPhotoAlbums();}
+        function getPhotoAlbumCoverCandidates_(album) {
+            // حافظ على السلوك الحالي: الغلاف يتبع أول صورة في ترتيب الألبوم،
+            // ثم نرجع إلى الغلاف المحفوظ إذا تعذر تحميل الصورة الأولى.
+            const firstOrderedImage = Array.isArray(album.images)
+                ? album.images.find(image => image && getSafeHttpsUrl(image.url))
+                : null;
+            const candidates = [];
+            const addCandidate = value => {
+                const safeUrl = getSafeHttpsUrl(value);
+                if (!safeUrl || candidates.includes(safeUrl)) return;
+                candidates.push(safeUrl);
+
+                // بعض صور Drive تستجيب بصورة أفضل عبر thumbnail endpoint.
+                // أضفه كبديل فقط، ولا نستبدل الرابط الأصلي ما دام يعمل.
+                try {
+                    const parsed = new URL(safeUrl);
+                    const driveId = parsed.searchParams.get('id') ||
+                        (parsed.pathname.match(/\/(?:file\/)?d\/([A-Za-z0-9_-]{10,200})/) || [])[1] || '';
+                    if (/^[A-Za-z0-9_-]{10,200}$/.test(driveId)) {
+                        const thumbnailUrl = 'https://drive.google.com/thumbnail?id=' +
+                            encodeURIComponent(driveId) + '&sz=w800';
+                        if (!candidates.includes(thumbnailUrl)) candidates.push(thumbnailUrl);
+                    }
+                } catch (error) {
+                    // احتفظ بالرابط الآمن الأصلي حتى لو تعذر تحليل صياغته.
+                }
+            };
+
+            addCandidate(firstOrderedImage && firstOrderedImage.url);
+            addCandidate(album.coverUrl);
+            return candidates;
+        }
+
         function renderPhotoAlbums(){
             const cg = document.getElementById('photoAlbumCategoriesGrid');
             const g = document.getElementById('photoAlbumsGrid');
@@ -9037,13 +9070,7 @@ async function deletePhotoAlbumImage(imageId) {
             albums.forEach((album, index) => {
                 const card = document.createElement('article');
                 card.className = 'bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm';
-                // صورة الغلاف تتبع أول صورة في ترتيب الألبوم متى كانت قائمة الصور متاحة.
-                // يظل الغلاف المحفوظ هو البديل للألبومات التي لم تُحمّل صورها بعد.
-                const firstOrderedImage = Array.isArray(album.images)
-                    ? album.images.find(image => image && getSafeHttpsUrl(image.url))
-                    : null;
-                const cover = getSafeHttpsUrl(firstOrderedImage && firstOrderedImage.url) ||
-                    getSafeHttpsUrl(album.coverUrl) || photoAlbumPlaceholder(album.title);
+                const coverSources = getPhotoAlbumCoverCandidates_(album);
                 const images = Array.isArray(album.images) ? album.images.length : Number(album.imageCount || 0);
                 const videos = Array.isArray(album.media)
                     ? album.media.filter(item => item.type === 'video').length
@@ -9051,7 +9078,76 @@ async function deletePhotoAlbumImage(imageId) {
                 const button = document.createElement('button');
                 button.type = 'button';
                 button.className = 'block w-full text-right';
-                button.innerHTML = '<img src="' + photoAlbumEscape(cover) + '" alt="' + photoAlbumEscape(album.title || 'ألبوم') + '" loading="' + (index === 0 ? 'eager' : 'lazy') + '" decoding="async" fetchpriority="' + (index === 0 ? 'high' : 'auto') + '" class="w-full h-48 object-cover"><div class="p-4"><h3 class="font-extrabold text-navy">' + photoAlbumEscape(album.title || 'ألبوم') + '</h3><p class="text-xs text-slate-500 mt-1">' + photoAlbumEscape(album.description || 'اضغط لعرض المحتويات') + '</p><span class="text-xs text-slate-500">' + images + ' صورة · ' + videos + ' فيديو</span></div>';
+
+                // لا نعرض أيقونة الصورة المكسورة: نُبقي خلفية هادئة حتى يكتمل التحميل،
+                // ونجرب الرابط مرة أخرى ثم ننتقل إلى الغلاف المحفوظ/نسخة Drive المصغرة.
+                const coverArea = document.createElement('div');
+                coverArea.className = 'relative w-full h-48 overflow-hidden';
+                coverArea.style.background = 'linear-gradient(135deg,#e2e8f0 0%,#f8fafc 100%)';
+
+                const coverFallback = document.createElement('div');
+                coverFallback.className = 'absolute inset-0 flex flex-col items-center justify-center gap-2 text-slate-400';
+                coverFallback.innerHTML = '<i class="fa-solid fa-images text-4xl" aria-hidden="true"></i><span class="text-xs font-semibold">صورة الغلاف غير متاحة مؤقتًا</span>';
+
+                const coverImage = document.createElement('img');
+                coverImage.alt = album.title || 'ألبوم';
+                coverImage.loading = index === 0 ? 'eager' : 'lazy';
+                coverImage.fetchPriority = index === 0 ? 'high' : 'auto';
+                coverImage.decoding = 'async';
+                coverImage.className = 'absolute inset-0 w-full h-full object-cover';
+                coverImage.style.opacity = '0';
+                coverImage.style.transition = 'opacity .18s ease';
+
+                let coverSourceIndex = 0;
+                let coverRetryCount = 0;
+                const showNextCoverSource = () => {
+                    if (coverSourceIndex >= coverSources.length) {
+                        coverImage.remove();
+                        coverFallback.classList.remove('hidden');
+                        return;
+                    }
+                    coverRetryCount = 0;
+                    coverFallback.classList.add('hidden');
+                    coverImage.style.opacity = '0';
+                    coverImage.src = coverSources[coverSourceIndex];
+                };
+
+                coverImage.addEventListener('load', () => {
+                    coverFallback.classList.add('hidden');
+                    coverImage.style.opacity = '1';
+                });
+                coverImage.addEventListener('error', () => {
+                    if (coverRetryCount < 1) {
+                        coverRetryCount++;
+                        try {
+                            const retryUrl = new URL(coverSources[coverSourceIndex]);
+                            retryUrl.searchParams.set('_cover_retry', String(Date.now()));
+                            coverImage.src = retryUrl.href;
+                            return;
+                        } catch (error) {
+                            // انتقل إلى المصدر الاحتياطي إذا تعذر إنشاء رابط إعادة المحاولة.
+                        }
+                    }
+                    coverSourceIndex++;
+                    showNextCoverSource();
+                });
+
+                coverArea.append(coverFallback, coverImage);
+                if (coverSources.length) showNextCoverSource();
+
+                const details = document.createElement('div');
+                details.className = 'p-4';
+                const title = document.createElement('h3');
+                title.className = 'font-extrabold text-navy';
+                title.textContent = album.title || 'ألبوم';
+                const description = document.createElement('p');
+                description.className = 'text-xs text-slate-500 mt-1';
+                description.textContent = album.description || 'اضغط لعرض المحتويات';
+                const count = document.createElement('span');
+                count.className = 'text-xs text-slate-500';
+                count.textContent = images + ' صورة · ' + videos + ' فيديو';
+                details.append(title, description, count);
+                button.append(coverArea, details);
                 button.onclick = () => openPhotoAlbum(album.id);
                 card.appendChild(button);
                 if (admin) {
