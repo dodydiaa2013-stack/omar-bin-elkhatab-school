@@ -3943,36 +3943,40 @@ window.addEventListener('DOMContentLoaded', () => {
             }
         }
 
+        function buildImportantServicesPublicSnapshot_(settings) {
+            const publicItems = (Array.isArray(settings && settings.items) ? settings.items : [])
+                .filter(item => item && item.visible === true)
+                .map(item => ({
+                    id: String(item.id || ''),
+                    title: String(item.title || ''),
+                    description: String(item.description || ''),
+                    buttonLabel: String(item.buttonLabel || 'فتح الخدمة'),
+                    url: String(item.url || ''),
+                    embedUrl: String(item.embedUrl || ''),
+                    category: item.category === 'forms' ? 'forms' : 'links',
+                    order: Number(item.order) || 0,
+                    visible: true,
+                    customImage: item.customImage && typeof item.customImage === 'object'
+                        ? {
+                            source: String(item.customImage.source || ''),
+                            fileId: String(item.customImage.fileId || ''),
+                            url: String(item.customImage.url || '')
+                        } : null,
+                    preview: item.preview && typeof item.preview === 'object'
+                        ? { image: String(item.preview.image || '') } : null
+                }));
+            return {
+                title: String(settings && settings.title || 'الروابط والخدمات الإلكترونية الهامة'),
+                intro: String(settings && settings.intro || ''),
+                linksTabTitle: String(settings && settings.linksTabTitle || 'الروابط والخدمات'),
+                formsTabTitle: String(settings && settings.formsTabTitle || 'نماذج إلكترونية'),
+                items: publicItems
+            };
+        }
+
         function saveImportantServicesPublicCache_(settings) {
             try {
-                const publicItems = (Array.isArray(settings && settings.items) ? settings.items : [])
-                    .filter(item => item && item.visible === true)
-                    .map(item => ({
-                        id: String(item.id || ''),
-                        title: String(item.title || ''),
-                        description: String(item.description || ''),
-                        buttonLabel: String(item.buttonLabel || 'فتح الخدمة'),
-                        url: String(item.url || ''),
-                        embedUrl: String(item.embedUrl || ''),
-                        category: item.category === 'forms' ? 'forms' : 'links',
-                        order: Number(item.order) || 0,
-                        visible: true,
-                        customImage: item.customImage && typeof item.customImage === 'object'
-                            ? {
-                                source: String(item.customImage.source || ''),
-                                fileId: String(item.customImage.fileId || ''),
-                                url: String(item.customImage.url || '')
-                            } : null,
-                        preview: item.preview && typeof item.preview === 'object'
-                            ? { image: String(item.preview.image || '') } : null
-                    }));
-                const snapshot = {
-                    title: String(settings && settings.title || 'الروابط والخدمات الإلكترونية الهامة'),
-                    intro: String(settings && settings.intro || ''),
-                    linksTabTitle: String(settings && settings.linksTabTitle || 'الروابط والخدمات'),
-                    formsTabTitle: String(settings && settings.formsTabTitle || 'نماذج إلكترونية'),
-                    items: publicItems
-                };
+                const snapshot = buildImportantServicesPublicSnapshot_(settings);
                 localStorage.setItem(IMPORTANT_SERVICES_PUBLIC_CACHE_KEY, JSON.stringify({ savedAt: Date.now(), settings: snapshot }));
                 return true;
             } catch (error) {
@@ -4018,13 +4022,18 @@ window.addEventListener('DOMContentLoaded', () => {
                 if (settled) return; settled = true; importantServicesBusy = false; clearTimeout(timer); delete window[callback]; script.remove();
                 if (ok && data && data.success && data.settings) {
                     importantServicesAdminReady = false;
+                    const previousPublicSnapshot = JSON.stringify(buildImportantServicesPublicSnapshot_(importantServicesState));
+                    const incomingPublicSnapshot = JSON.stringify(buildImportantServicesPublicSnapshot_(data.settings));
+                    const publicContentChanged = previousPublicSnapshot !== incomingPublicSnapshot;
                     importantServicesState = data.settings;
                     importantServicesLoaded = true;
                     importantServicesFreshFetched = true;
                     importantServicesCacheHydrated = true;
                     saveImportantServicesPublicCache_(data.settings);
                     if (status) status.textContent = 'تم تحميل الخدمات المنشورة.';
-                    renderImportantServices_();
+                    // لا نعيد بناء البطاقات والصور إذا كانت النسخة الحية مطابقة لما ظهر؛
+                    // إعادة البناء غير الضرورية كانت تسبب وميضًا/هزة عند تحديث الصفحة.
+                    if (publicContentChanged || hasDualAdminAuthorization()) renderImportantServices_();
                     window.dispatchEvent(new CustomEvent('school:services-updated'));
                     if (hasDualAdminAuthorization()) loadImportantServicesAdmin_();
                 } else {
