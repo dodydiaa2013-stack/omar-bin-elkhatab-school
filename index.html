@@ -3771,10 +3771,10 @@ window.addEventListener('DOMContentLoaded', () => {
                     const cardImageCandidates = [];
                     if (item.customImage && item.customImage.source === 'external' && item.customImage.url) cardImageCandidates.push(item.customImage.url);
                     if (!driveImageId && item.preview && item.preview.image && !cardImageCandidates.includes(item.preview.image)) cardImageCandidates.push(item.preview.image);
-                    const imageFallbackMarkup = '<div data-important-service-image-fallback class="absolute inset-0 flex items-center justify-center bg-slate-100 text-slate-400"><i class="fa-solid fa-image text-3xl" aria-hidden="true"></i></div>';
+                    // لا نحجز مساحة رمادية أثناء جلب الصورة؛ يظهر إطار الصورة بعد اكتمال التحميل فقط.
                     const imageMarkup = driveImageId
-                        ? '<div class="relative w-full overflow-hidden bg-slate-100" style="min-height:150px;max-height:208px">'+imageFallbackMarkup+'<img data-important-service-image-id="'+escapeImportantServiceText_(driveImageId)+'" alt="'+title+'" loading="lazy" decoding="async" class="relative block w-full max-h-52 object-cover" style="min-height:150px;opacity:0;transition:opacity .18s ease"></div>'
-                        : (cardImageCandidates.length ? '<div class="relative w-full overflow-hidden bg-slate-100" style="min-height:150px;max-height:208px">'+imageFallbackMarkup+'<img data-important-service-external-srcs="'+escapeImportantServiceText_(JSON.stringify(cardImageCandidates))+'" alt="'+title+'" loading="lazy" decoding="async" referrerpolicy="no-referrer" class="relative block w-full max-h-52 object-cover" style="min-height:150px;opacity:0;transition:opacity .18s ease"></div>' : '');
+                        ? '<div class="w-full overflow-hidden" data-important-service-image-frame><img data-important-service-image-id="'+escapeImportantServiceText_(driveImageId)+'" alt="'+title+'" loading="lazy" decoding="async" class="block w-full max-h-52 object-cover" style="height:auto;opacity:0;transition:opacity .18s ease"></div>'
+                        : (cardImageCandidates.length ? '<div class="w-full overflow-hidden" data-important-service-image-frame><img data-important-service-external-srcs="'+escapeImportantServiceText_(JSON.stringify(cardImageCandidates))+'" alt="'+title+'" loading="lazy" decoding="async" referrerpolicy="no-referrer" class="block w-full max-h-52 object-cover" style="height:auto;opacity:0;transition:opacity .18s ease"></div>' : '');
                     if (formEmbed) {
                         const embedHost = new URL(embed).hostname.toLowerCase();
                         const iframeSandbox = embedHost === 'forms.cloud.microsoft'
@@ -3803,7 +3803,6 @@ window.addEventListener('DOMContentLoaded', () => {
             if (!container) return;
             container.querySelectorAll('img[data-important-service-external-srcs]').forEach(image => {
                 const frame = image.parentElement;
-                const fallback = frame && frame.querySelector('[data-important-service-image-fallback]');
                 let candidates = [];
                 try {
                     const parsed = JSON.parse(image.dataset.importantServiceExternalSrcs || '[]');
@@ -3816,7 +3815,7 @@ window.addEventListener('DOMContentLoaded', () => {
                 const showCandidate = () => {
                     if (candidateIndex >= candidates.length) {
                         image.style.display = 'none';
-                        if (fallback) fallback.classList.remove('hidden');
+                        if (frame) frame.style.display = 'none';
                         return;
                     }
                     retryCount = 0;
@@ -3826,7 +3825,6 @@ window.addEventListener('DOMContentLoaded', () => {
                 };
                 image.addEventListener('load', () => {
                     image.style.opacity = '1';
-                    if (fallback) fallback.classList.add('hidden');
                 });
                 image.addEventListener('error', () => {
                     if (retryCount < 1) {
@@ -3881,15 +3879,13 @@ window.addEventListener('DOMContentLoaded', () => {
                 const fileId = String(image.dataset.importantServiceImageId || '');
                 if (!/^[A-Za-z0-9_-]{20,}$/.test(fileId)) {
                     image.removeAttribute('data-important-service-image-id');
-                    const fallback = image.parentElement && image.parentElement.querySelector('[data-important-service-image-fallback]');
-                    if (fallback) fallback.classList.remove('hidden');
-                    image.style.display = 'none';
+                        image.style.display = 'none';
+                    if (image.parentElement) image.parentElement.style.display = 'none';
                     return;
                 }
                 const fallback = image.parentElement && image.parentElement.querySelector('[data-important-service-image-fallback]');
                 image.addEventListener('load', () => {
                     image.style.opacity = '1';
-                    if (fallback) fallback.classList.add('hidden');
                 });
                 let dataImageRetry = 0;
                 image.addEventListener('error', () => {
@@ -3931,7 +3927,7 @@ window.addEventListener('DOMContentLoaded', () => {
                         } else {
                             image.removeAttribute('data-important-service-image-id');
                             image.style.display = 'none';
-                            if (fallback) fallback.classList.remove('hidden');
+                            if (image.parentElement) image.parentElement.style.display = 'none';
                         }
                     };
                     window[callback] = data => finish(true, data);
