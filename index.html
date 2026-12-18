@@ -3768,11 +3768,13 @@ window.addEventListener('DOMContentLoaded', () => {
                     const embed = normalizeImportantServiceEmbed_(item.embedUrl || '');
                     const formEmbed = importantServicesCategory === 'forms' && embed;
                     const driveImageId = item.customImage && item.customImage.source === 'drive' ? String(item.customImage.fileId || '') : '';
-                    const cardImage = item.customImage && item.customImage.source === 'external' && item.customImage.url ? item.customImage.url : (!driveImageId && item.preview && item.preview.image ? item.preview.image : '');
+                    const cardImageCandidates = [];
+                    if (item.customImage && item.customImage.source === 'external' && item.customImage.url) cardImageCandidates.push(item.customImage.url);
+                    if (!driveImageId && item.preview && item.preview.image && !cardImageCandidates.includes(item.preview.image)) cardImageCandidates.push(item.preview.image);
                     const imageFallbackMarkup = '<div data-important-service-image-fallback class="absolute inset-0 flex items-center justify-center bg-slate-100 text-slate-400"><i class="fa-solid fa-image text-3xl" aria-hidden="true"></i></div>';
                     const imageMarkup = driveImageId
                         ? '<div class="relative w-full overflow-hidden bg-slate-100" style="min-height:150px;max-height:208px">'+imageFallbackMarkup+'<img data-important-service-image-id="'+escapeImportantServiceText_(driveImageId)+'" alt="'+title+'" loading="lazy" decoding="async" class="relative block w-full max-h-52 object-cover" style="min-height:150px;opacity:0;transition:opacity .18s ease"></div>'
-                        : (cardImage ? '<div class="relative w-full overflow-hidden bg-slate-100" style="min-height:150px;max-height:208px">'+imageFallbackMarkup+'<img data-important-service-external-src="'+escapeImportantServiceText_(cardImage)+'" alt="'+title+'" loading="lazy" decoding="async" referrerpolicy="no-referrer" class="relative block w-full max-h-52 object-cover" style="min-height:150px;opacity:0;transition:opacity .18s ease"></div>' : '');
+                        : (cardImageCandidates.length ? '<div class="relative w-full overflow-hidden bg-slate-100" style="min-height:150px;max-height:208px">'+imageFallbackMarkup+'<img data-important-service-external-srcs="'+escapeImportantServiceText_(JSON.stringify(cardImageCandidates))+'" alt="'+title+'" loading="lazy" decoding="async" referrerpolicy="no-referrer" class="relative block w-full max-h-52 object-cover" style="min-height:150px;opacity:0;transition:opacity .18s ease"></div>' : '');
                     if (formEmbed) {
                         const embedHost = new URL(embed).hostname.toLowerCase();
                         const iframeSandbox = embedHost === 'forms.cloud.microsoft'
@@ -3799,10 +3801,29 @@ window.addEventListener('DOMContentLoaded', () => {
         }
         function prepareImportantServiceExternalImages_(container) {
             if (!container) return;
-            container.querySelectorAll('img[data-important-service-external-src]').forEach(image => {
+            container.querySelectorAll('img[data-important-service-external-srcs]').forEach(image => {
                 const frame = image.parentElement;
                 const fallback = frame && frame.querySelector('[data-important-service-image-fallback]');
+                let candidates = [];
+                try {
+                    const parsed = JSON.parse(image.dataset.importantServiceExternalSrcs || '[]');
+                    if (Array.isArray(parsed)) candidates = parsed.filter(value => typeof value === 'string' && /^https:\/\//i.test(value));
+                } catch (_) {
+                    candidates = [];
+                }
+                let candidateIndex = 0;
                 let retryCount = 0;
+                const showCandidate = () => {
+                    if (candidateIndex >= candidates.length) {
+                        image.style.display = 'none';
+                        if (fallback) fallback.classList.remove('hidden');
+                        return;
+                    }
+                    retryCount = 0;
+                    image.style.display = '';
+                    image.style.opacity = '0';
+                    image.src = candidates[candidateIndex];
+                };
                 image.addEventListener('load', () => {
                     image.style.opacity = '1';
                     if (fallback) fallback.classList.add('hidden');
@@ -3811,19 +3832,19 @@ window.addEventListener('DOMContentLoaded', () => {
                     if (retryCount < 1) {
                         retryCount++;
                         try {
-                            const retryUrl = new URL(image.dataset.importantServiceExternalSrc);
+                            const retryUrl = new URL(candidates[candidateIndex]);
                             retryUrl.searchParams.set('_service_image_retry', String(Date.now()));
                             image.src = retryUrl.href;
                             return;
                         } catch (_) {
-                            // اعرض البديل الثابت إذا تعذر تكوين رابط إعادة المحاولة.
+                            // انتقل إلى المصدر التالي عند تعذر إعادة المحاولة.
                         }
                     }
-                    image.style.display = 'none';
-                    if (fallback) fallback.classList.remove('hidden');
+                    candidateIndex++;
+                    showCandidate();
                 });
-                image.src = image.dataset.importantServiceExternalSrc;
-                image.removeAttribute('data-important-service-external-src');
+                showCandidate();
+                image.removeAttribute('data-important-service-external-srcs');
             });
         }
 
