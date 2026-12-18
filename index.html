@@ -3773,9 +3773,15 @@ window.addEventListener('DOMContentLoaded', () => {
                     const serviceTitle = String(item.title || '');
                     const isTeacherPortal = serviceTitle.includes('بوابة المعلم');
                     const isPlacementPromotion = serviceTitle.includes('التسكين') || serviceTitle.includes('الترقي');
+                    const isKnowledgeBank = serviceTitle.includes('بنك المعرفة');
+                    const isMinistryPortal = serviceTitle.includes('وزارة التربية والتعليم');
                     const fixedServiceImage = isTeacherPortal
                         ? 'assets/images%20(6)_edit_172659312169367.jpg'
-                        : (isPlacementPromotion ? 'assets/6b1ee265504213264.webp' : '');
+                        : (isPlacementPromotion
+                            ? 'assets/6b1ee265504213264.webp'
+                            : (isKnowledgeBank
+                                ? 'assets/images%20(6).jpeg'
+                                : (isMinistryPortal ? 'assets/images%20(7).jpeg' : '')));
                     const driveImageId = item.customImage && item.customImage.source === 'drive' ? String(item.customImage.fileId || '') : '';
                     const cardImage = item.customImage && item.customImage.source === 'external' && item.customImage.url ? item.customImage.url : (!driveImageId && item.preview && item.preview.image ? item.preview.image : '');
                     const imageMarkup = fixedServiceImage
