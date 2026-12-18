@@ -3767,11 +3767,19 @@ window.addEventListener('DOMContentLoaded', () => {
                     const url = escapeImportantServiceText_(item.url || '');
                     const embed = normalizeImportantServiceEmbed_(item.embedUrl || '');
                     const formEmbed = importantServicesCategory === 'forms' && embed;
+                    const serviceTitle = String(item.title || '');
+                    const isTeacherPortal = serviceTitle.includes('بوابة المعلم');
+                    const isPlacementPromotion = serviceTitle.includes('التسكين') || serviceTitle.includes('الترقي');
+                    const fixedServiceImage = isTeacherPortal
+                        ? 'assets/images%20(6)_edit_172659312169367.jpg'
+                        : (isPlacementPromotion ? 'assets/6b1ee265504213264.webp' : '');
                     const driveImageId = item.customImage && item.customImage.source === 'drive' ? String(item.customImage.fileId || '') : '';
                     const cardImage = item.customImage && item.customImage.source === 'external' && item.customImage.url ? item.customImage.url : (!driveImageId && item.preview && item.preview.image ? item.preview.image : '');
-                    const imageMarkup = driveImageId
-                        ? '<img data-important-service-image-id="'+escapeImportantServiceText_(driveImageId)+'" alt="'+title+'" loading="lazy" class="block w-full max-h-52 object-cover" style="min-height:1px">'
-                        : (cardImage ? '<img src="'+escapeImportantServiceText_(cardImage)+'" alt="'+title+'" loading="lazy" referrerpolicy="no-referrer" class="block w-full max-h-52 object-cover">' : '');
+                    const imageMarkup = fixedServiceImage
+                        ? '<img src="'+fixedServiceImage+'" alt="'+title+'" loading="eager" decoding="async" fetchpriority="high" class="block w-full max-h-52 bg-white object-contain">'
+                        : (driveImageId
+                            ? '<img data-important-service-image-id="'+escapeImportantServiceText_(driveImageId)+'" alt="'+title+'" loading="lazy" class="block w-full max-h-52 object-cover" style="min-height:1px">'
+                            : (cardImage ? '<img src="'+escapeImportantServiceText_(cardImage)+'" alt="'+title+'" loading="lazy" referrerpolicy="no-referrer" class="block w-full max-h-52 object-cover">' : ''));
                     if (formEmbed) {
                         const embedHost = new URL(embed).hostname.toLowerCase();
                         const iframeSandbox = embedHost === 'forms.cloud.microsoft'
