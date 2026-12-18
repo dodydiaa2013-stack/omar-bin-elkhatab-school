@@ -3769,9 +3769,10 @@ window.addEventListener('DOMContentLoaded', () => {
                     const formEmbed = importantServicesCategory === 'forms' && embed;
                     const driveImageId = item.customImage && item.customImage.source === 'drive' ? String(item.customImage.fileId || '') : '';
                     const cardImage = item.customImage && item.customImage.source === 'external' && item.customImage.url ? item.customImage.url : (!driveImageId && item.preview && item.preview.image ? item.preview.image : '');
+                    const imageFallbackMarkup = '<div data-important-service-image-fallback class="absolute inset-0 flex items-center justify-center bg-slate-100 text-slate-400"><i class="fa-solid fa-image text-3xl" aria-hidden="true"></i></div>';
                     const imageMarkup = driveImageId
-                        ? '<img data-important-service-image-id="'+escapeImportantServiceText_(driveImageId)+'" alt="'+title+'" loading="lazy" class="block w-full max-h-52 object-cover" style="min-height:1px">'
-                        : (cardImage ? '<img src="'+escapeImportantServiceText_(cardImage)+'" alt="'+title+'" loading="lazy" referrerpolicy="no-referrer" class="block w-full max-h-52 object-cover">' : '');
+                        ? '<div class="relative w-full overflow-hidden bg-slate-100" style="min-height:150px;max-height:208px">'+imageFallbackMarkup+'<img data-important-service-image-id="'+escapeImportantServiceText_(driveImageId)+'" alt="'+title+'" loading="lazy" decoding="async" class="relative block w-full max-h-52 object-cover" style="min-height:150px;opacity:0;transition:opacity .18s ease"></div>'
+                        : (cardImage ? '<div class="relative w-full overflow-hidden bg-slate-100" style="min-height:150px;max-height:208px">'+imageFallbackMarkup+'<img data-important-service-external-src="'+escapeImportantServiceText_(cardImage)+'" alt="'+title+'" loading="lazy" decoding="async" referrerpolicy="no-referrer" class="relative block w-full max-h-52 object-cover" style="min-height:150px;opacity:0;transition:opacity .18s ease"></div>' : '');
                     if (formEmbed) {
                         const embedHost = new URL(embed).hostname.toLowerCase();
                         const iframeSandbox = embedHost === 'forms.cloud.microsoft'
@@ -3785,10 +3786,7 @@ window.addEventListener('DOMContentLoaded', () => {
                     return '';
                 }).join('') : '<div class="md:col-span-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center text-sm text-slate-500">لا توجد خدمات منشورة في هذا التبويب حاليًا.</div>';
                 scheduleImportantServiceOgPreviews_(publicList);
-                // لا تترك رمز الصورة المكسورة في بطاقات الخدمات؛ احذف الصورة فقط مع إبقاء البطاقة ومحتواها.
-                publicList.querySelectorAll('img').forEach(image => {
-                    image.addEventListener('error', () => image.remove(), { once: true });
-                });
+                prepareImportantServiceExternalImages_(publicList);
                 loadImportantServiceDriveImages_(publicList);
             }
             if (adminList) {
@@ -3799,6 +3797,36 @@ window.addEventListener('DOMContentLoaded', () => {
             fields.forEach(([id,value])=>{const el=document.getElementById(id);if(el && document.activeElement!==el)el.value=value||'';});
             if (!canManage && adminPanel) adminPanel.classList.add('hidden');
         }
+        function prepareImportantServiceExternalImages_(container) {
+            if (!container) return;
+            container.querySelectorAll('img[data-important-service-external-src]').forEach(image => {
+                const frame = image.parentElement;
+                const fallback = frame && frame.querySelector('[data-important-service-image-fallback]');
+                let retryCount = 0;
+                image.addEventListener('load', () => {
+                    image.style.opacity = '1';
+                    if (fallback) fallback.classList.add('hidden');
+                });
+                image.addEventListener('error', () => {
+                    if (retryCount < 1) {
+                        retryCount++;
+                        try {
+                            const retryUrl = new URL(image.dataset.importantServiceExternalSrc);
+                            retryUrl.searchParams.set('_service_image_retry', String(Date.now()));
+                            image.src = retryUrl.href;
+                            return;
+                        } catch (_) {
+                            // اعرض البديل الثابت إذا تعذر تكوين رابط إعادة المحاولة.
+                        }
+                    }
+                    image.style.display = 'none';
+                    if (fallback) fallback.classList.remove('hidden');
+                });
+                image.src = image.dataset.importantServiceExternalSrc;
+                image.removeAttribute('data-important-service-external-src');
+            });
+        }
+
         function loadImportantServiceDriveImages_(container) {
             if (!container || !IMPORTANT_SERVICES_SCRIPT_URL) return;
             const images = Array.from(container.querySelectorAll('img[data-important-service-image-id]'));
@@ -3806,22 +3834,22 @@ window.addEventListener('DOMContentLoaded', () => {
                 (window.__importantServiceDriveImageCache = Object.create(null));
 
             const applyCachedImage = (image, fileId) => {
-                const memoryValue = cache[fileId];
-                if (memoryValue) {
-                    image.src = memoryValue;
+                const value = cache[fileId];
+                if (value) {
+                    image.src = value;
                     image.removeAttribute('data-important-service-image-id');
                     return true;
                 }
                 try {
-                    const storedValue = sessionStorage.getItem('important-service-image-v1:' + fileId);
-                    if (storedValue && /^data:image\/(png|jpeg|webp|gif);base64,/i.test(storedValue)) {
-                        cache[fileId] = storedValue;
-                        image.src = storedValue;
+                    const stored = sessionStorage.getItem('important-service-image-v1:' + fileId);
+                    if (stored && /^data:image\/(png|jpeg|webp|gif);base64,/i.test(stored)) {
+                        cache[fileId] = stored;
+                        image.src = stored;
                         image.removeAttribute('data-important-service-image-id');
                         return true;
                     }
-                } catch (storageError) {
-                    // التخزين المؤقت تحسين اختياري؛ لا يمنع تحميل الصورة.
+                } catch (_) {
+                    // التخزين المؤقت تحسين اختياري.
                 }
                 return false;
             };
@@ -3832,57 +3860,76 @@ window.addEventListener('DOMContentLoaded', () => {
                 const fileId = String(image.dataset.importantServiceImageId || '');
                 if (!/^[A-Za-z0-9_-]{20,}$/.test(fileId)) {
                     image.removeAttribute('data-important-service-image-id');
+                    const fallback = image.parentElement && image.parentElement.querySelector('[data-important-service-image-fallback]');
+                    if (fallback) fallback.classList.remove('hidden');
+                    image.style.display = 'none';
                     return;
                 }
+                const fallback = image.parentElement && image.parentElement.querySelector('[data-important-service-image-fallback]');
+                image.addEventListener('load', () => {
+                    image.style.opacity = '1';
+                    if (fallback) fallback.classList.add('hidden');
+                });
+                let dataImageRetry = 0;
+                image.addEventListener('error', () => {
+                    if (dataImageRetry < 1 && image.src.startsWith('data:image/')) {
+                        dataImageRetry++;
+                        requestImage(1);
+                        return;
+                    }
+                    image.style.display = 'none';
+                    if (fallback) fallback.classList.remove('hidden');
+                });
                 if (applyCachedImage(image, fileId)) return;
 
-                const callback = 'importantServiceImageCallback_' + Date.now() + '_' + Math.random().toString(36).slice(2);
-                const script = document.createElement('script');
-                let settled = false;
-                const finish = (ok, data) => {
-                    if (settled) return;
-                    settled = true;
-                    clearTimeout(timer);
-                    delete window[callback];
-                    script.remove();
-                    if (ok && data && data.success &&
-                        /^image\/(png|jpeg|webp|gif)$/i.test(data.mimeType || '') &&
-                        typeof data.data === 'string' && data.data.length > 2800000) {
-                        ok = false;
-                    }
-                    if (ok && data && data.success &&
-                        /^image\/(png|jpeg|webp|gif)$/i.test(data.mimeType || '') &&
-                        typeof data.data === 'string' && data.data.length > 0) {
-                        const dataUrl = 'data:' + data.mimeType + ';base64,' + data.data;
-                        cache[fileId] = dataUrl;
-                        // خزّن الصور المصغّرة الصغيرة فقط لتجنّب استهلاك حصة التخزين.
-                        if (data.data.length <= 1400000) {
-                            try { sessionStorage.setItem('important-service-image-v1:' + fileId, dataUrl); }
-                            catch (storageError) { /* استمر بالذاكرة المؤقتة فقط. */ }
+                const requestImage = attempt => {
+                    const callback = 'importantServiceImageCallback_' + Date.now() + '_' + Math.random().toString(36).slice(2);
+                    const script = document.createElement('script');
+                    let settled = false;
+                    const finish = (ok, data) => {
+                        if (settled) return;
+                        settled = true;
+                        clearTimeout(timer);
+                        delete window[callback];
+                        script.remove();
+                        const valid = ok && data && data.success &&
+                            /^image\/(png|jpeg|webp|gif)$/i.test(data.mimeType || '') &&
+                            typeof data.data === 'string' && data.data.length > 0 &&
+                            data.data.length <= 2800000;
+                        if (valid) {
+                            const dataUrl = 'data:' + data.mimeType + ';base64,' + data.data;
+                            cache[fileId] = dataUrl;
+                            if (data.data.length <= 1400000) {
+                                try { sessionStorage.setItem('important-service-image-v1:' + fileId, dataUrl); }
+                                catch (_) { /* الذاكرة المؤقتة تكفي. */ }
+                            }
+                            image.src = dataUrl;
+                            image.removeAttribute('data-important-service-image-id');
+                        } else if (attempt < 1) {
+                            requestImage(attempt + 1);
+                        } else {
+                            image.removeAttribute('data-important-service-image-id');
+                            image.style.display = 'none';
+                            if (fallback) fallback.classList.remove('hidden');
                         }
-                        image.src = dataUrl;
-                        image.removeAttribute('data-important-service-image-id');
-                    } else {
-                        image.removeAttribute('data-important-service-image-id');
-                        image.alt = (image.alt || 'صورة الخدمة') + ' (تعذر تحميل الصورة)';
-                        image.classList.add('hidden');
-                    }
+                    };
+                    window[callback] = data => finish(true, data);
+                    const timer = setTimeout(() => finish(false, null), 15000);
+                    script.onerror = () => finish(false, null);
+                    script.src = IMPORTANT_SERVICES_SCRIPT_URL + '?action=importantServiceImage&fileId=' +
+                        encodeURIComponent(fileId) + '&callback=' + encodeURIComponent(callback) +
+                        (attempt ? '&_service_image_retry=' + Date.now() : '');
+                    document.head.appendChild(script);
                 };
-                window[callback] = data => finish(true, data);
-                const timer = setTimeout(() => finish(false, null), 15000);
-                script.onerror = () => finish(false, null);
-                script.src = IMPORTANT_SERVICES_SCRIPT_URL + '?action=importantServiceImage&fileId=' +
-                    encodeURIComponent(fileId) + '&callback=' + encodeURIComponent(callback);
-                document.head.appendChild(script);
+                requestImage(0);
             };
 
             if ('IntersectionObserver' in window) {
                 const observer = new IntersectionObserver(entries => {
                     entries.forEach(entry => {
-                        if (entry.isIntersecting) {
-                            observer.unobserve(entry.target);
-                            loadOne(entry.target);
-                        }
+                        if (!entry.isIntersecting) return;
+                        observer.unobserve(entry.target);
+                        loadOne(entry.target);
                     });
                 }, { rootMargin: '250px' });
                 images.forEach(image => observer.observe(image));
