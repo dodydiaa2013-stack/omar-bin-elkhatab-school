@@ -3773,7 +3773,7 @@ window.addEventListener('DOMContentLoaded', () => {
                     if (!driveImageId && item.preview && item.preview.image && !cardImageCandidates.includes(item.preview.image)) cardImageCandidates.push(item.preview.image);
                     // لا نحجز مساحة رمادية أثناء جلب الصورة؛ يظهر إطار الصورة بعد اكتمال التحميل فقط.
                     const imageMarkup = driveImageId
-                        ? '<div class="w-full overflow-hidden" data-important-service-image-frame><img data-important-service-image-id="'+escapeImportantServiceText_(driveImageId)+'" alt="'+title+'" loading="lazy" decoding="async" class="block w-full max-h-52 object-cover" style="height:auto;opacity:0;transition:opacity .18s ease"></div>'
+                        ? '<div class="w-full overflow-hidden" data-important-service-image-frame><img data-important-service-image-id="'+escapeImportantServiceText_(driveImageId)+'" alt="'+title+'" loading="eager" fetchpriority="high" decoding="sync" class="block w-full max-h-52 object-cover" style="height:auto;opacity:0"></div>'
                         : (cardImageCandidates.length ? '<div class="w-full overflow-hidden" data-important-service-image-frame><img data-important-service-external-srcs="'+escapeImportantServiceText_(JSON.stringify(cardImageCandidates))+'" alt="'+title+'" loading="lazy" decoding="async" referrerpolicy="no-referrer" class="block w-full max-h-52 object-cover" style="height:auto;opacity:0;transition:opacity .18s ease"></div>' : '');
                     if (formEmbed) {
                         const embedHost = new URL(embed).hostname.toLowerCase();
@@ -3940,18 +3940,9 @@ window.addEventListener('DOMContentLoaded', () => {
                 requestImage(0);
             };
 
-            if ('IntersectionObserver' in window) {
-                const observer = new IntersectionObserver(entries => {
-                    entries.forEach(entry => {
-                        if (!entry.isIntersecting) return;
-                        observer.unobserve(entry.target);
-                        loadOne(entry.target);
-                    });
-                }, { rootMargin: '250px' });
-                images.forEach(image => observer.observe(image));
-            } else {
-                images.forEach(loadOne);
-            }
+            // صور الخدمات المخصصة من Drive قليلة ومهمة؛ ابدأ جلبها فور إنشاء البطاقات
+            // بدل انتظار اقترابها من الشاشة عبر IntersectionObserver.
+            images.forEach(loadOne);
         }
         function refreshPublicImportantServices_() {
             const button = document.getElementById('publicImportantServicesRefreshButton');
