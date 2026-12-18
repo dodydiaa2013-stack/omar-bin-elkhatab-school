@@ -3785,6 +3785,10 @@ window.addEventListener('DOMContentLoaded', () => {
                     return '';
                 }).join('') : '<div class="md:col-span-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center text-sm text-slate-500">لا توجد خدمات منشورة في هذا التبويب حاليًا.</div>';
                 scheduleImportantServiceOgPreviews_(publicList);
+                // لا تترك رمز الصورة المكسورة في بطاقات الخدمات؛ احذف الصورة فقط مع إبقاء البطاقة ومحتواها.
+                publicList.querySelectorAll('img').forEach(image => {
+                    image.addEventListener('error', () => image.remove(), { once: true });
+                });
                 loadImportantServiceDriveImages_(publicList);
             }
             if (adminList) {
