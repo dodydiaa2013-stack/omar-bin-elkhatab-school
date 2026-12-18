@@ -3524,6 +3524,9 @@ window.addEventListener('DOMContentLoaded', () => {
         let importantServicesLoaded = false;
         let importantServicesAdminReady = false;
         let importantServicesBusy = false;
+        let importantServicesFreshFetched = false;
+        let importantServicesCacheHydrated = false;
+        const IMPORTANT_SERVICES_PUBLIC_CACHE_KEY = 'obk_important_services_public_cache_v1';
         let importantServiceEditingId = '';
 
         // معاينة OG اختيارية من الموقع الأصلي مباشرة؛ لا وسيط خارجي ولا بيانات مختلقة.
@@ -3767,11 +3770,19 @@ window.addEventListener('DOMContentLoaded', () => {
                     const url = escapeImportantServiceText_(item.url || '');
                     const embed = normalizeImportantServiceEmbed_(item.embedUrl || '');
                     const formEmbed = importantServicesCategory === 'forms' && embed;
+                    const serviceTitle = String(item.title || '');
+                    const isTeacherPortal = serviceTitle.includes('بوابة المعلم');
+                    const isPlacementPromotion = serviceTitle.includes('التسكين') || serviceTitle.includes('الترقي');
+                    const fixedServiceImage = isTeacherPortal
+                        ? 'assets/images%20(6)_edit_172659312169367.jpg'
+                        : (isPlacementPromotion ? 'assets/6b1ee265504213264.webp' : '');
                     const driveImageId = item.customImage && item.customImage.source === 'drive' ? String(item.customImage.fileId || '') : '';
                     const cardImage = item.customImage && item.customImage.source === 'external' && item.customImage.url ? item.customImage.url : (!driveImageId && item.preview && item.preview.image ? item.preview.image : '');
-                    const imageMarkup = driveImageId
-                        ? '<img data-important-service-image-id="'+escapeImportantServiceText_(driveImageId)+'" alt="'+title+'" loading="lazy" class="block w-full max-h-52 object-cover" style="min-height:1px">'
-                        : (cardImage ? '<img src="'+escapeImportantServiceText_(cardImage)+'" alt="'+title+'" loading="lazy" referrerpolicy="no-referrer" class="block w-full max-h-52 object-cover">' : '');
+                    const imageMarkup = fixedServiceImage
+                        ? '<img src="'+fixedServiceImage+'" alt="'+title+'" loading="eager" decoding="async" fetchpriority="high" class="block w-full max-h-52 bg-white object-contain">'
+                        : (driveImageId
+                            ? '<img data-important-service-image-id="'+escapeImportantServiceText_(driveImageId)+'" alt="'+title+'" loading="lazy" class="block w-full max-h-52 object-cover" style="min-height:1px">'
+                            : (cardImage ? '<img src="'+escapeImportantServiceText_(cardImage)+'" alt="'+title+'" loading="lazy" referrerpolicy="no-referrer" class="block w-full max-h-52 object-cover">' : ''));
                     if (formEmbed) {
                         const embedHost = new URL(embed).hostname.toLowerCase();
                         const iframeSandbox = embedHost === 'forms.cloud.microsoft'
@@ -3921,7 +3932,75 @@ window.addEventListener('DOMContentLoaded', () => {
             setTimeout(check, 300);
         }
 
+        function readImportantServicesPublicCache_() {
+            try {
+                const cached = JSON.parse(localStorage.getItem(IMPORTANT_SERVICES_PUBLIC_CACHE_KEY) || 'null');
+                if (!cached || !cached.settings || !Array.isArray(cached.settings.items)) return null;
+                return cached.settings;
+            } catch (error) {
+                console.warn('تعذرت قراءة النسخة المحفوظة من الخدمات الإلكترونية:', error);
+                return null;
+            }
+        }
+
+        function buildImportantServicesPublicSnapshot_(settings) {
+            const publicItems = (Array.isArray(settings && settings.items) ? settings.items : [])
+                .filter(item => item && item.visible === true)
+                .map(item => ({
+                    id: String(item.id || ''),
+                    title: String(item.title || ''),
+                    description: String(item.description || ''),
+                    buttonLabel: String(item.buttonLabel || 'فتح الخدمة'),
+                    url: String(item.url || ''),
+                    embedUrl: String(item.embedUrl || ''),
+                    category: item.category === 'forms' ? 'forms' : 'links',
+                    order: Number(item.order) || 0,
+                    visible: true,
+                    customImage: item.customImage && typeof item.customImage === 'object'
+                        ? {
+                            source: String(item.customImage.source || ''),
+                            fileId: String(item.customImage.fileId || ''),
+                            url: String(item.customImage.url || '')
+                        } : null,
+                    preview: item.preview && typeof item.preview === 'object'
+                        ? { image: String(item.preview.image || '') } : null
+                }));
+            return {
+                title: String(settings && settings.title || 'الروابط والخدمات الإلكترونية الهامة'),
+                intro: String(settings && settings.intro || ''),
+                linksTabTitle: String(settings && settings.linksTabTitle || 'الروابط والخدمات'),
+                formsTabTitle: String(settings && settings.formsTabTitle || 'نماذج إلكترونية'),
+                items: publicItems
+            };
+        }
+
+        function saveImportantServicesPublicCache_(settings) {
+            try {
+                const snapshot = buildImportantServicesPublicSnapshot_(settings);
+                localStorage.setItem(IMPORTANT_SERVICES_PUBLIC_CACHE_KEY, JSON.stringify({ savedAt: Date.now(), settings: snapshot }));
+                return true;
+            } catch (error) {
+                // A full browser storage quota must not block live service loading.
+                console.warn('تعذر حفظ النسخة المحلية من الخدمات الإلكترونية:', error);
+                return false;
+            }
+        }
+
         function loadImportantServices(force) {
+            if (!force && !importantServicesCacheHydrated && !importantServicesLoaded) {
+                importantServicesCacheHydrated = true;
+                const cachedSettings = readImportantServicesPublicCache_();
+                if (cachedSettings) {
+                    importantServicesState = cachedSettings;
+                    importantServicesLoaded = true;
+                    renderImportantServices_();
+                    const cachedStatus = document.getElementById('importantServicesStatus');
+                    if (cachedStatus) {
+                        cachedStatus.textContent = 'تم عرض آخر نسخة محفوظة؛ جارٍ تحديث الخدمات في الخلفية...';
+                        cachedStatus.className = 'rounded-xl bg-slate-50 border border-slate-200 p-3 text-xs text-slate-600';
+                    }
+                }
+            }
             if (!IMPORTANT_SERVICES_SCRIPT_URL) {
                 const status = document.getElementById('importantServicesStatus');
                 if (status) {
@@ -3932,7 +4011,7 @@ window.addEventListener('DOMContentLoaded', () => {
                 if (list) list.innerHTML = '<div class="md:col-span-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center text-sm text-slate-600">سيتم عرض الخدمات عند استعادة الاتصال بالخادم.</div>';
                 return;
             }
-            if (importantServicesBusy || (importantServicesLoaded && !force)) return;
+            if (importantServicesBusy || (importantServicesFreshFetched && !force)) return;
             importantServicesBusy = true;
             const status = document.getElementById('importantServicesStatus');
             if (status) { status.textContent = 'جارٍ تحميل الخدمات المنشورة...'; status.className='rounded-xl bg-slate-50 border border-slate-200 p-3 text-xs text-slate-600'; }
@@ -3943,21 +4022,33 @@ window.addEventListener('DOMContentLoaded', () => {
                 if (settled) return; settled = true; importantServicesBusy = false; clearTimeout(timer); delete window[callback]; script.remove();
                 if (ok && data && data.success && data.settings) {
                     importantServicesAdminReady = false;
+                    const hadCachedPublicContent = importantServicesLoaded;
                     importantServicesState = data.settings;
                     importantServicesLoaded = true;
+                    importantServicesFreshFetched = true;
+                    importantServicesCacheHydrated = true;
+                    saveImportantServicesPublicCache_(data.settings);
                     if (status) status.textContent = 'تم تحميل الخدمات المنشورة.';
-                    renderImportantServices_();
+                    // إذا ظهرت نسخة محلية بالفعل، لا نستبدل عناصرها أثناء التحديث بالخلفية؛
+                    // نحفظ أحدث بيانات للخدمة لتظهر في الزيارة التالية دون اختفاء/وميض.
+                    // عند أول زيارة بلا نسخة محلية نرسم بيانات الخادم كالمعتاد.
+                    if (!hadCachedPublicContent || hasDualAdminAuthorization()) renderImportantServices_();
                     window.dispatchEvent(new CustomEvent('school:services-updated'));
                     if (hasDualAdminAuthorization()) loadImportantServicesAdmin_();
                 } else {
-                    importantServicesLoaded = false;
+                    importantServicesFreshFetched = false;
                     window.dispatchEvent(new CustomEvent('school:services-updated'));
-                    if (status) status.textContent = (data && data.message) || 'تعذر تحميل الخدمات من الخادم.';
-                    if (status) status.className='rounded-xl bg-amber-50 border border-amber-200 p-3 text-xs text-amber-900';
-                    const publicList = document.getElementById('importantServicesList');
-                    if (publicList) publicList.innerHTML = '<div class="md:col-span-2 rounded-xl border border-amber-200 bg-amber-50 p-5 text-center text-sm leading-7 text-amber-900">لم نتمكن من تحميل الخدمات الآن. هذا لا يعني أنه لا توجد خدمات منشورة. يرجى المحاولة لاحقًا.</div>';
-                    const adminPanel = document.getElementById('importantServicesAdmin');
-                    if (adminPanel) adminPanel.classList.add('hidden');
+                    if (importantServicesLoaded) {
+                        if (status) status.textContent = 'تعذر تحديث الخدمات الآن؛ المعروض هو آخر نسخة محفوظة.';
+                        if (status) status.className='rounded-xl bg-amber-50 border border-amber-200 p-3 text-xs text-amber-900';
+                    } else {
+                        if (status) status.textContent = (data && data.message) || 'تعذر تحميل الخدمات من الخادم.';
+                        if (status) status.className='rounded-xl bg-amber-50 border border-amber-200 p-3 text-xs text-amber-900';
+                        const publicList = document.getElementById('importantServicesList');
+                        if (publicList) publicList.innerHTML = '<div class="md:col-span-2 rounded-xl border border-amber-200 bg-amber-50 p-5 text-center text-sm leading-7 text-amber-900">لم نتمكن من تحميل الخدمات الآن. هذا لا يعني أنه لا توجد خدمات منشورة. يرجى المحاولة لاحقًا.</div>';
+                        const adminPanel = document.getElementById('importantServicesAdmin');
+                        if (adminPanel) adminPanel.classList.add('hidden');
+                    }
                 }
             };
             window[callback] = data => finish(true,data);
@@ -3966,6 +4057,10 @@ window.addEventListener('DOMContentLoaded', () => {
             script.src = IMPORTANT_SERVICES_SCRIPT_URL + '?action=importantServices&callback=' + encodeURIComponent(callback) + '&_=' + Date.now();
             document.head.appendChild(script);
         }
+
+        // ابدأ جلب الخدمات بهدوء بعد تحميل الصفحة حتى تكون جاهزة قبل فتح تبويبها.
+        // تُعرض النسخة المحلية فورًا في الزيارات التالية، ويظل التحديث الحي في الخلفية.
+        setTimeout(() => loadImportantServices(false), 900);
 
         // واجهة قراءة عامة للشات بوت: تجلب الخدمات المنشورة فقط، دون إتاحة أي عملية إدارية.
         window.refreshImportantServicesForChatbot = async function() {
