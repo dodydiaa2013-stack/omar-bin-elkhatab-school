@@ -4022,18 +4022,17 @@ window.addEventListener('DOMContentLoaded', () => {
                 if (settled) return; settled = true; importantServicesBusy = false; clearTimeout(timer); delete window[callback]; script.remove();
                 if (ok && data && data.success && data.settings) {
                     importantServicesAdminReady = false;
-                    const previousPublicSnapshot = JSON.stringify(buildImportantServicesPublicSnapshot_(importantServicesState));
-                    const incomingPublicSnapshot = JSON.stringify(buildImportantServicesPublicSnapshot_(data.settings));
-                    const publicContentChanged = previousPublicSnapshot !== incomingPublicSnapshot;
+                    const hadCachedPublicContent = importantServicesLoaded;
                     importantServicesState = data.settings;
                     importantServicesLoaded = true;
                     importantServicesFreshFetched = true;
                     importantServicesCacheHydrated = true;
                     saveImportantServicesPublicCache_(data.settings);
                     if (status) status.textContent = 'تم تحميل الخدمات المنشورة.';
-                    // لا نعيد بناء البطاقات والصور إذا كانت النسخة الحية مطابقة لما ظهر؛
-                    // إعادة البناء غير الضرورية كانت تسبب وميضًا/هزة عند تحديث الصفحة.
-                    if (publicContentChanged || hasDualAdminAuthorization()) renderImportantServices_();
+                    // إذا ظهرت نسخة محلية بالفعل، لا نستبدل عناصرها أثناء التحديث بالخلفية؛
+                    // نحفظ أحدث بيانات للخدمة لتظهر في الزيارة التالية دون اختفاء/وميض.
+                    // عند أول زيارة بلا نسخة محلية نرسم بيانات الخادم كالمعتاد.
+                    if (!hadCachedPublicContent || hasDualAdminAuthorization()) renderImportantServices_();
                     window.dispatchEvent(new CustomEvent('school:services-updated'));
                     if (hasDualAdminAuthorization()) loadImportantServicesAdmin_();
                 } else {
