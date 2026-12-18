@@ -3879,11 +3879,10 @@ window.addEventListener('DOMContentLoaded', () => {
                 const fileId = String(image.dataset.importantServiceImageId || '');
                 if (!/^[A-Za-z0-9_-]{20,}$/.test(fileId)) {
                     image.removeAttribute('data-important-service-image-id');
-                        image.style.display = 'none';
+                    image.style.display = 'none';
                     if (image.parentElement) image.parentElement.style.display = 'none';
                     return;
                 }
-                const fallback = image.parentElement && image.parentElement.querySelector('[data-important-service-image-fallback]');
                 image.addEventListener('load', () => {
                     image.style.opacity = '1';
                 });
@@ -3895,7 +3894,7 @@ window.addEventListener('DOMContentLoaded', () => {
                         return;
                     }
                     image.style.display = 'none';
-                    if (fallback) fallback.classList.remove('hidden');
+                    if (image.parentElement) image.parentElement.style.display = 'none';
                 });
                 if (applyCachedImage(image, fileId)) return;
 
