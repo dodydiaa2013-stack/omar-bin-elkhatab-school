@@ -3770,11 +3770,12 @@ window.addEventListener('DOMContentLoaded', () => {
                     const driveImageId = item.customImage && item.customImage.source === 'drive' ? String(item.customImage.fileId || '') : '';
                     const cardImageCandidates = [];
                     if (item.customImage && item.customImage.source === 'external' && item.customImage.url) cardImageCandidates.push(item.customImage.url);
-                    if (!driveImageId && item.preview && item.preview.image && !cardImageCandidates.includes(item.preview.image)) cardImageCandidates.push(item.preview.image);
-                    // لا نحجز مساحة رمادية أثناء جلب الصورة؛ يظهر إطار الصورة بعد اكتمال التحميل فقط.
+                    const previewImage = item.preview && item.preview.image ? getSafeHttpsUrl(item.preview.image) : '';
+                    if (previewImage && !cardImageCandidates.includes(previewImage)) cardImageCandidates.push(previewImage);
+                    // اعرض صورة المعاينة العامة فورًا إن وجدت، ثم استبدلها بصورة Drive الأصلية عند اكتمال جلبها.
                     const imageMarkup = driveImageId
-                        ? '<div class="w-full overflow-hidden" data-important-service-image-frame><img data-important-service-image-id="'+escapeImportantServiceText_(driveImageId)+'" alt="'+title+'" loading="eager" fetchpriority="high" decoding="sync" class="block w-full max-h-52 object-cover" style="height:auto;opacity:0"></div>'
-                        : (cardImageCandidates.length ? '<div class="w-full overflow-hidden" data-important-service-image-frame><img data-important-service-external-srcs="'+escapeImportantServiceText_(JSON.stringify(cardImageCandidates))+'" alt="'+title+'" loading="lazy" decoding="async" referrerpolicy="no-referrer" class="block w-full max-h-52 object-cover" style="height:auto;opacity:0;transition:opacity .18s ease"></div>' : '');
+                        ? '<div class="w-full overflow-hidden" data-important-service-image-frame><img data-important-service-image-id="'+escapeImportantServiceText_(driveImageId)+'"'+(previewImage ? ' src="'+escapeImportantServiceText_(previewImage)+'"' : '')+' alt="'+title+'" loading="eager" fetchpriority="high" decoding="async" class="block w-full max-h-52 object-cover"></div>'
+                        : (cardImageCandidates.length ? '<div class="w-full overflow-hidden" data-important-service-image-frame><img data-important-service-external-srcs="'+escapeImportantServiceText_(JSON.stringify(cardImageCandidates))+'" alt="'+title+'" loading="eager" fetchpriority="high" decoding="async" referrerpolicy="no-referrer" class="block w-full max-h-52 object-cover"></div>' : '');
                     if (formEmbed) {
                         const embedHost = new URL(embed).hostname.toLowerCase();
                         const iframeSandbox = embedHost === 'forms.cloud.microsoft'
