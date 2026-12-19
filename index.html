@@ -77,7 +77,7 @@
             font-family: 'Cairo';
             font-style: normal;
             font-weight: 200 1000;
-            font-display: block;
+            font-display: optional;
             src: url('./assets/fonts/cairo/cairo-arabic-wght-normal.woff2') format('woff2');
             unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FEFC, U+10E60-10E7E, U+10E80-10EBF, U+10EC2-10EC4, U+10EFC-10EFF, U+1EE00-1EEFF;
         }
@@ -86,7 +86,7 @@
             font-family: 'Cairo';
             font-style: normal;
             font-weight: 200 1000;
-            font-display: block;
+            font-display: optional;
             src: url('./assets/fonts/cairo/cairo-latin-ext-wght-normal.woff2') format('woff2');
             unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
         }
@@ -1027,6 +1027,7 @@
                 .home-hero-actions button { min-height:52px; padding:.8rem 1.25rem; border-radius:1rem; font-size:1rem; font-weight:900; box-shadow:0 7px 15px #0004; transition:transform .2s,filter .2s; }
                 .home-hero-actions button:hover { transform:translateY(-2px); filter:brightness(1.06); }
                 .home-hero-results { background:linear-gradient(180deg,#ffd33e,#f5a900); color:#092654; border:1px solid #ffe17b; }
+                .home-hero-student-queries { background:linear-gradient(180deg,#16a085,#08765f); color:#fff; border:1px solid #54c6a8; }
                 .home-hero-tablet { background:linear-gradient(180deg,#1682e8,#0753ae); color:#fff; border:1px solid #48a9ff; text-shadow:0 1px 2px #002c66; }
                 .home-hero-photo { min-height:0; padding:.65rem; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; gap:.65rem; position:relative; }
                 .home-hero-photo[hidden] { display:none !important; }
@@ -1279,10 +1280,12 @@
                     <div class="home-hero-rule"></div>
                     <p data-page-edit-id="home-intro" class="home-hero-intro">تحت إدارة مدير المدرسة أ / محمد السويسي، نلتزم بتوفير بيئة تعليمية تربوية متكاملة تواكب أحدث المستجدات التكنولوجية في منظومة الثانوية العامة، وتحقيق أقصى مستويات التفوق العلمي والأخلاقي لأبنائنا الطلاب.</p>
                     <div class="home-hero-actions">
-                        <button onclick="switchTab('results')" class="home-hero-results flex items-center gap-2">
-                            <i class="fa-solid fa-magnifying-glass"></i><span data-page-edit-id="auto-872d27fb2b4a7c89">الاستعلام عن النتائج</span></button>
-                        <button onclick="switchTab('tablet')" class="home-hero-tablet flex items-center gap-2">
-                            <i class="fa-solid fa-laptop-code"></i><span data-page-edit-id="auto-b1e9da0082fea282">قسم التطوير والتابلت</span></button>
+                        <button onclick="switchTab('alerts')" class="home-hero-tablet flex items-center gap-2">
+                            <i class="fa-solid fa-images"></i><span>معرض الأخبار والصور والأنشطة</span></button>
+                        <button onclick="switchTab('important-services')" class="home-hero-results flex items-center gap-2">
+                            <i class="fa-solid fa-link"></i><span>الروابط والخدمات الإلكترونية الهامة</span></button>
+                        <button onclick="switchTab('student-queries')" class="home-hero-student-queries flex items-center gap-2">
+                            <i class="fa-solid fa-magnifying-glass"></i><span>استعلامات طلابية</span></button>
                     </div>
                 </div>
                 <div class="home-hero-photo">
