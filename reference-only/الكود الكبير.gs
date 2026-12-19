@@ -1,12 +1,20 @@
 
 const CLIENT_ID = "889693944069-h03fc0msck71367f96gqb9nh5stgvqk0.apps.googleusercontent.com";
-const ALLOWED_EMAIL = "dodydiaa2013@gmail.com";
+function getAllowedDeveloperEmail_() {
+  return String(
+    PropertiesService.getScriptProperties().getProperty("ALLOWED_EMAIL") || ""
+  ).trim().toLowerCase();
+}
 const FOLDER_NAME = "صور مدرسة عمر بن الخطاب ث بنين";
 const SCHEDULE_FOLDER_NAME = "قوائم فصول مدرسة عمر بن الخطاب ث بنين";
 const PHOTO_ALBUMS_FOLDER_NAME = "ألبومات معرض مدرسة عمر بن الخطاب ث بنين";
 const MAX_FILE_SIZE = 4 * 1024 * 1024;
 const ALLOWED_CLASSES = ["1/1", "1/2", "1/3", "1/4", "1/5", "1/6", "1/7", "1/8"];
-  const RECOVERY_EMAIL = "dodydiaa_2015@hotmail.com";
+function getRecoveryEmail_() {
+  return String(
+    PropertiesService.getScriptProperties().getProperty("RECOVERY_EMAIL") || ""
+  ).trim().toLowerCase();
+}
 const ALLOWED_PAGE_ORIGINS = [
   "https://dodydiaa2013-stack.github.io"
   ];
@@ -3048,7 +3056,7 @@ function verifyAdminToken(token) {
 
   if (
     info.aud !== CLIENT_ID ||
-    info.email !== ALLOWED_EMAIL ||
+    String(info.email || "").trim().toLowerCase() !== getAllowedDeveloperEmail_() ||
     String(info.email_verified) !== "true" ||
     Number(info.exp) * 1000 <= Date.now()
   ) {
@@ -3966,7 +3974,7 @@ function requestPasswordRecovery(p) {
   // التحقق من البريد الذي أدخله المستخدم ومطابقته بالبريد البديل المحفوظ.
   // المقارنة لا تفرق بين الحروف الكبيرة والصغيرة.
   const enteredEmail = String(p.recoveryEmail || "").trim().toLowerCase();
-  const savedRecoveryEmail = String(RECOVERY_EMAIL || "").trim().toLowerCase();
+  const savedRecoveryEmail = getRecoveryEmail_();
 
   if (
     !enteredEmail ||
@@ -4035,7 +4043,7 @@ function requestPasswordRecovery(p) {
     try {
       // الإرسال دائمًا إلى البريد المحفوظ، وليس إلى قيمة يحددها المستخدم.
       MailApp.sendEmail({
-        to: RECOVERY_EMAIL,
+        to: getRecoveryEmail_(),
         subject: "رمز استعادة كلمة مرور مدرسة عمر بن الخطاب",
         body:
           "رمز استعادة كلمة المرور هو: " + code +
@@ -4272,7 +4280,7 @@ function verifyDeveloperGoogle(p) {
       p && (p.token || p.googleUploadToken) || ""
     ).trim();
 
-    const allowedDeveloperEmail = ALLOWED_EMAIL;
+    const allowedDeveloperEmail = getAllowedDeveloperEmail_();
 
     if (!token) {
       return developerGooglePostMessage(p, {
