@@ -5517,9 +5517,11 @@ function fetchSecondGradeSchedulesSnapshot() {
 async function loadSecondGradeSchedulesFromDrive() {
     try {
         const schedules = await fetchSecondGradeSchedulesSnapshot();
+        const unchanged = scheduleSnapshotMatches_(secondGradeDriveSchedules, schedules, SECOND_GRADE_CLASSES);
         secondGradeDriveSchedules = schedules;
         saveScheduleCacheToLocal('second', schedules);
-        renderSecondGradeSchedules();
+        // احتفظ بصور القوائم المعروضة كما هي إذا لم يصل تغيير فعلي.
+        if (!unchanged) renderSecondGradeSchedules();
         return schedules;
     } catch (error) {
         console.error('Schedules loading error:', error);
@@ -5827,6 +5829,20 @@ async function renderTabletGallery(imagesOverride) {
     const folderView = document.getElementById('tabletGalleryFolderView');
     const filters = document.getElementById('tabletGalleryAlbumFilters');
     const management = document.getElementById('tabletImageManagement');
+    const gallerySnapshotKey = list => JSON.stringify((Array.isArray(list) ? list : []).map(item => {
+        const image = typeof item === 'string' ? { url: item } : (item || {});
+        return [
+            String(image.id || ''),
+            getSafeHttpsUrl(image.url || image.imageUrl || image.thumbnailUrl || ''),
+            String(image.name || ''),
+            String(image.categoryId || image.category || '')
+        ];
+    }));
+
+    const gallery = document.getElementById('tabletGallery');
+    const folderView = document.getElementById('tabletGalleryFolderView');
+    const filters = document.getElementById('tabletGalleryAlbumFilters');
+    const management = document.getElementById('tabletImageManagement');
     if (management) management.classList.toggle('hidden', !hasDualAdminAuthorization());
     if (!Array.isArray(imagesOverride)) {
         const cachedImages = tabletGalleryCache.length
@@ -5844,8 +5860,15 @@ async function renderTabletGallery(imagesOverride) {
         const images = Array.isArray(imagesOverride)
             ? imagesOverride
             : await fetchTabletGalleryImages();
+        const previousGallerySnapshot = gallerySnapshotKey(tabletGalleryCache);
+        const nextGallerySnapshot = gallerySnapshotKey(images);
         tabletGalleryCache = images.slice();
         updateTabletGalleryAlbumCounts_(tabletGalleryCache);
+
+        // لا تمسح صور المعرض ولا تعِد إنشاء عناصرها إذا كانت استجابة الخادم مطابقة للكاش.
+        if (gallery && gallery.children.length && previousGallerySnapshot === nextGallerySnapshot) {
+            return images;
+        }
 
         gallery.innerHTML = '';
 
@@ -5902,7 +5925,8 @@ async function renderTabletGallery(imagesOverride) {
             const img = document.createElement('img');
             img.src = url;
             img.alt = album.title;
-            img.loading = 'lazy';
+            img.loading = visibleIndex < 2 ? 'eager' : 'lazy';
+            img.fetchPriority = visibleIndex < 2 ? 'high' : 'auto';
             img.decoding = 'async';
             img.className = 'w-full h-48 object-cover group-hover:scale-105 transition duration-300';
 
@@ -6012,12 +6036,25 @@ if (fileId && googleUploadToken) {
     }
 }
 
+function scheduleSnapshotMatches_(current, next, classes) {
+    const safe = value => value && typeof value === 'object' ? value : {};
+    return classes.every(className => {
+        const a = safe(current && current[className]);
+        const b = safe(next && next[className]);
+        return String(a.id || '') === String(b.id || '') &&
+            getSafeHttpsUrl(a.url || '') === getSafeHttpsUrl(b.url || '') &&
+            String(a.name || '') === String(b.name || '');
+    });
+}
+
 async function loadSchedulesFromDrive() {
     try {
         const schedules = await fetchSchedulesSnapshot();
+        const unchanged = scheduleSnapshotMatches_(driveSchedules, schedules, CLASSES);
         driveSchedules = schedules;
         saveScheduleCacheToLocal('first', schedules);
-        renderSchedules();
+        // لا تعِد بناء البطاقات والصور إذا كانت البيانات لم تتغير.
+        if (!unchanged) renderSchedules();
         return schedules;
     } catch (error) {
         console.error('Schedules loading error:', error);
@@ -6782,7 +6819,7 @@ function renderSchedules() {
                 <button type="button" class="schedule-image-preview block w-full cursor-zoom-in" aria-label="عرض قائمة فصل ${cls} داخل الموقع">
                     <img decoding="async" src="${getSchedulePreviewImageUrl(imgUrl)}"
                          alt="قائمة فصل ${cls}"
-                         loading="lazy" fetchpriority="low"
+                         loading="${index < 2 ? 'eager' : 'lazy'}" fetchpriority="${index < 2 ? 'high' : 'auto'}"
                          class="w-full h-52 object-cover rounded-lg border border-slate-200">
                 </button>`;
         } else {
@@ -8644,19 +8681,27 @@ async function deleteSecondGradeScheduleImage(cls) {
                         return [];
                     });
                     const albums = await albumsPromise;
+                    const hadRenderedAlbums = photoAlbumsLoadedOnce;
+                    const previousAlbumsSnapshot = JSON.stringify(photoAlbumsCache);
                     photoAlbumsCache = albums;
                     applyPhotoAlbumCategories(readPhotoAlbumCategoriesLocalCache());
                     photoAlbumsLoadedOnce = true;
                     window.dispatchEvent(new CustomEvent('school:albums-updated'));
-                    renderPhotoAlbums();
+                    // احتفظ بعناصر الألبومات وصورها كما هي عندما تكون الاستجابة مطابقة للكاش.
+                    if (!hadRenderedAlbums || previousAlbumsSnapshot !== JSON.stringify(photoAlbumsCache)) {
+                        renderPhotoAlbums();
+                    }
 
+                    const previousCategoriesSnapshot = JSON.stringify(photoAlbumCategoriesCache);
                     const categories = await categoriesPromise;
                     applyPhotoAlbumCategories(categories);
                     window.dispatchEvent(new CustomEvent('school:albums-updated'));
                     savePhotoAlbumsLocalCache(albums);
                     savePhotoAlbumCategoriesLocalCache(photoAlbumCategoriesCache);
                     photoAlbumsFreshFetched = true;
-                    renderPhotoAlbums();
+                    if (previousCategoriesSnapshot !== JSON.stringify(photoAlbumCategoriesCache)) {
+                        renderPhotoAlbums();
+                    }
                     status.textContent = albums.length
                         ? 'اختر ألبومًا لعرض الصور بداخله.'
                         : 'لا توجد ألبومات حتى الآن. يمكن للمعلم إضافة أول ألبوم.';
@@ -12015,7 +12060,8 @@ function driveFetch(){
 async function githubFallback(){
  const result={first:[],second:[]};
  for(const g of grades){
-  const box=document.getElementById(g.target);if(box)message(box,'جارٍ البحث عن صور الجدول...');
+  const box=document.getElementById(g.target);
+  if(box&&!(items[g.key]&&items[g.key].length))message(box,'جارٍ البحث عن صور الجدول...');
   const path=g.path.split('/').map(encodeURIComponent).join('/');
   try{
    const res=await fetch('https://api.github.com/repos/'+repo+'/contents/'+path+'?ref='+encodeURIComponent(githubRef),{headers:{Accept:'application/vnd.github+json'},cache:'no-store'});
@@ -12030,6 +12076,7 @@ async function load(force){
  if(loadPromise&&!force)return loadPromise;
  loadPromise=(async()=>{
   // اعرض آخر نسخة محلية فورًا، ولا تعرض حالة عدم وجود صور أثناء انتظار المصدر.
+  const previousSnapshot=JSON.stringify(items);
   const cached=readLocalCache();
   if(cached.first.length||cached.second.length){
    items=cached;
@@ -12051,7 +12098,9 @@ async function load(force){
    // لا تستبدل نسخة سليمة محفوظة بنتيجة فارغة ناتجة عن تعذر الوصول.
    if(fallbackHasImages)saveLocalCache(items);
   }
-  grades.forEach(g=>render(g,items[g.key]));refreshAuthorization();return items;
+  // لا تستبدل صور الجدول المعروضة بعناصر جديدة إذا لم تتغير روابطها أو بياناتها.
+  if(JSON.stringify(items)!==previousSnapshot)grades.forEach(g=>render(g,items[g.key]));
+  refreshAuthorization();return items;
  })().finally(()=>{loadPromise=null;});
  return loadPromise;
 }
