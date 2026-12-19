@@ -5825,10 +5825,6 @@ function setTabletGalleryAlbumFilter(filter) {
 }
 
 async function renderTabletGallery(imagesOverride) {
-    const gallery = document.getElementById('tabletGallery');
-    const folderView = document.getElementById('tabletGalleryFolderView');
-    const filters = document.getElementById('tabletGalleryAlbumFilters');
-    const management = document.getElementById('tabletImageManagement');
     const gallerySnapshotKey = list => JSON.stringify((Array.isArray(list) ? list : []).map(item => {
         const image = typeof item === 'string' ? { url: item } : (item || {});
         return [
