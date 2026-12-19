@@ -364,52 +364,32 @@
 
     <noscript>
         <style>
-            html, body {
-                min-height: 100%;
-                margin: 0 !important;
-                background: #ffffff !important;
-            }
-            /* أخفِ عناصر الموقع المعتادة فقط، مع إبقاء حاوية رسالة noscript ظاهرة. */
-            body > :not(noscript) {
-                display: none !important;
-            }
-            body > noscript {
-                display: block !important;
-            }
+            html, body { min-height:100%; margin:0 !important; background:#0B132B !important; }
+            body > :not(noscript) { display:none !important; }
+            body > noscript { display:block !important; }
             #javascript-disabled-message {
-                box-sizing: border-box;
-                min-height: 100vh;
-                display: flex;
-                flex-direction: column;
-                align-items: center;
-                justify-content: center;
-                gap: 14px;
-                padding: 28px 20px;
-                text-align: center;
-                color: #0B132B;
-                font-family: Tahoma, Arial, sans-serif;
-                background: #ffffff;
+                box-sizing:border-box; min-height:100vh; display:flex; flex-direction:column;
+                align-items:center; justify-content:center; gap:16px; padding:30px 18px;
+                text-align:center; color:#fff; font-family:Tahoma,Arial,sans-serif;
+                background:radial-gradient(ellipse at top,#1d3b66 0%,#0B132B 68%);
             }
-            #javascript-disabled-message .school-name {
-                margin: 0;
-                font-size: clamp(20px, 4vw, 28px);
-                font-weight: 800;
-                line-height: 1.6;
+            #javascript-disabled-message .panel {
+                width:min(100%,620px); box-sizing:border-box; padding:clamp(22px,5vw,38px);
+                border:1px solid rgba(255,255,255,.14); border-radius:24px;
+                background:#142B50; box-shadow:0 22px 60px rgba(0,0,0,.28);
             }
-            #javascript-disabled-message .notice {
-                margin: 0;
-                color: #B45309;
-                font-size: clamp(17px, 3vw, 21px);
-                font-weight: 700;
-                line-height: 1.8;
-            }
-            #javascript-disabled-message .details {
-                max-width: 560px;
-                margin: 0;
-                color: #64748B;
-                font-size: 14px;
-                line-height: 1.9;
-            }
+            #javascript-disabled-message .school-name { margin:0 0 8px; font-size:clamp(21px,4vw,29px); font-weight:800; line-height:1.6; color:#fff; }
+            #javascript-disabled-message .eyebrow { margin:0; color:#FBBF24; font-size:13px; font-weight:800; letter-spacing:.3px; }
+            #javascript-disabled-message .notice { margin:8px 0 0; color:#FCD34D; font-size:clamp(18px,3vw,22px); font-weight:800; line-height:1.8; }
+            #javascript-disabled-message .details { max-width:500px; margin:10px auto 0; color:#D6E2F1; font-size:14px; line-height:2; }
+            #javascript-disabled-message .info { display:grid; gap:10px; margin-top:22px; text-align:right; }
+            #javascript-disabled-message .info-item { padding:12px 14px; border:1px solid rgba(255,255,255,.12); border-radius:13px; background:rgba(255,255,255,.06); color:#F8FAFC; font-size:14px; line-height:1.9; }
+            #javascript-disabled-message .info-item strong { color:#FCD34D; }
+            #javascript-disabled-message .links { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin-top:20px; }
+            #javascript-disabled-message a { display:inline-flex; align-items:center; justify-content:center; min-height:42px; padding:9px 16px; border-radius:999px; background:#FBBF24; color:#142B50; font-size:13px; font-weight:800; text-decoration:none; }
+            #javascript-disabled-message a.secondary { border:1px solid rgba(255,255,255,.28); background:transparent; color:#fff; }
+            #javascript-disabled-message a:focus-visible { outline:3px solid #fff; outline-offset:3px; }
+            #javascript-disabled-message .hint { margin:18px 0 0; color:#B8C9DF; font-size:12px; line-height:1.8; }
         </style>
     </noscript>
 
@@ -526,9 +506,22 @@
 
     <noscript>
         <main id="javascript-disabled-message" lang="ar" dir="rtl" role="alert">
-            <p class="school-name">مدرسة عمر بن الخطاب ث بنين</p>
-            <p class="notice">يُرجى تفعيل JavaScript لمواصلة البحث</p>
-            <p class="details">يحتاج الموقع إلى JavaScript لعرض المحتوى وتشغيل الخدمات الإلكترونية بصورة صحيحة.</p>
+            <section class="panel" aria-labelledby="js-disabled-title">
+                <p class="eyebrow">تنبيه تقني</p>
+                <p class="school-name">مدرسة عمر بن الخطاب ث بنين</p>
+                <h1 class="notice" id="js-disabled-title">يرجى تفعيل JavaScript</h1>
+                <p class="details">يحتاج الموقع إلى JavaScript لعرض المحتوى وتشغيل الخدمات الإلكترونية بصورة صحيحة. فعّل JavaScript في المتصفح ثم أعد تحميل الصفحة للاستفادة من جميع الخدمات.</p>
+                <div class="info" aria-label="المعلومات الأساسية للمدرسة">
+                    <div class="info-item"><strong>📍 عنوان المدرسة:</strong> امتداد 15 مايو، مجاورة 5.</div>
+                    <div class="info-item"><strong>🕒 مواعيد العمل:</strong> يوميًا ما عدا الجمعة والسبت، من الساعة 7:30 صباحًا إلى 2:30 مساءً.</div>
+                    <div class="info-item"><strong>✉️ البريد الإلكتروني:</strong> 1021183@CVHTJS.emis.gov.eg</div>
+                </div>
+                <div class="links">
+                    <a href="https://maps.app.goo.gl/VciujSCvtoMWdJGTA?g_st=ac" target="_blank" rel="noopener noreferrer">عرض موقع المدرسة والاتجاهات</a>
+                    <a class="secondary" href="mailto:1021183@CVHTJS.emis.gov.eg">مراسلة المدرسة</a>
+                </div>
+                <p class="hint">بعد تفعيل JavaScript، أعد تحميل الصفحة لفتح الموقع بصورة طبيعية.</p>
+            </section>
         </main>
     </noscript>
 
