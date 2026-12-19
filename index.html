@@ -1024,6 +1024,10 @@
                 .home-hero-rule { height:3px; width:100%; background:linear-gradient(90deg,transparent,#f8c32b,transparent); border-radius:9px; }
                 .home-hero-intro { color:#e8f1ff; font-size:clamp(.95rem,1.35vw,1.12rem); line-height:1.9; margin:0; text-wrap:balance; }
                 .home-hero-actions { display:flex; flex-wrap:wrap; gap:.8rem; padding-top:.25rem; }
+                @media(min-width:601px) {
+                    .home-hero-copy { gap:.85rem; }
+                    .home-hero-actions { padding-top:0; }
+                }
                 .home-hero-actions button { min-height:52px; padding:.8rem 1.25rem; border-radius:1rem; font-size:1rem; font-weight:900; box-shadow:0 7px 15px #0004; transition:transform .2s,filter .2s; }
                 .home-hero-actions button:hover { transform:translateY(-2px); filter:brightness(1.06); }
                 .home-hero-results { background:linear-gradient(180deg,#ffd33e,#f5a900); color:#092654; border:1px solid #ffe17b; }
