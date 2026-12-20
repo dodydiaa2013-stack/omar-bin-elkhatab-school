@@ -8452,10 +8452,37 @@ async function deleteSecondGradeScheduleImage(cls) {
             if (counter) counter.textContent = Math.max(0, Math.min(100, Number(percent) || 0)) + '%';
         }
 
-        function finishPhotoAlbumOperationProgress(message, success) {
+        function finishPhotoAlbumOperationProgress(message, success, afterHideMessage) {
             setPhotoAlbumOperationProgress(message, success ? 100 : 0);
             const panel = document.getElementById('photoAlbumUploadProgress');
-            if (panel) window.setTimeout(() => panel.classList.add('hidden'), 2500);
+            if (panel) {
+                window.setTimeout(() => {
+                    panel.classList.add('hidden');
+                    if (success && afterHideMessage) {
+                        showPhotoAlbumSuccessNotice(afterHideMessage);
+                    }
+                }, 2500);
+            } else if (success && afterHideMessage) {
+                showPhotoAlbumSuccessNotice(afterHideMessage);
+            }
+        }
+
+        function showPhotoAlbumSuccessNotice(message) {
+            let notice = document.getElementById('photoAlbumSuccessNotice');
+            if (!notice) {
+                notice = document.createElement('div');
+                notice.id = 'photoAlbumSuccessNotice';
+                notice.className = 'fixed bottom-5 left-1/2 z-[120] -translate-x-1/2 rounded-xl border border-emerald-200 bg-emerald-700 px-5 py-3 text-center text-sm font-bold text-white shadow-2xl';
+                notice.setAttribute('role', 'status');
+                notice.setAttribute('aria-live', 'polite');
+                document.body.appendChild(notice);
+            }
+            notice.textContent = message;
+            notice.classList.remove('hidden');
+            if (notice._hideTimer) window.clearTimeout(notice._hideTimer);
+            notice._hideTimer = window.setTimeout(() => {
+                notice.classList.add('hidden');
+            }, 4500);
         }
 
         function photoAlbumPlaceholder(title) {
@@ -9712,7 +9739,11 @@ async function deletePhotoAlbumImage(imageId) {
                 }
 
                 await openPhotoAlbum(album.id);
-                finishPhotoAlbumOperationProgress('تم رفع ملف PDF والتحقق من ظهوره داخل الألبوم.', true);
+                finishPhotoAlbumOperationProgress(
+                    'تم رفع ملف PDF والتحقق من ظهوره داخل الألبوم.',
+                    true,
+                    'تم رفع ملف PDF بنجاح.'
+                );
             } catch (error) {
                 finishPhotoAlbumOperationProgress(error.message || 'تعذر رفع ملف PDF.', false);
             } finally {
