@@ -9614,6 +9614,7 @@ async function deletePhotoAlbumImage(imageId) {
                 const instruction = String(doc.instruction || '').trim();
                 if (instruction) {
                     const note = document.createElement('p');
+                    note.dataset.pdfInstruction = 'true';
                     note.className = 'rounded-lg bg-amber-50 border border-amber-100 p-3 text-xs leading-6 text-slate-700 whitespace-pre-wrap break-words';
                     note.textContent = instruction;
                     card.appendChild(note);
