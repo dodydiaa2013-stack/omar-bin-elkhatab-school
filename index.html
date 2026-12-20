@@ -11216,13 +11216,16 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       : Math.max(0, Number(album.imageCount) || 0);
     const getVideos = album => album._contentsLoaded && Array.isArray(album.media)
       ? album.media.filter(item => item && item.type === 'video')
-      : (Array.isArray(album.videos) ? album.videos : Array(Math.max(0, Number(album.videoCount) || 0)).fill(null));
+      : (Array.isArray(album.videos) ? album.videos : []);
+    const getVideoCount = album => album._contentsLoaded
+      ? getVideos(album).length
+      : Math.max(0, Number(album.videoCount) || 0);
     const imageTotal = albums.reduce((sum, album) => sum + getImages(album), 0);
-    const videoTotal = albums.reduce((sum, album) => sum + getVideos(album).length, 0);
+    const videoTotal = albums.reduce((sum, album) => sum + getVideoCount(album), 0);
 
     if (asksCount) {
       if (asksVideo && !asksImage) {
-        return { text: 'إجمالي الفيديوهات المسجلة في ألبومات معرض المدرسة: ' + videoTotal + ' فيديو، موزعة على ' + albums.filter(a => getVideos(a).length).length + ' ألبوم.\\nتم جلب الأعداد من بيانات الألبومات، وليس من البطاقات الظاهرة فقط.', tab: 'alerts', label: 'معرض الصور والفيديوهات', sourceLabel: 'بيانات الألبومات المنشورة مباشرة', confidence: 'مرتفع' };
+        return { text: 'إجمالي الفيديوهات المسجلة في ألبومات معرض المدرسة: ' + videoTotal + ' فيديو، موزعة على ' + albums.filter(a => getVideoCount(a)).length + ' ألبوم.\\nتم جلب الأعداد من بيانات الألبومات، وليس من البطاقات الظاهرة فقط.', tab: 'alerts', label: 'معرض الصور والفيديوهات', sourceLabel: 'بيانات الألبومات المنشورة مباشرة', confidence: 'مرتفع' };
       }
       if (asksImage && !asksVideo) {
         return { text: 'إجمالي الصور المسجلة في ألبومات معرض المدرسة: ' + imageTotal + ' صورة، موزعة على ' + albums.filter(a => getImages(a)).length + ' ألبوم.\\nلا يشمل هذا العدد معرض صور التابلت المنفصل.', tab: 'alerts', label: 'معرض الصور والأنشطة', sourceLabel: 'بيانات الألبومات المنشورة مباشرة', confidence: 'مرتفع' };
@@ -11241,7 +11244,15 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
           albumTitle: String(album.title || 'ألبوم بدون عنوان')
         });
       }));
-      if (!videos.length) return { text: 'لا توجد فيديوهات مسجلة حاليًا في بيانات ألبومات المعرض.', tab: 'alerts', label: 'معرض الصور والأنشطة', sourceLabel: 'بيانات الألبومات المنشورة مباشرة', confidence: 'مرتفع' };
+      if (!videos.length) return {
+        text: videoTotal
+          ? 'توجد ' + videoTotal + ' فيديوهات مسجلة في ألبومات المعرض، لكن أسماء الملفات لا تُحمّل إلا عند فتح الألبوم لتقليل وقت تحميل المعرض. افتح الألبوم المطلوب من قسم معرض الصور والأنشطة.'
+          : 'لا توجد فيديوهات مسجلة حاليًا في بيانات ألبومات المعرض.',
+        tab: 'alerts',
+        label: 'معرض الصور والأنشطة',
+        sourceLabel: 'بيانات الألبومات المنشورة مباشرة',
+        confidence: videoTotal ? 'متوسط' : 'مرتفع'
+      };
       const genericVideoTerms = new Set(['فيديو','فيديوهات','مقطع','مقاطع','هات','اعرض','عرض','شغل','شاهد','عايز','عاوزه','عاوز','من','في','عن','على','بالموقع','الموقع','المدرسه','مدرسه','موجود','موجوده','الموجود','الموجوده','المتاح','المتاحه','كل','جميع','لي']);
       const terms = [...new Set(words(question).filter(word => !genericVideoTerms.has(word)))];
       const ranked = videos.map(video => {
@@ -11292,7 +11303,9 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
         return {
           text: photoResults.length
             ? 'لم أجد صورًا تطابق وصفك في الألبومات الحالية. جرّب اسم النشاط أو المناسبة أو اسم الألبوم.'
-            : 'لم أتمكن من قراءة روابط الصور من بيانات الألبومات حاليًا. يمكنك فتح معرض الصور والأنشطة لمراجعة الألبومات.',
+            : imageTotal
+              ? 'توجد ' + imageTotal + ' صورة في ألبومات المعرض، لكن روابط الصور تُحمّل عند فتح الألبوم فقط لتقليل وقت تحميل المعرض. افتح الألبوم المطلوب من قسم معرض الصور والأنشطة.'
+              : 'لم أتمكن من قراءة روابط الصور من بيانات الألبومات حاليًا. يمكنك فتح معرض الصور والأنشطة لمراجعة الألبومات.',
           tab: 'alerts',
           label: 'معرض الصور والأنشطة',
           sourceLabel: 'بيانات الألبومات المنشورة',
@@ -11326,7 +11339,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
         const description = String(album.description || '');
         const haystack = normalize(title + ' ' + description);
         const score = terms.reduce((sum, term) => sum + (haystack.includes(term) ? (normalize(title).includes(term) ? 5 : 2) : 0), 0);
-        return { id: String(album.id || ''), title, description, images: getImages(album), videos: getVideos(album).length, score };
+        return { id: String(album.id || ''), title, description, images: getImages(album), videos: getVideoCount(album), score };
       }).sort((a, b) => b.score - a.score);
       const isGeneralListRequest = asksAlbumList || !terms.length;
       const matched = isGeneralListRequest
