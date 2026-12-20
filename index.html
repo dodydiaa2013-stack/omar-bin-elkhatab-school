@@ -5563,6 +5563,65 @@ function fetchPhotoAlbumsSnapshot() {
     return sharedRequest;
 }
 
+// يجلب محتويات ألبوم واحد فقط عند فتحه، مع مشاركة الطلب إذا تكرر الفتح سريعًا.
+const photoAlbumContentsPromises = new Map();
+
+function fetchPhotoAlbumContents(albumId) {
+    const id = String(albumId || '');
+    if (!id) return Promise.reject(new Error('معرّف الألبوم غير صالح.'));
+    if (photoAlbumContentsPromises.has(id)) return photoAlbumContentsPromises.get(id);
+
+    const request = new Promise((resolve, reject) => {
+        const callbackName = 'photoAlbumContents_' + Date.now() + '_' +
+            Math.random().toString(36).slice(2).replace(/[^a-zA-Z0-9_]/g, '');
+        const script = document.createElement('script');
+        let settled = false;
+        const cleanup = () => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            script.onerror = null;
+            script.remove();
+            delete window[callbackName];
+        };
+        const timer = setTimeout(() => {
+            cleanup();
+            reject(new Error('انتهت مهلة تحميل محتويات الألبوم.'));
+        }, 20000);
+
+        window[callbackName] = result => {
+            cleanup();
+            const contents = result && result.album && result.album.album
+                ? result.album.album
+                : (result && result.album);
+            if (result && result.success && contents &&
+                (Array.isArray(contents.images) ||
+                 Array.isArray(contents.media) ||
+                 Array.isArray(contents.documents))) {
+                resolve(contents);
+            } else {
+                reject(new Error((result && result.message) || 'تعذر تحميل محتويات الألبوم.'));
+            }
+        };
+        script.onerror = () => {
+            cleanup();
+            reject(new Error('تعذر الاتصال بخدمة محتويات الألبوم.'));
+        };
+        script.src = PHOTO_ALBUMS_SCRIPT_URL +
+            '?action=photoAlbumContents&albumId=' + encodeURIComponent(id) +
+            '&callback=' + encodeURIComponent(callbackName) + '&_=' + Date.now();
+        document.body.appendChild(script);
+    });
+
+    const sharedRequest = request.finally(() => {
+        if (photoAlbumContentsPromises.get(id) === sharedRequest) {
+            photoAlbumContentsPromises.delete(id);
+        }
+    });
+    photoAlbumContentsPromises.set(id, sharedRequest);
+    return sharedRequest;
+}
+
 // طلب واحد مشترك يمنع تكرار استدعاء Apps Script عند تزامن تحديثات المعرض.
 function requestTabletGalleryImagesAttempt_(attemptNumber) {
     const scriptUrl = GOOGLE_SCRIPT_URL;
@@ -8616,12 +8675,15 @@ async function deleteSecondGradeScheduleImage(cls) {
                     categoryId: String(album.categoryId || 'legacy'),
                     categoryTitle: String(album.categoryTitle || ''),
                     coverUrl: String(album.coverUrl || ''),
-                    imageCount: Array.isArray(album.images)
+                    imageCount: album._contentsLoaded && Array.isArray(album.images)
                         ? album.images.length
-                        : Math.max(0, Number(album.imageCount) || 0),
-                    videoCount: Array.isArray(album.media)
+                        : Math.max(0, Number(album.imageCount) || (Array.isArray(album.images) ? album.images.length : 0)),
+                    videoCount: album._contentsLoaded && Array.isArray(album.media)
                         ? album.media.filter(item => item && item.type === 'video').length
-                        : Math.max(0, Number(album.videoCount) || 0)
+                        : Math.max(0, Number(album.videoCount) || 0),
+                    pdfCount: album._contentsLoaded && Array.isArray(album.documents)
+                        ? album.documents.length
+                        : Math.max(0, Number(album.pdfCount) || 0)
                 }));
                 localStorage.setItem(PHOTO_ALBUMS_CACHE_KEY, JSON.stringify(compact));
                 return true;
@@ -9201,10 +9263,12 @@ async function deletePhotoAlbumImage(imageId) {
                 const card = document.createElement('article');
                 card.className = 'bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm';
                 const coverSources = getPhotoAlbumCoverCandidates_(album);
-                const images = Array.isArray(album.images) ? album.images.length : Number(album.imageCount || 0);
-                const videos = Array.isArray(album.media)
-                    ? album.media.filter(item => item.type === 'video').length
-                    : Number(album.videoCount || 0);
+                const images = album._contentsLoaded && Array.isArray(album.images)
+                    ? album.images.length
+                    : Math.max(0, Number(album.imageCount) || 0);
+                const videos = album._contentsLoaded && Array.isArray(album.media)
+                    ? album.media.filter(item => item && item.type === 'video').length
+                    : Math.max(0, Number(album.videoCount) || 0);
                 const button = document.createElement('button');
                 button.type = 'button';
                 button.className = 'block w-full text-right';
@@ -9730,15 +9794,16 @@ async function deletePhotoAlbumImage(imageId) {
 
                 setPhotoAlbumOperationProgress('تم تأكيد الحفظ. جارٍ التحقق من ظهور الملف داخل الألبوم...', 85);
                 await loadPhotoAlbums(true);
-                const album = photoAlbumsCache.find(item => String(item.id) === albumId);
+                let album = photoAlbumsCache.find(item => String(item.id) === albumId);
+                if (!album) throw new Error('تم رفع الملف، لكن تعذر العثور على الألبوم بعد التحديث.');
+                await openPhotoAlbum(album.id);
+                album = photoAlbumsCache.find(item => String(item.id) === albumId);
                 const savedDocument = album && Array.isArray(album.documents)
                     ? album.documents.find(item => item && String(item.id) === uploadedId)
                     : null;
                 if (!savedDocument) {
                     throw new Error('الخادم أكد إنشاء الملف، لكن لم يظهر PDF ضمن محتويات الألبوم بعد.');
                 }
-
-                await openPhotoAlbum(album.id);
                 finishPhotoAlbumOperationProgress(
                     'تم رفع ملف PDF والتحقق من ظهوره داخل الألبوم.',
                     true,
@@ -9861,13 +9926,15 @@ async function deletePhotoAlbumImage(imageId) {
 
                 setPhotoAlbumOperationProgress('تم تأكيد الحذف. جارٍ تحديث الألبوم...', 80);
                 await loadPhotoAlbums(true);
-                const album = photoAlbumsCache.find(item => String(item.id) === albumId);
+                let album = photoAlbumsCache.find(item => String(item.id) === albumId);
+                if (!album) throw new Error('تم تنفيذ الحذف، لكن تعذر العثور على الألبوم بعد التحديث.');
+                await openPhotoAlbum(album.id);
+                album = photoAlbumsCache.find(item => String(item.id) === albumId);
                 const stillExists = album && Array.isArray(album.documents) &&
                     album.documents.some(item => item && String(item.id) === id);
                 if (stillExists) {
                     throw new Error('الخادم أكد الحذف، لكن الملف ما زال ظاهرًا في بيانات الألبوم.');
                 }
-                if (album) await openPhotoAlbum(album.id);
                 finishPhotoAlbumOperationProgress('تم حذف ملف PDF من الألبوم بنجاح.', true);
             } catch (error) {
                 finishPhotoAlbumOperationProgress(error.message || 'تعذر حذف ملف PDF.', false);
@@ -9915,7 +9982,10 @@ async function deletePhotoAlbumImage(imageId) {
 
                 setPhotoAlbumOperationProgress('تم تأكيد الحفظ. جارٍ التحقق من ظهور الفيديو داخل الألبوم...', 85);
                 await loadPhotoAlbums(true);
-                const album = photoAlbumsCache.find(item => String(item.id) === albumId);
+                let album = photoAlbumsCache.find(item => String(item.id) === albumId);
+                if (!album) throw new Error('تم رفع الفيديو، لكن تعذر العثور على الألبوم بعد التحديث.');
+                await openPhotoAlbum(album.id);
+                album = photoAlbumsCache.find(item => String(item.id) === albumId);
                 const savedVideo = album && Array.isArray(album.media)
                     ? album.media.find(item =>
                         item && item.type === 'video' &&
@@ -9925,7 +9995,6 @@ async function deletePhotoAlbumImage(imageId) {
                 if (!savedVideo) {
                     throw new Error('الخادم أكد إنشاء الملف، لكن لم يظهر الفيديو ضمن محتويات الألبوم بعد. لم يتم اعتماد نجاح العملية.');
                 }
-                await openPhotoAlbum(album.id);
                 finishPhotoAlbumOperationProgress('تم رفع الفيديو والتحقق من إضافته إلى الألبوم.', true);
             } catch (error) {
                 finishPhotoAlbumOperationProgress(error.message || 'تعذر رفع الفيديو.', false);
@@ -10033,29 +10102,35 @@ async function deletePhotoAlbumImage(imageId) {
 
             const viewer = document.getElementById('photoAlbumViewer');
             const grid = document.getElementById('photoAlbumImagesGrid');
+            if (!viewer || !grid) return;
             viewer.classList.remove('hidden');
-            document.getElementById('photoAlbumsGrid').classList.add('hidden');
+            document.getElementById('photoAlbumsGrid')?.classList.add('hidden');
             document.getElementById('photoAlbumCategoriesPanel')?.classList.add('hidden');
             document.getElementById('photoAlbumsNavigation')?.classList.add('hidden');
-            document.getElementById('photoAlbumsStatus').classList.add('hidden');
-            document.getElementById('photoAlbumActions').classList.toggle('hidden', !hasDualAdminAuthorization());
+            document.getElementById('photoAlbumsStatus')?.classList.add('hidden');
+            document.getElementById('photoAlbumActions')?.classList.toggle('hidden', !hasDualAdminAuthorization());
             document.getElementById('albumImagesManagement')?.classList.toggle('hidden', !hasDualAdminAuthorization());
 
-            if (!Array.isArray(album.images) && !Array.isArray(album.media)) {
+            // بطاقة الألبوم تحمل الأعداد والغلاف فقط؛ المحتويات تُطلب عند فتح هذا الألبوم.
+            if (!album._contentsLoaded) {
                 grid.innerHTML = '<p class="col-span-full py-8 text-center text-slate-500">جارٍ تحميل محتويات الألبوم...</p>';
                 try {
-                    const fresh = await fetchPhotoAlbumsSnapshot();
+                    const contents = await fetchPhotoAlbumContents(requestedId);
                     if (requestId !== photoAlbumOpenRequestId ||
                         String(currentPhotoAlbumId) !== requestedId) return;
 
-                    photoAlbumsCache = fresh;
-                    await loadPhotoAlbumCategories();
                     album = photoAlbumsCache.find(item => String(item.id) === requestedId);
                     if (!album) throw new Error('الألبوم لم يعد موجودًا.');
-                    savePhotoAlbumsLocalCache(photoAlbumsCache);
+                    album.images = Array.isArray(contents.images) ? contents.images : [];
+                    album.media = Array.isArray(contents.media) ? contents.media : [];
+                    album.documents = Array.isArray(contents.documents) ? contents.documents : [];
+                    album.imageCount = Number(contents.imageCount);
+                    album.videoCount = Number(contents.videoCount);
+                    album.pdfCount = Number(contents.pdfCount);
+                    album._contentsLoaded = true;
                 } catch (error) {
                     if (requestId === photoAlbumOpenRequestId) {
-                        grid.textContent = error.message || 'تعذر تحميل الألبوم.';
+                        grid.textContent = error.message || 'تعذر تحميل محتويات الألبوم.';
                     }
                     return;
                 }
@@ -11136,10 +11211,12 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       return { text: 'تعذر الاتصال ببيانات معرض الصور والفيديوهات الآن. حاول مرة أخرى بعد قليل.', tab: 'alerts', label: 'معرض الصور والأنشطة', sourceLabel: 'بيانات ألبومات معرض المدرسة', confidence: 'غير متاح' };
     }
 
-    const getImages = album => Array.isArray(album.images) ? album.images.length : Math.max(0, Number(album.imageCount) || 0);
-    const getVideos = album => Array.isArray(album.media)
+    const getImages = album => album._contentsLoaded && Array.isArray(album.images)
+      ? album.images.length
+      : Math.max(0, Number(album.imageCount) || 0);
+    const getVideos = album => album._contentsLoaded && Array.isArray(album.media)
       ? album.media.filter(item => item && item.type === 'video')
-      : (Array.isArray(album.videos) ? album.videos : []);
+      : (Array.isArray(album.videos) ? album.videos : Array(Math.max(0, Number(album.videoCount) || 0)).fill(null));
     const imageTotal = albums.reduce((sum, album) => sum + getImages(album), 0);
     const videoTotal = albums.reduce((sum, album) => sum + getVideos(album).length, 0);
 
