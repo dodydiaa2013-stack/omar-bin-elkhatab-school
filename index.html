@@ -10156,6 +10156,13 @@ async function deletePhotoAlbumImage(imageId) {
             document.getElementById('photoAlbumCategoriesPanel')?.classList.add('hidden');
             document.getElementById('photoAlbumsNavigation')?.classList.add('hidden');
             document.getElementById('photoAlbumsStatus')?.classList.add('hidden');
+            // أظهر عنوان الألبوم ومكان العرض فورًا، ولا تنتظر رد Drive لبدء الانتقال.
+            updatePhotoAlbumShareUrl(album.id);
+            document.getElementById('photoAlbumViewerTitle').textContent = album.title || 'ألبوم الصور';
+            document.getElementById('photoAlbumViewerMeta').textContent = album.description || '';
+            document.getElementById('photoAlbumViewerDescription').hidden =
+                !String(album.description || '').trim();
+            viewer.scrollIntoView({ behavior: 'smooth', block: 'start' });
             const albumAdminAuthorized = hasDualAdminAuthorization();
             document.getElementById('photoAlbumActions')?.classList.toggle('hidden', !albumAdminAuthorized);
             document.getElementById('photoAlbumUploadHelp')?.classList.toggle('hidden', !albumAdminAuthorized);
@@ -10204,13 +10211,7 @@ async function deletePhotoAlbumImage(imageId) {
             if (requestId !== photoAlbumOpenRequestId ||
                 String(currentPhotoAlbumId) !== requestedId) return;
 
-            updatePhotoAlbumShareUrl(album.id);
-            document.getElementById('photoAlbumViewerTitle').textContent = album.title || 'ألبوم الصور';
-            document.getElementById('photoAlbumViewerMeta').textContent = album.description || '';
-            document.getElementById('photoAlbumViewerDescription').hidden =
-                !String(album.description || '').trim();
             renderPhotoAlbumImages(album);
-            viewer.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
         function closePhotoAlbumViewer() {
             photoAlbumOpenRequestId++;
