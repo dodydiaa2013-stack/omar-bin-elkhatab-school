@@ -8836,7 +8836,7 @@ async function refreshPhotoAlbums(button) {
         function renderPhotoAlbumImagesWithoutVideos(album) {
             const grid = document.getElementById('photoAlbumImagesGrid');
             if (!grid) return;
-            grid.innerHTML = '';
+            resetPhotoAlbumCardQueue(grid);
             const albumImageGallery = (album.images || []).map((item, itemIndex) => ({
                 id: String(item && item.id || ''),
                 url: getSafeHttpsUrl(item && item.url),
@@ -8900,14 +8900,14 @@ async function refreshPhotoAlbums(button) {
                     controls.append(up, down);
                     card.appendChild(controls);
                 }
-                grid.appendChild(card);
+                queuePhotoAlbumCard(grid, card);
                 const previewButton = card.querySelector('.photo-album-image-preview');
                 if (previewButton) previewButton.addEventListener('click', () => {
                     const galleryIndex = albumImageGallery.findIndex(item => item.id && item.id === String(image.id));
                     openSchoolImageViewer(safeImageUrl, image.name || ('صورة ' + (index + 1)), albumImageGallery, galleryIndex);
                 });
             });
-            if (!grid.children.length) grid.innerHTML = '<p class="col-span-full text-center text-sm text-slate-400 py-8">لا توجد صور داخل هذا الألبوم حتى الآن.</p>';
+            if (!albumImageGallery.length) grid.innerHTML = '<p class="col-span-full text-center text-sm text-slate-400 py-8">لا توجد صور داخل هذا الألبوم حتى الآن.</p>';
             contentSelectionStatus('albumImages');
         }
 
@@ -9612,6 +9612,40 @@ async function deletePhotoAlbumImage(imageId) {
             }
         }
 
+        const photoAlbumCardQueues = new WeakMap();
+
+        function resetPhotoAlbumCardQueue(grid) {
+            const previous = photoAlbumCardQueues.get(grid);
+            if (previous && previous.frame) cancelAnimationFrame(previous.frame);
+            grid.replaceChildren();
+            photoAlbumCardQueues.set(grid, { items: [], frame: 0 });
+        }
+
+        function queuePhotoAlbumCard(grid, card) {
+            let queue = photoAlbumCardQueues.get(grid);
+            if (!queue) {
+                queue = { items: [], frame: 0 };
+                photoAlbumCardQueues.set(grid, queue);
+            }
+            queue.items.push(card);
+            if (queue.frame) return;
+
+            const flush = () => {
+                queue.frame = 0;
+                if (photoAlbumCardQueues.get(grid) !== queue) return;
+
+                const fragment = document.createDocumentFragment();
+                queue.items.splice(0, 8).forEach(item => fragment.appendChild(item));
+                grid.appendChild(fragment);
+
+                if (queue.items.length) {
+                    queue.frame = requestAnimationFrame(flush);
+                }
+            };
+
+            queue.frame = requestAnimationFrame(flush);
+        }
+
         const baseAlbumImageRenderer=renderPhotoAlbumImagesWithoutVideos;
         function renderPhotoAlbumImages(album) {
             const imgs = Array.isArray(album.images) ? album.images : (Array.isArray(album.media) ? album.media.filter(x => x.type !== 'video') : []);
@@ -9679,11 +9713,15 @@ async function deletePhotoAlbumImage(imageId) {
                     d.onclick = () => deletePhotoAlbumVideo(id);
                     card.appendChild(d);
                 }
-                grid.appendChild(card);
+                queuePhotoAlbumCard(grid, card);
             });
 
             // ملفات PDF: متاحة للزوار للتنزيل، مع أدوات الحذف للمسؤول فقط.
             const documents = Array.isArray(album.documents) ? album.documents : [];
+            if (documents.length) {
+                const empty = grid.querySelector('p');
+                if (empty && /لا توجد صور/.test(empty.textContent || '')) empty.remove();
+            }
             documents.forEach((doc, index) => {
                 const id = String(doc && doc.id || '');
                 if (!/^[A-Za-z0-9_-]{10,200}$/.test(id)) return;
@@ -9745,7 +9783,7 @@ async function deletePhotoAlbumImage(imageId) {
                     card.appendChild(remove);
                 }
 
-                grid.appendChild(card);
+                queuePhotoAlbumCard(grid, card);
             });
         }
         async function uploadPhotoAlbumPdf(input) {
@@ -10118,6 +10156,13 @@ async function deletePhotoAlbumImage(imageId) {
             document.getElementById('photoAlbumCategoriesPanel')?.classList.add('hidden');
             document.getElementById('photoAlbumsNavigation')?.classList.add('hidden');
             document.getElementById('photoAlbumsStatus')?.classList.add('hidden');
+            // أظهر عنوان الألبوم ومكان العرض فورًا، ولا تنتظر رد Drive لبدء الانتقال.
+            updatePhotoAlbumShareUrl(album.id);
+            document.getElementById('photoAlbumViewerTitle').textContent = album.title || 'ألبوم الصور';
+            document.getElementById('photoAlbumViewerMeta').textContent = album.description || '';
+            document.getElementById('photoAlbumViewerDescription').hidden =
+                !String(album.description || '').trim();
+            viewer.scrollIntoView({ behavior: 'smooth', block: 'start' });
             const albumAdminAuthorized = hasDualAdminAuthorization();
             document.getElementById('photoAlbumActions')?.classList.toggle('hidden', !albumAdminAuthorized);
             document.getElementById('photoAlbumUploadHelp')?.classList.toggle('hidden', !albumAdminAuthorized);
@@ -10166,13 +10211,7 @@ async function deletePhotoAlbumImage(imageId) {
             if (requestId !== photoAlbumOpenRequestId ||
                 String(currentPhotoAlbumId) !== requestedId) return;
 
-            updatePhotoAlbumShareUrl(album.id);
-            document.getElementById('photoAlbumViewerTitle').textContent = album.title || 'ألبوم الصور';
-            document.getElementById('photoAlbumViewerMeta').textContent = album.description || '';
-            document.getElementById('photoAlbumViewerDescription').hidden =
-                !String(album.description || '').trim();
             renderPhotoAlbumImages(album);
-            viewer.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
         function closePhotoAlbumViewer() {
             photoAlbumOpenRequestId++;
