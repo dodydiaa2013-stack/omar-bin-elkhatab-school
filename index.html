@@ -1998,8 +1998,10 @@
                     <input id="photoAlbumImagesInput" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple class="hidden" onchange="uploadPhotoAlbumImages(this)">
                     <input id="photoAlbumVideoInput" type="file" accept="video/mp4" class="hidden" onchange="uploadPhotoAlbumVideo(this)">
                     <input id="photoAlbumPdfInput" type="file" accept="application/pdf,.pdf" class="hidden" onchange="uploadPhotoAlbumPdf(this)">
-                    <p id="photoAlbumPdfHelp" class="text-[11px] text-slate-500">ملفات PDF فقط، بحد أقصى 8 ميجابايت للملف.</p>
-                    <p id="photoAlbumVideoHelp" class="text-[11px] text-slate-500">رفع فيديو MP4 فقط: بحد أقصى 10 ميجابايت.</p>
+                    <div id="photoAlbumUploadHelp" class="hidden w-full rounded-lg bg-slate-50 px-3 py-2 text-[11px] text-slate-500" aria-live="polite">
+                        <p id="photoAlbumPdfHelp">ملفات PDF فقط، بحد أقصى 8 ميجابايت للملف.</p>
+                        <p id="photoAlbumVideoHelp" class="mt-1">رفع فيديو MP4 فقط: بحد أقصى 10 ميجابايت.</p>
+                    </div>
                     <div id="photoAlbumUploadProgress" class="hidden rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2" role="status" aria-live="polite">
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <p id="photoAlbumUploadStatus" class="text-xs font-bold text-slate-700">جاهز لرفع الصور.</p>
@@ -5601,6 +5603,14 @@ function fetchPhotoAlbumContents(albumId) {
                 resolve(contents);
             } else {
                 reject(new Error((result && result.message) || 'تعذر تحميل محتويات الألبوم.'));
+            }
+        };
+        script.onload = () => {
+            // Apps Script may return an HTTP 200 page without invoking the JSONP callback.
+            // Detect that case immediately instead of leaving visitors on an endless spinner.
+            if (!settled) {
+                cleanup();
+                reject(new Error('وصل رد خدمة الألبوم دون بيانات. حدّث الصفحة وحاول فتح الألبوم مرة أخرى.'));
             }
         };
         script.onerror = () => {
@@ -10108,8 +10118,10 @@ async function deletePhotoAlbumImage(imageId) {
             document.getElementById('photoAlbumCategoriesPanel')?.classList.add('hidden');
             document.getElementById('photoAlbumsNavigation')?.classList.add('hidden');
             document.getElementById('photoAlbumsStatus')?.classList.add('hidden');
-            document.getElementById('photoAlbumActions')?.classList.toggle('hidden', !hasDualAdminAuthorization());
-            document.getElementById('albumImagesManagement')?.classList.toggle('hidden', !hasDualAdminAuthorization());
+            const albumAdminAuthorized = hasDualAdminAuthorization();
+            document.getElementById('photoAlbumActions')?.classList.toggle('hidden', !albumAdminAuthorized);
+            document.getElementById('photoAlbumUploadHelp')?.classList.toggle('hidden', !albumAdminAuthorized);
+            document.getElementById('albumImagesManagement')?.classList.toggle('hidden', !albumAdminAuthorized);
 
             // بطاقة الألبوم تحمل الأعداد والغلاف فقط؛ المحتويات تُطلب عند فتح هذا الألبوم.
             if (!album._contentsLoaded) {
@@ -10129,8 +10141,23 @@ async function deletePhotoAlbumImage(imageId) {
                     album.pdfCount = Number(contents.pdfCount);
                     album._contentsLoaded = true;
                 } catch (error) {
-                    if (requestId === photoAlbumOpenRequestId) {
-                        grid.textContent = error.message || 'تعذر تحميل محتويات الألبوم.';
+                    if (requestId === photoAlbumOpenRequestId &&
+                        String(currentPhotoAlbumId) === requestedId) {
+                        const message = document.createElement('p');
+                        message.className = 'col-span-full py-5 text-center text-rose-700';
+                        message.textContent = error.message || 'تعذر تحميل محتويات الألبوم.';
+                        const retry = document.createElement('button');
+                        retry.type = 'button';
+                        retry.className = 'mx-auto mt-2 rounded-lg bg-navy px-4 py-2 text-sm font-bold text-white';
+                        retry.textContent = 'إعادة المحاولة';
+                        retry.addEventListener('click', () => {
+                            const currentAlbum = photoAlbumsCache.find(item => String(item.id) === requestedId);
+                            if (currentAlbum) {
+                                currentAlbum._contentsLoaded = false;
+                                openPhotoAlbum(currentAlbum.id);
+                            }
+                        });
+                        grid.replaceChildren(message, retry);
                     }
                     return;
                 }
