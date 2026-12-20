@@ -4998,24 +4998,37 @@ window.__productionPageChangesBackendReady = false;
 window.__productionPageChangesUsingLocalFallback = false;
 let pageChangesResponseReceived = false;
 
-// اقبل التعديلات المحفوظة كما هي، بما فيها عناوين الاستعلامات ووصف قسم التابلت.
+// احتفظ فقط بالتعديلات التي تخص عناصر الصفحة الحالية؛ قد تتضمن البيانات القديمة
+// سجلات بمعرّفات أزيلت من HTML، ولا ينبغي أن تمنع تحميل بقية التعديلات.
 function normalizeFixedPageChanges(changes) {
-    return Array.isArray(changes) ? changes : [];
+    if (!Array.isArray(changes)) return [];
+    const currentIds = new Set(
+        Array.from(document.querySelectorAll('[data-page-edit-id]'))
+            .map(element => (element.getAttribute('data-page-edit-id') || '').trim())
+    );
+    return changes.filter(item =>
+        item && typeof item.id === 'string' && currentIds.has(item.id)
+    );
 }
 
 function validatePageChangesForClient(changes) {
     if (!Array.isArray(changes) || window.__pageEditIdsReady !== true) return false;
     const pageElements = Array.from(document.querySelectorAll('[data-page-edit-id]'));
-    if (changes.length !== pageElements.length) return false;
     const expectedIds = new Set(pageElements.map(element => (element.getAttribute('data-page-edit-id') || '').trim()));
     if (expectedIds.size !== pageElements.length || expectedIds.has('')) return false;
+
+    // نتحقق من سلامة كل السجلات وعدم تكرار أي معرّف، لكن لا نشترط
+    // أن تكون كل السجلات القديمة ما زالت مرتبطة بعناصر موجودة في الصفحة.
     const seen = new Set();
-    return changes.every(item => {
+    const currentIdsFound = new Set();
+    for (const item of changes) {
         if (!item || typeof item.id !== 'string' || typeof item.text !== 'string' ||
             !item.id.trim() || item.id.length > 200 || item.text.length > 10000 ||
-            !expectedIds.has(item.id) || seen.has(item.id)) return false;
-        seen.add(item.id); return true;
-    }) && seen.size === expectedIds.size;
+            seen.has(item.id)) return false;
+        seen.add(item.id);
+        if (expectedIds.has(item.id)) currentIdsFound.add(item.id);
+    }
+    return currentIdsFound.size === expectedIds.size;
 }
 
 // الكاش نسخة عرض احتياطية فقط؛ لا يسمح بالحفظ منها قبل تأكيد الخادم.
