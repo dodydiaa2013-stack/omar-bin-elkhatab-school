@@ -1991,11 +1991,14 @@
                             <button type="button" onclick="openPhotoAlbumEdit()" class="rounded-lg bg-amber-100 text-amber-900 px-3 py-2 text-xs font-bold"><i class="fa-solid fa-pen ml-1"></i> تعديل الألبوم</button>
                             <button type="button" onclick="document.getElementById('photoAlbumImagesInput').click()" class="rounded-lg bg-emerald-600 text-white px-3 py-2 text-xs font-bold"><i class="fa-solid fa-upload ml-1"></i> إضافة صور</button>
                             <button type="button" onclick="document.getElementById('photoAlbumVideoInput').click()" class="rounded-lg px-3 py-2 text-xs font-bold shadow-sm" style="background:#6d28d9 !important;color:#ffffff !important;border:1px solid #5b21b6;"><i class="fa-solid fa-upload ml-1"></i> رفع فيديو</button>
+                            <button type="button" onclick="document.getElementById('photoAlbumPdfInput').click()" class="rounded-lg bg-rose-700 hover:bg-rose-800 text-white px-3 py-2 text-xs font-bold"><i class="fa-solid fa-file-lines ml-1"></i> رفع PDF</button>
                             <button type="button" onclick="deleteCurrentPhotoAlbum()" class="rounded-lg bg-red-600 text-white px-3 py-2 text-xs font-bold"><i class="fa-solid fa-trash ml-1"></i> حذف الألبوم</button>
                         </div>
                     </div>
                     <input id="photoAlbumImagesInput" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple class="hidden" onchange="uploadPhotoAlbumImages(this)">
                     <input id="photoAlbumVideoInput" type="file" accept="video/mp4" class="hidden" onchange="uploadPhotoAlbumVideo(this)">
+                    <input id="photoAlbumPdfInput" type="file" accept="application/pdf,.pdf" class="hidden" onchange="uploadPhotoAlbumPdf(this)">
+                    <p id="photoAlbumPdfHelp" class="text-[11px] text-slate-500">ملفات PDF فقط، بحد أقصى 8 ميجابايت للملف.</p>
                     <p id="photoAlbumVideoHelp" class="text-[11px] text-slate-500">رفع فيديو MP4 فقط: بحد أقصى 10 ميجابايت.</p>
                     <div id="photoAlbumUploadProgress" class="hidden rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2" role="status" aria-live="polite">
                         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -9577,7 +9580,176 @@ async function deletePhotoAlbumImage(imageId) {
                 }
                 grid.appendChild(card);
             });
+
+            // ملفات PDF: متاحة للزوار للتنزيل، مع أدوات الحذف للمسؤول فقط.
+            const documents = Array.isArray(album.documents) ? album.documents : [];
+            documents.forEach((doc, index) => {
+                const id = String(doc && doc.id || '');
+                if (!/^[A-Za-z0-9_-]{10,200}$/.test(id)) return;
+
+                const card = document.createElement('article');
+                card.className = 'rounded-xl overflow-hidden border border-rose-200 bg-white p-4 flex flex-col gap-3';
+                card.dataset.notificationMediaId = id;
+
+                const heading = document.createElement('div');
+                heading.className = 'flex items-center gap-3';
+                const icon = document.createElement('span');
+                icon.className = 'flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-700 text-xl';
+                icon.textContent = 'PDF';
+                icon.setAttribute('aria-hidden', 'true');
+
+                const info = document.createElement('div');
+                info.className = 'min-w-0 flex-1';
+                const title = document.createElement('p');
+                title.className = 'text-sm font-extrabold text-navy break-words';
+                title.textContent = doc.name || ('ملف PDF ' + (index + 1));
+                const size = document.createElement('p');
+                size.className = 'mt-1 text-[11px] text-slate-500';
+                const bytes = Number(doc.size) || 0;
+                size.textContent = bytes ? (bytes / (1024 * 1024)).toFixed(2) + ' ميجابايت' : 'ملف PDF';
+                info.append(title, size);
+                heading.append(icon, info);
+                card.appendChild(heading);
+
+                const instruction = String(doc.instruction || '').trim();
+                if (instruction) {
+                    const note = document.createElement('p');
+                    note.className = 'rounded-lg bg-amber-50 border border-amber-100 p-3 text-xs leading-6 text-slate-700 whitespace-pre-wrap break-words';
+                    note.textContent = instruction;
+                    card.appendChild(note);
+                }
+
+                const download = document.createElement('a');
+                download.href = 'https://drive.google.com/uc?export=download&id=' + encodeURIComponent(id);
+                download.target = '_blank';
+                download.rel = 'noopener noreferrer';
+                download.className = 'inline-flex items-center justify-center gap-2 rounded-lg bg-rose-700 hover:bg-rose-800 text-white px-4 py-2.5 text-xs font-bold';
+                download.textContent = 'تنزيل ملف PDF';
+                card.appendChild(download);
+
+                if (hasDualAdminAuthorization()) {
+                    const remove = document.createElement('button');
+                    remove.type = 'button';
+                    remove.className = 'rounded-lg bg-red-50 hover:bg-red-100 text-red-700 px-3 py-2 text-xs font-bold';
+                    remove.textContent = 'حذف ملف PDF';
+                    remove.addEventListener('click', () => deletePhotoAlbumPdf(id));
+                    card.appendChild(remove);
+                }
+
+                grid.appendChild(card);
+            });
         }
+        async function uploadPhotoAlbumPdf(input) {
+            const file = input && input.files && input.files[0];
+            if (!file || !currentPhotoAlbumId) {
+                if (input) input.value = '';
+                return;
+            }
+
+            if (!hasDualAdminAuthorization()) {
+                finishPhotoAlbumOperationProgress('يلزم تسجيل الدخول بحساب Google المصرح به وكلمة مرور المسؤول معًا.', false);
+                input.value = '';
+                return;
+            }
+
+            const maxBytes = 8 * 1024 * 1024;
+            if (file.type !== 'application/pdf' || file.size > maxBytes || file.size < 8) {
+                finishPhotoAlbumOperationProgress('اختر ملف PDF صالحًا لا يتجاوز 8 ميجابايت.', false);
+                input.value = '';
+                return;
+            }
+
+            const albumId = String(currentPhotoAlbumId);
+            const key = 'album-pdf-' + albumId;
+            if (!beginImageOperation(key)) {
+                input.value = '';
+                return;
+            }
+
+            try {
+                setPhotoAlbumOperationProgress('جارٍ قراءة ملف PDF...', 10);
+                const data = await photoAlbumReadFile(file);
+                if (!data || data.length > Math.ceil(maxBytes * 4 / 3) + 16) {
+                    throw new Error('حجم ملف PDF بعد التجهيز أكبر من الحد المسموح.');
+                }
+
+                const instruction = window.prompt('اكتب النص الإرشادي الذي سيظهر للزائر أسفل اسم الملف (اختياري):', '');
+                if (instruction === null) {
+                    finishPhotoAlbumOperationProgress('تم إلغاء رفع ملف PDF.', false);
+                    return;
+                }
+
+                setPhotoAlbumOperationProgress('جارٍ إرسال ملف PDF إلى Google Drive...', 45);
+                const result = await photoAlbumPost('uploadPhotoAlbumPdf', {
+                    albumId: albumId,
+                    fileName: file.name,
+                    mimeType: 'application/pdf',
+                    instruction: String(instruction).trim().slice(0, 500),
+                    data: data
+                });
+
+                const uploadedId = String(result && result.document && result.document.id || '');
+                if (!uploadedId) {
+                    throw new Error('لم يُرجع الخادم معرّف ملف PDF المحفوظ؛ لم يتم اعتماد نجاح الرفع.');
+                }
+
+                setPhotoAlbumOperationProgress('تم تأكيد الحفظ. جارٍ التحقق من ظهور الملف داخل الألبوم...', 85);
+                await loadPhotoAlbums(true);
+                const album = photoAlbumsCache.find(item => String(item.id) === albumId);
+                const savedDocument = album && Array.isArray(album.documents)
+                    ? album.documents.find(item => item && String(item.id) === uploadedId)
+                    : null;
+                if (!savedDocument) {
+                    throw new Error('الخادم أكد إنشاء الملف، لكن لم يظهر PDF ضمن محتويات الألبوم بعد.');
+                }
+
+                await openPhotoAlbum(album.id);
+                finishPhotoAlbumOperationProgress('تم رفع ملف PDF والتحقق من ظهوره داخل الألبوم.', true);
+            } catch (error) {
+                finishPhotoAlbumOperationProgress(error.message || 'تعذر رفع ملف PDF.', false);
+            } finally {
+                input.value = '';
+                endImageOperation(key);
+            }
+        }
+
+        async function deletePhotoAlbumPdf(fileId) {
+            if (!hasDualAdminAuthorization()) {
+                alert('يلزم تسجيل الدخول بحساب Google المصرح به وكلمة مرور المسؤول معًا.');
+                return;
+            }
+            const id = String(fileId || '');
+            if (!/^[A-Za-z0-9_-]{10,200}$/.test(id) || !currentPhotoAlbumId) return;
+            if (!confirm('هل تريد حذف ملف PDF من هذا الألبوم؟')) return;
+
+            const albumId = String(currentPhotoAlbumId);
+            const key = 'album-delete-pdf-' + albumId + '-' + id;
+            if (!beginImageOperation(key)) return;
+
+            try {
+                setPhotoAlbumOperationProgress('جارٍ حذف ملف PDF...', 25);
+                await photoAlbumPost('deletePhotoAlbumPdf', {
+                    albumId: albumId,
+                    fileId: id
+                });
+
+                setPhotoAlbumOperationProgress('تم تأكيد الحذف. جارٍ تحديث الألبوم...', 80);
+                await loadPhotoAlbums(true);
+                const album = photoAlbumsCache.find(item => String(item.id) === albumId);
+                const stillExists = album && Array.isArray(album.documents) &&
+                    album.documents.some(item => item && String(item.id) === id);
+                if (stillExists) {
+                    throw new Error('الخادم أكد الحذف، لكن الملف ما زال ظاهرًا في بيانات الألبوم.');
+                }
+                if (album) await openPhotoAlbum(album.id);
+                finishPhotoAlbumOperationProgress('تم حذف ملف PDF من الألبوم بنجاح.', true);
+            } catch (error) {
+                finishPhotoAlbumOperationProgress(error.message || 'تعذر حذف ملف PDF.', false);
+            } finally {
+                endImageOperation(key);
+            }
+        }
+
         async function uploadPhotoAlbumVideo(input) {
             const file = input.files && input.files[0];
             if (!file || !currentPhotoAlbumId) return;
