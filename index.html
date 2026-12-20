@@ -8452,10 +8452,37 @@ async function deleteSecondGradeScheduleImage(cls) {
             if (counter) counter.textContent = Math.max(0, Math.min(100, Number(percent) || 0)) + '%';
         }
 
-        function finishPhotoAlbumOperationProgress(message, success) {
+        function finishPhotoAlbumOperationProgress(message, success, afterHideMessage) {
             setPhotoAlbumOperationProgress(message, success ? 100 : 0);
             const panel = document.getElementById('photoAlbumUploadProgress');
-            if (panel) window.setTimeout(() => panel.classList.add('hidden'), 2500);
+            if (panel) {
+                window.setTimeout(() => {
+                    panel.classList.add('hidden');
+                    if (success && afterHideMessage) {
+                        showPhotoAlbumSuccessNotice(afterHideMessage);
+                    }
+                }, 2500);
+            } else if (success && afterHideMessage) {
+                showPhotoAlbumSuccessNotice(afterHideMessage);
+            }
+        }
+
+        function showPhotoAlbumSuccessNotice(message) {
+            let notice = document.getElementById('photoAlbumSuccessNotice');
+            if (!notice) {
+                notice = document.createElement('div');
+                notice.id = 'photoAlbumSuccessNotice';
+                notice.className = 'fixed bottom-5 left-1/2 z-[120] -translate-x-1/2 rounded-xl border border-emerald-200 bg-emerald-700 px-5 py-3 text-center text-sm font-bold text-white shadow-2xl';
+                notice.setAttribute('role', 'status');
+                notice.setAttribute('aria-live', 'polite');
+                document.body.appendChild(notice);
+            }
+            notice.textContent = message;
+            notice.classList.remove('hidden');
+            if (notice._hideTimer) window.clearTimeout(notice._hideTimer);
+            notice._hideTimer = window.setTimeout(() => {
+                notice.classList.add('hidden');
+            }, 4500);
         }
 
         function photoAlbumPlaceholder(title) {
@@ -9614,6 +9641,7 @@ async function deletePhotoAlbumImage(imageId) {
                 const instruction = String(doc.instruction || '').trim();
                 if (instruction) {
                     const note = document.createElement('p');
+                    note.dataset.pdfInstruction = 'true';
                     note.className = 'rounded-lg bg-amber-50 border border-amber-100 p-3 text-xs leading-6 text-slate-700 whitespace-pre-wrap break-words';
                     note.textContent = instruction;
                     card.appendChild(note);
@@ -9711,7 +9739,11 @@ async function deletePhotoAlbumImage(imageId) {
                 }
 
                 await openPhotoAlbum(album.id);
-                finishPhotoAlbumOperationProgress('تم رفع ملف PDF والتحقق من ظهوره داخل الألبوم.', true);
+                finishPhotoAlbumOperationProgress(
+                    'تم رفع ملف PDF والتحقق من ظهوره داخل الألبوم.',
+                    true,
+                    'تم رفع ملف PDF بنجاح.'
+                );
             } catch (error) {
                 finishPhotoAlbumOperationProgress(error.message || 'تعذر رفع ملف PDF.', false);
             } finally {
@@ -9751,18 +9783,55 @@ async function deletePhotoAlbumImage(imageId) {
                     instruction: nextInstruction.trim()
                 });
 
-                setPhotoAlbumOperationProgress('تم تأكيد الحفظ. جارٍ تحديث الألبوم...', 75);
-                await loadPhotoAlbums(true);
+                // حدّث النسخة المحلية وبطاقة PDF فور تأكيد الحفظ من الخادم.
+                const savedInstruction = nextInstruction.trim();
                 const album = photoAlbumsCache.find(item => String(item.id) === albumId);
                 const updatedDocument = album && Array.isArray(album.documents)
                     ? album.documents.find(item => item && String(item.id) === id)
                     : null;
-                if (!updatedDocument || String(updatedDocument.instruction || '') !== nextInstruction.trim()) {
-                    throw new Error('لم يتم التحقق من تحديث النص الإرشادي داخل الألبوم.');
+
+                if (!album || !updatedDocument) {
+                    throw new Error('تم حفظ النص، لكن تعذر العثور على ملف PDF في بيانات الألبوم الحالية.');
                 }
 
-                if (album) await openPhotoAlbum(album.id);
-                finishPhotoAlbumOperationProgress('تم تعديل النص الإرشادي بنجاح دون تغيير ملف PDF أو رابط تنزيله.', true);
+                updatedDocument.instruction = savedInstruction;
+                savePhotoAlbumsLocalCache(photoAlbumsCache);
+
+                const card = document.querySelector(
+                    '#photoAlbumImagesGrid [data-notification-media-id="' + id + '"]'
+                );
+                if (!card) {
+                    throw new Error('تم حفظ النص، لكن بطاقة ملف PDF غير موجودة حاليًا في العرض.');
+                }
+
+                let note = card.querySelector('[data-pdf-instruction]');
+                if (savedInstruction) {
+                    if (!note) {
+                        note = document.createElement('p');
+                        note.dataset.pdfInstruction = 'true';
+                        note.className = 'rounded-lg bg-amber-50 border border-amber-100 p-3 text-xs leading-6 text-slate-700 whitespace-pre-wrap break-words';
+                        const downloadLink = card.querySelector('a[href*="drive.google.com/uc?export=download"]');
+                        card.insertBefore(note, downloadLink || null);
+                    }
+                    note.textContent = savedInstruction;
+                } else if (note) {
+                    note.remove();
+                }
+
+                // حدّث القيمة التي سيستخدمها مربع التعديل في المرة التالية.
+                const editButton = Array.from(card.querySelectorAll('button'))
+                    .find(button => button.textContent.trim() === 'تعديل النص الإرشادي');
+                if (editButton) {
+                    editButton.onclick = null;
+                    editButton.replaceWith(editButton.cloneNode(true));
+                    const refreshedButton = Array.from(card.querySelectorAll('button'))
+                        .find(button => button.textContent.trim() === 'تعديل النص الإرشادي');
+                    if (refreshedButton) {
+                        refreshedButton.addEventListener('click', () => editPhotoAlbumPdfInstruction(id, savedInstruction));
+                    }
+                }
+
+                finishPhotoAlbumOperationProgress('تم تعديل النص الإرشادي بنجاح وظهر التعديل فورًا دون إعادة تحميل الألبوم.', true);
             } catch (error) {
                 finishPhotoAlbumOperationProgress(error.message || 'تعذر تعديل النص الإرشادي.', false);
             } finally {
