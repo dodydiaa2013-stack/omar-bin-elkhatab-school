@@ -8556,6 +8556,52 @@ async function deleteSecondGradeScheduleImage(cls) {
             }
         }
 
+        const PHOTO_ALBUM_CONTENT_CACHE_KEY = 'obk_photo_album_open_cache_v1';
+
+        function readPhotoAlbumContentLocalCache(albumId) {
+            try {
+                const raw = localStorage.getItem(PHOTO_ALBUM_CONTENT_CACHE_KEY);
+                if (!raw) return null;
+                const album = JSON.parse(raw);
+                if (!album || String(album.id) !== String(albumId)) return null;
+                if (!Array.isArray(album.images) && !Array.isArray(album.media)) return null;
+                return album;
+            } catch (error) {
+                console.warn('تعذر قراءة محتويات الألبوم المحفوظة محليًا:', error);
+                return null;
+            }
+        }
+
+        function savePhotoAlbumContentLocalCache(album) {
+            if (!album || album.id == null ||
+                (!Array.isArray(album.images) && !Array.isArray(album.media))) return false;
+            try {
+                const cached = {
+                    id: album.id,
+                    title: String(album.title || ''),
+                    description: String(album.description || ''),
+                    categoryId: String(album.categoryId || 'legacy'),
+                    categoryTitle: String(album.categoryTitle || ''),
+                    coverUrl: String(album.coverUrl || ''),
+                    imageCount: Number(album.imageCount) || (Array.isArray(album.images) ? album.images.length : 0),
+                    videoCount: Number(album.videoCount) || 0,
+                    pdfCount: Number(album.pdfCount) || (Array.isArray(album.documents) ? album.documents.length : 0),
+                    images: Array.isArray(album.images) ? album.images : [],
+                    media: Array.isArray(album.media) ? album.media : [],
+                    documents: Array.isArray(album.documents) ? album.documents : [],
+                    updatedAt: String(album.updatedAt || '')
+                };
+                const serialized = JSON.stringify(cached);
+                // تجنب استهلاك حصة localStorage إذا كان الألبوم ضخمًا.
+                if (serialized.length > 1500000) return false;
+                localStorage.setItem(PHOTO_ALBUM_CONTENT_CACHE_KEY, serialized);
+                return true;
+            } catch (error) {
+                console.warn('تعذر حفظ محتويات الألبوم محليًا:', error);
+                return false;
+            }
+        }
+
         function readPhotoAlbumCategoriesLocalCache() {
             try {
                 const categories = JSON.parse(localStorage.getItem(PHOTO_ALBUM_CATEGORIES_CACHE_KEY) || 'null');
@@ -9987,7 +10033,6 @@ async function deletePhotoAlbumImage(imageId) {
             const requestedAlbumId = new URLSearchParams(window.location.search).get('album');
             if (!requestedAlbumId) return;
 
-            // افتح عارض الألبوم مباشرةً، دون إظهار قائمة الألبومات أثناء الاستعادة.
             switchTab('alerts', { updateHistory: false, focus: false, scroll: false, loadPhotoAlbums: false });
             const categoriesPanel = document.getElementById('photoAlbumCategoriesPanel');
             const albumsGrid = document.getElementById('photoAlbumsGrid');
@@ -10001,42 +10046,75 @@ async function deletePhotoAlbumImage(imageId) {
             navigation?.classList.add('hidden');
             status?.classList.add('hidden');
             viewer?.classList.remove('hidden');
-            if (imagesGrid) {
-                imagesGrid.innerHTML = '<p class="col-span-full py-8 text-center text-slate-500">جارٍ فتح الألبوم المطلوب...</p>';
-            }
 
-            let album = photoAlbumsCache.find(item => String(item.id) === String(requestedAlbumId));
-            if (!album || (!Array.isArray(album.images) && !Array.isArray(album.media))) {
-                try {
-                    // بيانات الصور تأتي مع لقطة الألبومات؛ لا ننتظر طلب التصنيفات المنفصل.
-                    const albums = await fetchPhotoAlbumsSnapshot();
-                    photoAlbumsCache = Array.isArray(albums) ? albums : [];
+            // استعد محتويات آخر ألبوم مفتوح من الجهاز قبل الاتصال بالخادم.
+            const cachedAlbum = readPhotoAlbumContentLocalCache(requestedAlbumId);
+            if (cachedAlbum) {
+                photoAlbumsCache = [cachedAlbum];
+                photoAlbumsLoadedOnce = true;
+                applyPhotoAlbumCategories(readPhotoAlbumCategoriesLocalCache());
+                await openPhotoAlbum(requestedAlbumId);
+
+                // حدّث النسخة المحلية من Drive في الخلفية دون إيقاف عرض الألبوم.
+                fetchPhotoAlbumsSnapshot().then(albums => {
+                    if (!Array.isArray(albums)) return;
+                    photoAlbumsCache = albums;
                     photoAlbumsLoadedOnce = true;
                     photoAlbumsFreshFetched = true;
-                    savePhotoAlbumsLocalCache(photoAlbumsCache);
+                    savePhotoAlbumsLocalCache(albums);
+                    const latestAlbum = albums.find(item => String(item.id) === String(requestedAlbumId));
+                    if (latestAlbum) {
+                        savePhotoAlbumContentLocalCache(latestAlbum);
+                        if (String(currentPhotoAlbumId) === String(requestedAlbumId)) {
+                            document.getElementById('photoAlbumViewerTitle').textContent = latestAlbum.title || 'ألبوم الصور';
+                            document.getElementById('photoAlbumViewerMeta').textContent = latestAlbum.description || '';
+                            document.getElementById('photoAlbumViewerDescription').hidden =
+                                !String(latestAlbum.description || '').trim();
+                            renderPhotoAlbumImages(latestAlbum);
+                        }
+                    }
                     window.dispatchEvent(new CustomEvent('school:albums-updated'));
-                    album = photoAlbumsCache.find(item => String(item.id) === String(requestedAlbumId));
+                }).catch(error => {
+                    console.warn('تعذر تحديث محتويات الألبوم في الخلفية:', error);
+                });
 
-                    // حدّث أسماء التصنيفات في الخلفية، من دون تأخير فتح الألبوم.
-                    loadPhotoAlbumCategories().then(() => {
-                        savePhotoAlbumCategoriesLocalCache(photoAlbumCategoriesCache);
-                        savePhotoAlbumsLocalCache(photoAlbumsCache);
-                        window.dispatchEvent(new CustomEvent('school:albums-updated'));
-                        if (!currentPhotoAlbumId) renderPhotoAlbums();
-                    }).catch(error => {
-                        console.warn('تعذر تحديث تصنيفات المعرض في الخلفية:', error);
-                    });
-                } catch (error) {
-                    console.warn('تعذر تحميل بيانات رابط الألبوم:', error);
-                    if (imagesGrid) imagesGrid.textContent = error.message || 'تعذر تحميل الألبوم المطلوب. حاول تحديث الصفحة.';
-                    return;
-                }
+                loadPhotoAlbumCategories().then(() => {
+                    savePhotoAlbumCategoriesLocalCache(photoAlbumCategoriesCache);
+                    savePhotoAlbumsLocalCache(photoAlbumsCache);
+                }).catch(error => {
+                    console.warn('تعذر تحديث تصنيفات المعرض في الخلفية:', error);
+                });
+                return;
             }
 
-            if (album) {
+            if (imagesGrid) {
+                imagesGrid.innerHTML = '<p class="col-span-full py-8 text-center text-slate-500">جارٍ فتح الألبوم المطلوب لأول مرة...</p>';
+            }
+
+            try {
+                const albums = await fetchPhotoAlbumsSnapshot();
+                photoAlbumsCache = Array.isArray(albums) ? albums : [];
+                photoAlbumsLoadedOnce = true;
+                photoAlbumsFreshFetched = true;
+                savePhotoAlbumsLocalCache(photoAlbumsCache);
+                window.dispatchEvent(new CustomEvent('school:albums-updated'));
+                const album = photoAlbumsCache.find(item => String(item.id) === String(requestedAlbumId));
+                if (!album) {
+                    if (imagesGrid) imagesGrid.textContent = 'الألبوم المطلوب غير متاح أو تم حذفه.';
+                    return;
+                }
                 await openPhotoAlbum(album.id);
-            } else {
-                if (imagesGrid) imagesGrid.textContent = 'الألبوم المطلوب غير متاح أو تم حذفه.';
+                savePhotoAlbumContentLocalCache(album);
+
+                loadPhotoAlbumCategories().then(() => {
+                    savePhotoAlbumCategoriesLocalCache(photoAlbumCategoriesCache);
+                    savePhotoAlbumsLocalCache(photoAlbumsCache);
+                }).catch(error => {
+                    console.warn('تعذر تحديث تصنيفات المعرض في الخلفية:', error);
+                });
+            } catch (error) {
+                console.warn('تعذر تحميل بيانات رابط الألبوم:', error);
+                if (imagesGrid) imagesGrid.textContent = error.message || 'تعذر تحميل الألبوم المطلوب. حاول تحديث الصفحة.';
             }
         }
 
@@ -10065,11 +10143,17 @@ async function deletePhotoAlbumImage(imageId) {
                     if (requestId !== photoAlbumOpenRequestId ||
                         String(currentPhotoAlbumId) !== requestedId) return;
 
-                    photoAlbumsCache = fresh;
-                    await loadPhotoAlbumCategories();
+                    photoAlbumsCache = Array.isArray(fresh) ? fresh : [];
+                    applyPhotoAlbumCategories(readPhotoAlbumCategoriesLocalCache());
                     album = photoAlbumsCache.find(item => String(item.id) === requestedId);
                     if (!album) throw new Error('الألبوم لم يعد موجودًا.');
                     savePhotoAlbumsLocalCache(photoAlbumsCache);
+                    loadPhotoAlbumCategories().then(() => {
+                        savePhotoAlbumCategoriesLocalCache(photoAlbumCategoriesCache);
+                        savePhotoAlbumsLocalCache(photoAlbumsCache);
+                    }).catch(error => {
+                        console.warn('تعذر تحديث تصنيفات المعرض في الخلفية:', error);
+                    });
                 } catch (error) {
                     if (requestId === photoAlbumOpenRequestId) {
                         grid.textContent = error.message || 'تعذر تحميل الألبوم.';
@@ -10081,6 +10165,7 @@ async function deletePhotoAlbumImage(imageId) {
             if (requestId !== photoAlbumOpenRequestId ||
                 String(currentPhotoAlbumId) !== requestedId) return;
 
+            savePhotoAlbumContentLocalCache(album);
             updatePhotoAlbumShareUrl(album.id);
             document.getElementById('photoAlbumViewerTitle').textContent = album.title || 'ألبوم الصور';
             document.getElementById('photoAlbumViewerMeta').textContent = album.description || '';
