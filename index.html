@@ -9987,8 +9987,7 @@ async function deletePhotoAlbumImage(imageId) {
             const requestedAlbumId = new URLSearchParams(window.location.search).get('album');
             if (!requestedAlbumId) return;
 
-            // Enter the gallery immediately, but keep its lists hidden while resolving
-            // the requested album so neither the home page nor the full album list flashes.
+            // افتح عارض الألبوم مباشرةً، دون إظهار قائمة الألبومات أثناء الاستعادة.
             switchTab('alerts', { updateHistory: false, focus: false, scroll: false, loadPhotoAlbums: false });
             const categoriesPanel = document.getElementById('photoAlbumCategoriesPanel');
             const albumsGrid = document.getElementById('photoAlbumsGrid');
@@ -10007,13 +10006,31 @@ async function deletePhotoAlbumImage(imageId) {
             }
 
             let album = photoAlbumsCache.find(item => String(item.id) === String(requestedAlbumId));
-            if (!album) {
-                const albums = await loadPhotoAlbums(false);
-                if (!Array.isArray(albums)) {
-                    if (imagesGrid) imagesGrid.textContent = 'تعذر تحميل الألبوم المطلوب. حاول تحديث الصفحة.';
+            if (!album || (!Array.isArray(album.images) && !Array.isArray(album.media))) {
+                try {
+                    // بيانات الصور تأتي مع لقطة الألبومات؛ لا ننتظر طلب التصنيفات المنفصل.
+                    const albums = await fetchPhotoAlbumsSnapshot();
+                    photoAlbumsCache = Array.isArray(albums) ? albums : [];
+                    photoAlbumsLoadedOnce = true;
+                    photoAlbumsFreshFetched = true;
+                    savePhotoAlbumsLocalCache(photoAlbumsCache);
+                    window.dispatchEvent(new CustomEvent('school:albums-updated'));
+                    album = photoAlbumsCache.find(item => String(item.id) === String(requestedAlbumId));
+
+                    // حدّث أسماء التصنيفات في الخلفية، من دون تأخير فتح الألبوم.
+                    loadPhotoAlbumCategories().then(() => {
+                        savePhotoAlbumCategoriesLocalCache(photoAlbumCategoriesCache);
+                        savePhotoAlbumsLocalCache(photoAlbumsCache);
+                        window.dispatchEvent(new CustomEvent('school:albums-updated'));
+                        if (!currentPhotoAlbumId) renderPhotoAlbums();
+                    }).catch(error => {
+                        console.warn('تعذر تحديث تصنيفات المعرض في الخلفية:', error);
+                    });
+                } catch (error) {
+                    console.warn('تعذر تحميل بيانات رابط الألبوم:', error);
+                    if (imagesGrid) imagesGrid.textContent = error.message || 'تعذر تحميل الألبوم المطلوب. حاول تحديث الصفحة.';
                     return;
                 }
-                album = photoAlbumsCache.find(item => String(item.id) === String(requestedAlbumId));
             }
 
             if (album) {
