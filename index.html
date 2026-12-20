@@ -9628,6 +9628,13 @@ async function deletePhotoAlbumImage(imageId) {
                 card.appendChild(download);
 
                 if (hasDualAdminAuthorization()) {
+                    const editInstruction = document.createElement('button');
+                    editInstruction.type = 'button';
+                    editInstruction.className = 'rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 px-3 py-2 text-xs font-bold';
+                    editInstruction.textContent = 'تعديل النص الإرشادي';
+                    editInstruction.addEventListener('click', () => editPhotoAlbumPdfInstruction(id, instruction));
+                    card.appendChild(editInstruction);
+
                     const remove = document.createElement('button');
                     remove.type = 'button';
                     remove.className = 'rounded-lg bg-red-50 hover:bg-red-100 text-red-700 px-3 py-2 text-xs font-bold';
@@ -9709,6 +9716,56 @@ async function deletePhotoAlbumImage(imageId) {
                 finishPhotoAlbumOperationProgress(error.message || 'تعذر رفع ملف PDF.', false);
             } finally {
                 input.value = '';
+                endImageOperation(key);
+            }
+        }
+
+        async function editPhotoAlbumPdfInstruction(fileId, currentInstruction) {
+            if (!hasDualAdminAuthorization()) {
+                alert('يلزم تسجيل الدخول بحساب Google المصرح به وكلمة مرور المسؤول معًا.');
+                return;
+            }
+
+            const id = String(fileId || '');
+            if (!/^[A-Za-z0-9_-]{10,200}$/.test(id) || !currentPhotoAlbumId) return;
+
+            const nextInstruction = window.prompt(
+                'عدّل النص الإرشادي الذي يظهر للزوار أسفل اسم ملف PDF (اتركه فارغًا لإزالته):',
+                String(currentInstruction || '')
+            );
+            if (nextInstruction === null) return;
+            if (nextInstruction.length > 500) {
+                alert('النص الإرشادي لا يمكن أن يتجاوز 500 حرف.');
+                return;
+            }
+
+            const albumId = String(currentPhotoAlbumId);
+            const key = 'album-edit-pdf-instruction-' + albumId + '-' + id;
+            if (!beginImageOperation(key)) return;
+
+            try {
+                setPhotoAlbumOperationProgress('جارٍ حفظ النص الإرشادي...', 30);
+                await photoAlbumPost('updatePhotoAlbumPdfInstruction', {
+                    albumId: albumId,
+                    fileId: id,
+                    instruction: nextInstruction.trim()
+                });
+
+                setPhotoAlbumOperationProgress('تم تأكيد الحفظ. جارٍ تحديث الألبوم...', 75);
+                await loadPhotoAlbums(true);
+                const album = photoAlbumsCache.find(item => String(item.id) === albumId);
+                const updatedDocument = album && Array.isArray(album.documents)
+                    ? album.documents.find(item => item && String(item.id) === id)
+                    : null;
+                if (!updatedDocument || String(updatedDocument.instruction || '') !== nextInstruction.trim()) {
+                    throw new Error('لم يتم التحقق من تحديث النص الإرشادي داخل الألبوم.');
+                }
+
+                if (album) await openPhotoAlbum(album.id);
+                finishPhotoAlbumOperationProgress('تم تعديل النص الإرشادي بنجاح دون تغيير ملف PDF أو رابط تنزيله.', true);
+            } catch (error) {
+                finishPhotoAlbumOperationProgress(error.message || 'تعذر تعديل النص الإرشادي.', false);
+            } finally {
                 endImageOperation(key);
             }
         }
