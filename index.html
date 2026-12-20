@@ -8704,6 +8704,83 @@ async function deleteSecondGradeScheduleImage(cls) {
             }
         }
 
+        // تخزين محتويات كل ألبوم على حدة لاستعادتها فورًا بعد تحديث الصفحة.
+        const PHOTO_ALBUM_CONTENTS_CACHE_PREFIX = 'obk_photo_album_contents_v1:';
+        const PHOTO_ALBUM_CONTENTS_CACHE_TTL = 7 * 24 * 60 * 60 * 1000;
+
+        function photoAlbumContentsCacheKey_(albumId) {
+            return PHOTO_ALBUM_CONTENTS_CACHE_PREFIX + encodeURIComponent(String(albumId || ''));
+        }
+
+        function readPhotoAlbumContentsLocalCache(albumId) {
+            try {
+                const key = photoAlbumContentsCacheKey_(albumId);
+                const raw = localStorage.getItem(key);
+                if (!raw) return null;
+
+                const entry = JSON.parse(raw);
+                const age = Date.now() - Number(entry && entry.savedAt);
+                if (!entry || entry.version !== 1 ||
+                    String(entry.albumId) !== String(albumId) ||
+                    !Number.isFinite(age) || age < -60000 ||
+                    age > PHOTO_ALBUM_CONTENTS_CACHE_TTL) {
+                    localStorage.removeItem(key);
+                    return null;
+                }
+
+                const contents = entry.contents;
+                if (!contents ||
+                    !Array.isArray(contents.images) ||
+                    !Array.isArray(contents.media) ||
+                    !Array.isArray(contents.documents)) {
+                    localStorage.removeItem(key);
+                    return null;
+                }
+
+                return contents;
+            } catch (error) {
+                console.warn('تعذرت قراءة محتويات الألبوم المحفوظة محليًا:', error);
+                return null;
+            }
+        }
+
+        function savePhotoAlbumContentsLocalCache(album) {
+            if (!album || album.id == null ||
+                !Array.isArray(album.images) ||
+                !Array.isArray(album.media) ||
+                !Array.isArray(album.documents)) return false;
+
+            try {
+                const entry = {
+                    version: 1,
+                    albumId: String(album.id),
+                    savedAt: Date.now(),
+                    contents: {
+                        images: album.images,
+                        media: album.media,
+                        documents: album.documents,
+                        imageCount: Number(album.imageCount) || album.images.length,
+                        videoCount: Number(album.videoCount) || album.media.filter(item => item && item.type === 'video').length,
+                        pdfCount: Number(album.pdfCount) || album.documents.length
+                    }
+                };
+
+                const serialized = JSON.stringify(entry);
+                // لا نحاول تخزين ألبوم ضخم إذا كان سيستهلك معظم حصة المتصفح.
+                if (serialized.length > 1500000) return false;
+
+                localStorage.setItem(
+                    photoAlbumContentsCacheKey_(album.id),
+                    serialized
+                );
+                return true;
+            } catch (error) {
+                // فشل التخزين المحلي لا يمنع تحميل الألبوم من Drive.
+                console.warn('تعذر حفظ محتويات الألبوم محليًا:', error);
+                return false;
+            }
+        }
+
         async function loadPhotoAlbums(force = true) {
             const status = document.getElementById('photoAlbumsStatus');
             const grid = document.getElementById('photoAlbumsGrid');
@@ -10156,62 +10233,111 @@ async function deletePhotoAlbumImage(imageId) {
             document.getElementById('photoAlbumCategoriesPanel')?.classList.add('hidden');
             document.getElementById('photoAlbumsNavigation')?.classList.add('hidden');
             document.getElementById('photoAlbumsStatus')?.classList.add('hidden');
-            // أظهر عنوان الألبوم ومكان العرض فورًا، ولا تنتظر رد Drive لبدء الانتقال.
+
+            // أظهر عنوان الألبوم فورًا دون انتظار قراءة محتوياته من Drive.
             updatePhotoAlbumShareUrl(album.id);
             document.getElementById('photoAlbumViewerTitle').textContent = album.title || 'ألبوم الصور';
             document.getElementById('photoAlbumViewerMeta').textContent = album.description || '';
             document.getElementById('photoAlbumViewerDescription').hidden =
                 !String(album.description || '').trim();
             viewer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
             const albumAdminAuthorized = hasDualAdminAuthorization();
             document.getElementById('photoAlbumActions')?.classList.toggle('hidden', !albumAdminAuthorized);
             document.getElementById('photoAlbumUploadHelp')?.classList.toggle('hidden', !albumAdminAuthorized);
             document.getElementById('albumImagesManagement')?.classList.toggle('hidden', !albumAdminAuthorized);
 
-            // بطاقة الألبوم تحمل الأعداد والغلاف فقط؛ المحتويات تُطلب عند فتح هذا الألبوم.
-            if (!album._contentsLoaded) {
-                grid.innerHTML = '<p class="col-span-full py-8 text-center text-slate-500">جارٍ تحميل محتويات الألبوم...</p>';
-                try {
-                    const contents = await fetchPhotoAlbumContents(requestedId);
-                    if (requestId !== photoAlbumOpenRequestId ||
-                        String(currentPhotoAlbumId) !== requestedId) return;
+            let refreshCachedContentsInBackground = false;
 
-                    album = photoAlbumsCache.find(item => String(item.id) === requestedId);
-                    if (!album) throw new Error('الألبوم لم يعد موجودًا.');
-                    album.images = Array.isArray(contents.images) ? contents.images : [];
-                    album.media = Array.isArray(contents.media) ? contents.media : [];
-                    album.documents = Array.isArray(contents.documents) ? contents.documents : [];
-                    album.imageCount = Number(contents.imageCount);
-                    album.videoCount = Number(contents.videoCount);
-                    album.pdfCount = Number(contents.pdfCount);
+            // للزائر: استعد محتويات الألبوم المحفوظة فورًا بعد Refresh.
+            // للمسؤول: تجاوز النسخة المحلية حتى لا تعرض لوحة الإدارة بيانات قديمة.
+            if (!album._contentsLoaded) {
+                const cachedContents = albumAdminAuthorized
+                    ? null
+                    : readPhotoAlbumContentsLocalCache(requestedId);
+
+                if (cachedContents) {
+                    album.images = cachedContents.images;
+                    album.media = cachedContents.media;
+                    album.documents = cachedContents.documents;
+                    album.imageCount = Number(cachedContents.imageCount) || album.images.length;
+                    album.videoCount = Number(cachedContents.videoCount) ||
+                        album.media.filter(item => item && item.type === 'video').length;
+                    album.pdfCount = Number(cachedContents.pdfCount) || album.documents.length;
                     album._contentsLoaded = true;
-                } catch (error) {
-                    if (requestId === photoAlbumOpenRequestId &&
-                        String(currentPhotoAlbumId) === requestedId) {
-                        const message = document.createElement('p');
-                        message.className = 'col-span-full py-5 text-center text-rose-700';
-                        message.textContent = error.message || 'تعذر تحميل محتويات الألبوم.';
-                        const retry = document.createElement('button');
-                        retry.type = 'button';
-                        retry.className = 'mx-auto mt-2 rounded-lg bg-navy px-4 py-2 text-sm font-bold text-white';
-                        retry.textContent = 'إعادة المحاولة';
-                        retry.addEventListener('click', () => {
-                            const currentAlbum = photoAlbumsCache.find(item => String(item.id) === requestedId);
-                            if (currentAlbum) {
-                                currentAlbum._contentsLoaded = false;
-                                openPhotoAlbum(currentAlbum.id);
-                            }
-                        });
-                        grid.replaceChildren(message, retry);
+                    refreshCachedContentsInBackground = true;
+                } else {
+                    grid.innerHTML = '<p class="col-span-full py-8 text-center text-slate-500">جارٍ تحميل محتويات الألبوم...</p>';
+                    try {
+                        const contents = await fetchPhotoAlbumContents(requestedId);
+                        if (requestId !== photoAlbumOpenRequestId ||
+                            String(currentPhotoAlbumId) !== requestedId) return;
+
+                        album = photoAlbumsCache.find(item => String(item.id) === requestedId);
+                        if (!album) throw new Error('الألبوم لم يعد موجودًا.');
+                        album.images = Array.isArray(contents.images) ? contents.images : [];
+                        album.media = Array.isArray(contents.media) ? contents.media : [];
+                        album.documents = Array.isArray(contents.documents) ? contents.documents : [];
+                        album.imageCount = Number(contents.imageCount);
+                        album.videoCount = Number(contents.videoCount);
+                        album.pdfCount = Number(contents.pdfCount);
+                        album._contentsLoaded = true;
+                        savePhotoAlbumContentsLocalCache(album);
+                    } catch (error) {
+                        if (requestId === photoAlbumOpenRequestId &&
+                            String(currentPhotoAlbumId) === requestedId) {
+                            const message = document.createElement('p');
+                            message.className = 'col-span-full py-5 text-center text-rose-700';
+                            message.textContent = error.message || 'تعذر تحميل محتويات الألبوم.';
+                            const retry = document.createElement('button');
+                            retry.type = 'button';
+                            retry.className = 'mx-auto mt-2 rounded-lg bg-navy px-4 py-2 text-sm font-bold text-white';
+                            retry.textContent = 'إعادة المحاولة';
+                            retry.addEventListener('click', () => {
+                                const currentAlbum = photoAlbumsCache.find(item => String(item.id) === requestedId);
+                                if (currentAlbum) {
+                                    currentAlbum._contentsLoaded = false;
+                                    openPhotoAlbum(currentAlbum.id);
+                                }
+                            });
+                            grid.replaceChildren(message, retry);
+                        }
+                        return;
                     }
-                    return;
                 }
             }
 
             if (requestId !== photoAlbumOpenRequestId ||
                 String(currentPhotoAlbumId) !== requestedId) return;
 
+            // احفظ أحدث حالة معروضة؛ وهذا يحدّث الكاش أيضًا بعد عمليات الإدارة.
+            savePhotoAlbumContentsLocalCache(album);
             renderPhotoAlbumImages(album);
+
+            // إذا استعدنا نسخة محلية، حدّثها من Drive في الخلفية دون تعطيل العرض.
+            if (refreshCachedContentsInBackground) {
+                fetchPhotoAlbumContents(requestedId).then(contents => {
+                    const freshAlbum = photoAlbumsCache.find(item => String(item.id) === requestedId);
+                    if (!freshAlbum) return;
+
+                    freshAlbum.images = Array.isArray(contents.images) ? contents.images : [];
+                    freshAlbum.media = Array.isArray(contents.media) ? contents.media : [];
+                    freshAlbum.documents = Array.isArray(contents.documents) ? contents.documents : [];
+                    freshAlbum.imageCount = Number(contents.imageCount);
+                    freshAlbum.videoCount = Number(contents.videoCount);
+                    freshAlbum.pdfCount = Number(contents.pdfCount);
+                    freshAlbum._contentsLoaded = true;
+                    savePhotoAlbumContentsLocalCache(freshAlbum);
+
+                    if (requestId === photoAlbumOpenRequestId &&
+                        String(currentPhotoAlbumId) === requestedId) {
+                        renderPhotoAlbumImages(freshAlbum);
+                    }
+                }).catch(error => {
+                    // نحتفظ بالنسخة المعروضة إذا تعذر التحديث الخلفي.
+                    console.warn('تعذر تحديث محتويات الألبوم المحفوظة في الخلفية:', error);
+                });
+            }
         }
         function closePhotoAlbumViewer() {
             photoAlbumOpenRequestId++;
