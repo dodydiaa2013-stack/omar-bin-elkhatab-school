@@ -8853,13 +8853,6 @@ async function deleteSecondGradeScheduleImage(cls) {
                     window.dispatchEvent(new CustomEvent('school:albums-updated'));
                     renderPhotoAlbums();
 
-                    // يبدأ تجهيز محتويات الألبومات للزوار بعد ظهور البطاقات، دون انتظار اكتماله.
-                    if (!hasDualAdminAuthorization()) {
-                        preloadPhotoAlbumContentsInBackground_().catch(error => {
-                            console.warn('تعذر بدء تجهيز الألبومات في الخلفية:', error);
-                        });
-                    }
-
                     const categories = await categoriesPromise;
                     applyPhotoAlbumCategories(categories);
                     window.dispatchEvent(new CustomEvent('school:albums-updated'));
