@@ -10451,7 +10451,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
         resources: [],
         longTasks: [],
         vitals: { lcpMs: null, cls: 0, maxEventDurationMs: 0 },
-        tab: { name: null, startedAt: null },
+        tab: { name: null, startedAt: null, firstAlbumRenderRecorded: false },
         notes: [
             'Local-only diagnostic report. No visitor identifiers, file IDs, callback names, or query strings are stored.',
             'maxEventDurationMs is Event Timing data, not the official INP metric.'
@@ -10504,13 +10504,11 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     };
 
     [
-        ['switchTab', () => switchTab, fn => { switchTab = fn; }],
         ['loadPhotoAlbums', () => loadPhotoAlbums, fn => { loadPhotoAlbums = fn; }],
         ['fetchPhotoAlbumsSnapshot', () => fetchPhotoAlbumsSnapshot, fn => { fetchPhotoAlbumsSnapshot = fn; }],
         ['fetchPhotoAlbumCategoriesSnapshot', () => fetchPhotoAlbumCategoriesSnapshot, fn => { fetchPhotoAlbumCategoriesSnapshot = fn; }],
         ['fetchPhotoAlbumContents', () => fetchPhotoAlbumContents, fn => { fetchPhotoAlbumContents = fn; }],
         ['openPhotoAlbum', () => openPhotoAlbum, fn => { openPhotoAlbum = fn; }],
-        ['renderPhotoAlbums', () => renderPhotoAlbums, fn => { renderPhotoAlbums = fn; }],
         ['loadImportantServices', () => loadImportantServices, fn => { loadImportantServices = fn; }],
         ['loadSchedulesFromDrive', () => loadSchedulesFromDrive, fn => { loadSchedulesFromDrive = fn; }],
         ['fetchSchedulesSnapshot', () => fetchSchedulesSnapshot, fn => { fetchSchedulesSnapshot = fn; }],
@@ -10527,14 +10525,24 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
 
     const originalSwitchTab = switchTab;
     switchTab = function (tabId, options) {
-        state.tab.name = String(tabId || '');
-        state.tab.startedAt = performance.now();
-        const result = originalSwitchTab.apply(this, arguments);
+        const sectionName = String(tabId || '');
+        const sectionStartedAt = performance.now();
+        state.tab.name = sectionName;
+        state.tab.startedAt = sectionStartedAt;
+        state.tab.firstAlbumRenderRecorded = false;
+        let result;
+        try {
+            result = originalSwitchTab.apply(this, arguments);
+        } catch (error) {
+            recordFunction('switchTab', performance.now() - sectionStartedAt, 'error');
+            throw error;
+        }
+        recordFunction('switchTab', performance.now() - sectionStartedAt, 'success');
         requestAnimationFrame(() => {
             add(state.functions, {
                 name: 'section-visible-next-frame',
-                section: state.tab.name,
-                durationMs: Math.round((performance.now() - state.tab.startedAt) * 10) / 10,
+                section: sectionName,
+                durationMs: Math.round((performance.now() - sectionStartedAt) * 10) / 10,
                 atMs: Math.round(performance.now() - startedAt)
             });
         });
@@ -10543,14 +10551,23 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
 
     const originalRenderAlbums = renderPhotoAlbums;
     renderPhotoAlbums = function () {
-        const result = originalRenderAlbums.apply(this, arguments);
-        if (state.tab.name === 'alerts' && state.tab.startedAt !== null) {
+        const renderStartedAt = performance.now();
+        let result;
+        try {
+            result = originalRenderAlbums.apply(this, arguments);
+        } catch (error) {
+            recordFunction('renderPhotoAlbums', performance.now() - renderStartedAt, 'error');
+            throw error;
+        }
+        recordFunction('renderPhotoAlbums', performance.now() - renderStartedAt, 'success');
+        if (state.tab.name === 'alerts' && state.tab.startedAt !== null &&
+            !state.tab.firstAlbumRenderRecorded) {
+            state.tab.firstAlbumRenderRecorded = true;
             add(state.functions, {
-                name: 'albums-render-after-section-switch',
+                name: 'albums-first-render-after-section-switch',
                 durationMs: Math.round((performance.now() - state.tab.startedAt) * 10) / 10,
                 atMs: Math.round(performance.now() - startedAt)
             });
-            state.tab.startedAt = null;
         }
         return result;
     };
