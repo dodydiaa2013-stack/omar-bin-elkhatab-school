@@ -10208,8 +10208,18 @@ async function deletePhotoAlbumImage(imageId) {
             const requestedAlbumId = new URLSearchParams(window.location.search).get('album');
             if (!requestedAlbumId) return;
 
-            // Enter the gallery immediately, but keep its lists hidden while resolving
-            // the requested album so neither the home page nor the full album list flashes.
+            // ابدأ تحميل المحتوى بالتوازي مع بيانات القائمة عند فتح رابط مباشر.
+            // إذا كانت نسخة الزائر المحلية متاحة، اعرضها أولًا واترك التحديث للمسار المعتاد.
+            const hasUsableLocalContents = !hasDualAdminAuthorization() &&
+                !!readPhotoAlbumContentsLocalCache(requestedAlbumId);
+            const prefetchedContentsPromise = /^[A-Za-z0-9_-]{10,200}$/.test(requestedAlbumId) &&
+                !hasUsableLocalContents
+                ? fetchPhotoAlbumContents(requestedAlbumId)
+                : null;
+            // إذا تعذر تحميل القائمة، لا نترك رفض طلب المحتوى غير معالج.
+            if (prefetchedContentsPromise) prefetchedContentsPromise.catch(() => {});
+
+            // ادخل إلى العارض فورًا دون إظهار الصفحة الرئيسية أو قائمة الألبومات.
             switchTab('alerts', { updateHistory: false, focus: false, scroll: false, loadPhotoAlbums: false });
             const categoriesPanel = document.getElementById('photoAlbumCategoriesPanel');
             const albumsGrid = document.getElementById('photoAlbumsGrid');
@@ -10238,13 +10248,13 @@ async function deletePhotoAlbumImage(imageId) {
             }
 
             if (album) {
-                await openPhotoAlbum(album.id);
+                await openPhotoAlbum(album.id, prefetchedContentsPromise);
             } else {
                 if (imagesGrid) imagesGrid.textContent = 'الألبوم المطلوب غير متاح أو تم حذفه.';
             }
         }
 
-        async function openPhotoAlbum(id) {
+        async function openPhotoAlbum(id, prefetchedContentsPromise = null) {
             let album = photoAlbumsCache.find(item => String(item.id) === String(id));
             if (!album) return;
 
@@ -10296,7 +10306,7 @@ async function deletePhotoAlbumImage(imageId) {
                 } else {
                     grid.innerHTML = '<p class="col-span-full py-8 text-center text-slate-500">جارٍ تحميل محتويات الألبوم...</p>';
                     try {
-                        const contents = await fetchPhotoAlbumContents(requestedId);
+                        const contents = await (prefetchedContentsPromise || fetchPhotoAlbumContents(requestedId));
                         if (requestId !== photoAlbumOpenRequestId ||
                             String(currentPhotoAlbumId) !== requestedId) return;
 
@@ -10354,9 +10364,19 @@ async function deletePhotoAlbumImage(imageId) {
                     freshAlbum.videoCount = Number(contents.videoCount);
                     freshAlbum.pdfCount = Number(contents.pdfCount);
                     freshAlbum._contentsLoaded = true;
+
+                    // حدّث الكاش دائمًا، لكن لا تعِد بناء البطاقات إذا لم تتغير البيانات.
+                    const displayedContentsChanged =
+                        JSON.stringify(album.images || []) !== JSON.stringify(freshAlbum.images) ||
+                        JSON.stringify(album.media || []) !== JSON.stringify(freshAlbum.media) ||
+                        JSON.stringify(album.documents || []) !== JSON.stringify(freshAlbum.documents) ||
+                        Number(album.imageCount || 0) !== Number(freshAlbum.imageCount || 0) ||
+                        Number(album.videoCount || 0) !== Number(freshAlbum.videoCount || 0) ||
+                        Number(album.pdfCount || 0) !== Number(freshAlbum.pdfCount || 0);
                     savePhotoAlbumContentsLocalCache(freshAlbum);
 
-                    if (requestId === photoAlbumOpenRequestId &&
+                    if (displayedContentsChanged &&
+                        requestId === photoAlbumOpenRequestId &&
                         String(currentPhotoAlbumId) === requestedId) {
                         renderPhotoAlbumImages(freshAlbum);
                     }
