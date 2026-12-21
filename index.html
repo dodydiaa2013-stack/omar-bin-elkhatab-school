@@ -10357,6 +10357,15 @@ async function deletePhotoAlbumImage(imageId) {
                     const freshAlbum = photoAlbumsCache.find(item => String(item.id) === requestedId);
                     if (!freshAlbum) return;
 
+                    // قارن مع النسخة المعروضة قبل استبدالها؛ album وfreshAlbum يشيران للكائن نفسه.
+                    const displayedContentsChanged =
+                        JSON.stringify(freshAlbum.images || []) !== JSON.stringify(Array.isArray(contents.images) ? contents.images : []) ||
+                        JSON.stringify(freshAlbum.media || []) !== JSON.stringify(Array.isArray(contents.media) ? contents.media : []) ||
+                        JSON.stringify(freshAlbum.documents || []) !== JSON.stringify(Array.isArray(contents.documents) ? contents.documents : []) ||
+                        Number(freshAlbum.imageCount || 0) !== Number(contents.imageCount || 0) ||
+                        Number(freshAlbum.videoCount || 0) !== Number(contents.videoCount || 0) ||
+                        Number(freshAlbum.pdfCount || 0) !== Number(contents.pdfCount || 0);
+
                     freshAlbum.images = Array.isArray(contents.images) ? contents.images : [];
                     freshAlbum.media = Array.isArray(contents.media) ? contents.media : [];
                     freshAlbum.documents = Array.isArray(contents.documents) ? contents.documents : [];
@@ -10364,15 +10373,6 @@ async function deletePhotoAlbumImage(imageId) {
                     freshAlbum.videoCount = Number(contents.videoCount);
                     freshAlbum.pdfCount = Number(contents.pdfCount);
                     freshAlbum._contentsLoaded = true;
-
-                    // حدّث الكاش دائمًا، لكن لا تعِد بناء البطاقات إذا لم تتغير البيانات.
-                    const displayedContentsChanged =
-                        JSON.stringify(album.images || []) !== JSON.stringify(freshAlbum.images) ||
-                        JSON.stringify(album.media || []) !== JSON.stringify(freshAlbum.media) ||
-                        JSON.stringify(album.documents || []) !== JSON.stringify(freshAlbum.documents) ||
-                        Number(album.imageCount || 0) !== Number(freshAlbum.imageCount || 0) ||
-                        Number(album.videoCount || 0) !== Number(freshAlbum.videoCount || 0) ||
-                        Number(album.pdfCount || 0) !== Number(freshAlbum.pdfCount || 0);
                     savePhotoAlbumContentsLocalCache(freshAlbum);
 
                     if (displayedContentsChanged &&
