@@ -5567,6 +5567,7 @@ function fetchPhotoAlbumsSnapshot() {
 
 // يجلب محتويات ألبوم واحد فقط عند فتحه، مع مشاركة الطلب إذا تكرر الفتح سريعًا.
 const photoAlbumContentsPromises = new Map();
+let photoAlbumContentsPrefetchPromise = null;
 
 function fetchPhotoAlbumContents(albumId) {
     const id = String(albumId || '');
@@ -8781,6 +8782,70 @@ async function deleteSecondGradeScheduleImage(cls) {
             }
         }
 
+        // تجهيز محتويات الألبومات للزائر في الخلفية حتى يكون فتحها أسرع من أول مرة.
+        // لا يتجاوز الكاش المحلي الحالي ولا يعمل في لوحة الإدارة.
+        function preloadPhotoAlbumContentsInBackground_() {
+            if (hasDualAdminAuthorization()) return Promise.resolve(false);
+            if (photoAlbumContentsPrefetchPromise) return photoAlbumContentsPrefetchPromise;
+
+            const task = (async () => {
+                // اترك الواجهة تعرض بطاقات الألبومات أولًا قبل بدء طلبات المحتوى.
+                await new Promise(resolve => setTimeout(resolve, 300));
+
+                const albumIds = photoAlbumsCache
+                    .map(album => album && album.id != null ? String(album.id) : '')
+                    .filter(Boolean);
+
+                for (const albumId of albumIds) {
+                    if (hasDualAdminAuthorization()) break;
+
+                    const album = photoAlbumsCache.find(
+                        item => String(item.id) === albumId
+                    );
+                    if (!album || album._contentsLoaded) continue;
+
+                    // وجود نسخة محلية صالحة يعني أن openPhotoAlbum سيعرضها فورًا.
+                    if (readPhotoAlbumContentsLocalCache(albumId)) continue;
+
+                    try {
+                        const contents = await fetchPhotoAlbumContents(albumId);
+                        if (hasDualAdminAuthorization()) break;
+
+                        const currentAlbum = photoAlbumsCache.find(
+                            item => String(item.id) === albumId
+                        );
+                        if (!currentAlbum) continue;
+
+                        currentAlbum.images = Array.isArray(contents.images) ? contents.images : [];
+                        currentAlbum.media = Array.isArray(contents.media) ? contents.media : [];
+                        currentAlbum.documents = Array.isArray(contents.documents) ? contents.documents : [];
+                        currentAlbum.imageCount = Number(contents.imageCount) || currentAlbum.images.length;
+                        currentAlbum.videoCount = Number(contents.videoCount) ||
+                            currentAlbum.media.filter(item => item && item.type === 'video').length;
+                        currentAlbum.pdfCount = Number(contents.pdfCount) || currentAlbum.documents.length;
+                        currentAlbum._contentsLoaded = true;
+                        savePhotoAlbumContentsLocalCache(currentAlbum);
+                    } catch (error) {
+                        // فشل ألبوم واحد لا يمنع تجهيز بقية الألبومات.
+                        console.warn('تعذر تجهيز محتويات أحد الألبومات في الخلفية:', albumId, error);
+                    }
+
+                    // طلبات متتابعة بفاصل قصير لتجنب الضغط على Apps Script وDrive.
+                    await new Promise(resolve => setTimeout(resolve, 250));
+                }
+
+                return true;
+            })();
+
+            const sharedPromise = task.finally(() => {
+                if (photoAlbumContentsPrefetchPromise === sharedPromise) {
+                    photoAlbumContentsPrefetchPromise = null;
+                }
+            });
+            photoAlbumContentsPrefetchPromise = sharedPromise;
+            return sharedPromise;
+        }
+
         async function loadPhotoAlbums(force = true) {
             const status = document.getElementById('photoAlbumsStatus');
             const grid = document.getElementById('photoAlbumsGrid');
@@ -8824,6 +8889,13 @@ async function deleteSecondGradeScheduleImage(cls) {
                     photoAlbumsLoadedOnce = true;
                     window.dispatchEvent(new CustomEvent('school:albums-updated'));
                     renderPhotoAlbums();
+
+                    // يبدأ تجهيز محتويات الألبومات للزوار بعد ظهور البطاقات، دون انتظار اكتماله.
+                    if (!hasDualAdminAuthorization()) {
+                        preloadPhotoAlbumContentsInBackground_().catch(error => {
+                            console.warn('تعذر بدء تجهيز الألبومات في الخلفية:', error);
+                        });
+                    }
 
                     const categories = await categoriesPromise;
                     applyPhotoAlbumCategories(categories);
