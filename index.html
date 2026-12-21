@@ -10438,6 +10438,218 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     loadSchoolMap();
 }
 
+
+/* TEMPORARY SCHOOL PERFORMANCE DIAGNOSTICS — no data is sent to any server. */
+(() => {
+    if (window.__schoolPerfDiagnosticsInstalled) return;
+    window.__schoolPerfDiagnosticsInstalled = true;
+
+    const startedAt = performance.now();
+    const state = {
+        startedAt: new Date().toISOString(),
+        functions: [],
+        resources: [],
+        longTasks: [],
+        vitals: { lcpMs: null, cls: 0, maxEventDurationMs: 0 },
+        tab: { name: null, startedAt: null },
+        notes: [
+            'Local-only diagnostic report. No visitor identifiers, file IDs, callback names, or query strings are stored.',
+            'maxEventDurationMs is Event Timing data, not the official INP metric.'
+        ]
+    };
+
+    const add = (list, item, limit = 500) => {
+        list.push(item);
+        if (list.length > limit) list.shift();
+    };
+
+    const recordFunction = (name, durationMs, outcome) => {
+        add(state.functions, {
+            name,
+            durationMs: Math.round(durationMs * 10) / 10,
+            outcome,
+            atMs: Math.round(performance.now() - startedAt)
+        });
+    };
+
+    const wrap = (name, get, set) => {
+        const original = get();
+        if (typeof original !== 'function' || original.__schoolPerfWrapped) return;
+        const measured = function (...args) {
+            const begin = performance.now();
+            let result;
+            try {
+                result = original.apply(this, args);
+            } catch (error) {
+                recordFunction(name, performance.now() - begin, 'error');
+                throw error;
+            }
+            if (result && typeof result.then === 'function') {
+                return result.then(
+                    value => {
+                        recordFunction(name, performance.now() - begin, 'success');
+                        return value;
+                    },
+                    error => {
+                        recordFunction(name, performance.now() - begin, 'error');
+                        throw error;
+                    }
+                );
+            }
+            recordFunction(name, performance.now() - begin, 'success');
+            return result;
+        };
+        Object.defineProperty(measured, '__schoolPerfWrapped', { value: true });
+        set(measured);
+    };
+
+    [
+        ['switchTab', () => switchTab, fn => { switchTab = fn; }],
+        ['loadPhotoAlbums', () => loadPhotoAlbums, fn => { loadPhotoAlbums = fn; }],
+        ['fetchPhotoAlbumsSnapshot', () => fetchPhotoAlbumsSnapshot, fn => { fetchPhotoAlbumsSnapshot = fn; }],
+        ['fetchPhotoAlbumCategoriesSnapshot', () => fetchPhotoAlbumCategoriesSnapshot, fn => { fetchPhotoAlbumCategoriesSnapshot = fn; }],
+        ['fetchPhotoAlbumContents', () => fetchPhotoAlbumContents, fn => { fetchPhotoAlbumContents = fn; }],
+        ['openPhotoAlbum', () => openPhotoAlbum, fn => { openPhotoAlbum = fn; }],
+        ['renderPhotoAlbums', () => renderPhotoAlbums, fn => { renderPhotoAlbums = fn; }],
+        ['loadImportantServices', () => loadImportantServices, fn => { loadImportantServices = fn; }],
+        ['loadSchedulesFromDrive', () => loadSchedulesFromDrive, fn => { loadSchedulesFromDrive = fn; }],
+        ['fetchSchedulesSnapshot', () => fetchSchedulesSnapshot, fn => { fetchSchedulesSnapshot = fn; }],
+        ['loadSecondGradeSchedulesFromDrive', () => loadSecondGradeSchedulesFromDrive, fn => { loadSecondGradeSchedulesFromDrive = fn; }],
+        ['fetchSecondGradeSchedulesSnapshot', () => fetchSecondGradeSchedulesSnapshot, fn => { fetchSecondGradeSchedulesSnapshot = fn; }],
+        ['fetchTabletGalleryImages', () => fetchTabletGalleryImages, fn => { fetchTabletGalleryImages = fn; }],
+        ['renderSchedules', () => renderSchedules, fn => { renderSchedules = fn; }],
+        ['renderSecondGradeSchedules', () => renderSecondGradeSchedules, fn => { renderSecondGradeSchedules = fn; }],
+        ['renderTabletGallery', () => renderTabletGallery, fn => { renderTabletGallery = fn; }]
+    ].forEach(([name, get, set]) => {
+        try { wrap(name, get, set); }
+        catch (error) { add(state.functions, { name, outcome: 'instrumentation-unavailable' }); }
+    });
+
+    const originalSwitchTab = switchTab;
+    switchTab = function (tabId, options) {
+        state.tab.name = String(tabId || '');
+        state.tab.startedAt = performance.now();
+        const result = originalSwitchTab.apply(this, arguments);
+        requestAnimationFrame(() => {
+            add(state.functions, {
+                name: 'section-visible-next-frame',
+                section: state.tab.name,
+                durationMs: Math.round((performance.now() - state.tab.startedAt) * 10) / 10,
+                atMs: Math.round(performance.now() - startedAt)
+            });
+        });
+        return result;
+    };
+
+    const originalRenderAlbums = renderPhotoAlbums;
+    renderPhotoAlbums = function () {
+        const result = originalRenderAlbums.apply(this, arguments);
+        if (state.tab.name === 'alerts' && state.tab.startedAt !== null) {
+            add(state.functions, {
+                name: 'albums-render-after-section-switch',
+                durationMs: Math.round((performance.now() - state.tab.startedAt) * 10) / 10,
+                atMs: Math.round(performance.now() - startedAt)
+            });
+            state.tab.startedAt = null;
+        }
+        return result;
+    };
+
+    const observe = (type, callback) => {
+        try {
+            if (!('PerformanceObserver' in window) ||
+                !PerformanceObserver.supportedEntryTypes ||
+                !PerformanceObserver.supportedEntryTypes.includes(type)) return;
+            const observer = new PerformanceObserver(list => {
+                list.getEntries().forEach(callback);
+            });
+            observer.observe({ type, buffered: true });
+        } catch (error) {}
+    };
+
+    observe('resource', entry => {
+        let host = 'same-origin';
+        let action = '';
+        try {
+            const url = new URL(entry.name, location.href);
+            host = url.hostname;
+            action = url.searchParams.get('action') || '';
+        } catch (error) {}
+        add(state.resources, {
+            host,
+            action,
+            initiatorType: entry.initiatorType,
+            durationMs: Math.round(entry.duration * 10) / 10,
+            transferSize: entry.transferSize || null,
+            encodedBodySize: entry.encodedBodySize || null,
+            atMs: Math.round(entry.startTime)
+        });
+    });
+
+    observe('largest-contentful-paint', entry => {
+        state.vitals.lcpMs = Math.round(entry.startTime);
+    });
+    observe('layout-shift', entry => {
+        if (!entry.hadRecentInput) state.vitals.cls += entry.value;
+    });
+    observe('longtask', entry => {
+        add(state.longTasks, {
+            startMs: Math.round(entry.startTime),
+            durationMs: Math.round(entry.duration * 10) / 10
+        }, 200);
+    });
+    observe('event', entry => {
+        state.vitals.maxEventDurationMs = Math.max(
+            state.vitals.maxEventDurationMs,
+            Math.round(entry.duration)
+        );
+    });
+
+    window.schoolPerfReport = () => {
+        const navigation = performance.getEntriesByType('navigation')[0];
+        const paints = performance.getEntriesByType('paint').map(entry => ({
+            name: entry.name,
+            startMs: Math.round(entry.startTime)
+        }));
+        const resources = state.resources.slice().sort((a, b) => b.durationMs - a.durationMs);
+        return {
+            generatedAt: new Date().toISOString(),
+            page: location.origin + location.pathname,
+            navigation: navigation ? {
+                durationMs: Math.round(navigation.duration),
+                responseStartMs: Math.round(navigation.responseStart),
+                domContentLoadedMs: Math.round(navigation.domContentLoadedEventEnd),
+                loadEventMs: Math.round(navigation.loadEventEnd),
+                transferSize: navigation.transferSize || null
+            } : null,
+            paints,
+            vitals: {
+                lcpMs: state.vitals.lcpMs,
+                cls: Math.round(state.vitals.cls * 1000) / 1000,
+                maxEventDurationMs: state.vitals.maxEventDurationMs
+            },
+            functionTimings: state.functions,
+            slowestResources: resources.slice(0, 40),
+            longTasks: state.longTasks,
+            notes: state.notes
+        };
+    };
+
+    window.downloadSchoolPerfReport = () => {
+        const report = window.schoolPerfReport();
+        const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'school-performance-report.json';
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        return report;
+    };
+
+    console.info('تشخيص الأداء جاهز. بعد تجربة الأقسام نفّذ: downloadSchoolPerfReport()');
+})();
+
     </script>
     
 <script>
