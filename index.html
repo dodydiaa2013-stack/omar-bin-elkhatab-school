@@ -8794,9 +8794,8 @@ async function deleteSecondGradeScheduleImage(cls) {
                 };
 
                 const serialized = JSON.stringify(entry);
-                // لا نحاول تخزين ألبوم ضخم إذا كان سيستهلك معظم حصة المتصفح.
-                if (serialized.length > 1500000) return false;
-
+                // اترك للمتصفح تحديد المساحة المتاحة؛ عند امتلاء الحصة
+                // سيُلتقط الخطأ في catch دون تعطيل عرض الألبوم.
                 localStorage.setItem(
                     photoAlbumContentsCacheKey_(album.id),
                     serialized
