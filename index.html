@@ -8808,6 +8808,56 @@ async function deleteSecondGradeScheduleImage(cls) {
             }
         }
 
+        // جهّز محتويات ألبومات التصنيف في الخلفية قبل أن يضغط الزائر على أي ألبوم.
+        // يعتمد على Google Drive/Apps Script والكاش المحلي الحالي دون خدمة تخزين إضافية.
+        const photoAlbumContentsPrefetching = new Set();
+
+        function prefetchPhotoAlbumCategoryContents_() {
+            if (hasDualAdminAuthorization() || !currentPhotoAlbumCategoryId) return;
+
+            const pendingAlbums = photoAlbumsCache.filter(album =>
+                album &&
+                String(album.categoryId || 'legacy') === String(currentPhotoAlbumCategoryId) &&
+                !album._contentsLoaded &&
+                !readPhotoAlbumContentsLocalCache(album.id) &&
+                !photoAlbumContentsPrefetching.has(String(album.id))
+            );
+
+            if (!pendingAlbums.length) return;
+
+            pendingAlbums.forEach(album => photoAlbumContentsPrefetching.add(String(album.id)));
+            let nextIndex = 0;
+
+            const worker = async () => {
+                while (nextIndex < pendingAlbums.length) {
+                    const album = pendingAlbums[nextIndex++];
+                    const albumId = String(album.id);
+                    try {
+                        const contents = await fetchPhotoAlbumContents(albumId);
+                        const target = photoAlbumsCache.find(item => String(item.id) === albumId);
+                        if (!target) continue;
+
+                        target.images = Array.isArray(contents.images) ? contents.images : [];
+                        target.media = Array.isArray(contents.media) ? contents.media : [];
+                        target.documents = Array.isArray(contents.documents) ? contents.documents : [];
+                        target.imageCount = Number(contents.imageCount) || target.images.length;
+                        target.videoCount = Number(contents.videoCount) ||
+                            target.media.filter(item => item && item.type === 'video').length;
+                        target.pdfCount = Number(contents.pdfCount) || target.documents.length;
+                        target._contentsLoaded = true;
+                        savePhotoAlbumContentsLocalCache(target);
+                    } catch (error) {
+                        console.warn('تعذر تجهيز محتويات الألبوم مسبقًا؛ سيُعاد الطلب عند فتحه:', albumId, error);
+                    } finally {
+                        photoAlbumContentsPrefetching.delete(albumId);
+                    }
+                }
+            };
+
+            // لا نضغط على Google Drive/Apps Script بطلبات متزامنة كثيرة.
+            void Promise.all([worker(), worker()]);
+        }
+
         async function loadPhotoAlbums(force = true) {
             const status = document.getElementById('photoAlbumsStatus');
             const grid = document.getElementById('photoAlbumsGrid');
@@ -9223,7 +9273,7 @@ async function deletePhotoAlbumImage(imageId) {
         function fetchPhotoAlbumCategoriesSnapshot(){const cb='albumCats_'+Date.now()+'_'+Math.random().toString(36).slice(2).replace(/[^a-zA-Z0-9_]/g,'');return new Promise((resolve,reject)=>{const s=document.createElement('script');let done=false;const clean=()=>{if(done)return;done=true;clearTimeout(t);s.remove();delete window[cb];};const t=setTimeout(()=>{clean();reject(new Error('انتهت مهلة قراءة التصنيفات.'));},12000);window[cb]=r=>{clean();if(r&&r.success&&Array.isArray(r.categories))resolve(r.categories);else reject(new Error(r?.message||'تعذر قراءة التصنيفات.'));};s.onerror=()=>{clean();reject(new Error('تعذر الاتصال بالتصنيفات.'));};s.src=PHOTO_ALBUMS_SCRIPT_URL+'?action=photoAlbumCategories&callback='+encodeURIComponent(cb)+'&_='+Date.now();document.body.appendChild(s);});}
         async function loadPhotoAlbumCategories(){try{photoAlbumCategoriesCache=await fetchPhotoAlbumCategoriesSnapshot();}catch(e){console.warn('تصنيفات المعرض غير متاحة بعد:',e);photoAlbumCategoriesCache=[];}const ids=new Set(photoAlbumCategoriesCache.map(x=>String(x.id)));photoAlbumsCache.forEach(a=>{const id=String(a.categoryId||'legacy');a.categoryId=id;if(id!=='legacy'&&!ids.has(id)){photoAlbumCategoriesCache.push({id,title:a.categoryTitle||'تصنيف',description:''});ids.add(id);}});if((photoAlbumsCache.some(a=>String(a.categoryId)==='legacy')||!photoAlbumCategoriesCache.length)&&!ids.has('legacy'))photoAlbumCategoriesCache.unshift({id:'legacy',title:'ألبومات سابقة',description:'الألبومات الموجودة قبل إنشاء التصنيفات',legacy:true});}
         function showPhotoAlbumCategories(){currentPhotoAlbumCategoryId=null;document.getElementById('photoAlbumCategoriesPanel')?.classList.remove('hidden');document.getElementById('photoAlbumsNavigation')?.classList.add('hidden');document.getElementById('photoAlbumsGrid')?.classList.add('hidden');document.getElementById('photoAlbumsManagement')?.classList.add('hidden');renderPhotoAlbums();}
-        function openPhotoAlbumCategory(id){currentPhotoAlbumCategoryId=String(id);document.getElementById('photoAlbumCategoriesPanel')?.classList.add('hidden');document.getElementById('photoAlbumsNavigation')?.classList.remove('hidden');document.getElementById('photoAlbumsGrid')?.classList.remove('hidden');renderPhotoAlbums();}
+        function openPhotoAlbumCategory(id){currentPhotoAlbumCategoryId=String(id);document.getElementById('photoAlbumCategoriesPanel')?.classList.add('hidden');document.getElementById('photoAlbumsNavigation')?.classList.remove('hidden');document.getElementById('photoAlbumsGrid')?.classList.remove('hidden');renderPhotoAlbums();prefetchPhotoAlbumCategoryContents_();}
         function getPhotoAlbumCoverCandidates_(album) {
             // حافظ على السلوك الحالي: الغلاف يتبع أول صورة في ترتيب الألبوم،
             // ثم نرجع إلى الغلاف المحفوظ إذا تعذر تحميل الصورة الأولى.
