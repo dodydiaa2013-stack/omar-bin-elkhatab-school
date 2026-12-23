@@ -1,0 +1,397 @@
+name: Gallery static snapshot prototype (isolated)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gallery-static-snapshot-prototype
+  cancel-in-progress: true
+
+jobs:
+  build-snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout prototype branch only
+        uses: actions/checkout@v4
+        with:
+          ref: test/gallery-static-snapshot-prototype-20261223
+
+      - name: Validate inline JavaScript in the prototype page
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const vm = require('node:vm');
+          const html = fs.readFileSync('index.html', 'utf8');
+          const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)];
+          let checked = 0;
+          for (const match of scripts) {
+            const attrs = match[1] || '';
+            if (/\bsrc\s*=/.test(attrs) || /type\s*=\s*["'](?:application\/(?:ld\+)?json|importmap|module)["']/i.test(attrs)) continue;
+            new vm.Script(match[2], { filename: 'index.html:inline-script-' + (++checked) });
+          }
+          if (!html.includes('fetchPhotoAlbumStaticSnapshot_') ||
+              !html.includes('fetchPhotoAlbumStaticContents_') ||
+              !html.includes('photoAlbumStaticSnapshotLoaded')) {
+            throw new Error('Static-first gallery loader hooks are missing from index.html');
+          }
+          console.log('Validated ' + checked + ' inline JavaScript blocks and static-first gallery hooks.');
+          NODE
+
+      - name: Read public gallery data and build validated JSON snapshot
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const html = fs.readFileSync('index.html', 'utf8');
+          const match = html.match(/const GOOGLE_SCRIPT_URL\s*=\s*"([^"]+)"/);
+          if (!match) throw new Error('Could not locate the existing public Apps Script URL in index.html');
+          const base = match[1];
+
+          function requireString(value, label) {
+            const result = String(value == null ? '' : value).trim();
+            if (!result) throw new Error('Missing required ' + label);
+            return result;
+          }
+
+          function safeHttps(value, label) {
+            const raw = String(value || '').trim();
+            if (!raw) return '';
+            let parsed;
+            try { parsed = new URL(raw); } catch { throw new Error('Invalid URL for ' + label); }
+            if (parsed.protocol !== 'https:') throw new Error('Non-HTTPS URL for ' + label);
+            return parsed.href;
+          }
+
+          async function jsonp(action, extra = {}) {
+            const callback = 'gallerySnapshot_' + action + '_' + Date.now() + '_' +
+              Math.random().toString(36).slice(2).replace(/[^a-zA-Z0-9_]/g, '');
+            const url = new URL(base);
+            url.searchParams.set('action', action);
+            url.searchParams.set('callback', callback);
+            url.searchParams.set('_', String(Date.now()));
+            for (const [key, value] of Object.entries(extra)) url.searchParams.set(key, String(value));
+            const started = performance.now();
+            const response = await fetch(url, { redirect: 'follow' });
+            const body = await response.text();
+            const durationMs = Math.round(performance.now() - started);
+            if (!response.ok) throw new Error(action + ' HTTP ' + response.status);
+            const prefix = callback + '(';
+            const start = body.indexOf(prefix);
+            const end = body.lastIndexOf(');');
+            if (start < 0 || end <= start) {
+              throw new Error(action + ' returned an unexpected JSONP response: ' + body.slice(0, 250));
+            }
+            const payload = JSON.parse(body.slice(start + prefix.length, end));
+            if (!payload || payload.success !== true) {
+              throw new Error(action + ' failed: ' + JSON.stringify(payload).slice(0, 500));
+            }
+            return { payload, durationMs, responseBytes: Buffer.byteLength(body) };
+          }
+
+          function cleanCategory(item) {
+            return {
+              id: requireString(item.id, 'category id'),
+              title: requireString(item.title, 'category title'),
+              description: String(item.description || '')
+            };
+          }
+
+          function cleanAlbum(item) {
+            return {
+              id: requireString(item.id, 'album id'),
+              title: requireString(item.title, 'album title'),
+              description: String(item.description || ''),
+              categoryId: String(item.categoryId || 'legacy'),
+              categoryTitle: String(item.categoryTitle || 'ألبومات سابقة'),
+              coverUrl: safeHttps(item.coverUrl, 'album cover'),
+              imageCount: Math.max(0, Number(item.imageCount) || 0),
+              videoCount: Math.max(0, Number(item.videoCount) || 0),
+              pdfCount: Math.max(0, Number(item.pdfCount) || 0),
+              updatedAt: String(item.updatedAt || '')
+            };
+          }
+
+          function unwrapContents(payload) {
+            let value = payload && payload.album;
+            if (value && value.album) value = value.album;
+            if (!value || typeof value !== 'object') value = payload;
+            if (!Array.isArray(value.images) || !Array.isArray(value.media) ||
+                !Array.isArray(value.documents)) {
+              throw new Error('Album contents response has an unexpected shape');
+            }
+            return value;
+          }
+
+          function assertNoAdminFields(value, path = 'snapshot') {
+            const forbiddenKey = /(?:admin|password|token|secret|credential|authorization|session|access.?key|private.?key|client.?secret|api.?key)/i;
+            if (Array.isArray(value)) {
+              value.forEach((item, index) => assertNoAdminFields(item, path + '[' + index + ']'));
+              return;
+            }
+            if (!value || typeof value !== 'object') return;
+            for (const [key, child] of Object.entries(value)) {
+              if (forbiddenKey.test(key)) {
+                throw new Error('Forbidden administrative/security field found at ' + path + '.' + key);
+              }
+              assertNoAdminFields(child, path + '.' + key);
+            }
+          }
+
+          function assertUniqueItemIds(items, label) {
+            const ids = items.map((item, index) => requireString(item.id, label + ' id #' + index));
+            if (new Set(ids).size !== ids.length) throw new Error('Duplicate ' + label + ' IDs detected');
+          }
+
+          function cleanContents(albumId, raw) {
+            const images = raw.images.map((item, index) => ({
+              id: requireString(item.id, 'image id #' + index),
+              name: String(item.name || ''),
+              url: safeHttps(item.url, 'image URL #' + index)
+            }));
+            if (images.some(item => !item.url)) throw new Error('An image has no usable HTTPS URL in album ' + albumId);
+
+            const media = raw.media.map((item, index) => {
+              const type = String(item.type || '');
+              if (type === 'image') {
+                return {
+                  type,
+                  id: requireString(item.id, 'media image id #' + index),
+                  name: String(item.name || ''),
+                  url: safeHttps(item.url, 'media image URL #' + index)
+                };
+              }
+              if (type === 'video') {
+                return {
+                  type,
+                  id: requireString(item.id || item.driveFileId, 'video id #' + index),
+                  driveFileId: requireString(item.driveFileId || item.id, 'video Drive id #' + index),
+                  name: String(item.name || '')
+                };
+              }
+              throw new Error('Unknown media type in album ' + albumId + ': ' + type);
+            });
+
+            const documents = raw.documents.map((item, index) => ({
+              id: requireString(item.id, 'document id #' + index),
+              type: String(item.type || 'pdf'),
+              name: String(item.name || ''),
+              instruction: String(item.instruction || ''),
+              downloadUrl: safeHttps(item.downloadUrl, 'PDF download URL #' + index),
+              size: Math.max(0, Number(item.size) || 0)
+            }));
+
+            assertUniqueItemIds(images, 'image in album ' + albumId);
+            assertUniqueItemIds(media, 'media item in album ' + albumId);
+            assertUniqueItemIds(documents, 'document in album ' + albumId);
+            const actualVideos = media.filter(item => item.type === 'video').length;
+            if (raw.imageCount != null && Number(raw.imageCount) !== images.length) {
+              throw new Error('Image count mismatch in album ' + albumId);
+            }
+            if (raw.videoCount != null && Number(raw.videoCount) !== actualVideos) {
+              throw new Error('Video count mismatch in album ' + albumId);
+            }
+            if (raw.pdfCount != null && Number(raw.pdfCount) !== documents.length) {
+              throw new Error('PDF count mismatch in album ' + albumId);
+            }
+
+            const cleaned = {
+              albumId,
+              images,
+              media,
+              documents,
+              imageCount: Number(raw.imageCount) || images.length,
+              videoCount: Number(raw.videoCount) || media.filter(x => x.type === 'video').length,
+              pdfCount: Number(raw.pdfCount) || documents.length
+            };
+            assertNoAdminFields(cleaned, 'albumContents.' + albumId);
+            return cleaned;
+          }
+
+          async function mapLimit(items, limit, worker) {
+            const output = new Array(items.length);
+            let cursor = 0;
+            async function run() {
+              while (true) {
+                const index = cursor++;
+                if (index >= items.length) return;
+                output[index] = await worker(items[index], index);
+              }
+            }
+            await Promise.all(Array.from({ length: Math.min(limit, items.length) }, run));
+            return output;
+          }
+
+          (async () => {
+            const [albumResult, categoryResult] = await Promise.all([
+              jsonp('photoAlbums'),
+              jsonp('photoAlbumCategories')
+            ]);
+            if (!Array.isArray(albumResult.payload.albums) || !Array.isArray(categoryResult.payload.categories)) {
+              throw new Error('Album or category list is missing');
+            }
+
+            const albums = albumResult.payload.albums.map(cleanAlbum);
+            const categories = categoryResult.payload.categories.map(cleanCategory);
+            if (!albums.length) throw new Error('Refusing to build an empty gallery snapshot');
+            const unique = values => new Set(values).size === values.length;
+            if (!unique(albums.map(x => x.id))) throw new Error('Duplicate album IDs detected');
+            if (!unique(categories.map(x => x.id))) throw new Error('Duplicate category IDs detected');
+
+            const categoryIds = new Set(categories.map(x => x.id));
+            for (const album of albums) {
+              if (album.categoryId !== 'legacy' && !categoryIds.has(album.categoryId)) {
+                throw new Error('Album references an unknown category: ' + album.id);
+              }
+            }
+            assertNoAdminFields(categories, 'categories');
+            assertNoAdminFields(albums, 'albums');
+
+            const contentsResults = await mapLimit(albums, 2, async album => {
+              const response = await jsonp('photoAlbumContents', { albumId: album.id });
+              const raw = unwrapContents(response.payload);
+              const contents = cleanContents(album.id, raw);
+              return { album, contents, durationMs: response.durationMs, responseBytes: response.responseBytes };
+            });
+
+            if (contentsResults.length !== albums.length ||
+                new Set(contentsResults.map(entry => entry.contents.albumId)).size !== albums.length) {
+              throw new Error('Album contents are incomplete or duplicated');
+            }
+
+            const imageUrls = [
+              ...albums.map(album => album.coverUrl),
+              ...contentsResults.flatMap(entry => entry.contents.images.map(image => image.url))
+            ].filter(Boolean);
+            const pdfUrls = contentsResults.flatMap(entry => entry.contents.documents.map(document => document.downloadUrl)).filter(Boolean);
+            const videoIds = contentsResults.flatMap(entry =>
+              entry.contents.media.filter(item => item.type === 'video').map(item => item.driveFileId)
+            );
+            const urlsToCheck = [...new Set([...imageUrls, ...pdfUrls])];
+            const linkChecks = await mapLimit(urlsToCheck, 6, async url => {
+              const response = await fetch(url, {
+                headers: { Range: 'bytes=0-0' },
+                redirect: 'follow',
+                signal: AbortSignal.timeout(15000)
+              });
+              const contentType = String(response.headers.get('content-type') || '').toLowerCase();
+              const status = response.status;
+              await response.body?.cancel();
+              if (!response.ok) throw new Error('Public media URL failed (' + status + '): ' + url);
+              const isPdf = pdfUrls.includes(url);
+              if (isPdf ? !(contentType.includes('pdf') || contentType.includes('octet-stream'))
+                        : !contentType.startsWith('image/')) {
+                throw new Error('Unexpected public media content type (' + contentType + '): ' + url);
+              }
+              return { status, contentType };
+            });
+
+            // Check that each video has a publicly reachable Drive preview page.
+            // This confirms link access, not successful playback in every browser.
+            const videoPreviewChecks = await mapLimit([...new Set(videoIds)], 4, async id => {
+              const url = 'https://drive.google.com/file/d/' + encodeURIComponent(id) + '/preview';
+              const response = await fetch(url, {
+                redirect: 'follow',
+                signal: AbortSignal.timeout(15000)
+              });
+              const finalUrl = new URL(response.url);
+              if (!response.ok || finalUrl.protocol !== 'https:') {
+                throw new Error('Public video preview page is unavailable: ' + id + ' (HTTP ' + response.status + ')');
+              }
+              await response.body?.cancel();
+              return { id, status: response.status, finalHost: finalUrl.hostname };
+            });
+
+            const root = 'gallery-snapshot';
+            fs.rmSync(root, { recursive: true, force: true });
+            fs.mkdirSync(path.join(root, 'albums'), { recursive: true });
+
+            const index = {
+              schemaVersion: 1,
+              generatedAt: new Date().toISOString(),
+              source: 'existing public Google Apps Script read endpoints',
+              categoryCount: categories.length,
+              albumCount: albums.length,
+              categories,
+              albums: albums.map(album => ({
+                ...album,
+                contentsPath: 'albums/' + encodeURIComponent(album.id) + '.json'
+              }))
+            };
+
+            fs.writeFileSync(path.join(root, 'index.json'), JSON.stringify(index, null, 2) + '\n');
+            for (const entry of contentsResults) {
+              const filename = encodeURIComponent(entry.album.id) + '.json';
+              fs.writeFileSync(path.join(root, 'albums', filename), JSON.stringify(entry.contents, null, 2) + '\n');
+            }
+
+            const report = {
+              generatedAt: index.generatedAt,
+              testBranch: 'test/gallery-static-snapshot-prototype-20261223',
+              categories: { count: categories.length, durationMs: categoryResult.durationMs, responseBytes: categoryResult.responseBytes },
+              albums: { count: albums.length, durationMs: albumResult.durationMs, responseBytes: albumResult.responseBytes },
+              contents: contentsResults.map(x => ({
+                albumTitle: x.album.title,
+                albumId: x.album.id,
+                durationMs: x.durationMs,
+                responseBytes: x.responseBytes,
+                imageCount: x.contents.images.length,
+                videoCount: x.contents.videoCount,
+                pdfCount: x.contents.documents.length
+              })),
+              totalImages: contentsResults.reduce((n, x) => n + x.contents.images.length, 0),
+              totalVideos: contentsResults.reduce((n, x) => n + x.contents.videoCount, 0),
+              totalPdfs: contentsResults.reduce((n, x) => n + x.contents.documents.length, 0),
+              publicImageUrlsChecked: imageUrls.length,
+              publicPdfUrlsChecked: pdfUrls.length,
+              publicMediaUrlsReachable: linkChecks.length === urlsToCheck.length,
+              publicVideoPreviewPagesChecked: videoPreviewChecks.length,
+              publicVideoPreviewPagesReachable: videoPreviewChecks.length === new Set(videoIds).size,
+              validation: {
+                duplicateAlbumIds: new Set(albums.map(x => x.id)).size === albums.length,
+                duplicateCategoryIds: new Set(categories.map(x => x.id)).size === categories.length,
+                categoryReferencesValid: albums.every(album => album.categoryId === 'legacy' || categoryIds.has(album.categoryId)),
+                allAlbumContentsFetched: contentsResults.length === albums.length,
+                itemIdsUniqueWithinCollections: true,
+                declaredCountsMatchContents: true,
+                httpsUrlFormatValid: true,
+                publicMediaReachabilityChecked: linkChecks.length === urlsToCheck.length,
+                publicVideoPreviewPagesReachable: videoPreviewChecks.length === new Set(videoIds).size,
+                noAdminFieldsIncluded: true
+              },
+              note: 'Validated prototype snapshot. Files are committed only to the isolated test branch; nothing is published to the live site.'
+            };
+            fs.writeFileSync(path.join(root, 'report.json'), JSON.stringify(report, null, 2) + '\n');
+            console.log(JSON.stringify(report, null, 2));
+          })().catch(error => {
+            console.error(error && error.stack ? error.stack : error);
+            process.exit(1);
+          });
+          NODE
+
+      - name: Upload prototype snapshot artifact (not published)
+        uses: actions/upload-artifact@v4
+        with:
+          name: gallery-static-snapshot-prototype
+          path: gallery-snapshot/
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Commit validated snapshot to the prototype branch only
+        if: success()
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add gallery-snapshot/
+          if git diff --cached --quiet; then
+            echo "Snapshot is unchanged; no commit needed."
+            exit 0
+          fi
+          git commit -m "Build validated gallery snapshot (prototype)"
+          git push origin "HEAD:test/gallery-static-snapshot-prototype-20261223"
