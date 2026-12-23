@@ -1,0 +1,14 @@
+{
+  "generatedAt": "2026-12-23T15:46:20.309Z",
+  "testBranch": "test/exam-schedules-static-20261223",
+  "firstGradeImages": 1,
+  "secondGradeImages": 1,
+  "publicImageUrlsChecked": 2,
+  "publicImageUrlsReachable": true,
+  "validation": {
+    "schemaValid": true,
+    "noAdminFieldsIncluded": true,
+    "noEmptySnapshot": true
+  },
+  "note": "Isolated prototype snapshot only; no production page or Apps Script code is changed."
+}
