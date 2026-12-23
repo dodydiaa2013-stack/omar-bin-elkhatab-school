@@ -514,6 +514,16 @@
         }
     </style>
 
+
+    <style id="embedded-service-loading-preview">
+        .embedded-service-frame { position: relative; background: #f8fafc; }
+        .embedded-service-loading { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .75rem; min-height: 220px; color: #334155; background: linear-gradient(145deg, #f8fafc 0%, #eef2f7 100%); transition: opacity .18s ease, visibility .18s ease; pointer-events: none; }
+        .embedded-service-loading .loading-spinner { width: 30px; height: 30px; border: 3px solid #cbd5e1; border-top-color: #b89142; border-radius: 50%; animation: embedded-service-spin .8s linear infinite; }
+        .embedded-service-frame.is-loaded .embedded-service-loading { opacity: 0; visibility: hidden; }
+        .embedded-service-frame iframe { display: block; position: relative; z-index: 1; background: transparent; }
+        @keyframes embedded-service-spin { to { transform: rotate(360deg); } }
+        @media (prefers-reduced-motion: reduce) { .embedded-service-loading .loading-spinner { animation-duration: 2s; } }
+    </style>
 </head>
 <body class="bg-slate-50 text-slate-800 flex flex-col min-h-screen">
 
@@ -1801,10 +1811,15 @@
 
                 <div class="space-y-3">
                     <h3 class="text-lg font-bold text-navy"><span data-page-edit-id="student-query-one-title">منصة البرمجة</span></h3>
-                    <div class="rounded-xl overflow-hidden border border-blue-200">
+                    <div class="embedded-service-frame rounded-xl overflow-hidden border border-blue-200" data-service-frame="منصة البرمجة">
+                        <div class="embedded-service-loading" aria-live="polite">
+                            <span class="loading-spinner" aria-hidden="true"></span>
+                            <span>جاري تحميل الخدمة...</span>
+                        </div>
                         <iframe
                             src="https://script.google.com/macros/s/AKfycbzTtzdeAjeqcuH7zD7ja-Yy3CRAc5N0xc8kHFZcrQpVKx_l4tA8MDGaYBxHg3ofn53VaQ/exec"
                             title="منصة البرمجة"
+                            onload="handleEmbeddedServiceFrameLoad(this)"
                             class="w-full"
                             style="height: 720px; border: 0;"
                             loading="lazy"
@@ -1819,10 +1834,15 @@
 
                 <div class="space-y-3">
                     <h3 class="text-lg font-bold text-navy"><span data-page-edit-id="student-query-two-title">كود الطالب</span></h3>
-                    <div class="rounded-xl overflow-hidden border border-blue-200">
+                    <div class="embedded-service-frame rounded-xl overflow-hidden border border-blue-200" data-service-frame="كود الطالب">
+                        <div class="embedded-service-loading" aria-live="polite">
+                            <span class="loading-spinner" aria-hidden="true"></span>
+                            <span>جاري تحميل الخدمة...</span>
+                        </div>
                         <iframe
                             src="https://script.google.com/macros/s/AKfycbywS4rvQHAB9U0hv8Qy09dsXzLyRraXUjY-xn-FpCDkPz06QUddYUClogndZ7bCRlxgBw/exec"
                             title="كود الطالب"
+                            onload="handleEmbeddedServiceFrameLoad(this)"
                             class="w-full"
                             style="height: 720px; border: 0;"
                             loading="lazy"
@@ -2750,11 +2770,28 @@ window.addEventListener('DOMContentLoaded', () => {
 
         // جهّز إطارات الخدمات الخارجية عند ظهور نية واضحة لفتح القسم،
         // بدل ترك المتصفح يؤجل iframe بسبب loading=lazy بعد ضغط التبويب.
+        // قياس مستقل لتجهيز كل إطار خارجي، مع إخفاء طبقة الانتظار عند onload.
+        window.__embeddedServiceLoadMetrics = window.__embeddedServiceLoadMetrics || [];
+        function handleEmbeddedServiceFrameLoad(frame) {
+            const wrapper = frame.closest('[data-service-frame]');
+            if (wrapper) wrapper.classList.add('is-loaded');
+            const preparedAt = Number(frame.dataset.preparedAt || 0);
+            const metric = {
+                service: frame.title || wrapper?.dataset.serviceFrame || 'خدمة خارجية',
+                event: 'iframe-load',
+                elapsedFromPrepareMs: preparedAt ? Math.round(performance.now() - preparedAt) : null,
+                timestamp: Math.round(performance.now())
+            };
+            window.__embeddedServiceLoadMetrics.push(metric);
+            console.info('[Embedded service]', metric);
+        }
+
         function prepareEmbeddedServiceFrame(tabId) {
             if (!['results', 'leaders', 'student-queries'].includes(tabId)) return;
             const section = document.getElementById('content-' + tabId);
             if (!section) return;
             section.querySelectorAll('iframe').forEach(frame => {
+                if (!frame.dataset.preparedAt) frame.dataset.preparedAt = String(performance.now());
                 frame.loading = 'eager';
                 frame.dataset.sectionLoadPrepared = 'true';
             });
@@ -2779,6 +2816,7 @@ window.addEventListener('DOMContentLoaded', () => {
                 if (!tabButton) return;
                 const prepare = () => prepareEmbeddedServiceFrame(tabId);
                 tabButton.addEventListener('pointerenter', prepare, { once: true });
+                tabButton.addEventListener('touchstart', prepare, { once: true, passive: true });
                 tabButton.addEventListener('focus', prepare, { once: true });
             });
             const requested = hasDirectAlbum ? 'alerts' : decodeRequestedTab();
