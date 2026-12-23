@@ -12960,6 +12960,8 @@ async function fetchExamSchedulesStatic_(){
 }
 let driveReady=false,loadPromise=null;
 let items=readLocalCache();
+// السماح بتأكيد الحذف الفارغ للصف الذي حذفه المسؤول فقط؛ لا نمسح صورة بسبب استجابة فارغة عارضة.
+const allowEmptyDriveRefresh=new Set();
 const hasLocalScheduleCache=items.first.length>0||items.second.length>0;
 
 function admin(){return typeof window.hasDualAdminAuthorization==='function'&&window.hasDualAdminAuthorization();}
@@ -12976,8 +12978,14 @@ function ensureAdminPanel(g){
  panel.append(label,input,status);box.insertAdjacentElement('afterend',panel);return panel;
 }
 function refreshAuthorization(){
- grades.forEach(g=>{const p=ensureAdminPanel(g);if(p)p.classList.toggle('hidden',!(driveReady&&admin()));});
- if(driveReady&&admin())grades.forEach(g=>render(g,items[g.key]));
+ const canManage=driveReady&&admin();
+ grades.forEach(g=>{
+  const p=ensureAdminPanel(g);if(!p)return;
+  const wasHidden=p.classList.contains('hidden');
+  p.classList.toggle('hidden',!canManage);
+  // أعد بناء البطاقة مرة واحدة فقط عند إظهار أدوات الإدارة لأول مرة بعد تسجيل الدخول.
+  if(canManage&&wasHidden)render(g,items[g.key]);
+ });
 }
 window.refreshExamScheduleAuthorizationUI_=refreshAuthorization;
 
@@ -13049,10 +13057,23 @@ async function load(force){
    const live=await driveFetch();
    driveReady=true;
    const fresh={first:Array.isArray(live.first)?live.first:[],second:Array.isArray(live.second)?live.second:[]};
+   // استجابة فارغة غير متوقعة لا تمسح صورة ثابتة/مخزنة؛ الحذف المقصود فقط هو الاستثناء.
+   grades.forEach(g=>{
+    if(!fresh[g.key].length&&items[g.key].length&&!allowEmptyDriveRefresh.has(g.key)){
+     fresh[g.key]=items[g.key];
+     examPerf_('exam-drive-empty-preserved',{grade:g.key});
+    }
+   });
+   const sameItems=(a,b)=>a.length===b.length&&a.every((item,index)=>
+    String(item.id||'')===String(b[index].id||'')&&
+    String(item.url||'')===String(b[index].url||'')&&
+    String(item.name||'')===String(b[index].name||''));
+   const changed={first:!sameItems(items.first,fresh.first),second:!sameItems(items.second,fresh.second)};
    items=fresh;
    saveLocalCache(items);
-   grades.forEach(g=>render(g,items[g.key]));
-   examPerf_('exam-drive-refresh-complete',{first:items.first.length,second:items.second.length,hadStaticSnapshot:staticReady});
+   grades.forEach(g=>{if(changed[g.key])render(g,items[g.key]);});
+   allowEmptyDriveRefresh.clear();
+   examPerf_('exam-drive-refresh-complete',{first:items.first.length,second:items.second.length,changed,hadStaticSnapshot:staticReady});
   }catch(error){
    driveReady=false;
    console.info('[ExamSchedules] Background Drive refresh failed; keeping the last valid display:',error.message);
@@ -13142,7 +13163,7 @@ async function replace(grade,imageId){
 }
 async function remove(grade,imageId){
  if(!admin()||!driveReady)return;if(!confirm('سيتم نقل جميع صور جدول هذا الصف إلى سلة مهملات Google Drive، ولن يتأثر جدول الصف الآخر. هل تريد المتابعة؟'))return;
- try{await post('deleteExamScheduleImage',{grade,imageId});await load(true);}catch(e){alert(e.message||'تعذر حذف الصورة.');}
+ try{await post('deleteExamScheduleImage',{grade,imageId});allowEmptyDriveRefresh.add(grade);await load(true);}catch(e){allowEmptyDriveRefresh.delete(grade);alert(e.message||'تعذر حذف الصورة.');}
 }
 // اعرض النسخة المحلية من الصور فور تنفيذ الوحدة، قبل بدء أي طلب شبكي.
 if(hasLocalScheduleCache)grades.forEach(g=>render(g,items[g.key]));
