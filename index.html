@@ -4248,9 +4248,15 @@ window.addEventListener('DOMContentLoaded', () => {
             document.head.appendChild(script);
         }
 
-        // ابدأ جلب الخدمات بهدوء بعد تحميل الصفحة حتى تكون جاهزة قبل فتح تبويبها.
-        // تُعرض النسخة المحلية فورًا في الزيارات التالية، ويظل التحديث الحي في الخلفية.
-        setTimeout(() => loadImportantServices(false), 900);
+        // لا تزاحم تحميل إطارات استعلامات الطلاب عند فتح الرابط مباشرة على هذا القسم.
+        // يتم تحميل الخدمات عند فتح تبويبها، أو عند طلبها من البحث/الشات بوت.
+        const isStudentQueriesEntry = (() => {
+            try { return decodeURIComponent((window.location.hash || '').replace(/^#/, '')) === 'student-queries'; }
+            catch (_) { return false; }
+        })();
+        if (!isStudentQueriesEntry) {
+            setTimeout(() => loadImportantServices(false), 900);
+        }
 
         // واجهة قراءة عامة للشات بوت: تجلب الخدمات المنشورة فقط، دون إتاحة أي عملية إدارية.
         window.refreshImportantServicesForChatbot = async function() {
