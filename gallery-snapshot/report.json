@@ -1,0 +1,109 @@
+{
+  "generatedAt": "2026-12-23T15:14:07.632Z",
+  "testBranch": "test/gallery-static-snapshot-prototype-20261223",
+  "categories": {
+    "count": 8,
+    "durationMs": 1385,
+    "responseBytes": 1834
+  },
+  "albums": {
+    "count": 8,
+    "durationMs": 1708,
+    "responseBytes": 19752
+  },
+  "contents": [
+    {
+      "albumTitle": "ورشة عمل فنية",
+      "albumId": "1gq4e80rITAL8-OKW5VOa5tITgKrf-3e2",
+      "durationMs": 1523,
+      "responseBytes": 675,
+      "imageCount": 1,
+      "videoCount": 1,
+      "pdfCount": 0
+    },
+    {
+      "albumTitle": "ورشة عمل لإعلاء القيم الأخلاقية",
+      "albumId": "1K-bGgrZictJhm6PxJip3dGtYSTwe4Ax8",
+      "durationMs": 2282,
+      "responseBytes": 803,
+      "imageCount": 1,
+      "videoCount": 2,
+      "pdfCount": 0
+    },
+    {
+      "albumTitle": "جزء من أعمال المشاريع البحثية",
+      "albumId": "1QjQXzSdEiNpVCyKSKYlsd17iWxybqOS8",
+      "durationMs": 1880,
+      "responseBytes": 2143,
+      "imageCount": 6,
+      "videoCount": 0,
+      "pdfCount": 0
+    },
+    {
+      "albumTitle": "شكل المدرسة",
+      "albumId": "1Sb2AxDzwkY2e5xUgtQbcUsZUwRhdIXBw",
+      "durationMs": 2473,
+      "responseBytes": 677,
+      "imageCount": 1,
+      "videoCount": 1,
+      "pdfCount": 0
+    },
+    {
+      "albumTitle": "إرشادات وتحذيرات هامة للمحافظة على جهاز التابلت التعليمي",
+      "albumId": "1jBXrzQuyryeRX6sxMspSDanSGsGtlgmn",
+      "durationMs": 1671,
+      "responseBytes": 895,
+      "imageCount": 2,
+      "videoCount": 0,
+      "pdfCount": 0
+    },
+    {
+      "albumTitle": "ندوة عن الذكاء الاصطناعي",
+      "albumId": "1-9WMq0oOWQb1YOaGmpvJOMVOWn23U90v",
+      "durationMs": 1721,
+      "responseBytes": 3228,
+      "imageCount": 9,
+      "videoCount": 1,
+      "pdfCount": 0
+    },
+    {
+      "albumTitle": "ندوة عن انجازات الدولة",
+      "albumId": "1mEYKx-KXBKL2YXkrsq9wmkpNIiqGDxbA",
+      "durationMs": 1813,
+      "responseBytes": 3821,
+      "imageCount": 10,
+      "videoCount": 1,
+      "pdfCount": 0
+    },
+    {
+      "albumTitle": "مسارات البكالوريا المصرية والمواد المقررة لكل مرحلة",
+      "albumId": "1zIV_jESLugy6JUhS1WpFVFm84hSnJHK7",
+      "durationMs": 2267,
+      "responseBytes": 2021,
+      "imageCount": 4,
+      "videoCount": 0,
+      "pdfCount": 1
+    }
+  ],
+  "totalImages": 34,
+  "totalVideos": 6,
+  "totalPdfs": 1,
+  "publicImageUrlsChecked": 42,
+  "publicPdfUrlsChecked": 1,
+  "publicMediaUrlsReachable": true,
+  "publicVideoPreviewPagesChecked": 6,
+  "publicVideoPreviewPagesReachable": true,
+  "validation": {
+    "duplicateAlbumIds": true,
+    "duplicateCategoryIds": true,
+    "categoryReferencesValid": true,
+    "allAlbumContentsFetched": true,
+    "itemIdsUniqueWithinCollections": true,
+    "declaredCountsMatchContents": true,
+    "httpsUrlFormatValid": true,
+    "publicMediaReachabilityChecked": true,
+    "publicVideoPreviewPagesReachable": true,
+    "noAdminFieldsIncluded": true
+  },
+  "note": "Validated prototype snapshot. Files are committed only to the isolated test branch; nothing is published to the live site."
+}
