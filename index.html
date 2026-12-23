@@ -2774,18 +2774,37 @@ window.addEventListener('DOMContentLoaded', () => {
         // بدل ترك المتصفح يؤجل iframe بسبب loading=lazy بعد ضغط التبويب.
         // قياس مستقل لتجهيز كل إطار خارجي، مع إخفاء طبقة الانتظار عند onload.
         window.__embeddedServiceLoadMetrics = window.__embeddedServiceLoadMetrics || [];
+        window.__studentQueryTimingMetrics = window.__studentQueryTimingMetrics || [];
+        window.__studentQueryTimingState = window.__studentQueryTimingState || { activeOpenAt: null, sequence: 0 };
+        function recordStudentQueryTiming(service, event, extra = {}) {
+            const metric = {
+                service: service || 'القسم',
+                event,
+                timestamp: Math.round(performance.now()),
+                ...extra
+            };
+            window.__studentQueryTimingMetrics.push(metric);
+            console.info('[Student query timing]', metric);
+            return metric;
+        }
+
         function handleEmbeddedServiceFrameLoad(frame) {
             const wrapper = frame.closest('[data-service-frame]');
             if (wrapper) wrapper.classList.add('is-loaded');
-            const preparedAt = Number(frame.dataset.preparedAt || 0);
+            const now = performance.now();
+            const preparedAt = Number(frame.dataset.lastPreparedAt || frame.dataset.preparedAt || 0);
+            frame.dataset.firstLoadAt = frame.dataset.firstLoadAt || String(now);
+            const service = frame.title || wrapper?.dataset.serviceFrame || 'خدمة خارجية';
             const metric = {
-                service: frame.title || wrapper?.dataset.serviceFrame || 'خدمة خارجية',
+                service,
                 event: 'iframe-load',
-                elapsedFromPrepareMs: preparedAt ? Math.round(performance.now() - preparedAt) : null,
-                timestamp: Math.round(performance.now())
+                elapsedFromPrepareMs: preparedAt ? Math.round(now - preparedAt) : null,
+                elapsedFromSectionOpenMs: window.__studentQueryTimingState.activeOpenAt
+                    ? Math.round(now - window.__studentQueryTimingState.activeOpenAt) : null,
+                timestamp: Math.round(now)
             };
             window.__embeddedServiceLoadMetrics.push(metric);
-            console.info('[Embedded service]', metric);
+            recordStudentQueryTiming(service, 'iframe-load', metric);
         }
 
         function prepareEmbeddedServiceFrame(tabId) {
@@ -2793,9 +2812,17 @@ window.addEventListener('DOMContentLoaded', () => {
             const section = document.getElementById('content-' + tabId);
             if (!section) return;
             section.querySelectorAll('iframe').forEach(frame => {
-                if (!frame.dataset.preparedAt) frame.dataset.preparedAt = String(performance.now());
+                const now = performance.now();
+                if (!frame.dataset.preparedAt) frame.dataset.preparedAt = String(now);
+                frame.dataset.lastPreparedAt = String(now);
                 frame.loading = 'eager';
                 frame.dataset.sectionLoadPrepared = 'true';
+                const service = frame.title || frame.closest('[data-service-frame]')?.dataset.serviceFrame || 'خدمة خارجية';
+                recordStudentQueryTiming(service, 'prepare', {
+                    elapsedFromSectionOpenMs: window.__studentQueryTimingState.activeOpenAt
+                        ? Math.round(now - window.__studentQueryTimingState.activeOpenAt) : null,
+                    alreadyLoaded: frame.dataset.firstLoadAt ? true : false
+                });
             });
         }
 
@@ -2835,6 +2862,16 @@ window.addEventListener('DOMContentLoaded', () => {
                 const discoveredSection = document.getElementById('content-' + tabId);
                 if (discoveredSection?.classList.contains('tab-content')) VALID_TAB_IDS.push(tabId);
                 else return;
+            }
+            // سجل لحظة فتح القسم قبل تجهيز الإطارات لقياس التأخير من ضغطة المستخدم نفسها.
+            if (tabId === 'student-queries') {
+                const now = performance.now();
+                window.__studentQueryTimingState.activeOpenAt = now;
+                window.__studentQueryTimingState.sequence += 1;
+                recordStudentQueryTiming('القسم', 'section-open', {
+                    sequence: window.__studentQueryTimingState.sequence,
+                    timestamp: Math.round(now)
+                });
             }
             // ابدأ تحميل إطارات الخدمات فور اختيار القسم، ولا تنتظر جدولة lazy-load.
             prepareEmbeddedServiceFrame(tabId);
