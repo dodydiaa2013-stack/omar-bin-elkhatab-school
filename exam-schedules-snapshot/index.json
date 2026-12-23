@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-23T15:46:20.309Z",
+  "source": "existing Google Apps Script examSchedules read endpoint",
+  "items": {
+    "first": [
+      {
+        "id": "1M-QGTBCvuAuB37VTtc_8QosspCF5Ksiv",
+        "name": "171653.jpg",
+        "url": "https://drive.google.com/thumbnail?id=1M-QGTBCvuAuB37VTtc_8QosspCF5Ksiv&sz=w1200"
+      }
+    ],
+    "second": [
+      {
+        "id": "1KSdzMhiYRZDjXho-QuIMxaXi08YP5Zex",
+        "name": "170581.jpg",
+        "url": "https://drive.google.com/thumbnail?id=1KSdzMhiYRZDjXho-QuIMxaXi08YP5Zex&sz=w1200"
+      }
+    ]
+  }
+}
