@@ -2776,6 +2776,42 @@ window.addEventListener('DOMContentLoaded', () => {
         window.__embeddedServiceLoadMetrics = window.__embeddedServiceLoadMetrics || [];
         window.__studentQueryTimingMetrics = window.__studentQueryTimingMetrics || [];
         window.__studentQueryTimingState = window.__studentQueryTimingState || { activeOpenAt: null, sequence: 0 };
+
+        // تشخيص مستقل لفتح القسم مباشرة بعد Refresh؛ لا يغيّر سلوك التحميل.
+        function recordStudentQueryNavigationDiagnostics() {
+            const nav = performance.getEntriesByType('navigation')[0];
+            const resources = performance.getEntriesByType('resource')
+                .filter(entry => /script\\.google\\.com|googleusercontent\\.com/i.test(entry.name))
+                .map(entry => ({
+                    host: (() => { try { return new URL(entry.name).host; } catch (_) { return 'unknown'; } })(),
+                    startMs: Math.round(entry.startTime),
+                    durationMs: Math.round(entry.duration),
+                    transferSize: entry.transferSize || null,
+                    responseStatus: entry.responseStatus || null
+                }));
+            const snapshot = {
+                event: 'navigation-diagnostics',
+                hash: location.hash,
+                readyState: document.readyState,
+                navigation: nav ? {
+                    responseStartMs: Math.round(nav.responseStart),
+                    domContentLoadedMs: Math.round(nav.domContentLoadedEventEnd),
+                    loadMs: Math.round(nav.loadEventEnd),
+                    domInteractiveMs: Math.round(nav.domInteractive)
+                } : null,
+                googleResources: resources
+            };
+            window.__studentQueryNavigationDiagnostics = snapshot;
+            console.info('[Student query navigation diagnostics]', snapshot);
+        }
+        if (document.readyState === 'complete') {
+            setTimeout(recordStudentQueryNavigationDiagnostics, 0);
+        } else {
+            window.addEventListener('load', () => {
+                recordStudentQueryNavigationDiagnostics();
+                setTimeout(recordStudentQueryNavigationDiagnostics, 3000);
+            }, { once: true });
+        }
         function recordStudentQueryTiming(service, event, extra = {}) {
             const metric = {
                 service: service || 'القسم',
@@ -2851,6 +2887,14 @@ window.addEventListener('DOMContentLoaded', () => {
             const requested = hasDirectAlbum ? 'alerts' : decodeRequestedTab();
             const initialTab = VALID_TAB_IDS.includes(requested) ? requested : 'home';
             switchTab(initialTab, { updateHistory: false, focus: false, scroll: false, loadPhotoAlbums: !hasDirectAlbum });
+            if (initialTab === 'student-queries') {
+                requestAnimationFrame(() => {
+                    requestAnimationFrame(() => recordStudentQueryTiming('القسم', 'section-first-paint', {
+                        sectionVisible: !document.getElementById('content-student-queries')?.classList.contains('hidden'),
+                        iframeCount: document.querySelectorAll('#content-student-queries iframe').length
+                    }));
+                });
+            }
             if (initialTab === 'home') scheduleStudentQueryIdlePreload();
             window.addEventListener('popstate', () => {
                 const tabId = decodeRequestedTab();
