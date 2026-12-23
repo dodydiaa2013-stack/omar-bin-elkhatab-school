@@ -1,0 +1,133 @@
+name: Exam schedules static snapshot (isolated)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: exam-schedules-static-snapshot
+  cancel-in-progress: true
+
+jobs:
+  build-snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout exam schedules prototype only
+        uses: actions/checkout@v4
+        with:
+          ref: test/exam-schedules-static-20261223
+
+      - name: Build and validate public exam schedules snapshot
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const html = fs.readFileSync('index.html', 'utf8');
+          const match = html.match(/const GOOGLE_SCRIPT_URL\\s*=\\s*"([^"]+)"/);
+          if (!match) throw new Error('Could not locate the existing Apps Script endpoint in index.html');
+          const base = match[1];
+
+          async function readSchedules() {
+            const callback = 'examSnapshot_' + Date.now();
+            const url = new URL(base);
+            url.searchParams.set('action', 'examSchedules');
+            url.searchParams.set('callback', callback);
+            url.searchParams.set('_', String(Date.now()));
+            const response = await fetch(url, { redirect: 'follow', signal: AbortSignal.timeout(30000) });
+            const body = await response.text();
+            if (!response.ok) throw new Error('Apps Script HTTP ' + response.status);
+            const prefix = callback + '(';
+            const start = body.indexOf(prefix);
+            const end = body.lastIndexOf(');');
+            if (start < 0 || end <= start) throw new Error('Unexpected Apps Script JSONP response: ' + body.slice(0, 300));
+            const payload = JSON.parse(body.slice(start + prefix.length, end));
+            if (!payload || payload.success !== true || !payload.schedules) {
+              throw new Error('Apps Script did not return successful exam schedules: ' + JSON.stringify(payload).slice(0, 500));
+            }
+            return payload.schedules;
+          }
+
+          function clean(items, grade) {
+            if (!Array.isArray(items)) throw new Error('Missing schedule array for ' + grade);
+            const result = items.filter(item => item && /^https:\\/\\//i.test(String(item.url || '')))
+              .slice(0, 1)
+              .map(item => ({
+                id: String(item.id || ''),
+                name: String(item.name || ('جدول ' + grade)),
+                url: new URL(String(item.url)).href
+              }));
+            for (const item of result) {
+              if (new URL(item.url).protocol !== 'https:') throw new Error('Non-HTTPS schedule URL');
+            }
+            return result;
+          }
+
+          (async () => {
+            const schedules = await readSchedules();
+            const items = {
+              first: clean(schedules.first, 'الصف الأول الثانوي'),
+              second: clean(schedules.second, 'الصف الثاني الثانوي')
+            };
+            if (!items.first.length && !items.second.length) {
+              throw new Error('No public exam schedule images were returned; refusing to publish an empty snapshot.');
+            }
+            const urls = [...items.first, ...items.second].map(x => x.url);
+            for (const url of urls) {
+              const response = await fetch(url, { method: 'GET', headers: { Range: 'bytes=0-0' }, redirect: 'follow', signal: AbortSignal.timeout(20000) });
+              const type = String(response.headers.get('content-type') || '').toLowerCase();
+              await response.body?.cancel();
+              if (!response.ok || !type.startsWith('image/')) {
+                throw new Error('Schedule image is not publicly reachable as an image: HTTP ' + response.status + ' ' + type);
+              }
+            }
+
+            const snapshot = {
+              schemaVersion: 1,
+              generatedAt: new Date().toISOString(),
+              source: 'existing Google Apps Script examSchedules read endpoint',
+              items
+            };
+            fs.mkdirSync('exam-schedules-snapshot', { recursive: true });
+            fs.writeFileSync('exam-schedules-snapshot/index.json', JSON.stringify(snapshot, null, 2) + '\\n');
+            const report = {
+              generatedAt: snapshot.generatedAt,
+              testBranch: 'test/exam-schedules-static-20261223',
+              firstGradeImages: items.first.length,
+              secondGradeImages: items.second.length,
+              publicImageUrlsChecked: urls.length,
+              publicImageUrlsReachable: true,
+              validation: { schemaValid: true, noAdminFieldsIncluded: true, noEmptySnapshot: true },
+              note: 'Isolated prototype snapshot only; no production page or Apps Script code is changed.'
+            };
+            fs.writeFileSync('exam-schedules-snapshot/report.json', JSON.stringify(report, null, 2) + '\\n');
+            console.log(JSON.stringify(report, null, 2));
+          })().catch(error => {
+            console.error(error && error.stack ? error.stack : error);
+            process.exit(1);
+          });
+          NODE
+
+      - name: Upload isolated snapshot artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: exam-schedules-static-snapshot
+          path: exam-schedules-snapshot/
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Commit snapshot to exam prototype branch only
+        if: success()
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add exam-schedules-snapshot/
+          if git diff --cached --quiet; then
+            echo "Snapshot is unchanged; no commit needed."
+            exit 0
+          fi
+          git commit -m "Build validated exam schedules snapshot (prototype)"
+          git push origin "HEAD:test/exam-schedules-static-20261223"
