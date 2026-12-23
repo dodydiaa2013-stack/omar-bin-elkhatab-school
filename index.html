@@ -2849,11 +2849,38 @@ window.addEventListener('DOMContentLoaded', () => {
                 tabButton.addEventListener('focus', prepare, { once: true });
             });
             const requested = hasDirectAlbum ? 'alerts' : decodeRequestedTab();
-            switchTab(VALID_TAB_IDS.includes(requested) ? requested : 'home', { updateHistory: false, focus: false, scroll: false, loadPhotoAlbums: !hasDirectAlbum });
+            const initialTab = VALID_TAB_IDS.includes(requested) ? requested : 'home';
+            switchTab(initialTab, { updateHistory: false, focus: false, scroll: false, loadPhotoAlbums: !hasDirectAlbum });
+            if (initialTab === 'home') scheduleStudentQueryIdlePreload();
             window.addEventListener('popstate', () => {
                 const tabId = decodeRequestedTab();
                 switchTab(VALID_TAB_IDS.includes(tabId) ? tabId : 'home', { updateHistory: false, focus: false });
             });
+        }
+
+        // تجربة تحميل استباقي اختياري لخدمات الاستعلام بعد استقرار الصفحة.
+        // نتجنب الشبكات البطيئة ووضع توفير البيانات، ولا نبدأ إذا غادر المستخدم الرئيسية.
+        function scheduleStudentQueryIdlePreload() {
+            const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+            if (connection?.saveData || ['slow-2g', '2g'].includes(connection?.effectiveType)) return;
+            const runWhenIdle = () => {
+                const preload = () => {
+                    if (document.visibilityState !== 'visible' ||
+                        document.documentElement.getAttribute('data-current-tab') !== 'home') return;
+                    recordStudentQueryTiming('القسم', 'idle-preload-start', {
+                        reason: 'page-settled',
+                        network: connection?.effectiveType || 'unknown'
+                    });
+                    prepareEmbeddedServiceFrame('student-queries');
+                };
+                if ('requestIdleCallback' in window) {
+                    window.requestIdleCallback(preload, { timeout: 7000 });
+                } else {
+                    window.setTimeout(preload, 3500);
+                }
+            };
+            if (document.readyState === 'complete') window.setTimeout(runWhenIdle, 1500);
+            else window.addEventListener('load', () => window.setTimeout(runWhenIdle, 1500), { once: true });
         }
 
         function switchTab(tabId, options = {}) {
