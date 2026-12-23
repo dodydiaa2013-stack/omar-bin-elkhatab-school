@@ -350,13 +350,13 @@
 
     /* امنع ظهور واجهة الموقع العامة ولو لجزء من الثانية في مدخل الإدارة.
        اعرض نافذة الدخول من أول رسم، دون انتظار DOMContentLoaded. */
-    html[data-admin-entry="true"]:not([data-admin-authenticated="true"]) body {
+    html[data-admin-entry="true"]:not([data-admin-authenticated]) body {
         background: #0B132B !important;
     }
-    html[data-admin-entry="true"]:not([data-admin-authenticated="true"]) body > :not(#adminModal):not(noscript) {
+    html[data-admin-entry="true"]:not([data-admin-authenticated]) body > :not(#adminModal):not(noscript) {
         visibility: hidden !important;
     }
-    html[data-admin-entry="true"]:not([data-admin-authenticated="true"]) #adminModal {
+    html[data-admin-entry="true"]:not([data-admin-authenticated]) #adminModal {
         display: flex !important;
         visibility: visible !important;
     }
