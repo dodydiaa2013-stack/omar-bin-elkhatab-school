@@ -2735,6 +2735,17 @@ window.addEventListener('DOMContentLoaded', () => {
 
         const VALID_TAB_IDS = ['home', 'results', 'leaders', 'tablet', 'schedules', 'exam-schedules', 'alerts', 'student-queries', 'important-services'];
 
+        // جهّز إطارَي النتائج والأوائل عند ظهور نية واضحة لفتح القسم،
+        // بدل ترك المتصفح يؤجل iframe بسبب loading=lazy بعد ضغط التبويب.
+        function prepareEmbeddedServiceFrame(tabId) {
+            if (tabId !== 'results' && tabId !== 'leaders') return;
+            const section = document.getElementById('content-' + tabId);
+            const frame = section?.querySelector('iframe');
+            if (!frame) return;
+            frame.loading = 'eager';
+            frame.dataset.sectionLoadPrepared = 'true';
+        }
+
         function initializeTabNavigation() {
             const decodeRequestedTab = () => {
                 try {
@@ -2747,6 +2758,15 @@ window.addEventListener('DOMContentLoaded', () => {
 
             // Direct album links start in the gallery viewer, not on the home page.
             const hasDirectAlbum = new URLSearchParams(window.location.search).has('album');
+            // على الكمبيوتر يبدأ تجهيز الصفحة عند مرور المؤشر أو وصول التركيز إلى التبويب.
+            // على الهاتف يتم التجهيز مباشرة عند اختيار القسم داخل switchTab.
+            ['results', 'leaders'].forEach(tabId => {
+                const tabButton = document.getElementById('tab-' + tabId);
+                if (!tabButton) return;
+                const prepare = () => prepareEmbeddedServiceFrame(tabId);
+                tabButton.addEventListener('pointerenter', prepare, { once: true });
+                tabButton.addEventListener('focus', prepare, { once: true });
+            });
             const requested = hasDirectAlbum ? 'alerts' : decodeRequestedTab();
             switchTab(VALID_TAB_IDS.includes(requested) ? requested : 'home', { updateHistory: false, focus: false, scroll: false, loadPhotoAlbums: !hasDirectAlbum });
             window.addEventListener('popstate', () => {
@@ -2762,6 +2782,8 @@ window.addEventListener('DOMContentLoaded', () => {
                 if (discoveredSection?.classList.contains('tab-content')) VALID_TAB_IDS.push(tabId);
                 else return;
             }
+            // ابدأ تحميل خدمة النتائج/الأوائل فور اختيار القسم، ولا تنتظر جدولة lazy-load.
+            prepareEmbeddedServiceFrame(tabId);
             document.documentElement.setAttribute('data-current-tab', tabId);
             document.querySelectorAll('.tab-content').forEach(el => {
                 const active = el.id === 'content-' + tabId;
