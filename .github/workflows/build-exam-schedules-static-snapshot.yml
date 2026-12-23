@@ -26,7 +26,7 @@ jobs:
           node <<'NODE'
           const fs = require('node:fs');
           const html = fs.readFileSync('index.html', 'utf8');
-          const match = html.match(/const GOOGLE_SCRIPT_URL\\s*=\\s*"([^"]+)"/);
+          const match = html.match(/const GOOGLE_SCRIPT_URL\s*=\s*"([^"]+)"/);
           if (!match) throw new Error('Could not locate the existing Apps Script endpoint in index.html');
           const base = match[1];
 
@@ -52,7 +52,7 @@ jobs:
 
           function clean(items, grade) {
             if (!Array.isArray(items)) throw new Error('Missing schedule array for ' + grade);
-            const result = items.filter(item => item && /^https:\\/\\//i.test(String(item.url || '')))
+            const result = items.filter(item => item && /^https:\/\//i.test(String(item.url || '')))
               .slice(0, 1)
               .map(item => ({
                 id: String(item.id || ''),
@@ -91,7 +91,7 @@ jobs:
               items
             };
             fs.mkdirSync('exam-schedules-snapshot', { recursive: true });
-            fs.writeFileSync('exam-schedules-snapshot/index.json', JSON.stringify(snapshot, null, 2) + '\\n');
+            fs.writeFileSync('exam-schedules-snapshot/index.json', JSON.stringify(snapshot, null, 2) + '\n');
             const report = {
               generatedAt: snapshot.generatedAt,
               testBranch: 'test/exam-schedules-static-20261223',
@@ -102,7 +102,7 @@ jobs:
               validation: { schemaValid: true, noAdminFieldsIncluded: true, noEmptySnapshot: true },
               note: 'Isolated prototype snapshot only; no production page or Apps Script code is changed.'
             };
-            fs.writeFileSync('exam-schedules-snapshot/report.json', JSON.stringify(report, null, 2) + '\\n');
+            fs.writeFileSync('exam-schedules-snapshot/report.json', JSON.stringify(report, null, 2) + '\n');
             console.log(JSON.stringify(report, null, 2));
           })().catch(error => {
             console.error(error && error.stack ? error.stack : error);
