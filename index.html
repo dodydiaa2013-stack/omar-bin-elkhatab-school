@@ -12928,6 +12928,36 @@ function saveLocalCache(value){
   localStorage.setItem(EXAM_SCHEDULES_CACHE_KEY,JSON.stringify({version:1,savedAt:Date.now(),items:{first:clean('first'),second:clean('second')}}));
  }catch(error){console.info('[ExamSchedules] تعذر تحديث النسخة المحلية:',error);}
 }
+const EXAM_SCHEDULES_STATIC_URL='exam-schedules-snapshot/index.json';
+let examSchedulePerfStartedAt=performance.now();
+const examSchedulePerfEvents=[];
+function examPerf_(event,details){
+ const now=performance.now();
+ examSchedulePerfEvents.push({event,elapsedMs:Math.round(now-examSchedulePerfStartedAt),sincePreviousMs:examSchedulePerfEvents.length?Math.round(now-(examSchedulePerfEvents[examSchedulePerfEvents.length-1]._at)):Math.round(now-examSchedulePerfStartedAt),details:details||{} ,_at:now});
+}
+window.__examSchedulePerfReport=function(){
+ const events=examSchedulePerfEvents.map(({_at,...item})=>item);
+ console.table(events);
+ const resources=performance.getEntriesByType('resource')
+  .filter(x=>/exam-schedules-snapshot|script\.google\.com\/macros/i.test(x.name))
+  .map(x=>({url:x.name,durationMs:Math.round(x.duration),transferSize:x.transferSize||0,decodedBodySize:x.decodedBodySize||0}));
+ console.table(resources);
+ return {events,resources};
+};
+async function fetchExamSchedulesStatic_(){
+ const response=await fetch(new URL(EXAM_SCHEDULES_STATIC_URL,document.baseURI).href,{cache:'no-cache'});
+ if(!response.ok)throw new Error('تعذر قراءة نسخة جداول الامتحانات الثابتة.');
+ const snapshot=await response.json();
+ if(!snapshot||snapshot.schemaVersion!==1||!snapshot.items||
+    !Array.isArray(snapshot.items.first)||!Array.isArray(snapshot.items.second)){
+  throw new Error('صيغة نسخة جداول الامتحانات الثابتة غير صالحة.');
+ }
+ const clean=key=>snapshot.items[key].filter(x=>x&&/^https:\/\//i.test(String(x.url||'')))
+  .slice(0,1).map(x=>({id:String(x.id||''),name:String(x.name||''),url:String(x.url)}));
+ const items={first:clean('first'),second:clean('second')};
+ if(!items.first.length&&!items.second.length)throw new Error('نسخة جداول الامتحانات الثابتة لا تحتوي صورًا.');
+ return {items,generatedAt:String(snapshot.generatedAt||'')};
+}
 let driveReady=false,loadPromise=null;
 let items=readLocalCache();
 const hasLocalScheduleCache=items.first.length>0||items.second.length>0;
@@ -12955,10 +12985,10 @@ function render(g,images){
  const box=document.getElementById(g.target);if(!box)return;
  box.replaceChildren();
  const item=Array.isArray(images)?images.find(x=>x&&/^https:\/\//i.test(String(x.url||''))):null;
- if(!item){message(box,'جارٍ تحميل جداول الامتحانات...');return;}
+ if(!item){box.replaceChildren();box.className='min-h-64 rounded-xl bg-white';return;}
  box.className='rounded-xl bg-white p-2';
  const card=document.createElement('div');card.className='overflow-hidden rounded-xl border border-slate-200 bg-white';
- const img=document.createElement('img');img.src=String(item.url);img.alt=item.name||('جدول '+g.title);img.loading='eager';img.fetchPriority='high';img.decoding='async';img.className='block w-full h-auto max-h-[1100px] object-contain';img.style.cursor='zoom-in';img.tabIndex=0;img.setAttribute('role','button');img.setAttribute('aria-label','تكبير صورة '+(item.name||g.title));const openPreview=()=>openSchoolImageViewer(item.url,item.name||('جدول '+g.title),[{url:item.url,title:item.name||('جدول '+g.title)}],0);img.addEventListener('click',openPreview);img.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openPreview();}});card.appendChild(img);
+ const img=document.createElement('img');img.addEventListener('load',()=>examPerf_('exam-first-image-loaded',{grade:g.key,name:item.name||''}),{once:true});img.src=String(item.url);img.alt=item.name||('جدول '+g.title);img.loading='eager';img.fetchPriority='high';img.decoding='async';img.className='block w-full h-auto max-h-[1100px] object-contain';img.style.cursor='zoom-in';img.tabIndex=0;img.setAttribute('role','button');img.setAttribute('aria-label','تكبير صورة '+(item.name||g.title));const openPreview=()=>openSchoolImageViewer(item.url,item.name||('جدول '+g.title),[{url:item.url,title:item.name||('جدول '+g.title)}],0);img.addEventListener('click',openPreview);img.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openPreview();}});card.appendChild(img);
  if(driveReady&&admin()&&item.id){
   const row=document.createElement('div');row.className='flex gap-2 border-t bg-slate-50 p-2';
   const rep=document.createElement('button');rep.type='button';rep.className='flex-1 rounded-lg bg-amber-100 px-3 py-2 text-xs font-bold text-amber-900';rep.textContent='استبدال';rep.addEventListener('click',()=>replace(g.key,item.id));
@@ -12996,29 +13026,49 @@ async function githubFallback(){
 async function load(force){
  if(loadPromise)return loadPromise;
  loadPromise=(async()=>{
-  // اعرض آخر نسخة محلية فورًا، ولا تعرض حالة عدم وجود صور أثناء انتظار المصدر.
-  const cached=readLocalCache();
-  if(cached.first.length||cached.second.length){
-   items=cached;
-   grades.forEach(g=>render(g,items[g.key]));
-  }else if(!hasLocalScheduleCache){
-   grades.forEach(g=>{const box=document.getElementById(g.target);if(box)message(box,'جارٍ تحميل جداول الامتحانات...');});
-  }
+  examPerf_('exam-section-start',{force:!!force});
+  let staticReady=false;
   try{
-   const s=await driveFetch();
-   driveReady=true;
-   items={first:Array.isArray(s.first)?s.first:[],second:Array.isArray(s.second)?s.second:[]};
-   saveLocalCache(items);
-  }catch(e){
-   driveReady=false;
-   console.info('[ExamSchedules] GitHub fallback until Apps Script is updated:',e.message);
-   const fallback=await githubFallback();
-   const fallbackHasImages=fallback.first.length||fallback.second.length;
-   if(fallbackHasImages||(!items.first.length&&!items.second.length))items=fallback;
-   // لا تستبدل نسخة سليمة محفوظة بنتيجة فارغة ناتجة عن تعذر الوصول.
-   if(fallbackHasImages)saveLocalCache(items);
+   const snapshot=await fetchExamSchedulesStatic_();
+   items=snapshot.items;
+   staticReady=true;
+   examPerf_('exam-static-snapshot-ready',{generatedAt:snapshot.generatedAt,first:items.first.length,second:items.second.length});
+   grades.forEach(g=>render(g,items[g.key]));
+   examPerf_('exam-static-content-rendered',{first:items.first.length,second:items.second.length});
+  }catch(error){
+   console.info('[ExamSchedules] Static snapshot unavailable; trying local cache:',error.message);
+   const cached=readLocalCache();
+   if(cached.first.length||cached.second.length){
+    items=cached;
+    grades.forEach(g=>render(g,items[g.key]));
+    examPerf_('exam-local-cache-rendered',{first:items.first.length,second:items.second.length});
+   }
   }
-  grades.forEach(g=>render(g,items[g.key]));refreshAuthorization();return items;
+  // تحديث Google Drive في الخلفية؛ لا نمسح النسخة المعروضة عند فشل الاتصال.
+  try{
+   const live=await driveFetch();
+   driveReady=true;
+   const fresh={first:Array.isArray(live.first)?live.first:[],second:Array.isArray(live.second)?live.second:[]};
+   items=fresh;
+   saveLocalCache(items);
+   grades.forEach(g=>render(g,items[g.key]));
+   examPerf_('exam-drive-refresh-complete',{first:items.first.length,second:items.second.length,hadStaticSnapshot:staticReady});
+  }catch(error){
+   driveReady=false;
+   console.info('[ExamSchedules] Background Drive refresh failed; keeping the last valid display:',error.message);
+   if(!staticReady){
+    const fallback=await githubFallback();
+    const hasFallback=fallback.first.length||fallback.second.length;
+    if(hasFallback){
+     items=fallback;
+     saveLocalCache(items);
+     grades.forEach(g=>render(g,items[g.key]));
+     examPerf_('exam-github-fallback-rendered',{first:items.first.length,second:items.second.length});
+    }
+   }
+  }
+  refreshAuthorization();
+  return items;
  })().finally(()=>{loadPromise=null;});
  return loadPromise;
 }
