@@ -347,6 +347,19 @@
     html[data-admin-entry="true"] #school-chatbot-panel {
         display: none !important;
     }
+
+    /* امنع ظهور واجهة الموقع العامة ولو لجزء من الثانية في مدخل الإدارة.
+       اعرض نافذة الدخول من أول رسم، دون انتظار DOMContentLoaded. */
+    html[data-admin-entry="true"] body {
+        background: #0B132B !important;
+    }
+    html[data-admin-entry="true"] body > :not(#adminModal):not(noscript) {
+        visibility: hidden !important;
+    }
+    html[data-admin-entry="true"] #adminModal {
+        display: flex !important;
+        visibility: visible !important;
+    }
 </style>
 <script>
     // تعريف رابط خادم الإنتاج قبل سكربت التحميل المبكر لتجنب ReferenceError.
