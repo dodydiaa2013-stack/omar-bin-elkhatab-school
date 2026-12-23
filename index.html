@@ -1819,7 +1819,7 @@
                             <span>جاري تحميل الخدمة...</span>
                         </div>
                         <iframe
-                            src="https://script.google.com/macros/s/AKfycbzTtzdeAjeqcuH7zD7ja-Yy3CRAc5N0xc8kHFZcrQpVKx_l4tA8MDGaYBxHg3ofn53VaQ/exec"
+                            data-service-src="https://script.google.com/macros/s/AKfycbzTtzdeAjeqcuH7zD7ja-Yy3CRAc5N0xc8kHFZcrQpVKx_l4tA8MDGaYBxHg3ofn53VaQ/exec"
                             title="منصة البرمجة"
                             onload="handleEmbeddedServiceFrameLoad(this)"
                             class="w-full"
@@ -1842,7 +1842,7 @@
                             <span>جاري تحميل الخدمة...</span>
                         </div>
                         <iframe
-                            src="https://script.google.com/macros/s/AKfycbywS4rvQHAB9U0hv8Qy09dsXzLyRraXUjY-xn-FpCDkPz06QUddYUClogndZ7bCRlxgBw/exec"
+                            data-service-src="https://script.google.com/macros/s/AKfycbywS4rvQHAB9U0hv8Qy09dsXzLyRraXUjY-xn-FpCDkPz06QUddYUClogndZ7bCRlxgBw/exec"
                             title="كود الطالب"
                             onload="handleEmbeddedServiceFrameLoad(this)"
                             class="w-full"
@@ -2825,6 +2825,8 @@ window.addEventListener('DOMContentLoaded', () => {
         }
 
         function handleEmbeddedServiceFrameLoad(frame) {
+            // تجاهل حدث تحميل about:blank الأولي قبل بدء طلب الخدمة الفعلي.
+            if (!frame.dataset.serviceSrcApplied) return;
             const wrapper = frame.closest('[data-service-frame]');
             if (wrapper) wrapper.classList.add('is-loaded');
             const now = performance.now();
@@ -2853,6 +2855,11 @@ window.addEventListener('DOMContentLoaded', () => {
                 frame.dataset.lastPreparedAt = String(now);
                 frame.loading = 'eager';
                 frame.dataset.sectionLoadPrepared = 'true';
+                // ابدأ طلب الخدمة عند الحاجة فقط؛ الإطاران يبدآن معًا عند فتح القسم.
+                if (!frame.dataset.serviceSrcApplied && frame.dataset.serviceSrc) {
+                    frame.dataset.serviceSrcApplied = 'true';
+                    frame.src = frame.dataset.serviceSrc;
+                }
                 const service = frame.title || frame.closest('[data-service-frame]')?.dataset.serviceFrame || 'خدمة خارجية';
                 recordStudentQueryTiming(service, 'prepare', {
                     elapsedFromSectionOpenMs: window.__studentQueryTimingState.activeOpenAt
@@ -2895,36 +2902,11 @@ window.addEventListener('DOMContentLoaded', () => {
                     }));
                 });
             }
-            if (initialTab === 'home') scheduleStudentQueryIdlePreload();
+            // لا نحمل خدمات الاستعلام تلقائيًا من الرئيسية؛ التحميل يبدأ عند نية الفتح أو فتح القسم.
             window.addEventListener('popstate', () => {
                 const tabId = decodeRequestedTab();
                 switchTab(VALID_TAB_IDS.includes(tabId) ? tabId : 'home', { updateHistory: false, focus: false });
             });
-        }
-
-        // تجربة تحميل استباقي اختياري لخدمات الاستعلام بعد استقرار الصفحة.
-        // نتجنب الشبكات البطيئة ووضع توفير البيانات، ولا نبدأ إذا غادر المستخدم الرئيسية.
-        function scheduleStudentQueryIdlePreload() {
-            const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
-            if (connection?.saveData || ['slow-2g', '2g'].includes(connection?.effectiveType)) return;
-            const runWhenIdle = () => {
-                const preload = () => {
-                    if (document.visibilityState !== 'visible' ||
-                        document.documentElement.getAttribute('data-current-tab') !== 'home') return;
-                    recordStudentQueryTiming('القسم', 'idle-preload-start', {
-                        reason: 'page-settled',
-                        network: connection?.effectiveType || 'unknown'
-                    });
-                    prepareEmbeddedServiceFrame('student-queries');
-                };
-                if ('requestIdleCallback' in window) {
-                    window.requestIdleCallback(preload, { timeout: 2500 });
-                } else {
-                    window.setTimeout(preload, 3500);
-                }
-            };
-            if (document.readyState === 'complete') window.setTimeout(runWhenIdle, 300);
-            else window.addEventListener('load', () => window.setTimeout(runWhenIdle, 300), { once: true });
         }
 
         function switchTab(tabId, options = {}) {
