@@ -1,0 +1,127 @@
+{
+  "albumId": "1mEYKx-KXBKL2YXkrsq9wmkpNIiqGDxbA",
+  "images": [
+    {
+      "id": "1Z4AARMtuC7vkpwywUJcTqWLlxPT43qVe",
+      "name": "IMG-20261202-WA0011.jpg",
+      "url": "https://drive.google.com/thumbnail?id=1Z4AARMtuC7vkpwywUJcTqWLlxPT43qVe&sz=w1200"
+    },
+    {
+      "id": "1NkshcKt69PDD_4WDsTGLgwp9IvxOmknT",
+      "name": "IMG-20261202-WA0016.jpg",
+      "url": "https://drive.google.com/thumbnail?id=1NkshcKt69PDD_4WDsTGLgwp9IvxOmknT&sz=w1200"
+    },
+    {
+      "id": "19FTdb7sionbYzlxwGsKCa1Rr-WWHdB9B",
+      "name": "IMG-20261202-WA0015.jpg",
+      "url": "https://drive.google.com/thumbnail?id=19FTdb7sionbYzlxwGsKCa1Rr-WWHdB9B&sz=w1200"
+    },
+    {
+      "id": "1tq15w3Hmh2yGhnpyN_pXBcKTg5GXfl5H",
+      "name": "IMG-20261202-WA0014.jpg",
+      "url": "https://drive.google.com/thumbnail?id=1tq15w3Hmh2yGhnpyN_pXBcKTg5GXfl5H&sz=w1200"
+    },
+    {
+      "id": "1vFCGdWDu8B_UMtRS7r4ZQeojEGPLHiC8",
+      "name": "IMG-20261202-WA0013.jpg",
+      "url": "https://drive.google.com/thumbnail?id=1vFCGdWDu8B_UMtRS7r4ZQeojEGPLHiC8&sz=w1200"
+    },
+    {
+      "id": "1km5YfPIRhmiVNP2_I3o6RzK0HjO3XqUF",
+      "name": "IMG-20261202-WA0012.jpg",
+      "url": "https://drive.google.com/thumbnail?id=1km5YfPIRhmiVNP2_I3o6RzK0HjO3XqUF&sz=w1200"
+    },
+    {
+      "id": "13qjppPl6oVPKdpT_wrMiBrFstKQV9F1v",
+      "name": "IMG-20261202-WA0009.jpg",
+      "url": "https://drive.google.com/thumbnail?id=13qjppPl6oVPKdpT_wrMiBrFstKQV9F1v&sz=w1200"
+    },
+    {
+      "id": "1R6hZOeRdHHs9O86JIA_FuT0abhqQooHb",
+      "name": "IMG-20261202-WA0010.jpg",
+      "url": "https://drive.google.com/thumbnail?id=1R6hZOeRdHHs9O86JIA_FuT0abhqQooHb&sz=w1200"
+    },
+    {
+      "id": "1HJke3WTexFeD5aXPV003iP4Zj74ouXZU",
+      "name": "IMG-20261202-WA0008.jpg",
+      "url": "https://drive.google.com/thumbnail?id=1HJke3WTexFeD5aXPV003iP4Zj74ouXZU&sz=w1200"
+    },
+    {
+      "id": "1fSVj_x6c5zgJd_Dctp3QtYPV558WISkZ",
+      "name": "IMG-20261202-WA0007.jpg",
+      "url": "https://drive.google.com/thumbnail?id=1fSVj_x6c5zgJd_Dctp3QtYPV558WISkZ&sz=w1200"
+    }
+  ],
+  "media": [
+    {
+      "type": "video",
+      "id": "1fL3fMmPv0OQ66mZqB3gVjGjh9Z4C9YyC",
+      "driveFileId": "1fL3fMmPv0OQ66mZqB3gVjGjh9Z4C9YyC",
+      "name": "VID-20261202-WA0017.mp4"
+    },
+    {
+      "type": "image",
+      "id": "1NkshcKt69PDD_4WDsTGLgwp9IvxOmknT",
+      "name": "IMG-20261202-WA0016.jpg",
+      "url": "https://drive.google.com/thumbnail?id=1NkshcKt69PDD_4WDsTGLgwp9IvxOmknT&sz=w1200"
+    },
+    {
+      "type": "image",
+      "id": "19FTdb7sionbYzlxwGsKCa1Rr-WWHdB9B",
+      "name": "IMG-20261202-WA0015.jpg",
+      "url": "https://drive.google.com/thumbnail?id=19FTdb7sionbYzlxwGsKCa1Rr-WWHdB9B&sz=w1200"
+    },
+    {
+      "type": "image",
+      "id": "1tq15w3Hmh2yGhnpyN_pXBcKTg5GXfl5H",
+      "name": "IMG-20261202-WA0014.jpg",
+      "url": "https://drive.google.com/thumbnail?id=1tq15w3Hmh2yGhnpyN_pXBcKTg5GXfl5H&sz=w1200"
+    },
+    {
+      "type": "image",
+      "id": "1vFCGdWDu8B_UMtRS7r4ZQeojEGPLHiC8",
+      "name": "IMG-20261202-WA0013.jpg",
+      "url": "https://drive.google.com/thumbnail?id=1vFCGdWDu8B_UMtRS7r4ZQeojEGPLHiC8&sz=w1200"
+    },
+    {
+      "type": "image",
+      "id": "1km5YfPIRhmiVNP2_I3o6RzK0HjO3XqUF",
+      "name": "IMG-20261202-WA0012.jpg",
+      "url": "https://drive.google.com/thumbnail?id=1km5YfPIRhmiVNP2_I3o6RzK0HjO3XqUF&sz=w1200"
+    },
+    {
+      "type": "image",
+      "id": "1Z4AARMtuC7vkpwywUJcTqWLlxPT43qVe",
+      "name": "IMG-20261202-WA0011.jpg",
+      "url": "https://drive.google.com/thumbnail?id=1Z4AARMtuC7vkpwywUJcTqWLlxPT43qVe&sz=w1200"
+    },
+    {
+      "type": "image",
+      "id": "13qjppPl6oVPKdpT_wrMiBrFstKQV9F1v",
+      "name": "IMG-20261202-WA0009.jpg",
+      "url": "https://drive.google.com/thumbnail?id=13qjppPl6oVPKdpT_wrMiBrFstKQV9F1v&sz=w1200"
+    },
+    {
+      "type": "image",
+      "id": "1R6hZOeRdHHs9O86JIA_FuT0abhqQooHb",
+      "name": "IMG-20261202-WA0010.jpg",
+      "url": "https://drive.google.com/thumbnail?id=1R6hZOeRdHHs9O86JIA_FuT0abhqQooHb&sz=w1200"
+    },
+    {
+      "type": "image",
+      "id": "1HJke3WTexFeD5aXPV003iP4Zj74ouXZU",
+      "name": "IMG-20261202-WA0008.jpg",
+      "url": "https://drive.google.com/thumbnail?id=1HJke3WTexFeD5aXPV003iP4Zj74ouXZU&sz=w1200"
+    },
+    {
+      "type": "image",
+      "id": "1fSVj_x6c5zgJd_Dctp3QtYPV558WISkZ",
+      "name": "IMG-20261202-WA0007.jpg",
+      "url": "https://drive.google.com/thumbnail?id=1fSVj_x6c5zgJd_Dctp3QtYPV558WISkZ&sz=w1200"
+    }
+  ],
+  "documents": [],
+  "imageCount": 10,
+  "videoCount": 1,
+  "pdfCount": 0
+}
