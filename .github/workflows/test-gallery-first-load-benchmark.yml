@@ -1,0 +1,98 @@
+name: Gallery first-load benchmark (isolated)
+on:
+  push:
+    branches:
+      - test/gallery-first-load-benchmark-20261223
+    paths:
+      - .github/workflows/test-gallery-first-load-benchmark.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gallery-first-load-benchmark
+  cancel-in-progress: true
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout isolated test branch
+        uses: actions/checkout@v4
+
+      - name: Probe the existing public Apps Script read endpoints
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const html = fs.readFileSync('index.html', 'utf8');
+          const match = html.match(/const GOOGLE_SCRIPT_URL\s*=\s*"([^"]+)"/);
+          if (!match) throw new Error('Could not locate the public Apps Script URL in index.html');
+          const base = match[1];
+
+          async function jsonp(action, extra = {}) {
+            const callback = 'galleryBench_' + action + '_' + Date.now();
+            const url = new URL(base);
+            url.searchParams.set('action', action);
+            url.searchParams.set('callback', callback);
+            url.searchParams.set('_', String(Date.now()));
+            for (const [key, value] of Object.entries(extra)) url.searchParams.set(key, value);
+            const started = performance.now();
+            const response = await fetch(url, { redirect: 'follow' });
+            const body = await response.text();
+            const durationMs = Math.round(performance.now() - started);
+            if (!response.ok) throw new Error(action + ' HTTP ' + response.status);
+            const prefix = callback + '(';
+            const start = body.indexOf(prefix);
+            if (start < 0 || !body.trim().endsWith(');')) {
+              throw new Error(action + ' did not return the expected JSONP envelope: ' + body.slice(0, 300));
+            }
+            const payload = JSON.parse(body.slice(start + prefix.length, body.lastIndexOf(');')));
+            if (!payload || payload.success !== true) throw new Error(action + ' failed: ' + JSON.stringify(payload).slice(0, 500));
+            return { durationMs, bytes: Buffer.byteLength(body), payload };
+          }
+
+          (async () => {
+            const albums = await jsonp('photoAlbums');
+            const categories = await jsonp('photoAlbumCategories');
+            const first = albums.payload.albums.find(x => x && x.id);
+            let contents = null;
+            if (first) contents = await jsonp('photoAlbumContents', { albumId: String(first.id) });
+            const report = {
+              generatedAt: new Date().toISOString(),
+              testBranch: process.env.GITHUB_REF_NAME,
+              albums: {
+                durationMs: albums.durationMs,
+                responseBytes: albums.bytes,
+                count: albums.payload.albums.length
+              },
+              categories: {
+                durationMs: categories.durationMs,
+                responseBytes: categories.bytes,
+                count: categories.payload.categories.length
+              },
+              firstAlbum: first ? { title: first.title, idPresent: Boolean(first.id) } : null,
+              firstAlbumContents: contents ? {
+                durationMs: contents.durationMs,
+                responseBytes: contents.bytes,
+                imageCount: (contents.payload.album.images || []).length,
+                mediaCount: (contents.payload.album.media || []).length,
+                documentCount: (contents.payload.album.documents || []).length
+              } : null,
+              comparisonBaselineMs: { albums: 7285, albumContents: 2000 },
+              note: 'Endpoint response benchmark only; it does not measure browser first paint or image decode.'
+            };
+            fs.writeFileSync('gallery-benchmark.json', JSON.stringify(report, null, 2));
+            console.log(JSON.stringify(report, null, 2));
+          })().catch(error => { console.error(error); process.exit(1); });
+          NODE
+
+      - name: Upload benchmark report
+        uses: actions/upload-artifact@v4
+        with:
+          name: gallery-first-load-benchmark
+          path: gallery-benchmark.json
+          if-no-files-found: error
+          retention-days: 7
