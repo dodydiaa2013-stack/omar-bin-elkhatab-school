@@ -1,0 +1,64 @@
+{
+  "albumId": "1zIV_jESLugy6JUhS1WpFVFm84hSnJHK7",
+  "images": [
+    {
+      "id": "1H-py3FYARVYz2D-KRlxlSBflTuaNOGmP",
+      "name": "171461.jpg",
+      "url": "https://drive.google.com/thumbnail?id=1H-py3FYARVYz2D-KRlxlSBflTuaNOGmP&sz=w1200"
+    },
+    {
+      "id": "1QIc6vs0krM-hIheqFny9jAxE2b2KvKPp",
+      "name": "171418.jpg",
+      "url": "https://drive.google.com/thumbnail?id=1QIc6vs0krM-hIheqFny9jAxE2b2KvKPp&sz=w1200"
+    },
+    {
+      "id": "1252dpKypXiW-etYZLVgdxwKJmnnQcjf3",
+      "name": "171417.jpg",
+      "url": "https://drive.google.com/thumbnail?id=1252dpKypXiW-etYZLVgdxwKJmnnQcjf3&sz=w1200"
+    },
+    {
+      "id": "1xm_ArvbBObH0kfZQ3eR0s8zvaNDaPLlb",
+      "name": "171416.jpg",
+      "url": "https://drive.google.com/thumbnail?id=1xm_ArvbBObH0kfZQ3eR0s8zvaNDaPLlb&sz=w1200"
+    }
+  ],
+  "media": [
+    {
+      "type": "image",
+      "id": "1H-py3FYARVYz2D-KRlxlSBflTuaNOGmP",
+      "name": "171461.jpg",
+      "url": "https://drive.google.com/thumbnail?id=1H-py3FYARVYz2D-KRlxlSBflTuaNOGmP&sz=w1200"
+    },
+    {
+      "type": "image",
+      "id": "1QIc6vs0krM-hIheqFny9jAxE2b2KvKPp",
+      "name": "171418.jpg",
+      "url": "https://drive.google.com/thumbnail?id=1QIc6vs0krM-hIheqFny9jAxE2b2KvKPp&sz=w1200"
+    },
+    {
+      "type": "image",
+      "id": "1252dpKypXiW-etYZLVgdxwKJmnnQcjf3",
+      "name": "171417.jpg",
+      "url": "https://drive.google.com/thumbnail?id=1252dpKypXiW-etYZLVgdxwKJmnnQcjf3&sz=w1200"
+    },
+    {
+      "type": "image",
+      "id": "1xm_ArvbBObH0kfZQ3eR0s8zvaNDaPLlb",
+      "name": "171416.jpg",
+      "url": "https://drive.google.com/thumbnail?id=1xm_ArvbBObH0kfZQ3eR0s8zvaNDaPLlb&sz=w1200"
+    }
+  ],
+  "documents": [
+    {
+      "id": "1mVOKWLDyMx4EnVpkCwFvuxIEqHcvXqIe",
+      "type": "pdf",
+      "name": "قرار 150- بكالوريا_18-8-2026.pdf",
+      "instruction": "الدليل الشامل للتعاميم الوزارية والقرارات الرسمية     يمكنك الاطلاع على ملف الـ PDF يحتوي على كافة التفاصيل ونظام الدراسة في الصف الثاني والثالث بكالوريا.",
+      "downloadUrl": "https://drive.google.com/uc?export=download&id=1mVOKWLDyMx4EnVpkCwFvuxIEqHcvXqIe",
+      "size": 3662354
+    }
+  ],
+  "imageCount": 4,
+  "videoCount": 0,
+  "pdfCount": 1
+}

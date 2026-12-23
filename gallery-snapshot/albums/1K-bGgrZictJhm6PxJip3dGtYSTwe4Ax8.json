@@ -1,0 +1,34 @@
+{
+  "albumId": "1K-bGgrZictJhm6PxJip3dGtYSTwe4Ax8",
+  "images": [
+    {
+      "id": "1x2xqb8cSpM87gb1lINq5A06yqPx2O3R5",
+      "name": "170549.jpg",
+      "url": "https://drive.google.com/thumbnail?id=1x2xqb8cSpM87gb1lINq5A06yqPx2O3R5&sz=w1200"
+    }
+  ],
+  "media": [
+    {
+      "type": "video",
+      "id": "1Gp_KDsOgeGcHCZf_-D_rpsEJI0QMVeEm",
+      "driveFileId": "1Gp_KDsOgeGcHCZf_-D_rpsEJI0QMVeEm",
+      "name": "170715.mp4"
+    },
+    {
+      "type": "image",
+      "id": "1x2xqb8cSpM87gb1lINq5A06yqPx2O3R5",
+      "name": "170549.jpg",
+      "url": "https://drive.google.com/thumbnail?id=1x2xqb8cSpM87gb1lINq5A06yqPx2O3R5&sz=w1200"
+    },
+    {
+      "type": "video",
+      "id": "1rwkDEr2bUvRlGSyOm-6X_motg2shanSH",
+      "driveFileId": "1rwkDEr2bUvRlGSyOm-6X_motg2shanSH",
+      "name": "170716.mp4"
+    }
+  ],
+  "documents": [],
+  "imageCount": 1,
+  "videoCount": 2,
+  "pdfCount": 0
+}

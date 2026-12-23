@@ -1961,12 +1961,8 @@
                         </div>
                     </div>
                 </div>
-                <p id="photoAlbumsStatus" class="text-xs text-slate-500 text-center py-2" role="status" aria-live="polite">جارٍ تحميل ألبومات الصور...</p>
-                <div id="photoAlbumCategoriesPanel" class="space-y-3"><div class="flex flex-wrap items-center justify-between gap-2"><h3 class="font-extrabold text-navy">تصنيفات المعرض</h3><p class="text-xs text-slate-500">اختر تصنيفًا لعرض الألبومات التابعة له</p></div><div id="photoAlbumCategoriesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" aria-live="polite">
-                        <div class="rounded-2xl border border-slate-200 bg-slate-50 p-5 animate-pulse"><div class="h-5 w-2/5 rounded bg-slate-200"></div><div class="mt-3 h-3 w-4/5 rounded bg-slate-200"></div><div class="mt-5 h-3 w-1/4 rounded bg-slate-200"></div></div>
-                        <div class="rounded-2xl border border-slate-200 bg-slate-50 p-5 animate-pulse"><div class="h-5 w-2/5 rounded bg-slate-200"></div><div class="mt-3 h-3 w-4/5 rounded bg-slate-200"></div><div class="mt-5 h-3 w-1/4 rounded bg-slate-200"></div></div>
-                        <div class="rounded-2xl border border-slate-200 bg-slate-50 p-5 animate-pulse"><div class="h-5 w-2/5 rounded bg-slate-200"></div><div class="mt-3 h-3 w-4/5 rounded bg-slate-200"></div><div class="mt-5 h-3 w-1/4 rounded bg-slate-200"></div></div>
-                    </div></div>
+                <p id="photoAlbumsStatus" class="text-xs text-slate-500 text-center py-2" role="status" aria-live="polite"></p>
+                <div id="photoAlbumCategoriesPanel" class="space-y-3"><div class="flex flex-wrap items-center justify-between gap-2"><h3 class="font-extrabold text-navy">تصنيفات المعرض</h3><p class="text-xs text-slate-500">اختر تصنيفًا لعرض الألبومات التابعة له</p></div><div id="photoAlbumCategoriesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" aria-live="polite"></div></div>
                 <div id="photoAlbumsNavigation" class="hidden flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3"><div class="flex items-center gap-3"><button type="button" onclick="showPhotoAlbumCategories()" class="rounded-lg bg-white border px-3 py-2 text-xs font-bold text-navy">التصنيفات</button><h3 id="photoAlbumCurrentCategoryTitle" class="font-extrabold text-navy"></h3></div><button id="photoAlbumCreateInCategoryButton" type="button" onclick="openPhotoAlbumCreate()" class="hidden rounded-lg bg-navy text-gold px-3 py-2 text-xs font-bold">إضافة ألبوم لهذا التصنيف</button></div>
                 <div id="photoAlbumsManagement" class="hidden flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
                     <span class="text-xs font-bold text-navy">ترتيب وإدارة الألبومات:</span>
@@ -8150,6 +8146,182 @@ async function deleteSecondGradeScheduleImage(cls) {
         let photoAlbumsLoadPromise = null;
         const PHOTO_ALBUMS_CACHE_KEY = 'obk_photo_albums_cache_v1';
         const PHOTO_ALBUM_CATEGORIES_CACHE_KEY = 'obk_photo_album_categories_cache_v1';
+        let photoAlbumStaticSnapshotLoaded = false;
+        let photoAlbumStaticSnapshot = null;
+        let photoAlbumStaticSnapshotPromise = null;
+
+        // Lightweight first-visit measurements. Results stay in this page session only.
+        const photoAlbumPerfState_ = { startedAt: null, events: [], runId: 0 };
+        function photoAlbumPerfStart_(label) {
+            photoAlbumPerfState_.startedAt = performance.now();
+            photoAlbumPerfState_.events = [];
+            photoAlbumPerfState_.runId += 1;
+            photoAlbumPerfMark_(label || 'gallery-section-start');
+        }
+        function photoAlbumPerfMark_(label, details) {
+            if (photoAlbumPerfState_.startedAt == null) return;
+            const now = performance.now();
+            const event = {
+                event: String(label),
+                elapsedMs: Math.round(now - photoAlbumPerfState_.startedAt),
+                sincePreviousMs: photoAlbumPerfState_.events.length
+                    ? Math.round(now - photoAlbumPerfState_.events[photoAlbumPerfState_.events.length - 1].at)
+                    : 0,
+                at: now,
+                details: details || {}
+            };
+            photoAlbumPerfState_.events.push(event);
+            console.info('[GalleryPerf]', event);
+            photoAlbumPerfRenderPanel_();
+        }
+        function photoAlbumPerfRenderPanel_() {
+            if (!new URLSearchParams(window.location.search).has('galleryPerf')) return;
+            let panel = document.getElementById('galleryPerfPanel');
+            if (!panel) {
+                panel = document.createElement('aside');
+                panel.id = 'galleryPerfPanel';
+                panel.setAttribute('aria-live', 'polite');
+                panel.style.cssText = 'position:fixed;right:8px;bottom:8px;z-index:99999;max-width:min(94vw,360px);max-height:42vh;overflow:auto;padding:10px 12px;border:1px solid #94a3b8;border-radius:12px;background:#fff;color:#0f172a;box-shadow:0 8px 28px rgba(0,0,0,.22);font:12px/1.6 system-ui;direction:rtl;text-align:right';
+                document.body.appendChild(panel);
+            }
+            const labels = {
+                'gallery-section-start': 'بدء فتح قسم المعرض',
+                'album-direct-link-start': 'بدء فتح رابط الألبوم مباشرة',
+                'album-prefetch-direct-link-start': 'بدء تجهيز بقية ألبومات التصنيف',
+                'gallery-categories-visible': 'ظهور التصنيفات',
+                'category-albums-visible': 'ظهور ألبومات التصنيف',
+                'album-prefetch-category-complete': 'اكتمال تجهيز ألبومات التصنيف',
+                'album-open-start': 'الضغط على الألبوم',
+                'album-content-rendered': 'ظهور محتوى الألبوم',
+                'album-first-image-loaded': 'تحميل أول صورة',
+                'album-first-image-error': 'تعذر تحميل أول صورة',
+                'album-first-image-not-found': 'لا توجد صورة داخل الألبوم'
+            };
+            const rows = photoAlbumPerfState_.events.map(item => {
+                const details = item.details || {};
+                let suffix = '';
+                if (item.event === 'album-prefetch-category-complete') {
+                    suffix = ' — جاهز ' + details.ready + '/' + details.total +
+                        '، تعذر ' + details.failed;
+                } else if (item.event === 'album-prefetch-static-ready') {
+                    suffix = ' — ' + (details.imageCount || 0) + ' صورة';
+                }
+                return (labels[item.event] || item.event) + ': ' + item.elapsedMs + ' ms' + suffix;
+            });
+            const albumResources = performance.getEntriesByType('resource')
+                .filter(entry => entry.name.includes('gallery-snapshot/albums/'))
+                .map(entry => {
+                    const fileName = entry.name.split('/').pop().split('?')[0];
+                    return fileName + ' — ' + Math.round(entry.duration) + ' ms' +
+                        ' — ' + Math.round((entry.transferSize || 0) / 1024 * 10) / 10 + ' KB';
+                });
+            const readyEvent = photoAlbumPerfState_.events.find(item =>
+                item.event === 'album-prefetch-category-complete');
+            const resourceSummary = 'طلبات ملفات الألبومات: ' + albumResources.length +
+                (readyEvent ? ' / ' + (readyEvent.details.total || 0) : '') +
+                (albumResources.length ? '\\n' + albumResources.join('\\n') : '');
+            panel.textContent = 'قياس سرعة المعرض (هذه الزيارة)\\n' +
+                rows.join('\\n') + '\\n' + resourceSummary;
+        }
+        function photoAlbumPerfAfterPaint_(label, details) {
+            requestAnimationFrame(() => requestAnimationFrame(() => photoAlbumPerfMark_(label, details)));
+        }
+        function photoAlbumPerfWatchFirstImage_(grid, requestId) {
+            requestAnimationFrame(() => requestAnimationFrame(() => {
+                if (requestId !== photoAlbumOpenRequestId || !grid) return;
+                const image = grid.querySelector('img');
+                if (!image) {
+                    photoAlbumPerfMark_('album-first-image-not-found');
+                    return;
+                }
+                const reportLoaded = () => {
+                    if (requestId === photoAlbumOpenRequestId) {
+                        photoAlbumPerfMark_('album-first-image-loaded', {
+                            naturalWidth: image.naturalWidth,
+                            naturalHeight: image.naturalHeight
+                        });
+                    }
+                };
+                if (image.complete) reportLoaded();
+                else {
+                    image.addEventListener('load', reportLoaded, { once: true });
+                    image.addEventListener('error', () => photoAlbumPerfMark_('album-first-image-error'), { once: true });
+                }
+            }));
+        }
+        window.__galleryPerfReport = function () {
+            const resources = performance.getEntriesByType('resource')
+                .filter(entry => entry.name.includes('gallery-snapshot/index.json') ||
+                    entry.name.includes('gallery-snapshot/albums/'))
+                .map(entry => ({
+                    url: entry.name,
+                    durationMs: Math.round(entry.duration),
+                    transferSize: entry.transferSize || 0,
+                    decodedBodySize: entry.decodedBodySize || 0
+                }));
+            const report = {
+                runId: photoAlbumPerfState_.runId,
+                started: photoAlbumPerfState_.startedAt != null,
+                events: photoAlbumPerfState_.events.map(({ at, ...event }) => event),
+                resources
+            };
+            console.table(report.events);
+            console.table(report.resources);
+            return report;
+        };
+
+        async function fetchPhotoAlbumStaticSnapshot_() {
+            if (photoAlbumStaticSnapshot) return photoAlbumStaticSnapshot;
+            if (photoAlbumStaticSnapshotPromise) return photoAlbumStaticSnapshotPromise;
+
+            const request = (async () => {
+                const url = new URL('gallery-snapshot/index.json', document.baseURI);
+                const response = await fetch(url.href, { cache: 'no-cache' });
+                if (!response.ok) throw new Error('تعذر قراءة فهرس المعرض الثابت.');
+                const snapshot = await response.json();
+                if (!snapshot || snapshot.schemaVersion !== 1 ||
+                    !Array.isArray(snapshot.categories) || !Array.isArray(snapshot.albums) ||
+                    !snapshot.albums.length) {
+                    throw new Error('صيغة فهرس المعرض الثابت غير صالحة.');
+                }
+
+                const albumIds = snapshot.albums.map(item => String(item && item.id || ''));
+                const categoryIds = snapshot.categories.map(item => String(item && item.id || ''));
+                if (albumIds.some(id => !id) || new Set(albumIds).size !== albumIds.length ||
+                    categoryIds.some(id => !id) || new Set(categoryIds).size !== categoryIds.length) {
+                    throw new Error('توجد معرّفات مكررة أو ناقصة في فهرس المعرض.');
+                }
+                photoAlbumStaticSnapshot = snapshot;
+                return snapshot;
+            })();
+
+            photoAlbumStaticSnapshotPromise = request;
+            try {
+                return await request;
+            } finally {
+                if (photoAlbumStaticSnapshotPromise === request) {
+                    photoAlbumStaticSnapshotPromise = null;
+                }
+            }
+        }
+
+        async function fetchPhotoAlbumStaticContents_(album) {
+            const albumId = String(album && album.id || '');
+            if (!albumId) throw new Error('معرّف الألبوم غير صالح.');
+            const url = new URL(
+                'gallery-snapshot/albums/' + encodeURIComponent(albumId) + '.json',
+                document.baseURI
+            );
+            const response = await fetch(url.href, { cache: 'no-cache' });
+            if (!response.ok) throw new Error('المحتويات الثابتة لهذا الألبوم غير متاحة.');
+            const contents = await response.json();
+            if (!contents || String(contents.albumId) !== albumId ||
+                !Array.isArray(contents.images) || !Array.isArray(contents.media) ||
+                !Array.isArray(contents.documents)) {
+                throw new Error('بيانات الألبوم الثابتة غير مكتملة.');
+            }
+            return contents;
+        }
         let currentPhotoAlbumId = null;
         let photoAlbumOpenRequestId = 0;
         let photoAlbumEditId = null;
@@ -8811,32 +8983,45 @@ async function deleteSecondGradeScheduleImage(cls) {
         // جهّز محتويات ألبومات التصنيف في الخلفية قبل أن يضغط الزائر على أي ألبوم.
         // يعتمد على Google Drive/Apps Script والكاش المحلي الحالي دون خدمة تخزين إضافية.
         const photoAlbumContentsPrefetching = new Set();
+        const photoAlbumContentsPrefetchPromises = new Map();
 
         function prefetchPhotoAlbumCategoryContents_() {
             if (hasDualAdminAuthorization() || !currentPhotoAlbumCategoryId) return;
 
-            const pendingAlbums = photoAlbumsCache.filter(album =>
-                album &&
-                String(album.categoryId || 'legacy') === String(currentPhotoAlbumCategoryId) &&
-                !album._contentsLoaded &&
-                !readPhotoAlbumContentsLocalCache(album.id) &&
-                !photoAlbumContentsPrefetching.has(String(album.id))
+            const categoryId = String(currentPhotoAlbumCategoryId);
+            const categoryAlbums = photoAlbumsCache.filter(album =>
+                album && String(album.categoryId || 'legacy') === categoryId
             );
+            if (!categoryAlbums.length) return;
 
-            if (!pendingAlbums.length) return;
+            // جهّز كل ملفات التصنيف بالتوازي، مع إعادة استخدام أي مهمة بدأت بالفعل.
+            const tasks = categoryAlbums.map(album => {
+                const albumId = String(album.id);
+                if (album._contentsLoaded) return Promise.resolve();
+                if (photoAlbumContentsPrefetching.has(albumId)) {
+                    return photoAlbumContentsPrefetchPromises.get(albumId) || Promise.resolve();
+                }
 
-            pendingAlbums.forEach(album => photoAlbumContentsPrefetching.add(String(album.id)));
-            let nextIndex = 0;
-
-            const worker = async () => {
-                while (nextIndex < pendingAlbums.length) {
-                    const album = pendingAlbums[nextIndex++];
-                    const albumId = String(album.id);
+                photoAlbumContentsPrefetching.add(albumId);
+                const task = (async () => {
                     try {
-                        const contents = await fetchPhotoAlbumContents(albumId);
-                        const target = photoAlbumsCache.find(item => String(item.id) === albumId);
-                        if (!target) continue;
+                        let contents = null;
+                        let contentsSource = 'drive';
+                        if (photoAlbumStaticSnapshotLoaded) {
+                            contents = await fetchPhotoAlbumStaticContents_(album);
+                            contentsSource = 'static';
+                            photoAlbumPerfMark_('album-prefetch-static-ready', {
+                                albumId, imageCount: contents.images.length
+                            });
+                        } else {
+                            contents = readPhotoAlbumContentsLocalCache(albumId);
+                            if (contents) contentsSource = 'local-cache';
+                            if (!contents) contents = await fetchPhotoAlbumContents(albumId);
+                            photoAlbumPerfMark_('album-prefetch-fallback-ready', { albumId });
+                        }
 
+                        const target = photoAlbumsCache.find(item => String(item.id) === albumId);
+                        if (!target || !contents) return;
                         target.images = Array.isArray(contents.images) ? contents.images : [];
                         target.media = Array.isArray(contents.media) ? contents.media : [];
                         target.documents = Array.isArray(contents.documents) ? contents.documents : [];
@@ -8845,17 +9030,58 @@ async function deleteSecondGradeScheduleImage(cls) {
                             target.media.filter(item => item && item.type === 'video').length;
                         target.pdfCount = Number(contents.pdfCount) || target.documents.length;
                         target._contentsLoaded = true;
+                        target._contentsSource = contentsSource;
+                        if (contentsSource === 'drive') target._driveContentsCheckedAt = Date.now();
                         savePhotoAlbumContentsLocalCache(target);
                     } catch (error) {
-                        console.warn('تعذر تجهيز محتويات الألبوم مسبقًا؛ سيُعاد الطلب عند فتحه:', albumId, error);
+                        console.warn('تعذر تجهيز محتويات الألبوم مسبقًا؛ سيُستخدم المسار الاحتياطي عند فتحه:', albumId, error);
+                        photoAlbumPerfMark_('album-prefetch-failed', {
+                            albumId, message: String(error.message || error)
+                        });
                     } finally {
                         photoAlbumContentsPrefetching.delete(albumId);
+                        photoAlbumContentsPrefetchPromises.delete(albumId);
                     }
-                }
-            };
+                })();
+                photoAlbumContentsPrefetchPromises.set(albumId, task);
+                return task;
+            });
 
-            // لا نضغط على Google Drive/Apps Script بطلبات متزامنة كثيرة.
-            void Promise.all([worker(), worker()]);
+            void Promise.all(tasks).then(() => {
+                const ready = categoryAlbums.filter(album => album._contentsLoaded).length;
+                photoAlbumPerfMark_('album-prefetch-category-complete', {
+                    categoryId,
+                    total: categoryAlbums.length,
+                    ready,
+                    failed: categoryAlbums.length - ready
+                });
+            });
+        }
+
+        async function ensurePhotoAlbumStaticSnapshotLoaded_() {
+            if (photoAlbumStaticSnapshotLoaded && photoAlbumsLoadedOnce) return true;
+
+            const snapshot = await fetchPhotoAlbumStaticSnapshot_();
+            photoAlbumStaticSnapshotLoaded = true;
+            photoAlbumsCache = snapshot.albums.map(album => Object.assign({}, album, {
+                _contentsLoaded: false
+            }));
+            applyPhotoAlbumCategories(snapshot.categories);
+            photoAlbumsLoadedOnce = true;
+            savePhotoAlbumsLocalCache(photoAlbumsCache);
+            savePhotoAlbumCategoriesLocalCache(photoAlbumCategoriesCache);
+            window.dispatchEvent(new CustomEvent('school:albums-updated'));
+            renderPhotoAlbums();
+            photoAlbumPerfAfterPaint_('gallery-categories-visible', {
+                categoryCount: photoAlbumCategoriesCache.length,
+                albumCount: photoAlbumsCache.length,
+                source: 'static-snapshot'
+            });
+            const status = document.getElementById('photoAlbumsStatus');
+            if (status) status.textContent = photoAlbumsCache.length
+                ? 'اختر تصنيفًا لعرض الألبومات.'
+                : 'لا توجد ألبومات حتى الآن.';
+            return true;
         }
 
         async function loadPhotoAlbums(force = true) {
@@ -8863,18 +9089,17 @@ async function deleteSecondGradeScheduleImage(cls) {
             const grid = document.getElementById('photoAlbumsGrid');
             if (!status || !grid) return;
 
+            if (!photoAlbumsLoadedOnce && photoAlbumPerfState_.startedAt == null) {
+                photoAlbumPerfStart_('gallery-section-start');
+            }
             if (photoAlbumsLoadPromise) return photoAlbumsLoadPromise;
 
-            // Show the last saved album cards immediately, then refresh them from Drive.
+            // اعرض الفهرس الثابت أولًا في أول زيارة، ثم حدّثه من Drive في الخلفية.
             if (!force && !photoAlbumsLoadedOnce) {
-                const cachedAlbums = readPhotoAlbumsLocalCache();
-                if (cachedAlbums) {
-                    photoAlbumsCache = cachedAlbums;
-                    applyPhotoAlbumCategories(readPhotoAlbumCategoriesLocalCache());
-                    photoAlbumsLoadedOnce = true;
-                    window.dispatchEvent(new CustomEvent('school:albums-updated'));
-                    renderPhotoAlbums();
-                    status.textContent = 'تم عرض آخر نسخة محفوظة؛ جارٍ تحديث الألبومات في الخلفية...';
+                try {
+                    await ensurePhotoAlbumStaticSnapshotLoaded_();
+                } catch (staticError) {
+                    console.warn('تعذر تحميل الفهرس الثابت للمعرض؛ سيتم استخدام المصدر المباشر:', staticError);
                 }
             }
 
@@ -8882,8 +9107,10 @@ async function deleteSecondGradeScheduleImage(cls) {
 
             if (!photoAlbumsLoadedOnce || !photoAlbumsCache.length) {
                 status.textContent = 'جارٍ تحميل ألبومات الصور...';
-            } else {
+            } else if (!photoAlbumStaticSnapshotLoaded) {
                 status.textContent = 'جارٍ تحديث الألبومات...';
+            } else {
+                status.textContent = '';
             }
 
             photoAlbumsLoadPromise = (async () => {
@@ -8916,7 +9143,9 @@ async function deleteSecondGradeScheduleImage(cls) {
                 } catch (error) {
                     photoAlbumsFreshFetched = false;
                     if (photoAlbumsLoadedOnce) {
-                        status.textContent = 'تعذر تحديث الألبومات الآن؛ يتم عرض آخر نسخة محفوظة. ' + error.message;
+                        status.textContent = photoAlbumStaticSnapshotLoaded
+                            ? 'تعذر تحديث بيانات المعرض الآن؛ يتم عرض النسخة المتاحة.'
+                            : 'تعذر تحديث الألبومات الآن؛ يتم عرض آخر نسخة محفوظة. ' + error.message;
                     } else {
                         status.textContent = error.message + ' بعد تفعيل وظائف الألبومات في Apps Script سيظهر المعرض هنا.';
                         grid.innerHTML = '';
@@ -9273,7 +9502,7 @@ async function deletePhotoAlbumImage(imageId) {
         function fetchPhotoAlbumCategoriesSnapshot(){const cb='albumCats_'+Date.now()+'_'+Math.random().toString(36).slice(2).replace(/[^a-zA-Z0-9_]/g,'');return new Promise((resolve,reject)=>{const s=document.createElement('script');let done=false;const clean=()=>{if(done)return;done=true;clearTimeout(t);s.remove();delete window[cb];};const t=setTimeout(()=>{clean();reject(new Error('انتهت مهلة قراءة التصنيفات.'));},12000);window[cb]=r=>{clean();if(r&&r.success&&Array.isArray(r.categories))resolve(r.categories);else reject(new Error(r?.message||'تعذر قراءة التصنيفات.'));};s.onerror=()=>{clean();reject(new Error('تعذر الاتصال بالتصنيفات.'));};s.src=PHOTO_ALBUMS_SCRIPT_URL+'?action=photoAlbumCategories&callback='+encodeURIComponent(cb)+'&_='+Date.now();document.body.appendChild(s);});}
         async function loadPhotoAlbumCategories(){try{photoAlbumCategoriesCache=await fetchPhotoAlbumCategoriesSnapshot();}catch(e){console.warn('تصنيفات المعرض غير متاحة بعد:',e);photoAlbumCategoriesCache=[];}const ids=new Set(photoAlbumCategoriesCache.map(x=>String(x.id)));photoAlbumsCache.forEach(a=>{const id=String(a.categoryId||'legacy');a.categoryId=id;if(id!=='legacy'&&!ids.has(id)){photoAlbumCategoriesCache.push({id,title:a.categoryTitle||'تصنيف',description:''});ids.add(id);}});if((photoAlbumsCache.some(a=>String(a.categoryId)==='legacy')||!photoAlbumCategoriesCache.length)&&!ids.has('legacy'))photoAlbumCategoriesCache.unshift({id:'legacy',title:'ألبومات سابقة',description:'الألبومات الموجودة قبل إنشاء التصنيفات',legacy:true});}
         function showPhotoAlbumCategories(){currentPhotoAlbumCategoryId=null;document.getElementById('photoAlbumCategoriesPanel')?.classList.remove('hidden');document.getElementById('photoAlbumsNavigation')?.classList.add('hidden');document.getElementById('photoAlbumsGrid')?.classList.add('hidden');document.getElementById('photoAlbumsManagement')?.classList.add('hidden');renderPhotoAlbums();}
-        function openPhotoAlbumCategory(id){currentPhotoAlbumCategoryId=String(id);document.getElementById('photoAlbumCategoriesPanel')?.classList.add('hidden');document.getElementById('photoAlbumsNavigation')?.classList.remove('hidden');document.getElementById('photoAlbumsGrid')?.classList.remove('hidden');renderPhotoAlbums();prefetchPhotoAlbumCategoryContents_();}
+        function openPhotoAlbumCategory(id){currentPhotoAlbumCategoryId=String(id);document.getElementById('photoAlbumCategoriesPanel')?.classList.add('hidden');document.getElementById('photoAlbumsNavigation')?.classList.remove('hidden');document.getElementById('photoAlbumsGrid')?.classList.remove('hidden');renderPhotoAlbums();photoAlbumPerfAfterPaint_('category-albums-visible',{categoryId:String(id),albumCount:photoAlbumsCache.filter(album=>String(album.categoryId||'legacy')===String(id)).length});prefetchPhotoAlbumCategoryContents_();}
         function getPhotoAlbumCoverCandidates_(album) {
             // حافظ على السلوك الحالي: الغلاف يتبع أول صورة في ترتيب الألبوم،
             // ثم نرجع إلى الغلاف المحفوظ إذا تعذر تحميل الصورة الأولى.
@@ -10258,6 +10487,13 @@ async function deletePhotoAlbumImage(imageId) {
             const requestedAlbumId = new URLSearchParams(window.location.search).get('album');
             if (!requestedAlbumId) return;
 
+            // Start diagnostics for direct album links too; previously this path never
+            // initialized the timer, so the galleryPerf panel stayed invisible.
+            if (new URLSearchParams(window.location.search).has('galleryPerf') &&
+                photoAlbumPerfState_.startedAt == null) {
+                photoAlbumPerfStart_('album-direct-link-start');
+            }
+
             // Enter the gallery immediately, but keep its lists hidden while resolving
             // the requested album so neither the home page nor the full album list flashes.
             switchTab('alerts', { updateHistory: false, focus: false, scroll: false, loadPhotoAlbums: false });
@@ -10279,16 +10515,44 @@ async function deletePhotoAlbumImage(imageId) {
 
             let album = photoAlbumsCache.find(item => String(item.id) === String(requestedAlbumId));
             if (!album) {
-                const albums = await loadPhotoAlbums(false);
-                if (!Array.isArray(albums)) {
-                    if (imagesGrid) imagesGrid.textContent = 'تعذر تحميل الألبوم المطلوب. حاول تحديث الصفحة.';
-                    return;
+                // رابط الألبوم المباشر لا يحتاج انتظار قائمة Drive؛ حمّل الفهرس الثابت
+                // أولًا وافتح الألبوم منه، مع استخدام Drive فقط إذا تعذرت النسخة الثابتة.
+                try {
+                    await ensurePhotoAlbumStaticSnapshotLoaded_();
+                } catch (staticError) {
+                    console.warn('تعذر استعادة الألبوم من الفهرس الثابت؛ سيتم استخدام المصدر المباشر:', staticError);
+                    const albums = await loadPhotoAlbums(false);
+                    if (!Array.isArray(albums)) {
+                        if (imagesGrid) imagesGrid.textContent = 'تعذر تحميل الألبوم المطلوب. حاول تحديث الصفحة.';
+                        return;
+                    }
                 }
                 album = photoAlbumsCache.find(item => String(item.id) === String(requestedAlbumId));
+                // إذا كان الرابط يشير إلى ألبوم أُضيف بعد آخر Snapshot، ارجع إلى Drive.
+                if (!album && photoAlbumStaticSnapshotLoaded) {
+                    const liveAlbums = await loadPhotoAlbums(false);
+                    if (Array.isArray(liveAlbums)) {
+                        album = photoAlbumsCache.find(item => String(item.id) === String(requestedAlbumId));
+                    }
+                }
             }
 
             if (album) {
                 await openPhotoAlbum(album.id);
+
+                // في رابط الألبوم المباشر (ومن ضمنه Refresh) لا يفتح الزائر التصنيف أولًا،
+                // لذلك جهّز بقية ألبومات التصنيف بعد عرض الألبوم المطلوب دون تعطيل ظهوره.
+                const restoredAlbum = photoAlbumsCache.find(item =>
+                    String(item.id) === String(requestedAlbumId)
+                );
+                if (restoredAlbum) {
+                    currentPhotoAlbumCategoryId = String(restoredAlbum.categoryId || 'legacy');
+                    photoAlbumPerfMark_('album-prefetch-direct-link-start', {
+                        albumId: String(restoredAlbum.id),
+                        categoryId: currentPhotoAlbumCategoryId
+                    });
+                    prefetchPhotoAlbumCategoryContents_();
+                }
             } else {
                 if (imagesGrid) imagesGrid.textContent = 'الألبوم المطلوب غير متاح أو تم حذفه.';
             }
@@ -10301,6 +10565,7 @@ async function deletePhotoAlbumImage(imageId) {
             const requestId = ++photoAlbumOpenRequestId;
             const requestedId = String(id);
             currentPhotoAlbumId = album.id;
+            photoAlbumPerfMark_('album-open-start', { albumId: requestedId, title: album.title || '' });
 
             const viewer = document.getElementById('photoAlbumViewer');
             const grid = document.getElementById('photoAlbumImagesGrid');
@@ -10324,25 +10589,51 @@ async function deletePhotoAlbumImage(imageId) {
             document.getElementById('photoAlbumUploadHelp')?.classList.toggle('hidden', !albumAdminAuthorized);
             document.getElementById('albumImagesManagement')?.classList.toggle('hidden', !albumAdminAuthorized);
 
-            let refreshCachedContentsInBackground = false;
+            if (!album._contentsLoaded) grid.replaceChildren();
+            // Static snapshots and local cache are shown immediately, then reconciled
+            // with Drive in the background. Recently refreshed Drive data is reused.
+            let refreshCachedContentsInBackground = !albumAdminAuthorized &&
+                album._contentsLoaded && album._contentsSource !== 'drive';
 
-            // للزائر: استعد محتويات الألبوم المحفوظة فورًا بعد Refresh.
-            // للمسؤول: تجاوز النسخة المحلية حتى لا تعرض لوحة الإدارة بيانات قديمة.
+            // للزائر: اعرض محتويات النسخة الثابتة أولًا، ثم حدّثها من Drive في الخلفية.
+            // إذا لم تتوفر النسخة الثابتة نستخدم الكاش المحلي، ثم المصدر المباشر.
             if (!album._contentsLoaded) {
-                const cachedContents = albumAdminAuthorized
-                    ? null
-                    : readPhotoAlbumContentsLocalCache(requestedId);
+                const pendingStaticContents = photoAlbumContentsPrefetchPromises.get(requestedId);
+                if (pendingStaticContents) {
+                    await pendingStaticContents;
+                    album = photoAlbumsCache.find(item => String(item.id) === requestedId) || album;
+                }
+                let initialContentsSource = album._contentsSource || '';
+                let initialContents = album._contentsLoaded ? {
+                    images: album.images, media: album.media, documents: album.documents,
+                    imageCount: album.imageCount, videoCount: album.videoCount, pdfCount: album.pdfCount
+                } : null;
+                if (!initialContents && !albumAdminAuthorized && photoAlbumStaticSnapshotLoaded) {
+                    try {
+                        initialContents = await fetchPhotoAlbumStaticContents_(album);
+                        initialContentsSource = 'static';
+                    } catch (staticContentsError) {
+                        console.warn('تعذر قراءة نسخة الألبوم الثابتة؛ سيتم استخدام البديل:', staticContentsError);
+                    }
+                }
 
-                if (cachedContents) {
-                    album.images = cachedContents.images;
-                    album.media = cachedContents.media;
-                    album.documents = cachedContents.documents;
-                    album.imageCount = Number(cachedContents.imageCount) || album.images.length;
-                    album.videoCount = Number(cachedContents.videoCount) ||
+                if (!initialContents && !albumAdminAuthorized) {
+                    initialContents = readPhotoAlbumContentsLocalCache(requestedId);
+                    if (initialContents) initialContentsSource = 'local-cache';
+                }
+
+                if (initialContents) {
+                    album.images = Array.isArray(initialContents.images) ? initialContents.images : [];
+                    album.media = Array.isArray(initialContents.media) ? initialContents.media : [];
+                    album.documents = Array.isArray(initialContents.documents) ? initialContents.documents : [];
+                    album.imageCount = Number(initialContents.imageCount) || album.images.length;
+                    album.videoCount = Number(initialContents.videoCount) ||
                         album.media.filter(item => item && item.type === 'video').length;
-                    album.pdfCount = Number(cachedContents.pdfCount) || album.documents.length;
+                    album.pdfCount = Number(initialContents.pdfCount) || album.documents.length;
                     album._contentsLoaded = true;
-                    refreshCachedContentsInBackground = true;
+                    album._contentsSource = initialContentsSource || 'static';
+                    refreshCachedContentsInBackground = !albumAdminAuthorized &&
+                        album._contentsSource !== 'drive';
                 } else {
                     grid.innerHTML = '<p class="col-span-full py-8 text-center text-slate-500">جارٍ تحميل محتويات الألبوم...</p>';
                     try {
@@ -10359,6 +10650,8 @@ async function deletePhotoAlbumImage(imageId) {
                         album.videoCount = Number(contents.videoCount);
                         album.pdfCount = Number(contents.pdfCount);
                         album._contentsLoaded = true;
+                        album._contentsSource = 'drive';
+                        album._driveContentsCheckedAt = Date.now();
                         savePhotoAlbumContentsLocalCache(album);
                     } catch (error) {
                         if (requestId === photoAlbumOpenRequestId &&
@@ -10390,6 +10683,13 @@ async function deletePhotoAlbumImage(imageId) {
             // احفظ أحدث حالة معروضة؛ وهذا يحدّث الكاش أيضًا بعد عمليات الإدارة.
             savePhotoAlbumContentsLocalCache(album);
             renderPhotoAlbumImages(album);
+            photoAlbumPerfAfterPaint_('album-content-rendered', {
+                albumId: requestedId,
+                imageCount: Array.isArray(album.images) ? album.images.length : 0,
+                videoCount: Array.isArray(album.media) ? album.media.filter(item => item && item.type === 'video').length : 0,
+                pdfCount: Array.isArray(album.documents) ? album.documents.length : 0
+            });
+            photoAlbumPerfWatchFirstImage_(grid, requestId);
 
             // إذا استعدنا نسخة محلية، حدّثها من Drive في الخلفية دون تعطيل العرض.
             if (refreshCachedContentsInBackground) {
@@ -10397,17 +10697,29 @@ async function deletePhotoAlbumImage(imageId) {
                     const freshAlbum = photoAlbumsCache.find(item => String(item.id) === requestedId);
                     if (!freshAlbum) return;
 
-                    freshAlbum.images = Array.isArray(contents.images) ? contents.images : [];
-                    freshAlbum.media = Array.isArray(contents.media) ? contents.media : [];
-                    freshAlbum.documents = Array.isArray(contents.documents) ? contents.documents : [];
+                    const previousContentsFingerprint = JSON.stringify({
+                        images: freshAlbum.images, media: freshAlbum.media, documents: freshAlbum.documents
+                    });
+                    const nextImages = Array.isArray(contents.images) ? contents.images : [];
+                    const nextMedia = Array.isArray(contents.media) ? contents.media : [];
+                    const nextDocuments = Array.isArray(contents.documents) ? contents.documents : [];
+                    const contentsChanged = previousContentsFingerprint !== JSON.stringify({
+                        images: nextImages, media: nextMedia, documents: nextDocuments
+                    });
+                    freshAlbum.images = nextImages;
+                    freshAlbum.media = nextMedia;
+                    freshAlbum.documents = nextDocuments;
                     freshAlbum.imageCount = Number(contents.imageCount);
                     freshAlbum.videoCount = Number(contents.videoCount);
                     freshAlbum.pdfCount = Number(contents.pdfCount);
                     freshAlbum._contentsLoaded = true;
+                    freshAlbum._contentsSource = 'drive';
+                    freshAlbum._driveContentsCheckedAt = Date.now();
                     savePhotoAlbumContentsLocalCache(freshAlbum);
-
-                    if (requestId === photoAlbumOpenRequestId &&
+                    if (contentsChanged &&
+                        requestId === photoAlbumOpenRequestId &&
                         String(currentPhotoAlbumId) === requestedId) {
+                        // Update only when Drive actually differs; never clear the visible grid.
                         renderPhotoAlbumImages(freshAlbum);
                     }
                 }).catch(error => {
