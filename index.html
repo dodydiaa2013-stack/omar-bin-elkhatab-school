@@ -12946,6 +12946,12 @@ const grades=[
 ];
 const extensions=/\.(jpe?g|png|webp|gif)$/i;
 const EXAM_SCHEDULES_CACHE_KEY='obk_exam_schedules_cache_v1';
+// نسخة بداية مضمّنة من آخر جداول منشورة: تظهر فورًا قبل أي طلب شبكة.
+// تُستبدل تلقائيًا بنسخة Drive/النسخة الثابتة الأحدث عند نجاح التحديث.
+const EXAM_SCHEDULES_INITIAL_ITEMS={
+ first:[{id:'1M-QGTBCvuAuB37VTtc_8QosspCF5Ksiv',name:'171653.jpg',url:'https://drive.google.com/thumbnail?id=1M-QGTBCvuAuB37VTtc_8QosspCF5Ksiv&sz=w1200'}],
+ second:[{id:'1KSdzMhiYRZDjXho-QuIMxaXi08YP5Zex',name:'170581.jpg',url:'https://drive.google.com/thumbnail?id=1KSdzMhiYRZDjXho-QuIMxaXi08YP5Zex&sz=w1200'}]
+};
 function readLocalCache(){
  try{
   const saved=JSON.parse(localStorage.getItem(EXAM_SCHEDULES_CACHE_KEY)||'null');
@@ -12995,7 +13001,12 @@ async function fetchExamSchedulesStatic_(){
  return {items,generatedAt:String(snapshot.generatedAt||'')};
 }
 let driveReady=false,loadPromise=null;
-let items=readLocalCache();
+const cachedScheduleItems=readLocalCache();
+// أعطِ الذاكرة المحلية الأولوية، واستخدم النسخة المضمّنة فورًا للصف الذي لا يملك ذاكرة بعد.
+let items={
+ first:cachedScheduleItems.first.length?cachedScheduleItems.first:EXAM_SCHEDULES_INITIAL_ITEMS.first,
+ second:cachedScheduleItems.second.length?cachedScheduleItems.second:EXAM_SCHEDULES_INITIAL_ITEMS.second
+};
 // السماح بتأكيد الحذف الفارغ للصف الذي حذفه المسؤول فقط؛ لا نمسح صورة بسبب استجابة فارغة عارضة.
 const allowEmptyDriveRefresh=new Set();
 const hasLocalScheduleCache=items.first.length>0||items.second.length>0;
