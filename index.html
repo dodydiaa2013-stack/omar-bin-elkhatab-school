@@ -12943,8 +12943,8 @@ const EXAM_SCHEDULES_CACHE_KEY='obk_exam_schedules_cache_v1';
 // نسخة بداية مضمّنة من آخر جداول منشورة: تظهر فورًا قبل أي طلب شبكة.
 // تُستبدل تلقائيًا بنسخة Drive/النسخة الثابتة الأحدث عند نجاح التحديث.
 const EXAM_SCHEDULES_INITIAL_ITEMS={
- first:[{id:'1M-QGTBCvuAuB37VTtc_8QosspCF5Ksiv',name:'171653.jpg',url:'https://drive.google.com/thumbnail?id=1M-QGTBCvuAuB37VTtc_8QosspCF5Ksiv&sz=w1200'}],
- second:[{id:'1KSdzMhiYRZDjXho-QuIMxaXi08YP5Zex',name:'170581.jpg',url:'https://drive.google.com/thumbnail?id=1KSdzMhiYRZDjXho-QuIMxaXi08YP5Zex&sz=w1200'}]
+ first:[{id:'1M-QGTBCvuAuB37VTtc_8QosspCF5Ksiv',name:'171653.jpg',url:'./assets/exam-schedules/first-secondary.jpg'}],
+ second:[{id:'1KSdzMhiYRZDjXho-QuIMxaXi08YP5Zex',name:'170581.jpg',url:'./assets/exam-schedules/second-secondary.jpg'}]
 };
 function readLocalCache(){
  try{
@@ -12998,8 +12998,8 @@ let driveReady=false,loadPromise=null;
 const cachedScheduleItems=readLocalCache();
 // أعطِ الذاكرة المحلية الأولوية، واستخدم النسخة المضمّنة فورًا للصف الذي لا يملك ذاكرة بعد.
 let items={
- first:cachedScheduleItems.first.length?cachedScheduleItems.first:EXAM_SCHEDULES_INITIAL_ITEMS.first,
- second:cachedScheduleItems.second.length?cachedScheduleItems.second:EXAM_SCHEDULES_INITIAL_ITEMS.second
+ first:EXAM_SCHEDULES_INITIAL_ITEMS.first,
+ second:EXAM_SCHEDULES_INITIAL_ITEMS.second
 };
 // السماح بتأكيد الحذف الفارغ للصف الذي حذفه المسؤول فقط؛ لا نمسح صورة بسبب استجابة فارغة عارضة.
 const allowEmptyDriveRefresh=new Set();
@@ -13033,7 +13033,7 @@ window.refreshExamScheduleAuthorizationUI_=refreshAuthorization;
 function render(g,images){
  const box=document.getElementById(g.target);if(!box)return;
  box.replaceChildren();
- const item=Array.isArray(images)?images.find(x=>x&&/^https:\/\//i.test(String(x.url||''))):null;
+ const item=Array.isArray(images)?images.find(x=>x&&(/^(https:)?\/\//i.test(String(x.url||''))||/^\.\/assets\/exam-schedules\//i.test(String(x.url||'')))):null;
  if(!item){box.className='min-h-64 rounded-xl bg-white';return;}
  box.className='rounded-xl bg-white p-2';
  const card=document.createElement('div');card.className='overflow-hidden rounded-xl border border-slate-200 bg-white';
