@@ -1933,20 +1933,14 @@
                             <i class="fa-solid fa-graduation-cap text-gold"></i>
                             <span data-page-edit-id="exam-first-grade-title">جدول امتحانات الصف الأول الثانوي</span>
                         </h3>
-                        <div id="exam-first-grade-images" class="min-h-64 rounded-xl border-2 border-dashed border-slate-300 bg-white flex flex-col items-center justify-center gap-3 text-center p-5" aria-label="صور جدول امتحانات الصف الأول الثانوي">
-                            <i class="fa-solid fa-spinner fa-spin text-4xl text-slate-300" aria-hidden="true"></i>
-                            <p class="font-bold text-slate-500">جارٍ تحميل جداول الامتحانات...</p>
-                        </div>
+                        <div id="exam-first-grade-images" class="min-h-64 rounded-xl bg-white p-2" aria-label="صور جدول امتحانات الصف الأول الثانوي"></div>
                     </article>
                     <article class="rounded-2xl border border-slate-200 bg-slate-50 p-4 md:p-5 space-y-4">
                         <h3 class="text-lg md:text-xl font-extrabold text-navy flex items-center gap-2">
                             <i class="fa-solid fa-graduation-cap text-gold"></i>
                             <span data-page-edit-id="exam-second-grade-title">جدول امتحانات الصف الثاني الثانوي</span>
                         </h3>
-                        <div id="exam-second-grade-images" class="min-h-64 rounded-xl border-2 border-dashed border-slate-300 bg-white flex flex-col items-center justify-center gap-3 text-center p-5" aria-label="صور جدول امتحانات الصف الثاني الثانوي">
-                            <i class="fa-solid fa-spinner fa-spin text-4xl text-slate-300" aria-hidden="true"></i>
-                            <p class="font-bold text-slate-500">جارٍ تحميل جداول الامتحانات...</p>
-                        </div>
+                        <div id="exam-second-grade-images" class="min-h-64 rounded-xl bg-white p-2" aria-label="صور جدول امتحانات الصف الثاني الثانوي"></div>
                     </article>
                 </div>
             </div>
@@ -12946,6 +12940,12 @@ const grades=[
 ];
 const extensions=/\.(jpe?g|png|webp|gif)$/i;
 const EXAM_SCHEDULES_CACHE_KEY='obk_exam_schedules_cache_v1';
+// نسخة بداية مضمّنة من آخر جداول منشورة: تظهر فورًا قبل أي طلب شبكة.
+// تُستبدل تلقائيًا بنسخة Drive/النسخة الثابتة الأحدث عند نجاح التحديث.
+const EXAM_SCHEDULES_INITIAL_ITEMS={
+ first:[{id:'1M-QGTBCvuAuB37VTtc_8QosspCF5Ksiv',name:'171653.jpg',url:'./assets/exam-schedules/first-secondary.jpg'}],
+ second:[{id:'1KSdzMhiYRZDjXho-QuIMxaXi08YP5Zex',name:'170581.jpg',url:'./assets/exam-schedules/second-secondary.jpg'}]
+};
 function readLocalCache(){
  try{
   const saved=JSON.parse(localStorage.getItem(EXAM_SCHEDULES_CACHE_KEY)||'null');
@@ -12995,10 +12995,29 @@ async function fetchExamSchedulesStatic_(){
  return {items,generatedAt:String(snapshot.generatedAt||'')};
 }
 let driveReady=false,loadPromise=null;
-let items=readLocalCache();
+const cachedScheduleItems=readLocalCache();
+// أعطِ الذاكرة المحلية الأولوية، واستخدم النسخة المضمّنة فورًا للصف الذي لا يملك ذاكرة بعد.
+let items={
+ first:EXAM_SCHEDULES_INITIAL_ITEMS.first,
+ second:EXAM_SCHEDULES_INITIAL_ITEMS.second
+};
 // السماح بتأكيد الحذف الفارغ للصف الذي حذفه المسؤول فقط؛ لا نمسح صورة بسبب استجابة فارغة عارضة.
 const allowEmptyDriveRefresh=new Set();
 const hasLocalScheduleCache=items.first.length>0||items.second.length>0;
+// احتفظ بعنوان الصورة المحلية المنشورة للملفين المعروفين حتى لا يتغير مصدر الصورة أثناء تحديث Drive.
+function keepInitialExamImageUrls_(incoming){
+ const result={first:[],second:[]};
+ ['first','second'].forEach(key=>{
+  const initial=EXAM_SCHEDULES_INITIAL_ITEMS[key][0];
+  const list=Array.isArray(incoming&&incoming[key])?incoming[key]:[];
+  result[key]=list.map(item=>{
+   if(!item)return item;
+   const samePublishedImage=initial&&String(item.id||'')===String(initial.id);
+   return samePublishedImage?{...item,url:initial.url}:item;
+  });
+ });
+ return result;
+}
 
 function admin(){return typeof window.hasDualAdminAuthorization==='function'&&window.hasDualAdminAuthorization();}
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -13027,14 +13046,38 @@ window.refreshExamScheduleAuthorizationUI_=refreshAuthorization;
 
 function render(g,images){
  const box=document.getElementById(g.target);if(!box)return;
+ const item=Array.isArray(images)?images.find(x=>x&&(/^(https:)?\/\//i.test(String(x.url||''))||/^\.\/assets\/exam-schedules\//i.test(String(x.url||'')))):null;
+ if(!item){box.className='min-h-64 rounded-xl bg-white';return;}
+ const fullUrl=String(item.url);
+ const imageKey=String(item.id||'')+'|'+fullUrl;
+ const canManage=driveReady&&admin()&&!!item.id;
+ const currentImg=box.querySelector('img[data-exam-schedule-key]');
+ const currentCard=currentImg&&currentImg.closest('[data-exam-schedule-card]');
+ // إذا لم تتغير هوية الصورة، اترك عنصر img نفسه في مكانه؛ حدّث أدوات الإدارة فقط.
+ if(currentImg&&currentCard&&currentImg.dataset.examScheduleKey===imageKey){
+  currentImg.alt=item.name||('جدول '+g.title);
+  currentImg.setAttribute('aria-label','تكبير صورة '+(item.name||g.title));
+  let row=currentCard.querySelector('[data-exam-admin-controls]');
+  if(canManage&&!row){
+   row=document.createElement('div');row.dataset.examAdminControls='1';row.className='flex gap-2 border-t bg-slate-50 p-2';
+   const rep=document.createElement('button');rep.type='button';rep.className='flex-1 rounded-lg bg-amber-100 px-3 py-2 text-xs font-bold text-amber-900';rep.textContent='استبدال';rep.addEventListener('click',()=>replace(g.key,item.id));
+   const del=document.createElement('button');del.type='button';del.className='flex-1 rounded-lg bg-red-100 px-3 py-2 text-xs font-bold text-red-700';del.textContent='حذف';del.addEventListener('click',()=>remove(g.key,item.id));
+   row.append(rep,del);currentCard.appendChild(row);
+  }else if(!canManage&&row){row.remove();}
+  box.className='rounded-xl bg-white p-2';
+  return;
+ }
  box.replaceChildren();
- const item=Array.isArray(images)?images.find(x=>x&&/^https:\/\//i.test(String(x.url||''))):null;
- if(!item){box.replaceChildren();box.className='min-h-64 rounded-xl bg-white';return;}
  box.className='rounded-xl bg-white p-2';
- const card=document.createElement('div');card.className='overflow-hidden rounded-xl border border-slate-200 bg-white';
- const img=document.createElement('img');img.addEventListener('load',()=>examPerf_('exam-first-image-loaded',{grade:g.key,name:item.name||''}),{once:true});img.src=String(item.url);img.alt=item.name||('جدول '+g.title);img.loading='eager';img.fetchPriority='high';img.decoding='async';img.className='block w-full h-auto max-h-[1100px] object-contain';img.style.cursor='zoom-in';img.tabIndex=0;img.setAttribute('role','button');img.setAttribute('aria-label','تكبير صورة '+(item.name||g.title));const openPreview=()=>openSchoolImageViewer(item.url,item.name||('جدول '+g.title),[{url:item.url,title:item.name||('جدول '+g.title)}],0);img.addEventListener('click',openPreview);img.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openPreview();}});card.appendChild(img);
- if(driveReady&&admin()&&item.id){
-  const row=document.createElement('div');row.className='flex gap-2 border-t bg-slate-50 p-2';
+ const card=document.createElement('div');card.dataset.examScheduleCard='1';card.className='overflow-hidden rounded-xl border border-slate-200 bg-white';
+ const stage=document.createElement('div');stage.className='relative flex min-h-64 items-center justify-center overflow-hidden rounded-lg bg-white';
+ const img=document.createElement('img');img.dataset.examScheduleKey=imageKey;img.alt=item.name||('جدول '+g.title);img.loading='eager';img.fetchPriority='high';img.decoding='async';img.className='relative z-10 block h-auto min-h-64 w-full max-h-[1100px] object-contain';img.style.cursor='zoom-in';img.tabIndex=0;img.setAttribute('role','button');img.setAttribute('aria-label','تكبير صورة '+(item.name||g.title));
+ img.addEventListener('load',()=>examPerf_('exam-first-image-loaded',{grade:g.key,name:item.name||''}),{once:true});
+ img.addEventListener('error',()=>examPerf_('exam-image-load-failed',{grade:g.key,name:item.name||''}),{once:true});
+ const openPreview=()=>openSchoolImageViewer(fullUrl,item.name||('جدول '+g.title),[{url:fullUrl,title:item.name||('جدول '+g.title)}],0);img.addEventListener('click',openPreview);img.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openPreview();}});
+ img.src=fullUrl;stage.appendChild(img);card.appendChild(stage);
+ if(canManage){
+  const row=document.createElement('div');row.dataset.examAdminControls='1';row.className='flex gap-2 border-t bg-slate-50 p-2';
   const rep=document.createElement('button');rep.type='button';rep.className='flex-1 rounded-lg bg-amber-100 px-3 py-2 text-xs font-bold text-amber-900';rep.textContent='استبدال';rep.addEventListener('click',()=>replace(g.key,item.id));
   const del=document.createElement('button');del.type='button';del.className='flex-1 rounded-lg bg-red-100 px-3 py-2 text-xs font-bold text-red-700';del.textContent='حذف';del.addEventListener('click',()=>remove(g.key,item.id));
   row.append(rep,del);card.appendChild(row);
@@ -13071,10 +13114,13 @@ async function load(force){
  if(loadPromise)return loadPromise;
  loadPromise=(async()=>{
   examPerf_('exam-section-start',{force:!!force});
+  // اعرض آخر صور صالحة فورًا عند كل فتح أو إعادة تحميل للقسم، قبل أي طلب شبكة.
+  grades.forEach(g=>render(g,items[g.key]));
+  examPerf_('exam-immediate-content-rendered',{first:items.first.length,second:items.second.length});
   let staticReady=false;
   try{
    const snapshot=await fetchExamSchedulesStatic_();
-   items=snapshot.items;
+   items=keepInitialExamImageUrls_(snapshot.items);
    staticReady=true;
    examPerf_('exam-static-snapshot-ready',{generatedAt:snapshot.generatedAt,first:items.first.length,second:items.second.length});
    grades.forEach(g=>render(g,items[g.key]));
@@ -13092,7 +13138,7 @@ async function load(force){
   try{
    const live=await driveFetch();
    driveReady=true;
-   const fresh={first:Array.isArray(live.first)?live.first:[],second:Array.isArray(live.second)?live.second:[]};
+   const fresh=keepInitialExamImageUrls_({first:Array.isArray(live.first)?live.first:[],second:Array.isArray(live.second)?live.second:[]});
    // استجابة فارغة غير متوقعة لا تمسح صورة ثابتة/مخزنة؛ الحذف المقصود فقط هو الاستثناء.
    grades.forEach(g=>{
     if(!fresh[g.key].length&&items[g.key].length&&!allowEmptyDriveRefresh.has(g.key)){
