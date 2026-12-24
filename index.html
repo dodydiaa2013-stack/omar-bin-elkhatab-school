@@ -575,6 +575,76 @@ body > header p [data-page-edit-id="header-manager"] {
   .home-hero-actions button { min-height:44px; padding:.6rem .8rem; font-size:.82rem; }
 }
 </style>
+<style id="school-emblem-hero-preview">
+/* معاينة شكل الواجهة المطلوب - التعديلات محصورة في فرع Vercel */
+body > header {
+  position:relative; overflow:hidden;
+  background:linear-gradient(110deg,#eaf4ff 0%,#ffffff 48%,#dcecff 100%) !important;
+  color:#082b5d !important; border-bottom:4px solid #d6a72c !important;
+  box-shadow:0 8px 24px rgba(7,35,78,.16) !important;
+}
+body > header::before {
+  content:""; position:absolute; inset:0 auto 0 0; width:20%;
+  background:linear-gradient(to bottom,#ce1126 0 33.33%,#fff 33.33% 66.66%,#111 66.66% 100%);
+  opacity:.10; clip-path:polygon(0 0,100% 0,72% 100%,0 100%); pointer-events:none;
+}
+body > header > div {
+  position:relative; z-index:1; width:100%; max-width:1440px !important;
+  min-height:190px; padding:1rem 1.5rem !important; gap:1rem !important;
+}
+body > header > div > div:first-child {
+  flex:1 1 auto; min-width:0; align-items:center; gap:1.25rem !important;
+}
+.school-emblem-home-button { box-sizing:border-box; }
+.school-emblem-home-button img { display:block; width:100%; height:100%; object-fit:cover; }
+.school-header-title { color:#082b5d !important; font-size:clamp(1.45rem,3.1vw,3rem) !important; text-align:center; line-height:1.35 !important; }
+body > header p { color:#234a78 !important; justify-content:center; flex-wrap:wrap; }
+body > header p [data-page-edit-id="header-manager"] { color:#fff !important; background:#0b326d; border-radius:999px; padding:.35rem .9rem; }
+@media(max-width:767px) {
+  body > header > div { min-height:0; padding:.85rem .65rem !important; }
+  body > header > div > div:first-child { width:100%; justify-content:center; gap:.7rem !important; }
+  .school-emblem-home-button { width:76px !important; height:76px !important; border-width:3px !important; }
+  .school-header-title { font-size:1.25rem !important; }
+  body > header p { font-size:10px !important; gap:.25rem !important; }
+}
+.home-hero {
+  display:block !important; min-height:clamp(390px,42vw,520px);
+  border-radius:1.25rem !important; overflow:hidden; background-color:#082b5d !important;
+  background-image:linear-gradient(90deg,rgba(5,28,68,.96) 0%,rgba(5,35,82,.86) 42%,rgba(5,35,82,.16) 100%),url("./assets/principal-message-banner-optimized.webp") !important;
+  background-size:cover !important; background-position:center 55% !important;
+}
+.home-hero-copy { width:min(68%,790px); min-height:clamp(390px,42vw,520px); padding:clamp(1.4rem,3vw,3rem) !important; gap:1rem !important; }
+.home-hero-photo { display:none !important; }
+.home-hero-title { font-size:clamp(1.8rem,3.5vw,3rem) !important; }
+.home-hero-intro { max-width:680px; }
+.school-quick-links {
+  display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:.7rem;
+  margin:1rem 0 1.35rem; direction:rtl;
+}
+.school-quick-links button {
+  min-width:0; min-height:132px; display:flex; flex-direction:column;
+  align-items:center; justify-content:center; gap:.55rem; padding:.8rem .45rem;
+  border-radius:1.1rem; color:#0b3975; background:linear-gradient(180deg,#fff,#edf4ff);
+  border:1px solid #c9d9ee; box-shadow:0 7px 18px rgba(8,43,93,.12);
+  font-weight:900; text-align:center; transition:transform .2s,box-shadow .2s;
+}
+.school-quick-links button:hover { transform:translateY(-3px); box-shadow:0 11px 22px rgba(8,43,93,.18); }
+.school-quick-links i { font-size:2.35rem; color:#14549b; }
+.school-quick-links button:nth-child(2) i { color:#d5a018; }
+.school-quick-links span { font-size:clamp(.83rem,1vw,1.05rem); line-height:1.45; }
+@media(max-width:900px) { .school-quick-links { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media(max-width:700px) {
+  .home-hero { min-height:440px; background-position:center !important; }
+  .home-hero-copy { width:100%; min-height:440px; padding:1.35rem !important; background:linear-gradient(90deg,rgba(5,28,68,.94),rgba(5,35,82,.72)); }
+  .home-hero-title { font-size:1.7rem !important; }
+  .home-hero-intro { font-size:.93rem !important; }
+  .home-hero-actions { gap:.5rem !important; }
+  .home-hero-actions button { min-height:44px; padding:.6rem .8rem; font-size:.82rem; }
+  .school-quick-links { grid-template-columns:repeat(2,minmax(0,1fr)); gap:.55rem; }
+  .school-quick-links button { min-height:108px; }
+  .school-quick-links i { font-size:1.9rem; }
+}
+</style>
 </head>
 <body class="bg-slate-50 text-slate-800 flex flex-col min-h-screen">
 
@@ -1365,6 +1435,15 @@ body > header p [data-page-edit-id="header-manager"] {
 
                 </div>
             </div>
+
+            <nav class="school-quick-links" aria-label="الخدمات الرئيسية">
+                <button type="button" onclick="switchTab('results')"><i class="fa-solid fa-chart-line"></i><span>نتائج الطلاب</span></button>
+                <button type="button" onclick="switchTab('leaders')"><i class="fa-solid fa-trophy"></i><span>أوائل المدرسة</span></button>
+                <button type="button" onclick="switchTab('schedules')"><i class="fa-solid fa-users"></i><span>قوائم الفصول</span></button>
+                <button type="button" onclick="switchTab('exam-schedules')"><i class="fa-solid fa-calendar-days"></i><span>جداول الامتحانات</span></button>
+                <button type="button" onclick="switchTab('student-queries')"><i class="fa-solid fa-clipboard-question"></i><span>استعلامات طلابية</span></button>
+                <button type="button" onclick="switchTab('important-services')"><i class="fa-solid fa-globe"></i><span>الروابط والخدمات</span></button>
+            </nav>
 
             <section class="principal-message" aria-labelledby="principal-message-title">
                 <div class="principal-message-banner-wrap">
