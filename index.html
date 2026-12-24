@@ -5551,6 +5551,7 @@ function loadSecondGradeSchedulesFromDrive() {
         try {
             const schedules = await fetchSecondGradeSchedulesSnapshot();
             secondGradeDriveSchedules = schedules;
+            secondGradeSchedulesLoaded = true;
             saveScheduleCacheToLocal('second', schedules);
             renderSecondGradeSchedules();
             return schedules;
@@ -5943,8 +5944,6 @@ async function renderTabletGallery(imagesOverride) {
         if (Array.isArray(cachedImages) && cachedImages.length) {
             // اعرض آخر نسخة فورًا، ثم حدّثها من Apps Script دون وميض حالة التحميل.
             await renderTabletGallery(cachedImages);
-        } else if (gallery) {
-            gallery.innerHTML = '<p class="text-xs text-slate-400 col-span-full text-center py-4">جارٍ تحميل النشرات...</p>';
         }
     }
 
@@ -6114,7 +6113,7 @@ if (fileId && googleUploadToken) {
         contentSelectionStatus('gallery');
         return images;
     } catch (error) {
-        gallery.innerHTML = '<p class="text-xs text-red-500 col-span-full text-center py-4">تعذر تحميل النشرات. حدّث الصفحة وحاول مرة أخرى.</p>';
+        // لا تمسح أي محتوى سبق عرضه عند تعذر تحديث Drive؛ اترك آخر نسخة ظاهرة كما هي.
         console.error('Gallery loading error:', error);
         return null;
     }
@@ -6130,6 +6129,7 @@ function loadSchedulesFromDrive() {
         try {
             const schedules = await fetchSchedulesSnapshot();
             driveSchedules = schedules;
+            firstGradeSchedulesLoaded = true;
             saveScheduleCacheToLocal('first', schedules);
             renderSchedules();
             return schedules;
@@ -6862,11 +6862,12 @@ function saveScheduleCacheToLocal(grade, schedules) {
 function loadScheduleCachesFromLocal() {
     const firstGradeCache = readScheduleCacheFromLocal('first');
     const secondGradeCache = readScheduleCacheFromLocal('second');
-    if (firstGradeCache) driveSchedules = firstGradeCache;
-    if (secondGradeCache) secondGradeDriveSchedules = secondGradeCache;
+    if (firstGradeCache) { driveSchedules = firstGradeCache; firstGradeSchedulesLoaded = true; }
+    if (secondGradeCache) { secondGradeDriveSchedules = secondGradeCache; secondGradeSchedulesLoaded = true; }
 }
 
 let driveSchedules = {};
+let firstGradeSchedulesLoaded = false;
        
 function renderSchedules() {
     const grid = document.getElementById('schedulesGrid');
@@ -6907,12 +6908,14 @@ function renderSchedules() {
                          loading="lazy" fetchpriority="low"
                          class="w-full h-52 object-cover rounded-lg border border-slate-200">
                 </button>`;
-        } else {
+        } else if (firstGradeSchedulesLoaded) {
             imageContent = `
                 <div class="w-full h-52 bg-slate-200 flex flex-col items-center justify-center text-slate-400 rounded-lg border border-dashed border-slate-300">
                     <i class="fa-solid fa-image text-3xl mb-1"></i>
                     <span class="text-xs">لم يتم رفع قائمة لهذا الفصل بعد</span>
                 </div>`;
+        } else {
+            imageContent = '<div class="w-full h-52 rounded-lg bg-slate-100" aria-hidden="true"></div>';
         }
 
         card.innerHTML = `
@@ -7519,6 +7522,8 @@ async function deleteScheduleImage(cls) {
         const SECOND_GRADE_CLASSES = ["2/1", "2/2", "2/3", "2/4", "2/5", "2/6"];
 let secondGradeDriveSchedules = {};
        
+let secondGradeSchedulesLoaded = false;
+
 function renderSecondGradeSchedules() {
     const grid = document.getElementById('secondGradeSchedulesGrid');
     if (!grid) return;
@@ -7558,12 +7563,14 @@ function renderSecondGradeSchedules() {
                          loading="lazy" fetchpriority="low"
                          class="w-full h-52 object-cover rounded-lg border border-slate-200">
                 </button>`;
-        } else {
+        } else if (secondGradeSchedulesLoaded) {
             imageContent = `
                 <div class="w-full h-52 bg-slate-200 flex flex-col items-center justify-center text-slate-400 rounded-lg border border-dashed border-slate-300">
                     <i class="fa-solid fa-image text-3xl mb-1"></i>
                     <span class="text-xs">لم يتم رفع قائمة لهذا الفصل بعد</span>
                 </div>`;
+        } else {
+            imageContent = '<div class="w-full h-52 rounded-lg bg-slate-100" aria-hidden="true"></div>';
         }
 
         card.innerHTML = `
