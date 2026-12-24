@@ -13004,6 +13004,20 @@ let items={
 // السماح بتأكيد الحذف الفارغ للصف الذي حذفه المسؤول فقط؛ لا نمسح صورة بسبب استجابة فارغة عارضة.
 const allowEmptyDriveRefresh=new Set();
 const hasLocalScheduleCache=items.first.length>0||items.second.length>0;
+// احتفظ بعنوان الصورة المحلية المنشورة للملفين المعروفين حتى لا يتغير مصدر الصورة أثناء تحديث Drive.
+function keepInitialExamImageUrls_(incoming){
+ const result={first:[],second:[]};
+ ['first','second'].forEach(key=>{
+  const initial=EXAM_SCHEDULES_INITIAL_ITEMS[key][0];
+  const list=Array.isArray(incoming&&incoming[key])?incoming[key]:[];
+  result[key]=list.map(item=>{
+   if(!item)return item;
+   const samePublishedImage=initial&&String(item.id||'')===String(initial.id);
+   return samePublishedImage?{...item,url:initial.url}:item;
+  });
+ });
+ return result;
+}
 
 function admin(){return typeof window.hasDualAdminAuthorization==='function'&&window.hasDualAdminAuthorization();}
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -13088,7 +13102,7 @@ async function load(force){
   let staticReady=false;
   try{
    const snapshot=await fetchExamSchedulesStatic_();
-   items=snapshot.items;
+   items=keepInitialExamImageUrls_(snapshot.items);
    staticReady=true;
    examPerf_('exam-static-snapshot-ready',{generatedAt:snapshot.generatedAt,first:items.first.length,second:items.second.length});
    grades.forEach(g=>render(g,items[g.key]));
@@ -13106,7 +13120,7 @@ async function load(force){
   try{
    const live=await driveFetch();
    driveReady=true;
-   const fresh={first:Array.isArray(live.first)?live.first:[],second:Array.isArray(live.second)?live.second:[]};
+   const fresh=keepInitialExamImageUrls_({first:Array.isArray(live.first)?live.first:[],second:Array.isArray(live.second)?live.second:[]});
    // استجابة فارغة غير متوقعة لا تمسح صورة ثابتة/مخزنة؛ الحذف المقصود فقط هو الاستثناء.
    grades.forEach(g=>{
     if(!fresh[g.key].length&&items[g.key].length&&!allowEmptyDriveRefresh.has(g.key)){
