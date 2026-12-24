@@ -1933,20 +1933,14 @@
                             <i class="fa-solid fa-graduation-cap text-gold"></i>
                             <span data-page-edit-id="exam-first-grade-title">جدول امتحانات الصف الأول الثانوي</span>
                         </h3>
-                        <div id="exam-first-grade-images" class="min-h-64 rounded-xl border-2 border-dashed border-slate-300 bg-white flex flex-col items-center justify-center gap-3 text-center p-5" aria-label="صور جدول امتحانات الصف الأول الثانوي">
-                            <i class="fa-solid fa-spinner fa-spin text-4xl text-slate-300" aria-hidden="true"></i>
-                            <p class="font-bold text-slate-500">جارٍ تحميل جداول الامتحانات...</p>
-                        </div>
+                        <div id="exam-first-grade-images" class="min-h-64 rounded-xl bg-white p-2" aria-label="صور جدول امتحانات الصف الأول الثانوي"></div>
                     </article>
                     <article class="rounded-2xl border border-slate-200 bg-slate-50 p-4 md:p-5 space-y-4">
                         <h3 class="text-lg md:text-xl font-extrabold text-navy flex items-center gap-2">
                             <i class="fa-solid fa-graduation-cap text-gold"></i>
                             <span data-page-edit-id="exam-second-grade-title">جدول امتحانات الصف الثاني الثانوي</span>
                         </h3>
-                        <div id="exam-second-grade-images" class="min-h-64 rounded-xl border-2 border-dashed border-slate-300 bg-white flex flex-col items-center justify-center gap-3 text-center p-5" aria-label="صور جدول امتحانات الصف الثاني الثانوي">
-                            <i class="fa-solid fa-spinner fa-spin text-4xl text-slate-300" aria-hidden="true"></i>
-                            <p class="font-bold text-slate-500">جارٍ تحميل جداول الامتحانات...</p>
-                        </div>
+                        <div id="exam-second-grade-images" class="min-h-64 rounded-xl bg-white p-2" aria-label="صور جدول امتحانات الصف الثاني الثانوي"></div>
                     </article>
                 </div>
             </div>
@@ -13082,6 +13076,9 @@ async function load(force){
  if(loadPromise)return loadPromise;
  loadPromise=(async()=>{
   examPerf_('exam-section-start',{force:!!force});
+  // اعرض آخر صور صالحة فورًا عند كل فتح أو إعادة تحميل للقسم، قبل أي طلب شبكة.
+  grades.forEach(g=>render(g,items[g.key]));
+  examPerf_('exam-immediate-content-rendered',{first:items.first.length,second:items.second.length});
   let staticReady=false;
   try{
    const snapshot=await fetchExamSchedulesStatic_();
