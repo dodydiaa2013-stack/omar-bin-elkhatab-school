@@ -13042,17 +13042,23 @@ function render(g,images){
  const placeholderIcon=document.createElement('i');placeholderIcon.className='fa-regular fa-image text-4xl text-slate-300';
  const placeholderText=document.createElement('p');placeholderText.className='px-3 text-sm font-semibold';placeholderText.textContent='يتم تجهيز صورة الجدول...';placeholder.append(placeholderIcon,placeholderText);
  const img=document.createElement('img');img.alt=item.name||('جدول '+g.title);img.loading='eager';img.fetchPriority='high';img.decoding='async';img.className='relative z-10 block h-auto min-h-64 w-full max-h-[1100px] object-contain opacity-0 transition-opacity duration-150';img.style.cursor='zoom-in';img.tabIndex=0;img.setAttribute('role','button');img.setAttribute('aria-label','تكبير صورة '+(item.name||g.title));
- const fullUrl=String(item.url);const previewUrl=fullUrl.replace(/([?&]sz=)w1200\b/i,'$1w320');let phase='preview',previewLoaded=false;
+ const fullUrl=String(item.url);const previewUrl=fullUrl.replace(/([?&]sz=)w1200\b/i,'$1w320');let previewLoaded=false,displayingPreview=true;
  img.addEventListener('load',()=>{
-  if(phase==='preview'){
-   previewLoaded=true;img.classList.remove('opacity-0');examPerf_('exam-image-preview-loaded',{grade:g.key,name:item.name||''});
-   if(previewUrl!==fullUrl){phase='full';img.src=fullUrl;return;}
-  }else{img.classList.remove('opacity-0');examPerf_('exam-first-image-loaded',{grade:g.key,name:item.name||''});}
-  placeholder.remove();
+  img.classList.remove('opacity-0');placeholder.remove();
+  if(!previewLoaded){
+   previewLoaded=true;examPerf_('exam-image-preview-loaded',{grade:g.key,name:item.name||''});
+   if(previewUrl!==fullUrl){
+    const fullImage=new Image();
+    fullImage.onload=()=>{displayingPreview=false;img.src=fullUrl;};
+    fullImage.onerror=()=>examPerf_('exam-image-full-resolution-failed',{grade:g.key,name:item.name||''});
+    fullImage.src=fullUrl;
+   }else{displayingPreview=false;examPerf_('exam-first-image-loaded',{grade:g.key,name:item.name||''});}
+  }else if(displayingPreview){examPerf_('exam-image-preview-restored',{grade:g.key,name:item.name||''});}
+  else{examPerf_('exam-first-image-loaded',{grade:g.key,name:item.name||''});}
  },{once:false});
  img.addEventListener('error',()=>{
-  if(phase==='preview'&&previewUrl!==fullUrl){phase='full';img.src=fullUrl;return;}
-  if(previewLoaded){examPerf_('exam-image-full-resolution-failed',{grade:g.key,name:item.name||''});return;}
+  if(previewLoaded&&!displayingPreview){displayingPreview=true;img.src=previewUrl;examPerf_('exam-image-full-resolution-display-failed',{grade:g.key,name:item.name||''});return;}
+  if(!previewLoaded&&previewUrl!==fullUrl){displayingPreview=false;img.src=fullUrl;return;}
   placeholderText.textContent='تعذر تحميل الصورة. حاول تحديث الصفحة لاحقًا.';placeholderIcon.className='fa-solid fa-triangle-exclamation text-3xl text-amber-500';examPerf_('exam-image-load-failed',{grade:g.key,name:item.name||''});
  },{once:false});
  const openPreview=()=>openSchoolImageViewer(fullUrl,item.name||('جدول '+g.title),[{url:fullUrl,title:item.name||('جدول '+g.title)}],0);img.addEventListener('click',openPreview);img.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openPreview();}});
