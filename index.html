@@ -591,6 +591,18 @@
         }
     </style>
 
+
+<style id="school-emblem-designer-style">
+    #schoolEmblemDraggable { position:absolute; z-index:4; left:4%; top:5%; width:15%; height:auto; aspect-ratio:1/1; object-fit:contain; border-radius:50%; background:#fff; padding:3px; border:2px solid #f4c542; box-shadow:0 5px 16px rgba(0,0,0,.28); pointer-events:none; user-select:none; -webkit-user-drag:none; }
+    #schoolEmblemDesignerPanel { position:fixed; right:16px; bottom:16px; z-index:10050; width:min(360px,calc(100vw - 24px)); padding:12px; border:1px solid #d7e0ed; border-radius:14px; background:#fff; color:#14233b; box-shadow:0 12px 36px rgba(0,0,0,.22); font:700 13px/1.6 Arial,sans-serif; direction:rtl; }
+    #schoolEmblemDesignerPanel[hidden] { display:none !important; }
+    #schoolEmblemDesignerPanel input[type=range] { width:100%; accent-color:#d69e00; }
+    #schoolEmblemDesignerPanel button { border:1px solid #cbd5e1; border-radius:8px; padding:7px 10px; background:#f8fafc; color:#14233b; font-weight:800; }
+    #schoolEmblemDesignerPanel .emblem-readout { direction:ltr; text-align:left; padding:6px 8px; border-radius:7px; background:#f1f5f9; font:12px/1.5 ui-monospace,monospace; user-select:text; }
+    html.school-emblem-designing #schoolEmblemDraggable { pointer-events:auto; cursor:grab; touch-action:none; outline:2px dashed #f4c542; outline-offset:4px; }
+    html.school-emblem-designing #schoolEmblemDraggable:active { cursor:grabbing; }
+</style>
+
 </head>
 <body class="bg-slate-50 text-slate-800 flex flex-col min-h-screen">
 
@@ -674,7 +686,7 @@
                     </p>
                 </div>
             </div>
-            <img src="./assets/school-emblem.jpg" alt="شعار مدرسة عمر بن الخطاب ث بنين" width="64" height="64" loading="eager" decoding="async" class="w-12 h-12 md:w-16 md:h-16 shrink-0 rounded-full object-contain bg-white p-1 shadow-md ring-2 ring-amber-300">
+            
             <!-- جرس إشعارات الموقع: متصل بمخزن الإشعارات المستقل في Apps Script -->
             <div class="w-full md:w-auto flex items-center justify-center gap-2">
                 <style>
@@ -1390,6 +1402,7 @@
             <section class="principal-message" aria-labelledby="principal-message-title">
                 <div class="principal-message-banner-wrap">
                     <img class="principal-message-banner" src="./assets/principal-message-banner-optimized.webp" alt="واجهة مدرسة عمر بن الخطاب ث بنين" loading="eager" decoding="sync" fetchpriority="high" width="662" height="497">
+                    <img id="schoolEmblemDraggable" src="./assets/school-emblem.jpg" alt="شعار مدرسة عمر بن الخطاب ث بنين" width="120" height="120" draggable="false" loading="eager" decoding="async">
                 </div>
                 <div class="principal-message-body">
                     <img class="principal-message-photo" src="./assets/principal-photo-mobile-optimized.webp" srcset="./assets/principal-photo-mobile-optimized.webp 292w, ./assets/principal-photo-optimized-1.webp 584w" sizes="(max-width: 600px) 97px, 205px" alt="الأستاذ محمد السويسي مدير المدرسة" loading="eager" decoding="sync" fetchpriority="high" width="292" height="389">
@@ -4886,6 +4899,7 @@ function toggleLiveEditing() {
     if (!hasDualAdminAuthorization()) { alert("يجب تسجيل الدخول بكلمة مرور المسؤول وحساب Google المصرح به لاستخدام أدوات التعديل."); return; }
 
     isLiveEditing = !isLiveEditing;
+    if (typeof window.refreshSchoolEmblemDesigner === 'function') window.refreshSchoolEmblemDesigner();
 
     // عالج حقلي التذييل بصورة مستقلة؛ لا تمررهما عبر منطق العناصر المتداخلة.
     const footerFields = [
@@ -13682,6 +13696,90 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     window.addEventListener(name,()=>{searchIndex=[];if(input.value.trim())showMatches();})
   );
   window.refreshSiteSearchIndex=()=>{searchIndex=[];if(input.value.trim())showMatches();};
+})();
+</script>
+
+
+<script id="school-emblem-designer">
+(() => {
+    const emblem = document.getElementById('schoolEmblemDraggable');
+    const frame = emblem && emblem.closest('.principal-message-banner-wrap');
+    if (!emblem || !frame) return;
+    const defaults = { x: 4, y: 5, size: 15 };
+    let position = { ...defaults };
+    let drag = null;
+    const panel = document.createElement('section');
+    panel.id = 'schoolEmblemDesignerPanel';
+    panel.hidden = true;
+    panel.setAttribute('aria-label', 'أدوات ضبط مكان شعار المدرسة');
+    panel.innerHTML = `
+        <div style="font-size:14px;margin-bottom:5px">ضبط مكان شعار المدرسة</div>
+        <div style="font-weight:600;color:#475569;margin-bottom:8px">اسحب الشعار فوق صورة المدرسة، أو غيّر حجمه من هنا.</div>
+        <label for="schoolEmblemSize">حجم الشعار</label>
+        <input id="schoolEmblemSize" type="range" min="8" max="30" step="1" value="15">
+        <div id="schoolEmblemPositionReadout" class="emblem-readout" aria-live="polite"></div>
+        <div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:9px">
+            <button type="button" id="schoolEmblemReset">إرجاع الوضع الأصلي</button>
+            <button type="button" id="schoolEmblemCopy">نسخ إعدادات الموضع</button>
+        </div>
+        <div id="schoolEmblemDesignerHint" style="font-size:11px;color:#64748b;margin-top:7px;font-weight:600">المعاينة هنا فقط؛ نعتمد الإعدادات لكل الزوار بعد مراجعتك.</div>
+    `;
+    document.body.appendChild(panel);
+    const sizeInput = panel.querySelector('#schoolEmblemSize');
+    const readout = panel.querySelector('#schoolEmblemPositionReadout');
+    const hint = panel.querySelector('#schoolEmblemDesignerHint');
+    function render() {
+        emblem.style.left = position.x + '%';
+        emblem.style.top = position.y + '%';
+        emblem.style.width = position.size + '%';
+        sizeInput.value = String(position.size);
+        readout.textContent = 'left: ' + position.x.toFixed(1) + '%   top: ' + position.y.toFixed(1) + '%   width: ' + position.size + '%';
+    }
+    function refreshVisibility() {
+        const enabled = typeof isLiveEditing !== 'undefined' && isLiveEditing === true &&
+            typeof hasDualAdminAuthorization === 'function' && hasDualAdminAuthorization();
+        panel.hidden = !enabled;
+        document.documentElement.classList.toggle('school-emblem-designing', enabled);
+        if (!enabled) drag = null;
+    }
+    function clampPosition() {
+        const rect = frame.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const emblemWidth = rect.width * position.size / 100;
+        position.x = Math.max(0, Math.min(100 - position.size, position.x));
+        position.y = Math.max(0, Math.min(100 - (emblemWidth / rect.height * 100), position.y));
+    }
+    sizeInput.addEventListener('input', () => { position.size = Number(sizeInput.value); clampPosition(); render(); });
+    emblem.addEventListener('pointerdown', event => {
+        if (panel.hidden || !document.documentElement.classList.contains('school-emblem-designing')) return;
+        if (event.button !== undefined && event.button !== 0) return;
+        event.preventDefault();
+        const imgRect = emblem.getBoundingClientRect();
+        drag = { pointerId:event.pointerId, offsetX:event.clientX-imgRect.left, offsetY:event.clientY-imgRect.top };
+        emblem.setPointerCapture(event.pointerId);
+    });
+    emblem.addEventListener('pointermove', event => {
+        if (!drag || event.pointerId !== drag.pointerId) return;
+        const rect = frame.getBoundingClientRect();
+        const emblemWidth = rect.width * position.size / 100;
+        position.x = Math.max(0, Math.min(100-position.size, ((event.clientX-drag.offsetX-rect.left)/rect.width)*100));
+        position.y = Math.max(0, Math.min(100-(emblemWidth/rect.height*100), ((event.clientY-drag.offsetY-rect.top)/rect.height)*100));
+        render();
+    });
+    function finishDrag(event) { if (drag && event.pointerId === drag.pointerId) drag = null; }
+    emblem.addEventListener('pointerup', finishDrag);
+    emblem.addEventListener('pointercancel', finishDrag);
+    panel.querySelector('#schoolEmblemReset').addEventListener('click', () => {
+        position = { ...defaults }; render(); hint.textContent = 'تمت إعادة الشعار إلى موضع البداية في المعاينة.';
+    });
+    panel.querySelector('#schoolEmblemCopy').addEventListener('click', async () => {
+        const value = 'left: '+position.x.toFixed(1)+'%; top: '+position.y.toFixed(1)+'%; width: '+position.size+'%';
+        try { await navigator.clipboard.writeText(value); hint.textContent = 'تم نسخ الإعدادات. أرسلها لاعتمادها لكل الزوار.'; }
+        catch (_) { hint.textContent = 'انسخ القيم الظاهرة في المربع الرمادي وأرسلها لاعتمادها لكل الزوار.'; }
+    });
+    window.refreshSchoolEmblemDesigner = refreshVisibility;
+    render();
+    refreshVisibility();
 })();
 </script>
 
