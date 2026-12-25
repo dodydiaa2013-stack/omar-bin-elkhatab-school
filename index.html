@@ -547,6 +547,23 @@
                 line-height: 1.45;
                 text-wrap: balance;
             }
+            /* Keep the separator attached to the manager label, never alone. */
+            p > span[data-page-edit-id="auto-fd67476f559ba83f"] {
+                display: none !important;
+            }
+            p > span[data-page-edit-id="header-manager"] {
+                display: inline-flex;
+                align-items: center;
+                flex: 0 0 auto;
+                white-space: nowrap;
+            }
+            p > span[data-page-edit-id="header-manager"]::before {
+                content: "•";
+                display: inline-block;
+                color: #FBBF24;
+                margin-inline-end: .45rem;
+                margin-inline-start: .1rem;
+            }
         }
     </style>
 
