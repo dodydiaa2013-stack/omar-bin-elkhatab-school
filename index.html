@@ -6068,7 +6068,7 @@ function renderTabletGalleryAlbumCards_(images) {
             button.addEventListener('click', () => setTabletGalleryAlbumFilter(definition.key));
             card.appendChild(button);
             container.appendChild(card);
-            parts = container.__tabletAlbumCards[definition.key] = { card, coverArea, count, coverUrl: '', coverRequest: 0 };
+            parts = container.__tabletAlbumCards[definition.key] = { card, coverArea, count, icon, coverUrl: '', coverRequest: 0 };
         }
 
         const items = entries[definition.key];
@@ -6079,7 +6079,16 @@ function renderTabletGalleryAlbumCards_(images) {
         if (countTarget) countTarget.textContent = String(items.length);
 
         const nextCover = items.length ? items[0].url : '';
-        if (nextCover === parts.coverUrl || !nextCover) continue;
+        if (!nextCover) {
+            if (parts.coverUrl) {
+                parts.coverRequest++;
+                parts.coverArea.replaceChildren(parts.icon);
+                parts.coverArea.style.background = definition.gradient;
+                parts.coverUrl = '';
+            }
+            continue;
+        }
+        if (nextCover === parts.coverUrl) continue;
 
         // لا تستبدل الغلاف الحالي بمربع فارغ أثناء تحميل الغلاف الجديد.
         const request = ++parts.coverRequest;
