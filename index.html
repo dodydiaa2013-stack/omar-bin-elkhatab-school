@@ -59,6 +59,14 @@
     <link rel="preload" href="./assets/fonts/cairo/cairo-arabic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
     <!-- الصورة المحلية لمدخل المدرسة هي المصدر الأول، وGoogle Drive بديل عند تعذرها -->
     <link rel="preload" as="image" href="./assets/school.jpg" imagesrcset="./assets/388x464.webp 388w, ./assets/617x739.webp 617w" imagesizes="(max-width: 456px) calc(100vw - 1.6rem), 388px" fetchpriority="high">
+    <!-- حمّل خلفيات بطاقات عن المدرسة مبكرًا حتى تكون جاهزة عند فتح التبويب. -->
+    <link rel="preload" as="image" href="./assets/school.jpg" fetchpriority="low">
+    <link rel="preload" as="image" href="./assets/vision-optimized.webp" fetchpriority="low">
+    <link rel="preload" as="image" href="./assets/image_7b93cvb2gf24.png" fetchpriority="low">
+    <link rel="preload" as="image" href="./assets/IMG_20261204_133249_edit_240244435122549-optimized.webp" fetchpriority="low">
+    <link rel="preload" as="image" href="./assets/IMG_20261204_133357-optimized.webp" fetchpriority="low">
+    <link rel="preload" as="image" href="./assets/principal-photo-optimized-1.webp" fetchpriority="low">
+    <link rel="preload" as="image" href="./assets/tablet-support-guidance.webp" fetchpriority="low">
     <title>مدرسة عمر بن الخطاب الثانوية بنين | الموقع الرسمي</title>
     <!-- Tailwind CSS v4 - Locally compiled stylesheet -->
     <link rel="stylesheet" href="./assets/tailwind.css">
