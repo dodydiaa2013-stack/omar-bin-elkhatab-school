@@ -674,10 +674,6 @@
                     </p>
                 </div>
             </div>
-            <!-- شعار المدرسة بين بيانات العنوان وجرس الإشعارات -->
-            <div class="flex items-center justify-center shrink-0" aria-label="شعار مدرسة عمر بن الخطاب">
-                <img src="./assets/school-emblem.jpg" alt="شعار مدرسة عمر بن الخطاب ث بنين" width="96" height="96" style="width:80px;height:80px" class="md:!w-24 md:!h-24 object-contain rounded-full bg-white/95 border-2 border-amber-300/80 shadow-md" loading="eager" decoding="async">
-            </div>
             <!-- جرس إشعارات الموقع: متصل بمخزن الإشعارات المستقل في Apps Script -->
             <div class="w-full md:w-auto flex items-center justify-center gap-2">
                 <style>
@@ -1392,6 +1388,9 @@
 
             <section class="principal-message" aria-labelledby="principal-message-title">
                 <div class="principal-message-banner-wrap">
+                    <div class="flex justify-center py-3">
+                        <img src="./assets/school-emblem.jpg" alt="شعار مدرسة عمر بن الخطاب ث بنين" width="192" height="192" loading="eager" decoding="async" class="w-32 h-32 sm:w-40 sm:h-40 object-contain rounded-full bg-white p-2 shadow-md ring-2 ring-amber-300">
+                    </div>
                     <img class="principal-message-banner" src="./assets/principal-message-banner-optimized.webp" alt="واجهة مدرسة عمر بن الخطاب ث بنين" loading="eager" decoding="sync" fetchpriority="high" width="662" height="497">
                 </div>
                 <div class="principal-message-body">
@@ -1669,12 +1668,12 @@
                 <h3 class="about-school-heading"><i class="fa-solid fa-landmark"></i> <span data-page-edit-id="auto-a000000000000016">نبذة عن المدرسة</span></h3>
                 <p class="about-school-copy" data-page-edit-id="auto-a000000000000017">مدرسة عمر بن الخطاب الثانوية بنين مدرسة حكومية، تأسست عام 2005/2006، وتتبع إدارة المستقبل التعليمية بمحافظة القاهرة. تعمل المدرسة على توفير بيئة تعليمية وتربوية جادة ومحفزة، تهتم ببناء شخصية الطالب وتنمية قدراته العلمية والفكرية، وإعداده لمستقبل أفضل.</p>
                 <p class="about-school-copy mt-3" data-page-edit-id="auto-a000000000000018">وتؤمن المدرسة بأن دورها لا يقتصر على تقديم المعرفة، بل يمتد إلى ترسيخ القيم الإيجابية، وتنمية روح الانتماء والمسؤولية، وتشجيع الطلاب على الإبداع والتميز.</p>
-                <figure class="mt-5 flex justify-center">
-                    <img src="./assets/school-emblem.jpg" alt="شعار مدرسة عمر بن الخطاب الثانوية بنين" width="240" height="240" loading="lazy" decoding="async" class="h-40 w-40 sm:h-48 sm:w-48 rounded-full object-contain bg-white p-1.5 shadow-md ring-2 ring-amber-300">
-                </figure>
             </article>
                 <figure class="lg:col-span-2 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-                    <img src="./assets/school.jpg" srcset="./assets/388x464.webp 388w, ./assets/617x739.webp 617w" sizes="(max-width: 1024px) 100vw, 40vw" alt="مدخل مدرسة عمر بن الخطاب الثانوية بنين" width="1296" height="1553" loading="lazy" decoding="async" class="w-full h-full max-h-[390px] object-cover">
+                    <div class="relative flex items-center gap-3 p-3">
+                        <img src="./assets/school.jpg" srcset="./assets/388x464.webp 388w, ./assets/617x739.webp 617w" sizes="(max-width: 1024px) 72vw, 28vw" alt="مدخل مدرسة عمر بن الخطاب الثانوية بنين" width="1296" height="1553" loading="lazy" decoding="async" class="min-w-0 flex-1 h-[260px] sm:h-[320px] max-h-[390px] rounded-xl object-cover">
+                        <img src="./assets/school-emblem.jpg" alt="شعار مدرسة عمر بن الخطاب الثانوية بنين" width="160" height="160" loading="lazy" decoding="async" class="w-24 h-24 sm:w-32 sm:h-32 shrink-0 rounded-full object-contain bg-white p-1.5 shadow-lg ring-2 ring-amber-300">
+                    </div>
                     <figcaption class="bg-slate-50 px-4 py-3 text-center text-sm font-bold text-navy" data-page-edit-id="auto-a000000000000024">مدخل المدرسة</figcaption>
                 </figure>
             </div>
