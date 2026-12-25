@@ -567,6 +567,27 @@
         }
     </style>
 
+
+    <style id="home-tab-yellow-highlight">
+        /* جمع أيقونة المنزل واسم الرئيسية داخل الشارة الذهبية نفسها. */
+        #tab-home > .home-tab-highlight {
+            display: inline-flex;
+            align-items: center;
+            gap: .5rem;
+            padding: .35rem .8rem;
+            border-radius: 999px;
+            background: linear-gradient(180deg, #ffd54a, #f5a900);
+            color: #08234e !important;
+            font-weight: 900;
+            box-shadow: 0 3px 10px rgba(0,0,0,.2);
+            line-height: 1.35;
+        }
+        #tab-home > .home-tab-highlight > i,
+        #tab-home > .home-tab-highlight > span {
+            color: #08234e !important;
+        }
+    </style>
+
 </head>
 <body class="bg-slate-50 text-slate-800 flex flex-col min-h-screen">
 
@@ -1042,7 +1063,7 @@
         <nav class="max-w-7xl mx-auto px-4" aria-label="التنقل الرئيسي بين أقسام الموقع">
             <div class="flex overflow-x-auto space-x-reverse space-x-1 border-b border-slate-700 no-scrollbar">
                 <button onclick="switchTab('home')" id="tab-home" class="tab-btn active-tab px-5 py-3 font-bold text-sm border-b-4 border-gold text-gold flex items-center gap-2 whitespace-nowrap transition">
-                    <i class="fa-solid fa-house"></i><span data-page-edit-id="auto-86a2d128591a87ee">الرئيسية</span></button>
+                    <span class="home-tab-highlight"><i class="fa-solid fa-house"></i><span data-page-edit-id="auto-86a2d128591a87ee">الرئيسية</span></span></button>
                 <button onclick="switchTab('results')" id="tab-results" class="tab-btn px-5 py-3 font-bold text-sm border-b-4 border-transparent text-slate-300 hover:text-white flex items-center gap-2 whitespace-nowrap transition">
                     <i class="fa-solid fa-square-poll-vertical"></i><span data-page-edit-id="auto-656e20432e2502d5">نتائج الطلاب</span></button>
                 <button onclick="switchTab('leaders')" id="tab-leaders" class="tab-btn px-5 py-3 font-bold text-sm border-b-4 border-transparent text-slate-300 hover:text-white flex items-center gap-2 whitespace-nowrap transition">
