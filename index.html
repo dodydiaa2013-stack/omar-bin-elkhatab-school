@@ -1627,7 +1627,14 @@
         <section id="content-about-school" class="tab-content hidden space-y-6" aria-labelledby="about-school-title">
             <style id="about-school-section-styles">
                 #content-about-school .about-school-cover{position:relative;overflow:hidden;border-radius:1.5rem;background:#0b1d3b;box-shadow:0 16px 36px rgba(8,25,55,.18)}
-                #content-about-school .about-school-cover img{display:block;width:100%;max-height:390px;object-fit:cover;object-position:center 42%}
+                /* ثبات الصور داخل تبويب عن المدرسة فقط */
+                #content-about-school img,
+                #content-about-school .about-school-panel{animation:none!important;transition:none!important}
+                #content-about-school .about-school-cover img{display:block;width:100%;height:clamp(250px,36vw,390px);max-height:390px;aspect-ratio:662/497;object-fit:cover;object-position:center 42%;opacity:1;transform:none;backface-visibility:hidden}
+                #content-about-school .about-school-panel{background-color:#f8fafc;background-repeat:no-repeat;background-position:center;background-size:cover}
+                #content-about-school .about-school-emblem{display:block;width:10rem;height:10rem;aspect-ratio:1/1;flex:none;opacity:1;transform:none}
+                #content-about-school .about-school-entrance{height:clamp(280px,65vw,390px);min-height:280px;max-height:390px}
+                #content-about-school .about-school-entrance img{display:block;width:100%;height:100%;max-height:none;object-fit:cover;opacity:1;transform:none}
                 #content-about-school .about-school-cover:after{content:"";position:absolute;inset:35% 0 0;background:linear-gradient(0deg,rgba(4,18,43,.92),transparent);pointer-events:none}
                 #content-about-school .about-school-cover-copy{position:absolute;z-index:1;right:clamp(1rem,4vw,2.5rem);bottom:clamp(1rem,4vw,2rem);left:1rem;color:#fff}
                 #content-about-school .about-school-panel{border:1px solid #e2e8f0;border-radius:1.25rem;background:#fff;padding:clamp(1rem,2.5vw,1.6rem);box-shadow:0 7px 22px rgba(15,35,70,.06)}
@@ -1656,7 +1663,7 @@
                 <button type="button" onclick="switchTab('home')" class="inline-flex items-center gap-2 rounded-full bg-navy px-4 py-2 text-sm font-bold text-white hover:bg-blue-900"><i class="fa-solid fa-house"></i> <span data-page-edit-id="auto-a000000000000004">الرئيسية</span></button>
             </div>
             <div class="about-school-cover">
-                <img src="./assets/principal-message-banner-optimized.webp" alt="واجهة مدرسة عمر بن الخطاب الثانوية بنين" width="662" height="497" loading="lazy" decoding="async">
+                <img src="./assets/principal-message-banner-optimized.webp" alt="واجهة مدرسة عمر بن الخطاب الثانوية بنين" width="662" height="497" loading="eager" decoding="async" fetchpriority="high">
                 <span class="absolute z-10 top-4 left-4 inline-flex rounded-full bg-amber-400 px-4 py-2 text-sm font-black text-navy shadow-lg" data-page-edit-id="auto-a000000000000005">مدرسة حكومية</span>
                 <div class="about-school-cover-copy"><h2 class="text-2xl md:text-3xl font-black" data-page-edit-id="auto-a000000000000006">مدرسة عمر بن الخطاب الثانوية بنين</h2><p class="mt-1 text-sm font-semibold text-slate-100" data-page-edit-id="auto-a000000000000007">إدارة المستقبل التعليمية – محافظة القاهرة</p></div>
             </div>
@@ -1672,11 +1679,11 @@
                 <p class="about-school-copy" data-page-edit-id="auto-a000000000000017">مدرسة عمر بن الخطاب الثانوية بنين مدرسة حكومية، تأسست عام 2005/2006، وتتبع إدارة المستقبل التعليمية بمحافظة القاهرة. تعمل المدرسة على توفير بيئة تعليمية وتربوية جادة ومحفزة، تهتم ببناء شخصية الطالب وتنمية قدراته العلمية والفكرية، وإعداده لمستقبل أفضل.</p>
                 <p class="about-school-copy mt-3" data-page-edit-id="auto-a000000000000018">وتؤمن المدرسة بأن دورها لا يقتصر على تقديم المعرفة، بل يمتد إلى ترسيخ القيم الإيجابية، وتنمية روح الانتماء والمسؤولية، وتشجيع الطلاب على الإبداع والتميز.</p>
                 <figure class="mt-5 flex justify-center">
-                    <img src="./assets/school-emblem.jpg" alt="شعار مدرسة عمر بن الخطاب الثانوية بنين" width="240" height="240" loading="lazy" decoding="async" class="h-40 w-40 sm:h-48 sm:w-48 rounded-full object-contain bg-white p-1.5 shadow-md ring-2 ring-amber-300">
+                    <img src="./assets/school-emblem.jpg" alt="شعار مدرسة عمر بن الخطاب الثانوية بنين" width="240" height="240" loading="eager" decoding="async" fetchpriority="high" class="about-school-emblem h-40 w-40 sm:h-48 sm:w-48 rounded-full object-contain bg-white p-1.5 shadow-md ring-2 ring-amber-300">
                 </figure>
             </article>
-                <figure class="lg:col-span-2 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-                    <img src="./assets/school.jpg" srcset="./assets/388x464.webp 388w, ./assets/617x739.webp 617w" sizes="(max-width: 1024px) 100vw, 40vw" alt="مدخل مدرسة عمر بن الخطاب الثانوية بنين" width="1296" height="1553" loading="lazy" decoding="async" class="w-full h-full max-h-[390px] object-cover">
+                <figure class="about-school-entrance lg:col-span-2 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                    <img src="./assets/school.jpg" srcset="./assets/388x464.webp 388w, ./assets/617x739.webp 617w" sizes="(max-width: 1024px) 100vw, 40vw" alt="مدخل مدرسة عمر بن الخطاب الثانوية بنين" width="1296" height="1553" loading="eager" decoding="async" fetchpriority="high" class="w-full h-full max-h-[390px] object-cover">
                     <figcaption class="bg-slate-50 px-4 py-3 text-center text-sm font-bold text-navy" data-page-edit-id="auto-a000000000000024">مدخل المدرسة</figcaption>
                 </figure>
             </div>
