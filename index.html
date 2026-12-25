@@ -6033,50 +6033,31 @@ function renderTabletGalleryAlbumCards_(images) {
         if (url) entries[album.category].push({ image, url, album });
     });
 
-    // لا تعِد إنشاء بطاقات الألبومات وصورها إذا لم تتغير بياناتها.
-    const renderSignature = JSON.stringify(albumDefinitions.map(definition =>
-        [definition.key, entries[definition.key].map(entry => [
-            entry.image.id || '', entry.url, entry.image.name || ''
-        ])]
-    ));
-    if (container.dataset.renderSignature === renderSignature && container.children.length) return;
-    container.dataset.renderSignature = renderSignature;
-    container.innerHTML = '';
-    albumDefinitions.forEach((definition, index) => {
-        const items = entries[definition.key];
-        const cover = items.length ? items[0].url : '';
+    // لا تمسح البطاقات عند تحديث Drive؛ حدّث محتواها في مكانه فقط.
+    // وإذا تغيّر الغلاف، حمّل الصورة الجديدة أولاً ثم استبدل القديمة دون إظهار مربع فارغ.
+    if (!container.__albumCardRenderTokens) container.__albumCardRenderTokens = {};
+
+    const createCard = (definition, count, coverImage) => {
         const card = document.createElement('article');
         card.className = 'bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm';
+        card.dataset.albumKey = definition.key;
 
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'block w-full text-right';
         button.setAttribute('aria-label', 'فتح ألبوم ' + definition.title);
 
-        const coverArea = document.createElement('div');
-        coverArea.className = 'relative w-full h-48 overflow-hidden';
-        coverArea.style.background = cover ? '#fff' : (index === 0
-            ? 'linear-gradient(135deg,#102a43 0%,#1d4e89 55%,#d69e36 100%)'
-            : 'linear-gradient(135deg,#164e63 0%,#0e7490 55%,#7c3aed 100%)');
-
-        if (cover) {
-            const img = document.createElement('img');
-            img.src = cover;
-            img.alt = '';
-            img.loading = 'eager';
-            img.fetchPriority = 'high';
-            img.decoding = 'async';
-            img.className = 'w-full h-full object-cover';
-            img.onerror = () => {
-                img.remove();
-                coverArea.innerHTML = '<i class="fa-solid ' + definition.icon + ' absolute left-6 top-6 text-6xl text-white/30" aria-hidden="true"></i>';
-            };
-            coverArea.appendChild(img);
-        } else {
-            const icon = document.createElement('i');
-            icon.className = 'fa-solid ' + definition.icon + ' absolute left-6 top-6 text-6xl text-white/30';
-            icon.setAttribute('aria-hidden', 'true');
-            coverArea.appendChild(icon);
+        if (coverImage) {
+            const coverArea = document.createElement('div');
+            coverArea.className = 'relative w-full h-48 overflow-hidden';
+            coverImage.className = 'w-full h-full object-cover';
+            coverImage.alt = '';
+            coverImage.loading = 'eager';
+            coverImage.fetchPriority = 'high';
+            coverImage.decoding = 'async';
+            coverArea.appendChild(coverImage);
+            button.appendChild(coverArea);
+            card.dataset.coverUrl = coverImage.currentSrc || coverImage.src;
         }
 
         const details = document.createElement('div');
@@ -6087,19 +6068,89 @@ function renderTabletGalleryAlbumCards_(images) {
         const description = document.createElement('p');
         description.className = 'text-xs text-slate-500 mt-1';
         description.textContent = definition.description;
-        const count = document.createElement('span');
-        count.className = 'text-xs text-slate-500';
-        count.textContent = items.length + ' صورة';
-        details.append(title, description, count);
-        button.append(coverArea, details);
+        const countLabel = document.createElement('span');
+        countLabel.className = 'text-xs text-slate-500';
+        countLabel.dataset.albumCount = 'true';
+        countLabel.textContent = count + ' صورة';
+        details.append(title, description, countLabel);
+        button.appendChild(details);
         button.addEventListener('click', () => setTabletGalleryAlbumFilter(definition.key));
         card.appendChild(button);
-        container.appendChild(card);
+        return card;
+    };
 
+    const insertCardInOrder = (card, index) => {
+        const cards = Array.from(container.children).filter(node => node.dataset && node.dataset.albumKey);
+        const nextCard = cards[index] || null;
+        if (nextCard !== card) container.insertBefore(card, nextCard);
+    };
+
+    albumDefinitions.forEach((definition, index) => {
+        const items = entries[definition.key];
+        const coverUrl = items.length ? items[0].url : '';
         const countTarget = document.getElementById(
             definition.key === 'newsletter' ? 'newsletterGalleryCount' : 'tabletGuideGalleryCount'
         );
         if (countTarget) countTarget.textContent = String(items.length);
+
+        let card = container.querySelector('[data-album-key="' + definition.key + '"]');
+        const token = {};
+        container.__albumCardRenderTokens[definition.key] = token;
+
+        if (card) {
+            const countLabel = card.querySelector('[data-album-count="true"]');
+            if (countLabel) countLabel.textContent = items.length + ' صورة';
+
+            const currentCoverUrl = card.dataset.coverUrl || '';
+            if (!coverUrl) {
+                const oldCover = card.querySelector('.tablet-album-cover');
+                if (oldCover) oldCover.remove();
+                card.dataset.coverUrl = '';
+                return;
+            }
+            if (coverUrl === currentCoverUrl) return;
+        } else if (!coverUrl) {
+            card = createCard(definition, items.length, null);
+            insertCardInOrder(card, index);
+            return;
+        }
+
+        const probe = new Image();
+        probe.alt = '';
+        probe.decoding = 'async';
+        probe.onload = () => {
+            if (container.__albumCardRenderTokens[definition.key] !== token) return;
+            let currentCard = container.querySelector('[data-album-key="' + definition.key + '"]');
+            if (!currentCard) {
+                currentCard = createCard(definition, items.length, probe);
+                insertCardInOrder(currentCard, index);
+                return;
+            }
+
+            const coverArea = document.createElement('div');
+            coverArea.className = 'tablet-album-cover relative w-full h-48 overflow-hidden';
+            probe.className = 'w-full h-full object-cover';
+            probe.loading = 'eager';
+            probe.fetchPriority = 'high';
+            coverArea.appendChild(probe);
+            const oldCover = currentCard.querySelector('.tablet-album-cover');
+            if (oldCover) oldCover.replaceWith(coverArea);
+            else {
+                const button = currentCard.querySelector('button');
+                const details = button && button.querySelector('.p-4');
+                if (button) button.insertBefore(coverArea, details || button.firstChild);
+            }
+            currentCard.dataset.coverUrl = coverUrl;
+        };
+        probe.onerror = () => {
+            if (container.__albumCardRenderTokens[definition.key] !== token) return;
+            // لا تستبدل غلافًا ظاهرًا بمربع أبيض عند تعذر تحميل الغلاف الجديد.
+            if (!card) {
+                const failedCard = createCard(definition, items.length, null);
+                insertCardInOrder(failedCard, index);
+            }
+        };
+        probe.src = coverUrl;
     });
 }
 function closeTabletGalleryFolder() {
