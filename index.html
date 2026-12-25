@@ -58,7 +58,9 @@
     <!-- تحميل Cairo محليًا: تحميل المجموعة العربية مبكرًا لتقليل وميض الخط -->
     <link rel="preload" href="./assets/fonts/cairo/cairo-arabic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
     <!-- الصورة المحلية لمدخل المدرسة هي المصدر الأول، وGoogle Drive بديل عند تعذرها -->
-    <link rel="preload" as="image" href="./assets/school.jpg" imagesrcset="./assets/388x464.webp 388w, ./assets/617x739.webp 617w" imagesizes="(max-width: 456px) calc(100vw - 1.6rem), 388px" fetchpriority="high">
+    <link rel="preload" as="image" href="./assets/principal-message-banner-optimized.webp" fetchpriority="high">
+    <link rel="preload" as="image" href="./assets/school-emblem.jpg" fetchpriority="high">
+    <link rel="preload" as="image" href="./assets/school.jpg" imagesrcset="./assets/388x464.webp 388w, ./assets/617x739.webp 617w" imagesizes="(max-width: 1024px) 100vw, 40vw" fetchpriority="high">
     <!-- حمّل خلفيات بطاقات عن المدرسة مبكرًا حتى تكون جاهزة عند فتح التبويب. -->
     <link rel="preload" as="image" href="./assets/school.jpg" fetchpriority="low">
     <link rel="preload" as="image" href="./assets/vision-optimized.webp" fetchpriority="low">
@@ -1671,7 +1673,7 @@
                 <button type="button" onclick="switchTab('home')" class="inline-flex items-center gap-2 rounded-full bg-navy px-4 py-2 text-sm font-bold text-white hover:bg-blue-900"><i class="fa-solid fa-house"></i> <span data-page-edit-id="auto-a000000000000004">الرئيسية</span></button>
             </div>
             <div class="about-school-cover">
-                <img src="./assets/principal-message-banner-optimized.webp" alt="واجهة مدرسة عمر بن الخطاب الثانوية بنين" width="662" height="497" loading="eager" decoding="async" fetchpriority="high">
+                <img src="./assets/principal-message-banner-optimized.webp" alt="واجهة مدرسة عمر بن الخطاب الثانوية بنين" width="662" height="497" loading="eager" decoding="sync" fetchpriority="high">
                 <span class="absolute z-10 top-4 left-4 inline-flex rounded-full bg-amber-400 px-4 py-2 text-sm font-black text-navy shadow-lg" data-page-edit-id="auto-a000000000000005">مدرسة حكومية</span>
                 <div class="about-school-cover-copy"><h2 class="text-2xl md:text-3xl font-black" data-page-edit-id="auto-a000000000000006">مدرسة عمر بن الخطاب الثانوية بنين</h2><p class="mt-1 text-sm font-semibold text-slate-100" data-page-edit-id="auto-a000000000000007">إدارة المستقبل التعليمية – محافظة القاهرة</p></div>
             </div>
@@ -1687,11 +1689,11 @@
                 <p class="about-school-copy" data-page-edit-id="auto-a000000000000017">مدرسة عمر بن الخطاب الثانوية بنين مدرسة حكومية، تأسست عام 2005/2006، وتتبع إدارة المستقبل التعليمية بمحافظة القاهرة. تعمل المدرسة على توفير بيئة تعليمية وتربوية جادة ومحفزة، تهتم ببناء شخصية الطالب وتنمية قدراته العلمية والفكرية، وإعداده لمستقبل أفضل.</p>
                 <p class="about-school-copy mt-3" data-page-edit-id="auto-a000000000000018">وتؤمن المدرسة بأن دورها لا يقتصر على تقديم المعرفة، بل يمتد إلى ترسيخ القيم الإيجابية، وتنمية روح الانتماء والمسؤولية، وتشجيع الطلاب على الإبداع والتميز.</p>
                 <figure class="mt-5 flex justify-center">
-                    <img src="./assets/school-emblem.jpg" alt="شعار مدرسة عمر بن الخطاب الثانوية بنين" width="240" height="240" loading="eager" decoding="async" fetchpriority="high" class="about-school-emblem h-40 w-40 sm:h-48 sm:w-48 rounded-full object-contain bg-white p-1.5 shadow-md ring-2 ring-amber-300">
+                    <img src="./assets/school-emblem.jpg" alt="شعار مدرسة عمر بن الخطاب الثانوية بنين" width="240" height="240" loading="eager" decoding="sync" fetchpriority="high" class="about-school-emblem h-40 w-40 sm:h-48 sm:w-48 rounded-full object-contain bg-white p-1.5 shadow-md ring-2 ring-amber-300">
                 </figure>
             </article>
                 <figure class="about-school-entrance lg:col-span-2 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-                    <img src="./assets/school.jpg" srcset="./assets/388x464.webp 388w, ./assets/617x739.webp 617w" sizes="(max-width: 1024px) 100vw, 40vw" alt="مدخل مدرسة عمر بن الخطاب الثانوية بنين" width="1296" height="1553" loading="eager" decoding="async" fetchpriority="high" class="w-full h-full max-h-[390px] object-cover">
+                    <img src="./assets/school.jpg" srcset="./assets/388x464.webp 388w, ./assets/617x739.webp 617w" sizes="(max-width: 1024px) 100vw, 40vw" alt="مدخل مدرسة عمر بن الخطاب الثانوية بنين" width="1296" height="1553" loading="eager" decoding="sync" fetchpriority="high" class="w-full h-full max-h-[390px] object-cover">
                     <figcaption class="bg-slate-50 px-4 py-3 text-center text-sm font-bold text-navy" data-page-edit-id="auto-a000000000000024">مدخل المدرسة</figcaption>
                 </figure>
             </div>
