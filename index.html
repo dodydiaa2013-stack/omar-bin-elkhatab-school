@@ -1133,22 +1133,7 @@
                     aspect-ratio:1/1; object-fit:contain; border-radius:50%; padding:4px;
                     background:#fff; border:2px solid #e7bd4d;
                     box-shadow:0 5px 16px rgba(0,0,0,.28);
-                    user-select:none; -webkit-user-drag:none; touch-action:pan-y;
-                }
-                #schoolEmblemDraggable.is-admin-draggable { cursor:grab; touch-action:none; }
-                #schoolEmblemDraggable.is-admin-draggable:active { cursor:grabbing; }
-                #schoolEmblemDesignerPanel {
-                    position:absolute; z-index:5; left:10px; bottom:10px; width:min(245px,calc(100% - 20px));
-                    padding:10px; border:1px solid #d8e1ed; border-radius:12px;
-                    background:rgba(255,255,255,.97); box-shadow:0 8px 24px rgba(0,0,0,.22);
-                    color:#17345a; direction:rtl; font-size:12px;
-                }
-                #schoolEmblemDesignerPanel[hidden] { display:none !important; }
-                #schoolEmblemDesignerPanel button { border-radius:8px; padding:6px 9px; font-weight:800; }
-                #schoolEmblemDesignerPanel input[type="range"] { width:100%; accent-color:#0b3971; }
-                @media(max-width:600px) {
-                    #schoolEmblemDraggable { padding:3px; border-width:1px; }
-                    #schoolEmblemDesignerPanel { width:min(220px,calc(100% - 16px)); left:8px; bottom:8px; }
+                    user-select:none; -webkit-user-drag:none; pointer-events:none;
                 }
                 .principal-message-body { display:grid; grid-template-columns:minmax(145px,205px) minmax(0,1fr); gap:clamp(1rem,3vw,2rem); align-items:center; padding:clamp(1.15rem,3vw,2rem); }
                 .principal-message-photo { width:100%; max-width:205px; aspect-ratio:292/389; object-fit:cover; object-position:center top; border-radius:1rem; border:4px solid #fff; box-shadow:0 8px 22px rgba(7,35,78,.18); background:#dbe7f5; }
@@ -1412,14 +1397,7 @@
                 <div class="principal-message-banner-wrap">
                     <img class="principal-message-banner" src="./assets/principal-message-banner-optimized.webp" alt="واجهة مدرسة عمر بن الخطاب ث بنين" loading="eager" decoding="sync" fetchpriority="high" width="662" height="497">
                     <img id="schoolEmblemDraggable" src="./assets/school-emblem.jpg" alt="شعار مدرسة عمر بن الخطاب الثانوية بنين" width="180" height="180" loading="eager" decoding="async" draggable="false">
-                    <div id="schoolEmblemDesignerPanel" hidden role="group" aria-label="أدوات ضبط موضع شعار المدرسة">
-                        <div class="font-extrabold mb-2">ضبط شعار المدرسة (للإدارة فقط)</div>
-                        <label for="schoolEmblemSizeRange" class="block font-bold mb-1">حجم الشعار</label>
-                        <input id="schoolEmblemSizeRange" type="range" min="8" max="30" step="1" value="15">
-                        <div class="flex items-center justify-between gap-2 mt-2">
-                            <button type="button" id="schoolEmblemReset" class="bg-slate-100 text-slate-700">إرجاع الوضع الأصلي</button>
-                            <button type="button" id="schoolEmblemCopy" class="bg-navy text-white">نسخ الإعدادات</button>
-                        </div>
+
                         <p id="schoolEmblemDesignerStatus" class="mt-2 text-[11px] text-slate-600" aria-live="polite">اسحب الشعار لتغيير مكانه، واستخدم المؤشر لتغيير حجمه.</p>
                     </div>
                 </div>
@@ -3482,7 +3460,6 @@ window.addEventListener('DOMContentLoaded', () => {
                 }
 
                 isLiveEditing = false;
-            updateSchoolEmblemDesignerVisibility();
             }
 
             // امسح كل التحديدات الإدارية قبل إعادة رسم الأقسام بعد تسجيل الخروج.
@@ -4915,79 +4892,6 @@ document.addEventListener('keyup', function(event) {
     handleLivePageTextInput(event);
 });
 
-function updateSchoolEmblemDesignerVisibility() {
-    const panel = document.getElementById('schoolEmblemDesignerPanel');
-    const emblem = document.getElementById('schoolEmblemDraggable');
-    if (!panel || !emblem) return;
-    const canDesign = isLiveEditing === true && hasDualAdminAuthorization();
-    panel.hidden = !canDesign;
-    emblem.classList.toggle('is-admin-draggable', canDesign);
-    emblem.style.pointerEvents = canDesign ? 'auto' : 'none';
-    emblem.style.touchAction = canDesign ? 'none' : 'pan-y';
-}
-(function initSchoolEmblemDesigner() {
-    const wrap = document.querySelector('.principal-message-banner-wrap');
-    const emblem = document.getElementById('schoolEmblemDraggable');
-    const size = document.getElementById('schoolEmblemSizeRange');
-    const reset = document.getElementById('schoolEmblemReset');
-    const copy = document.getElementById('schoolEmblemCopy');
-    const status = document.getElementById('schoolEmblemDesignerStatus');
-    if (!wrap || !emblem || !size || !reset || !copy) return;
-    const defaults = { left: 4, top: 5, width: 15 };
-    let drag = null;
-    const read = () => ({
-        left: parseFloat(emblem.style.left || '4%'),
-        top: parseFloat(emblem.style.top || '5%'),
-        width: parseFloat(emblem.style.width || '15%')
-    });
-    const apply = (values) => {
-        const next = {
-            left: Math.max(0, Math.min(100, values.left)),
-            top: Math.max(0, Math.min(100, values.top)),
-            width: Math.max(8, Math.min(30, values.width))
-        };
-        emblem.style.left = next.left.toFixed(1) + '%';
-        emblem.style.top = next.top.toFixed(1) + '%';
-        emblem.style.width = next.width.toFixed(1) + '%';
-        size.value = String(Math.round(next.width));
-        if (status) status.textContent = 'الموضع: يسار ' + next.left.toFixed(1) + '%، أعلى ' + next.top.toFixed(1) + '% — الحجم ' + next.width.toFixed(1) + '%';
-    };
-    size.addEventListener('input', () => apply({ ...read(), width: Number(size.value) }));
-    reset.addEventListener('click', () => apply(defaults));
-    copy.addEventListener('click', async () => {
-        const v = read();
-        const config = 'left:' + v.left.toFixed(1) + '%; top:' + v.top.toFixed(1) + '%; width:' + v.width.toFixed(1) + '%;';
-        try {
-            await navigator.clipboard.writeText(config);
-            if (status) status.textContent = 'تم نسخ الإعدادات. أرسلها لتثبيت نفس الموضع والحجم لكل الزوار.';
-        } catch (_) {
-            if (status) status.textContent = config;
-            window.prompt('انسخ إعدادات الشعار لتثبيتها لكل الزوار:', config);
-        }
-    });
-    emblem.addEventListener('pointerdown', (event) => {
-        if (!isLiveEditing || !hasDualAdminAuthorization()) return;
-        event.preventDefault();
-        const rect = wrap.getBoundingClientRect();
-        const current = read();
-        drag = { pointerId: event.pointerId, offsetX: event.clientX - rect.left - (current.left / 100) * rect.width, offsetY: event.clientY - rect.top - (current.top / 100) * rect.height };
-        emblem.setPointerCapture(event.pointerId);
-    });
-    emblem.addEventListener('pointermove', (event) => {
-        if (!drag || drag.pointerId !== event.pointerId || !isLiveEditing || !hasDualAdminAuthorization()) return;
-        const rect = wrap.getBoundingClientRect();
-        const w = emblem.getBoundingClientRect().width;
-        const h = emblem.getBoundingClientRect().height;
-        const left = ((event.clientX - rect.left - drag.offsetX) / rect.width) * 100;
-        const top = ((event.clientY - rect.top - drag.offsetY) / rect.height) * 100;
-        apply({ ...read(), left: Math.max(0, Math.min(100 - (w / rect.width) * 100, left)), top: Math.max(0, Math.min(100 - (h / rect.height) * 100, top)) });
-    });
-    const stopDrag = (event) => { if (drag && drag.pointerId === event.pointerId) drag = null; };
-    emblem.addEventListener('pointerup', stopDrag);
-    emblem.addEventListener('pointercancel', stopDrag);
-    updateSchoolEmblemDesignerVisibility();
-    apply(defaults);
-})();
 function toggleLiveEditing() {
     if (assignPageEditIds() !== true) { alert("تعذر تفعيل التحرير: توجد معرّفات نصوص ناقصة أو مكررة."); return; }
     if (!hasDualAdminAuthorization()) { alert("يجب تسجيل الدخول بكلمة مرور المسؤول وحساب Google المصرح به لاستخدام أدوات التعديل."); return; }
@@ -5100,7 +5004,6 @@ function toggleLiveEditing() {
         btn.innerHTML = '<i class="fa-solid fa-pen-to-square"></i> تفعيل التعديل الحي';
         btn.className = "bg-navy hover:bg-navy-light text-white px-3 py-1.5 rounded-lg transition flex items-center gap-1";
     }
-    updateSchoolEmblemDesignerVisibility();
 }
 
 function setPageChangesSaveStatus(message, state) {
