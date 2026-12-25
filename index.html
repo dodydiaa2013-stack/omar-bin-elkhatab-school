@@ -1883,7 +1883,26 @@
                     <button type="button" onclick="bulkDeleteSelectedContent('gallery')" class="rounded-lg bg-red-600 text-white px-3 py-2 text-xs font-bold">حذف المحدد</button>
                     <span id="gallerySelectionStatus" class="text-xs text-slate-500" aria-live="polite">لم يتم تحديد صور.</span>
                 </div>
-                <div id="tabletGalleryAlbumFilters" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 pt-3" aria-label="ألبومات معرض النشرات ودلائل التابلت"></div>
+                <div id="tabletGalleryAlbumFilters" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 pt-3" aria-label="ألبومات معرض النشرات ودلائل التابلت">
+                    <article data-tablet-album-card="newsletter" data-album-key="newsletter" class="bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm">
+                        <button type="button" class="block w-full text-right" aria-label="فتح ألبوم نشرات التطوير" onclick="setTabletGalleryAlbumFilter('newsletter')">
+                            <div class="p-4">
+                                <h3 class="font-extrabold text-navy">نشرات التطوير</h3>
+                                <p class="text-xs text-slate-500 mt-1">ألبوم نشرات التطوير ودلائل العمل المدرسي</p>
+                                <span class="text-xs text-slate-500" data-album-count="true">جارٍ تحديث العدد</span>
+                            </div>
+                        </button>
+                    </article>
+                    <article data-tablet-album-card="tablet-guide" data-album-key="tablet-guide" class="bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm">
+                        <button type="button" class="block w-full text-right" aria-label="فتح ألبوم دلائل التابلت" onclick="setTabletGalleryAlbumFilter('tablet-guide')">
+                            <div class="p-4">
+                                <h3 class="font-extrabold text-navy">دلائل التابلت</h3>
+                                <p class="text-xs text-slate-500 mt-1">ألبوم أدلة استخدام التابلت والتعليمات</p>
+                                <span class="text-xs text-slate-500" data-album-count="true">جارٍ تحديث العدد</span>
+                            </div>
+                        </button>
+                    </article>
+                </div>
                 <div id="tabletGalleryFolderView" class="hidden pt-3">
                     <div class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
                         <div class="flex items-center gap-2"><i class="fa-solid fa-folder-open text-2xl text-amber-500"></i><strong id="tabletGalleryFolderTitle" class="text-base text-navy">الألبوم</strong></div>
@@ -6020,8 +6039,8 @@ function renderTabletGalleryAlbumCards_(images) {
     if (!container) return;
 
     const albumDefinitions = [
-        { key: 'newsletter', title: 'نشرات التطوير', description: 'ألبوم نشرات التطوير ودلائل العمل المدرسي', icon: 'fa-file-lines' },
-        { key: 'tablet-guide', title: 'دلائل التابلت', description: 'ألبوم أدلة استخدام التابلت والتعليمات', icon: 'fa-tablet-screen-button' }
+        { key: 'newsletter', title: 'نشرات التطوير', description: 'ألبوم نشرات التطوير ودلائل العمل المدرسي' },
+        { key: 'tablet-guide', title: 'دلائل التابلت', description: 'ألبوم أدلة استخدام التابلت والتعليمات' }
     ];
     const entries = { newsletter: [], 'tablet-guide': [] };
 
@@ -6030,108 +6049,70 @@ function renderTabletGalleryAlbumCards_(images) {
         if (!Object.prototype.hasOwnProperty.call(entries, album.category)) return;
         const image = typeof raw === 'string' ? { url: raw } : (raw || {});
         const url = getSafeHttpsUrl(image.url || image.imageUrl || image.thumbnailUrl || '');
-        if (url) entries[album.category].push({ image, url, album });
+        if (url) entries[album.category].push({ image, url });
     });
 
-    // لا تمسح البطاقات عند تحديث Drive؛ حدّث محتواها في مكانه فقط.
-    // وإذا تغيّر الغلاف، حمّل الصورة الجديدة أولاً ثم استبدل القديمة دون إظهار مربع فارغ.
-    if (!container.__albumCardRenderTokens) container.__albumCardRenderTokens = {};
+    // البطاقتان موجودتان أصلًا في HTML؛ لا تُفرغ الحاوية ولا تعِد إنشاء البطاقات عند تحديث Drive.
+    albumDefinitions.forEach(definition => {
+        const items = entries[definition.key];
+        let card = container.querySelector('[data-album-key="' + definition.key + '"]');
 
-    const createCard = (definition, count, coverImage) => {
-        const card = document.createElement('article');
-        card.className = 'bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm';
-        card.dataset.albumKey = definition.key;
-
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'block w-full text-right';
-        button.setAttribute('aria-label', 'فتح ألبوم ' + definition.title);
-
-        if (coverImage) {
-            const coverArea = document.createElement('div');
-            coverArea.className = 'tablet-album-cover relative w-full h-48 overflow-hidden';
-            coverImage.className = 'w-full h-full object-cover';
-            coverImage.alt = '';
-            coverImage.loading = 'eager';
-            coverImage.fetchPriority = 'high';
-            coverImage.decoding = 'async';
-            coverArea.appendChild(coverImage);
-            button.appendChild(coverArea);
-            card.dataset.coverUrl = coverImage.currentSrc || coverImage.src;
+        // حماية احتياطية للصفحات القديمة فقط، مع إنشاء البطاقة دون غلاف فارغ.
+        if (!card) {
+            card = document.createElement('article');
+            card.dataset.albumKey = definition.key;
+            card.className = 'bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm';
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'block w-full text-right';
+            button.setAttribute('aria-label', 'فتح ألبوم ' + definition.title);
+            button.addEventListener('click', () => setTabletGalleryAlbumFilter(definition.key));
+            const details = document.createElement('div');
+            details.className = 'p-4';
+            const title = document.createElement('h3');
+            title.className = 'font-extrabold text-navy';
+            title.textContent = definition.title;
+            const description = document.createElement('p');
+            description.className = 'text-xs text-slate-500 mt-1';
+            description.textContent = definition.description;
+            const count = document.createElement('span');
+            count.className = 'text-xs text-slate-500';
+            count.dataset.albumCount = 'true';
+            details.append(title, description, count);
+            button.appendChild(details);
+            card.appendChild(button);
+            container.appendChild(card);
         }
 
-        const details = document.createElement('div');
-        details.className = 'p-4';
-        const title = document.createElement('h3');
-        title.className = 'font-extrabold text-navy';
-        title.textContent = definition.title;
-        const description = document.createElement('p');
-        description.className = 'text-xs text-slate-500 mt-1';
-        description.textContent = definition.description;
-        const countLabel = document.createElement('span');
-        countLabel.className = 'text-xs text-slate-500';
-        countLabel.dataset.albumCount = 'true';
-        countLabel.textContent = count + ' صورة';
-        details.append(title, description, countLabel);
-        button.appendChild(details);
-        button.addEventListener('click', () => setTabletGalleryAlbumFilter(definition.key));
-        card.appendChild(button);
-        return card;
-    };
+        const countLabel = card.querySelector('[data-album-count="true"]');
+        if (countLabel) countLabel.textContent = items.length + ' صورة';
 
-    const insertCardInOrder = (card, index) => {
-        const cards = Array.from(container.children).filter(node => node.dataset && node.dataset.albumKey);
-        const nextCard = cards[index] || null;
-        if (nextCard !== card) container.insertBefore(card, nextCard);
-    };
-
-    albumDefinitions.forEach((definition, index) => {
-        const items = entries[definition.key];
-        const coverUrl = items.length ? items[0].url : '';
         const countTarget = document.getElementById(
             definition.key === 'newsletter' ? 'newsletterGalleryCount' : 'tabletGuideGalleryCount'
         );
         if (countTarget) countTarget.textContent = String(items.length);
 
-        let card = container.querySelector('[data-album-key="' + definition.key + '"]');
+        const coverUrl = items.length ? items[0].url : '';
+        // لا تحذف الغلاف الحالي إذا كانت البيانات المؤقتة فارغة أو لم يصل الغلاف بعد.
+        if (!coverUrl || card.dataset.coverUrl === coverUrl) return;
+
+        if (!container.__albumCardRenderTokens) container.__albumCardRenderTokens = {};
         const token = {};
         container.__albumCardRenderTokens[definition.key] = token;
 
-        if (card) {
-            const countLabel = card.querySelector('[data-album-count="true"]');
-            if (countLabel) countLabel.textContent = items.length + ' صورة';
-
-            const currentCoverUrl = card.dataset.coverUrl || '';
-            if (!coverUrl) {
-                const oldCover = card.querySelector('.tablet-album-cover');
-                if (oldCover) oldCover.remove();
-                card.dataset.coverUrl = '';
-                return;
-            }
-            if (coverUrl === currentCoverUrl) return;
-        } else if (!coverUrl) {
-            card = createCard(definition, items.length, null);
-            insertCardInOrder(card, index);
-            return;
-        }
-
+        // حمّل الغلاف خارج البطاقة؛ لا يظهر مربع أبيض أو خلفية بديلة أثناء التحميل.
         const probe = new Image();
-        probe.alt = '';
         probe.decoding = 'async';
         probe.onload = () => {
             if (container.__albumCardRenderTokens[definition.key] !== token) return;
-            let currentCard = container.querySelector('[data-album-key="' + definition.key + '"]');
-            if (!currentCard) {
-                currentCard = createCard(definition, items.length, probe);
-                insertCardInOrder(currentCard, index);
-                return;
-            }
-
+            const currentCard = container.querySelector('[data-album-key="' + definition.key + '"]');
+            if (!currentCard) return;
             const coverArea = document.createElement('div');
             coverArea.className = 'tablet-album-cover relative w-full h-48 overflow-hidden';
-            probe.className = 'w-full h-full object-cover';
+            probe.alt = '';
             probe.loading = 'eager';
             probe.fetchPriority = 'high';
+            probe.className = 'w-full h-full object-cover';
             coverArea.appendChild(probe);
             const oldCover = currentCard.querySelector('.tablet-album-cover');
             if (oldCover) oldCover.replaceWith(coverArea);
@@ -6143,12 +6124,7 @@ function renderTabletGalleryAlbumCards_(images) {
             currentCard.dataset.coverUrl = coverUrl;
         };
         probe.onerror = () => {
-            if (container.__albumCardRenderTokens[definition.key] !== token) return;
-            // لا تستبدل غلافًا ظاهرًا بمربع أبيض عند تعذر تحميل الغلاف الجديد.
-            if (!card) {
-                const failedCard = createCard(definition, items.length, null);
-                insertCardInOrder(failedCard, index);
-            }
+            // احتفظ بالبطاقة والغلاف السابق كما هما عند فشل تحميل صورة الغلاف.
         };
         probe.src = coverUrl;
     });
