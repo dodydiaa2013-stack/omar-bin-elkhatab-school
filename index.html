@@ -6102,11 +6102,26 @@ function renderTabletGalleryAlbumCards_(images) {
                 img.className = 'w-full h-full object-cover';
                 coverArea.appendChild(img);
             }
-            if (img.getAttribute('src') !== cover) {
-                img.onerror = () => { img.style.visibility = 'hidden'; };
-                img.onload = () => { img.style.visibility = 'visible'; };
-                img.style.visibility = 'hidden';
-                img.src = cover;
+            if (img.getAttribute('src') !== cover && img.dataset.pendingSrc !== cover) {
+                const pending = document.createElement('img');
+                pending.dataset.albumCoverImage = 'true';
+                pending.dataset.pendingSrc = cover;
+                pending.alt = '';
+                pending.loading = 'eager';
+                pending.fetchPriority = 'high';
+                pending.decoding = 'async';
+                pending.className = 'absolute inset-0 w-full h-full object-cover';
+                pending.style.opacity = '0';
+                pending.onload = () => {
+                    pending.style.opacity = '1';
+                    coverArea.querySelectorAll('img[data-album-cover-image]').forEach(existing => {
+                        if (existing !== pending) existing.remove();
+                    });
+                    pending.removeAttribute('data-pending-src');
+                };
+                pending.onerror = () => pending.remove();
+                coverArea.appendChild(pending);
+                pending.src = cover;
             }
         }
         const count = card.querySelector('[data-album-count]');
@@ -6118,6 +6133,9 @@ function renderTabletGalleryAlbumCards_(images) {
         if (countTarget) countTarget.textContent = String(items.length);
     });
 }
+
+// أظهر هيكل المجلدين فور اكتمال بناء الصفحة، قبل وصول أي استجابة من Drive.
+renderTabletGalleryAlbumCards_([]);
 function closeTabletGalleryFolder() {
     const filters = document.getElementById('tabletGalleryAlbumFilters');
     const folderView = document.getElementById('tabletGalleryFolderView');
