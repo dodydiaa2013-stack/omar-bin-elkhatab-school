@@ -514,6 +514,42 @@
         }
     </style>
 
+
+    <style id="mobile-header-line-wrap-fix">
+        @media (max-width: 767px) {
+            /* Keep the government heading in a predictable, full-width text area. */
+            div:has(> span[data-page-edit-id="republic-header"]) {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+            }
+            div:has(> span[data-page-edit-id="republic-header"]) > span[data-page-edit-id="republic-header"] {
+                flex: 1 1 calc(100% - 1.75rem);
+                min-width: 0;
+                line-height: 1.55;
+                text-wrap: balance;
+                overflow-wrap: normal;
+            }
+            /* Give the administration line a stable measure so font loading
+               does not produce noticeably different wraps on first visit. */
+            p:has(> span[data-page-edit-id="school-administration"]) {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                column-gap: .45rem;
+                row-gap: .15rem;
+            }
+            p > span[data-page-edit-id="school-administration"] {
+                display: inline-block;
+                flex: 0 1 9.5rem;
+                max-width: 9.5rem;
+                min-width: 0;
+                line-height: 1.45;
+                text-wrap: balance;
+            }
+        }
+    </style>
+
 </head>
 <body class="bg-slate-50 text-slate-800 flex flex-col min-h-screen">
 
