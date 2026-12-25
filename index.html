@@ -6140,8 +6140,10 @@ function renderTabletGalleryAlbumCards_(images) {
     });
 }
 
-// أظهر هيكل المجلدين فور اكتمال بناء الصفحة، قبل وصول أي استجابة من Drive.
-renderTabletGalleryAlbumCards_([]);
+// اعرض آخر نسخة محفوظة من صور المجلدين فورًا، ثم حدّث الأغلفة من Drive عند وصول البيانات.
+// هذا يمنع ظهور البطاقات بألوان مؤقتة على الأجهزة التي سبق أن فتحت المعرض.
+const initialTabletGalleryCache_ = readTabletGalleryLocalCache_();
+renderTabletGalleryAlbumCards_(Array.isArray(initialTabletGalleryCache_) ? initialTabletGalleryCache_ : []);
 function closeTabletGalleryFolder() {
     const filters = document.getElementById('tabletGalleryAlbumFilters');
     const folderView = document.getElementById('tabletGalleryFolderView');
