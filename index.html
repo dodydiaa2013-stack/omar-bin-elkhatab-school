@@ -514,6 +514,59 @@
         }
     </style>
 
+
+    <style id="mobile-header-line-wrap-fix">
+        @media (max-width: 767px) {
+            /* Keep the government heading in a predictable, full-width text area. */
+            div:has(> span[data-page-edit-id="republic-header"]) {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+            }
+            div:has(> span[data-page-edit-id="republic-header"]) > span[data-page-edit-id="republic-header"] {
+                flex: 1 1 calc(100% - 1.75rem);
+                min-width: 0;
+                line-height: 1.55;
+                text-wrap: balance;
+                overflow-wrap: normal;
+            }
+            /* Give the administration line a stable measure so font loading
+               does not produce noticeably different wraps on first visit. */
+            p:has(> span[data-page-edit-id="school-administration"]) {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                column-gap: .45rem;
+                row-gap: .15rem;
+            }
+            p > span[data-page-edit-id="school-administration"] {
+                display: inline-block;
+                flex: 0 1 9.5rem;
+                max-width: 9.5rem;
+                min-width: 0;
+                line-height: 1.45;
+                text-wrap: balance;
+            }
+            /* Keep the separator attached to the manager label, never alone. */
+            p > span[data-page-edit-id="auto-fd67476f559ba83f"] {
+                display: none !important;
+            }
+            p > span[data-page-edit-id="header-manager"] {
+                display: inline-flex;
+                align-items: center;
+                flex: 0 0 auto;
+                white-space: nowrap;
+            }
+            p > span[data-page-edit-id="header-manager"]::before {
+                content: "•";
+                display: inline-block;
+                color: #FBBF24;
+                margin-inline-end: .45rem;
+                margin-inline-start: .1rem;
+            }
+        }
+    </style>
+
 </head>
 <body class="bg-slate-50 text-slate-800 flex flex-col min-h-screen">
 
@@ -591,7 +644,7 @@
                 <div>
                     <h1 class="school-header-title text-2xl md:text-3xl font-extrabold text-white tracking-wide"><span data-page-edit-id="school-title">مدرسة عمر بن الخطاب ث بنين</span></h1>
                     <p class="text-xs md:text-sm text-slate-300 font-semibold flex items-center gap-2">
-                        <span data-page-edit-id="school-administration">إدارة المستقبل التعليمية - محافظة القاهرة</span>
+                        <span data-page-edit-id="school-administration">إدارة المستقبل التعليمية - محافظة&nbsp;القاهرة</span>
                         <span class="text-gold" data-page-edit-id="auto-fd67476f559ba83f">•</span>
                         <span data-page-edit-id="header-manager" class="text-amber-300 whitespace-nowrap">مدير المدرسة: أ. محمد السويسي</span>
                     </p>
