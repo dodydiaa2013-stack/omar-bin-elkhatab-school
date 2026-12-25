@@ -6020,8 +6020,8 @@ function renderTabletGalleryAlbumCards_(images) {
     if (!container) return;
 
     const albumDefinitions = [
-        { key: 'newsletter', title: 'نشرات التطوير', description: 'ألبوم نشرات التطوير ودلائل العمل المدرسي', icon: 'fa-file-lines', gradient: 'linear-gradient(135deg,#102a43 0%,#1d4e89 55%,#d69e36 100%)' },
-        { key: 'tablet-guide', title: 'دلائل التابلت', description: 'ألبوم أدلة استخدام التابلت والتعليمات', icon: 'fa-tablet-screen-button', gradient: 'linear-gradient(135deg,#164e63 0%,#0e7490 55%,#7c3aed 100%)' }
+        { key: 'newsletter', title: 'نشرات التطوير', description: 'ألبوم نشرات التطوير ودلائل العمل المدرسي', icon: 'fa-file-lines' },
+        { key: 'tablet-guide', title: 'دلائل التابلت', description: 'ألبوم أدلة استخدام التابلت والتعليمات', icon: 'fa-tablet-screen-button' }
     ];
     const entries = { newsletter: [], 'tablet-guide': [] };
 
@@ -6030,97 +6030,77 @@ function renderTabletGalleryAlbumCards_(images) {
         if (!Object.prototype.hasOwnProperty.call(entries, album.category)) return;
         const image = typeof raw === 'string' ? { url: raw } : (raw || {});
         const url = getSafeHttpsUrl(image.url || image.imageUrl || image.thumbnailUrl || '');
-        if (url) entries[album.category].push({ image, url });
+        if (url) entries[album.category].push({ image, url, album });
     });
 
-    // أنشئ عقد البطاقات مرة واحدة واحتفظ بها؛ تحديث بيانات Drive لا يمسح
-    // الحاوية ولا يزيل البطاقات من الصفحة ولو للحظة.
-    if (!container.__tabletAlbumCards) container.__tabletAlbumCards = {};
-    albumDefinitions.forEach(definition => {
-        let parts = container.__tabletAlbumCards[definition.key];
-        if (!parts || !parts.card.isConnected) {
-            const card = document.createElement('article');
-            card.className = 'bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm';
-            const button = document.createElement('button');
-            button.type = 'button';
-            button.className = 'block w-full text-right';
-            button.setAttribute('aria-label', 'فتح ألبوم ' + definition.title);
-            const coverArea = document.createElement('div');
-            coverArea.className = 'relative w-full h-48 overflow-hidden';
-            coverArea.style.background = definition.gradient;
-            const icon = document.createElement('i');
-            icon.className = 'fa-solid ' + definition.icon + ' absolute left-6 top-6 text-6xl text-white/30';
-            icon.setAttribute('aria-hidden', 'true');
-            coverArea.appendChild(icon);
-            const details = document.createElement('div');
-            details.className = 'p-4';
-            const title = document.createElement('h3');
-            title.className = 'font-extrabold text-navy';
-            title.textContent = definition.title;
-            const description = document.createElement('p');
-            description.className = 'text-xs text-slate-500 mt-1';
-            description.textContent = definition.description;
-            const count = document.createElement('span');
-            count.className = 'text-xs text-slate-500';
-            count.textContent = '0 صورة';
-            details.append(title, description, count);
-            button.append(coverArea, details);
-            button.addEventListener('click', () => setTabletGalleryAlbumFilter(definition.key));
-            card.appendChild(button);
-            container.appendChild(card);
-            parts = container.__tabletAlbumCards[definition.key] = { card, coverArea, count, icon, coverUrl: '', coverRequest: 0 };
-        }
-
+    // لا تعِد إنشاء بطاقات الألبومات وصورها إذا لم تتغير بياناتها.
+    const renderSignature = JSON.stringify(albumDefinitions.map(definition =>
+        [definition.key, entries[definition.key].map(entry => [
+            entry.image.id || '', entry.url, entry.image.name || ''
+        ])]
+    ));
+    if (container.dataset.renderSignature === renderSignature && container.children.length) return;
+    container.dataset.renderSignature = renderSignature;
+    container.innerHTML = '';
+    albumDefinitions.forEach((definition, index) => {
         const items = entries[definition.key];
-        parts.count.textContent = items.length + ' صورة';
-        const countTarget = document.getElementById(
-            definition.key === 'newsletter' ? 'newsletterGalleryCount' : 'tabletGuideGalleryCount'
-        );
-        if (countTarget) countTarget.textContent = String(items.length);
+        const cover = items.length ? items[0].url : '';
+        const card = document.createElement('article');
+        card.className = 'bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm';
 
-        const nextCover = items.length ? items[0].url : '';
-        if (!nextCover) {
-            if (parts.coverUrl) {
-                parts.coverRequest++;
-                parts.coverArea.replaceChildren(parts.icon);
-                parts.coverArea.style.background = definition.gradient;
-                parts.coverUrl = '';
-            }
-            continue;
-        }
-        if (nextCover === parts.coverUrl) continue;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'block w-full text-right';
+        button.setAttribute('aria-label', 'فتح ألبوم ' + definition.title);
 
-        // لا تستبدل الغلاف الحالي بمربع فارغ أثناء تحميل الغلاف الجديد.
-        const request = ++parts.coverRequest;
-        const preload = new Image();
-        preload.onload = () => {
-            if (request !== parts.coverRequest || !parts.card.isConnected) return;
-            const current = parts.coverArea.querySelector('img');
-            if (current && current.src === nextCover) return;
+        const coverArea = document.createElement('div');
+        coverArea.className = 'relative w-full h-48 overflow-hidden';
+        coverArea.style.background = cover ? '#fff' : (index === 0
+            ? 'linear-gradient(135deg,#102a43 0%,#1d4e89 55%,#d69e36 100%)'
+            : 'linear-gradient(135deg,#164e63 0%,#0e7490 55%,#7c3aed 100%)');
+
+        if (cover) {
             const img = document.createElement('img');
-            img.src = nextCover;
+            img.src = cover;
             img.alt = '';
             img.loading = 'eager';
             img.fetchPriority = 'high';
             img.decoding = 'async';
             img.className = 'w-full h-full object-cover';
-            const old = parts.coverArea.querySelector('img');
-            if (old) old.replaceWith(img);
-            else parts.coverArea.replaceChildren(img);
-            parts.coverUrl = nextCover;
-        };
-        preload.onerror = () => {
-            if (request !== parts.coverRequest) return;
-            // احتفظ بالغلاف السابق عند فشل تحميل الغلاف الأحدث.
-        };
-        preload.src = nextCover;
-    });
+            img.onerror = () => {
+                img.remove();
+                coverArea.innerHTML = '<i class="fa-solid ' + definition.icon + ' absolute left-6 top-6 text-6xl text-white/30" aria-hidden="true"></i>';
+            };
+            coverArea.appendChild(img);
+        } else {
+            const icon = document.createElement('i');
+            icon.className = 'fa-solid ' + definition.icon + ' absolute left-6 top-6 text-6xl text-white/30';
+            icon.setAttribute('aria-hidden', 'true');
+            coverArea.appendChild(icon);
+        }
 
-    container.dataset.renderSignature = JSON.stringify(albumDefinitions.map(definition =>
-        [definition.key, entries[definition.key].map(entry => [
-            entry.image.id || '', entry.url, entry.image.name || ''
-        ])]
-    ));
+        const details = document.createElement('div');
+        details.className = 'p-4';
+        const title = document.createElement('h3');
+        title.className = 'font-extrabold text-navy';
+        title.textContent = definition.title;
+        const description = document.createElement('p');
+        description.className = 'text-xs text-slate-500 mt-1';
+        description.textContent = definition.description;
+        const count = document.createElement('span');
+        count.className = 'text-xs text-slate-500';
+        count.textContent = items.length + ' صورة';
+        details.append(title, description, count);
+        button.append(coverArea, details);
+        button.addEventListener('click', () => setTabletGalleryAlbumFilter(definition.key));
+        card.appendChild(button);
+        container.appendChild(card);
+
+        const countTarget = document.getElementById(
+            definition.key === 'newsletter' ? 'newsletterGalleryCount' : 'tabletGuideGalleryCount'
+        );
+        if (countTarget) countTarget.textContent = String(items.length);
+    });
 }
 function closeTabletGalleryFolder() {
     const filters = document.getElementById('tabletGalleryAlbumFilters');
@@ -6146,10 +6126,7 @@ function setTabletGalleryAlbumFilter(filter) {
     renderTabletGallery(tabletGalleryCache);
 }
 
-let tabletGalleryRenderRequestId_ = 0;
-
-async function renderTabletGallery(imagesOverride, isCachePaint) {
-    const renderRequestId = isCachePaint ? tabletGalleryRenderRequestId_ : ++tabletGalleryRenderRequestId_;
+async function renderTabletGallery(imagesOverride) {
     const gallery = document.getElementById('tabletGallery');
     const folderView = document.getElementById('tabletGalleryFolderView');
     const filters = document.getElementById('tabletGalleryAlbumFilters');
@@ -6161,7 +6138,7 @@ async function renderTabletGallery(imagesOverride, isCachePaint) {
             : readTabletGalleryLocalCache_();
         if (Array.isArray(cachedImages) && cachedImages.length) {
             // اعرض آخر نسخة فورًا، ثم حدّثها من Apps Script دون وميض حالة التحميل.
-            await renderTabletGallery(cachedImages, true);
+            await renderTabletGallery(cachedImages);
         } else if (gallery) {
             gallery.innerHTML = '<p class="text-xs text-slate-400 col-span-full text-center py-4">جارٍ تحميل النشرات...</p>';
         }
@@ -6171,8 +6148,6 @@ async function renderTabletGallery(imagesOverride, isCachePaint) {
         const images = Array.isArray(imagesOverride)
             ? imagesOverride
             : await fetchTabletGalleryImages();
-        // تجاهل أي استجابة أقدم وصلت بعد طلب أحدث حتى لا تعيد حالة قديمة للواجهة.
-        if (renderRequestId !== tabletGalleryRenderRequestId_) return images;
         tabletGalleryCache = images.slice();
         updateTabletGalleryAlbumCounts_(tabletGalleryCache);
 
@@ -6349,7 +6324,6 @@ if (fileId && googleUploadToken) {
         gallery.dataset.renderSignature = renderSignature;
         return images;
     } catch (error) {
-        if (renderRequestId !== tabletGalleryRenderRequestId_) return null;
         if (gallery) {
             gallery.innerHTML = '<p class="text-xs text-red-500 col-span-full text-center py-4">تعذر تحميل النشرات. حدّث الصفحة وحاول مرة أخرى.</p>';
             delete gallery.dataset.renderSignature;
