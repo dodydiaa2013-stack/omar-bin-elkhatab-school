@@ -1623,6 +1623,15 @@
                 #content-about-school .about-school-cover:after{content:"";position:absolute;inset:35% 0 0;background:linear-gradient(0deg,rgba(4,18,43,.92),transparent);pointer-events:none}
                 #content-about-school .about-school-cover-copy{position:absolute;z-index:1;right:clamp(1rem,4vw,2.5rem);bottom:clamp(1rem,4vw,2rem);left:1rem;color:#fff}
                 #content-about-school .about-school-panel{border:1px solid #e2e8f0;border-radius:1.25rem;background:#fff;padding:clamp(1rem,2.5vw,1.6rem);box-shadow:0 7px 22px rgba(15,35,70,.06)}
+                #content-about-school .about-school-panel{background-size:cover;background-position:center;position:relative;isolation:isolate}
+                #content-about-school .about-school-panel:before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:rgba(255,255,255,.88)}
+                #content-about-school .about-school-bg-intro{background-image:url('./assets/school.jpg')}
+                #content-about-school .about-school-bg-vision{background-image:url('./assets/vision-optimized.webp')}
+                #content-about-school .about-school-bg-mission{background-image:url('./assets/principal-message-banner-optimized.webp')}
+                #content-about-school .about-school-bg-goals{background-image:url('./assets/IMG_20261204_133249_edit_240244435122549-optimized.webp')}
+                #content-about-school .about-school-bg-values{background-image:url('./assets/IMG_20261204_133357-optimized.webp')}
+                #content-about-school .about-school-bg-admin{background-image:url('./assets/principal-photo-optimized-1.webp')}
+                #content-about-school .about-school-bg-tech{background-image:url('./assets/tablet-support-guidance.webp')}
                 #content-about-school .about-school-heading{display:flex;align-items:center;gap:.65rem;color:#10264d;font-size:1.2rem;font-weight:900;margin:0 0 .8rem}
                 #content-about-school .about-school-heading i{color:#c58b12}
                 #content-about-school .about-school-copy{color:#475569;line-height:2.05;margin:0}
@@ -1640,7 +1649,8 @@
             </div>
             <div class="about-school-cover">
                 <img src="./assets/principal-message-banner-optimized.webp" alt="واجهة مدرسة عمر بن الخطاب الثانوية بنين" width="662" height="497" loading="lazy" decoding="async">
-                <div class="about-school-cover-copy"><span class="inline-flex rounded-full bg-amber-400 px-3 py-1 text-xs font-black text-navy">مدرسة حكومية</span><h2 class="mt-3 text-2xl md:text-3xl font-black">مدرسة عمر بن الخطاب الثانوية بنين</h2><p class="mt-1 text-sm font-semibold text-slate-100">إدارة المستقبل التعليمية – محافظة القاهرة</p></div>
+                <span class="absolute z-10 top-4 right-4 inline-flex rounded-full bg-amber-400 px-4 py-2 text-sm font-black text-navy shadow-lg">مدرسة حكومية</span>
+                <div class="about-school-cover-copy"><h2 class="text-2xl md:text-3xl font-black">مدرسة عمر بن الخطاب الثانوية بنين</h2><p class="mt-1 text-sm font-semibold text-slate-100">إدارة المستقبل التعليمية – محافظة القاهرة</p></div>
             </div>
             <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
                 <div class="about-school-stat"><span>سنة التأسيس</span><strong>2005/2006</strong></div>
@@ -1649,7 +1659,7 @@
                 <div class="about-school-stat"><span>المحافظة</span><strong>القاهرة</strong></div>
             </div>
             <div class="grid grid-cols-1 lg:grid-cols-5 gap-4">
-                <article class="about-school-panel lg:col-span-3">
+                <article class="about-school-panel about-school-bg-intro lg:col-span-3">
                 <h3 class="about-school-heading"><i class="fa-solid fa-landmark"></i> نبذة عن المدرسة</h3>
                 <p class="about-school-copy">مدرسة عمر بن الخطاب الثانوية بنين مدرسة حكومية، تأسست عام 2005/2006، وتتبع إدارة المستقبل التعليمية بمحافظة القاهرة. تعمل المدرسة على توفير بيئة تعليمية وتربوية جادة ومحفزة، تهتم ببناء شخصية الطالب وتنمية قدراته العلمية والفكرية، وإعداده لمستقبل أفضل.</p>
                 <p class="about-school-copy mt-3">وتؤمن المدرسة بأن دورها لا يقتصر على تقديم المعرفة، بل يمتد إلى ترسيخ القيم الإيجابية، وتنمية روح الانتماء والمسؤولية، وتشجيع الطلاب على الإبداع والتميز.</p>
@@ -1660,10 +1670,10 @@
                 </figure>
             </div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <article class="about-school-panel"><h3 class="about-school-heading"><i class="fa-solid fa-eye"></i> رؤيتنا</h3><p class="about-school-copy">أن نكون بيئة تعليمية متميزة، توفر فرصًا عادلة للتعلم والتفوق، وتُعد طالبًا واعيًا ومبدعًا قادرًا على مواجهة تحديات المستقبل.</p></article>
-                <article class="about-school-panel"><h3 class="about-school-heading"><i class="fa-solid fa-bullseye"></i> رسالتنا</h3><p class="about-school-copy">تقديم تعليم فعال يجمع بين المعرفة والقيم والتكنولوجيا، من خلال دعم الطلاب، وتطوير الأداء التعليمي، وتعزيز التعاون بين إدارة المدرسة والمعلمين والطلاب وأولياء الأمور.</p></article>
+                <article class="about-school-panel about-school-bg-vision"><h3 class="about-school-heading"><i class="fa-solid fa-eye"></i> رؤيتنا</h3><p class="about-school-copy">أن نكون بيئة تعليمية متميزة، توفر فرصًا عادلة للتعلم والتفوق، وتُعد طالبًا واعيًا ومبدعًا قادرًا على مواجهة تحديات المستقبل.</p></article>
+                <article class="about-school-panel about-school-bg-mission"><h3 class="about-school-heading"><i class="fa-solid fa-bullseye"></i> رسالتنا</h3><p class="about-school-copy">تقديم تعليم فعال يجمع بين المعرفة والقيم والتكنولوجيا، من خلال دعم الطلاب، وتطوير الأداء التعليمي، وتعزيز التعاون بين إدارة المدرسة والمعلمين والطلاب وأولياء الأمور.</p></article>
             </div>
-            <article class="about-school-panel">
+            <article class="about-school-panel about-school-bg-goals">
                 <h3 class="about-school-heading"><i class="fa-solid fa-graduation-cap"></i> أهدافنا</h3>
                 <ul class="about-school-list grid grid-cols-1 md:grid-cols-2 gap-x-6">
                     <li><i class="fa-solid fa-check-circle"></i><span>الارتقاء بالمستوى العلمي والتحصيلي للطلاب.</span></li>
@@ -1675,10 +1685,10 @@
                 </ul>
             </article>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <article class="about-school-panel"><h3 class="about-school-heading"><i class="fa-solid fa-heart"></i> قيمنا</h3><p class="about-school-copy font-extrabold text-navy">العلم – الانضباط – الاحترام – المسؤولية – التعاون – الإبداع – الانتماء.</p></article>
-                <article class="about-school-panel"><h3 class="about-school-heading"><i class="fa-solid fa-users"></i> إدارة المدرسة</h3><p class="about-school-copy">تعمل إدارة المدرسة بقيادة الأستاذ محمد السويسي، وبالتعاون مع المعلمين والعاملين، على دعم العملية التعليمية وتوفير المناخ المناسب للتعلم والتميز.</p></article>
+                <article class="about-school-panel about-school-bg-values"><h3 class="about-school-heading"><i class="fa-solid fa-heart"></i> قيمنا</h3><p class="about-school-copy font-extrabold text-navy">العلم – الانضباط – الاحترام – المسؤولية – التعاون – الإبداع – الانتماء.</p></article>
+                <article class="about-school-panel about-school-bg-admin"><h3 class="about-school-heading"><i class="fa-solid fa-users"></i> إدارة المدرسة</h3><p class="about-school-copy">تعمل إدارة المدرسة بقيادة الأستاذ محمد السويسي، وبالتعاون مع المعلمين والعاملين، على دعم العملية التعليمية وتوفير المناخ المناسب للتعلم والتميز.</p></article>
             </div>
-            <article class="about-school-panel">
+            <article class="about-school-panel about-school-bg-tech">
                 <h3 class="about-school-heading"><i class="fa-solid fa-laptop-code"></i> التطوير التكنولوجي</h3>
                 <p class="about-school-copy">تحرص المدرسة على الاستفادة من التكنولوجيا والتحول الرقمي في دعم العملية التعليمية، وتيسير وصول الطلاب إلى النتائج والجداول والخدمات الإلكترونية والأنشطة والمعلومات المدرسية من خلال موقعها الإلكتروني. كما تهدف إلى تعزيز مهارات الطلاب الرقمية وتشجيع الاستخدام الواعي للتكنولوجيا في التعلم والبحث.</p>
             </article>
