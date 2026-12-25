@@ -1648,7 +1648,7 @@
                 #content-about-school .about-school-cover:after{content:"";position:absolute;inset:35% 0 0;background:linear-gradient(0deg,rgba(4,18,43,.92),transparent);pointer-events:none}
                 #content-about-school .about-school-cover-copy{position:absolute;z-index:1;right:clamp(1rem,4vw,2.5rem);bottom:clamp(1rem,4vw,2rem);left:1rem;color:#fff}
                 #content-about-school .about-school-panel{border:1px solid #e2e8f0;border-radius:1.25rem;background:#fff;padding:clamp(1rem,2.5vw,1.6rem);box-shadow:0 7px 22px rgba(15,35,70,.06)}
-                #content-about-school .about-school-panel{background-size:cover;background-position:center;position:relative;isolation:isolate}
+                #content-about-school .about-school-panel{background-color:#f8fafc;background-size:cover;background-position:center;background-repeat:no-repeat;position:relative;isolation:isolate}
                 #content-about-school .about-school-panel:before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:rgba(255,255,255,.96)}
                 #content-about-school .about-school-bg-intro{background-image:url('./assets/school.jpg')}
                 #content-about-school .about-school-bg-vision{background-image:url('./assets/vision-optimized.webp')}
@@ -1819,7 +1819,7 @@
             <section class="tablet-guidance-panel" aria-label="إرشادات الدعم الفني والسيرفر">
                 <div class="tablet-guidance-grid">
                 <article class="tablet-guidance-card">
-                    <div class="tablet-guidance-image"><img src="./assets/server-network-guidance.webp" alt="رسم توضيحي لتعليمات السيرفر وشبكة المدرسة" width="1536" height="1024" loading="lazy" decoding="async"></div>
+                    <div class="tablet-guidance-image"><img src="./assets/server-network-guidance.webp" alt="رسم توضيحي لتعليمات السيرفر وشبكة المدرسة" width="1536" height="1024" loading="eager" decoding="sync" fetchpriority="high"></div>
                     <div class="tablet-guidance-heading">
                         <i class="fa-solid fa-server text-gold text-xl"></i>
                         <h3><span data-page-edit-id="server-title">تعليمات السيرفر وشبكة المدرسة</span></h3>
@@ -1833,7 +1833,7 @@
                 </article>
 
                 <article class="tablet-guidance-card">
-                    <div class="tablet-guidance-image"><img src="./assets/tablet-support-guidance.webp" alt="رسم توضيحي للدعم الفني واستخدام التابلت" width="1536" height="1024" loading="lazy" decoding="async"></div>
+                    <div class="tablet-guidance-image"><img src="./assets/tablet-support-guidance.webp" alt="رسم توضيحي للدعم الفني واستخدام التابلت" width="1536" height="1024" loading="eager" decoding="sync" fetchpriority="high"></div>
                     <div class="tablet-guidance-heading">
                         <i class="fa-solid fa-shield-halved text-sky-600 text-xl"></i>
                         <h3><span data-page-edit-id="tablet-support-title">الدعم الفني واستخدام التابلت</span></h3>
@@ -6041,6 +6041,14 @@ function renderTabletGalleryAlbumCards_(images) {
         if (url) entries[album.category].push({ image, url, album });
     });
 
+    // لا تعِد إنشاء بطاقات الألبومات وصورها إذا لم تتغير بياناتها.
+    const renderSignature = JSON.stringify(albumDefinitions.map(definition =>
+        [definition.key, entries[definition.key].map(entry => [
+            entry.image.id || '', entry.url, entry.image.name || ''
+        ])]
+    ));
+    if (container.dataset.renderSignature === renderSignature && container.children.length) return;
+    container.dataset.renderSignature = renderSignature;
     container.innerHTML = '';
     albumDefinitions.forEach((definition, index) => {
         const items = entries[definition.key];
@@ -6151,10 +6159,11 @@ async function renderTabletGallery(imagesOverride) {
         tabletGalleryCache = images.slice();
         updateTabletGalleryAlbumCounts_(tabletGalleryCache);
 
-        gallery.innerHTML = '';
-
         if (images.length === 0) {
-            if (gallery) gallery.innerHTML = '<p class="text-xs text-slate-400 col-span-full text-center py-4">لا توجد صور مضافة حتى الآن.</p>';
+            if (gallery) {
+                gallery.innerHTML = '<p class="text-xs text-slate-400 col-span-full text-center py-4">لا توجد صور مضافة حتى الآن.</p>';
+                gallery.dataset.renderSignature = 'empty';
+            }
             return images;
         }
 
@@ -6166,12 +6175,24 @@ async function renderTabletGallery(imagesOverride) {
             return url ? { url, title: entry.album.title } : null;
         }).filter(Boolean);
 
-        gallery.innerHTML = '';
+        // احتفظ بعناصر الصور الحالية عند وصول نفس البيانات من Drive؛ إعادة بنائها
+        // دون تغيير كانت تسبب اختفاءً وظهورًا غير ضروريين عند التحديث.
+        const renderSignature = JSON.stringify([
+            tabletGalleryAlbumFilter,
+            hasDualAdminAuthorization(),
+            visibleImages.map(({ item, album }) => {
+                const image = typeof item === 'string' ? { url: item } : (item || {});
+                return [image.id || '', getSafeHttpsUrl(image.url || image.imageUrl || image.thumbnailUrl || ''), image.name || '', album.title];
+            })
+        ]);
+        if (gallery && gallery.dataset.renderSignature === renderSignature && gallery.children.length) return images;
+        if (gallery) gallery.innerHTML = '';
         if (!visibleImages.length) {
             const emptyText = tabletGalleryAlbumFilter === 'newsletter'
                 ? 'لا توجد نشرات تطوير في هذا الألبوم حتى الآن.'
                 : 'لا توجد دلائل تابلت في هذا الألبوم حتى الآن.';
             gallery.innerHTML = '<p class="text-xs text-slate-400 col-span-full text-center py-4">' + emptyText + '</p>';
+            gallery.dataset.renderSignature = renderSignature;
             return images;
         }
 
@@ -6308,9 +6329,13 @@ if (fileId && googleUploadToken) {
         }
 
         contentSelectionStatus('gallery');
+        gallery.dataset.renderSignature = renderSignature;
         return images;
     } catch (error) {
-        gallery.innerHTML = '<p class="text-xs text-red-500 col-span-full text-center py-4">تعذر تحميل النشرات. حدّث الصفحة وحاول مرة أخرى.</p>';
+        if (gallery) {
+            gallery.innerHTML = '<p class="text-xs text-red-500 col-span-full text-center py-4">تعذر تحميل النشرات. حدّث الصفحة وحاول مرة أخرى.</p>';
+            delete gallery.dataset.renderSignature;
+        }
         console.error('Gallery loading error:', error);
         return null;
     }
