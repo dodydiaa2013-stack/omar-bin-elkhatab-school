@@ -1893,7 +1893,32 @@
                     <button type="button" onclick="bulkDeleteSelectedContent('gallery')" class="rounded-lg bg-red-600 text-white px-3 py-2 text-xs font-bold">حذف المحدد</button>
                     <span id="gallerySelectionStatus" class="text-xs text-slate-500" aria-live="polite">لم يتم تحديد صور.</span>
                 </div>
-                <div id="tabletGalleryAlbumFilters" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 pt-3" aria-label="ألبومات معرض النشرات ودلائل التابلت"></div>
+                <div id="tabletGalleryAlbumFilters" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 pt-3" aria-label="ألبومات معرض النشرات ودلائل التابلت">
+                    <article data-tablet-album-card="newsletter" class="bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm">
+                        <button type="button" class="block w-full text-right" aria-label="فتح ألبوم نشرات التطوير" onclick="setTabletGalleryAlbumFilter('newsletter')">
+                            <div class="relative w-full h-48 overflow-hidden" data-cover-url="" style="background:linear-gradient(135deg,#102a43 0%,#1d4e89 55%,#d69e36 100%)">
+                                <i class="fa-solid fa-file-lines absolute left-6 top-6 text-6xl text-white/30" aria-hidden="true"></i>
+                            </div>
+                            <div class="p-4">
+                                <h3 class="font-extrabold text-navy">نشرات التطوير</h3>
+                                <p class="text-xs text-slate-500 mt-1">ألبوم نشرات التطوير ودلائل العمل المدرسي</p>
+                                <span class="text-xs text-slate-500" data-album-count="true">0 صورة</span>
+                            </div>
+                        </button>
+                    </article>
+                    <article data-tablet-album-card="tablet-guide" class="bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm">
+                        <button type="button" class="block w-full text-right" aria-label="فتح ألبوم دلائل التابلت" onclick="setTabletGalleryAlbumFilter('tablet-guide')">
+                            <div class="relative w-full h-48 overflow-hidden" data-cover-url="" style="background:linear-gradient(135deg,#164e63 0%,#0e7490 55%,#7c3aed 100%)">
+                                <i class="fa-solid fa-tablet-screen-button absolute left-6 top-6 text-6xl text-white/30" aria-hidden="true"></i>
+                            </div>
+                            <div class="p-4">
+                                <h3 class="font-extrabold text-navy">دلائل التابلت</h3>
+                                <p class="text-xs text-slate-500 mt-1">ألبوم أدلة استخدام التابلت والتعليمات</p>
+                                <span class="text-xs text-slate-500" data-album-count="true">0 صورة</span>
+                            </div>
+                        </button>
+                    </article>
+                </div>
                 <div id="tabletGalleryFolderView" class="hidden pt-3">
                     <div class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
                         <div class="flex items-center gap-2"><i class="fa-solid fa-folder-open text-2xl text-amber-500"></i><strong id="tabletGalleryFolderTitle" class="text-base text-navy">الألبوم</strong></div>
