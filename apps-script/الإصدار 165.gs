@@ -832,7 +832,9 @@ function checkProductionPageReviewStatus(p) {
 
     // فحص تطابق معرّفات HTML وJSON من نفس نسخة فرع طلب المراجعة.
     const html = readGithubTextFile_("index.html", reviewBranch);
-    const htmlWithoutScripts = html.replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi, "");
+    const htmlWithoutScripts = html
+      .replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi, "")
+      .replace(/<style\b[^>]*>[\s\S]*?<\/style\s*>/gi, "");
     const htmlIds = [];
     const idPattern = /data-page-edit-id\s*=\s*(["'])(.*?)\1/g;
     let match;
