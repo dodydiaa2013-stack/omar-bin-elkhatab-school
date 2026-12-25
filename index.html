@@ -991,6 +991,8 @@
                             status.textContent='آخر '+items.length+' إشعارًا في قائمتك';
                         }catch(e){if(seq!==requestId)return;status.textContent=e.message||'تعذر تحميل الإشعارات.';if(showLoading||!list.children.length){list.replaceChildren();const error=document.createElement('p');error.textContent='تعذر تحميل الإشعارات الآن. حاول لاحقًا.';error.style.cssText='margin:0;padding:22px 14px;text-align:center;color:#64748b;font-size:13px';list.appendChild(error);}updateCount(0);}
                     }
+                    // يتيح لمسار حفظ النصوص تحديث الجرس فور تأكيد الحفظ.
+                    window.refreshSiteNotifications = () => refresh(true);
                     markAll.addEventListener('click',async()=>{if(!unread)return;markAll.disabled=true;try{await post('markAllNotificationsRead',{});await refresh(false);}catch(e){status.textContent=e.message;markAll.disabled=false;}});
                     deleteAll.addEventListener('click',()=>{
                         const visibleRows=Array.from(list.children).filter(el=>el.querySelector('button[title^="إخفاء هذا الإشعار"]'));
@@ -5140,9 +5142,18 @@ window.addEventListener('message', function(event) {
 
         if (isLiveEditing) toggleLiveEditing();
 
-        // Update the visible status only after Apps Script confirms GitHub save and verification.
-        setPageChangesSaveStatus('تم تأكيد الحفظ والتحقق من التعديلات بنجاح.', 'success');
-        alert('تم الحفظ بنجاح في المستودع الأصلي على GitHub، وتم التحقق من التعديلات.');
+        // Update the bell immediately after the server confirms the save.
+        if (result.notificationCreated === true && typeof window.refreshSiteNotifications === 'function') {
+            window.refreshSiteNotifications();
+        }
+        if (result.notificationCreated === false) {
+            const notificationWarning = result.notificationError || 'تعذر إنشاء إشعار للزوار.';
+            setPageChangesSaveStatus('تم حفظ النص والتحقق منه، لكن تعذر إنشاء الإشعار: ' + notificationWarning, 'success');
+            alert('تم الحفظ بنجاح في المستودع الأصلي على GitHub، وتم التحقق من التعديلات. لكن لم يتم إنشاء إشعار للزوار: ' + notificationWarning);
+        } else {
+            setPageChangesSaveStatus('تم تأكيد الحفظ والتحقق من التعديلات بنجاح.', 'success');
+            alert('تم الحفظ بنجاح في المستودع الأصلي على GitHub، وتم التحقق من التعديلات.');
+        }
 
         return;
     }
