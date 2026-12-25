@@ -250,6 +250,7 @@
     html[data-current-tab] .tab-content { display: none !important; }
 
     /* اضبط لون تبويب القسم المطلوب من أول رسم، دون انتظار switchTab. */
+    html[data-current-tab="about-school"] #tab-home,
     html[data-current-tab="results"] #tab-home,
     html[data-current-tab="leaders"] #tab-home,
     html[data-current-tab="tablet"] #tab-home,
@@ -262,6 +263,7 @@
     }
 
     html[data-current-tab="home"] #tab-home,
+    html[data-current-tab="about-school"] #tab-about-school,
     html[data-current-tab="results"] #tab-results,
     html[data-current-tab="leaders"] #tab-leaders,
     html[data-current-tab="tablet"] #tab-tablet,
@@ -273,6 +275,7 @@
         border-bottom-color: #F59E0B;
     }
     html[data-current-tab="home"] #content-home,
+    html[data-current-tab="about-school"] #content-about-school,
     html[data-current-tab="results"] #content-results,
     html[data-current-tab="leaders"] #content-leaders,
     html[data-current-tab="tablet"] #content-tablet,
@@ -285,7 +288,7 @@
 </style>
 <script>
     (() => {
-        const validTabs = ['home', 'results', 'leaders', 'tablet', 'schedules', 'exam-schedules', 'alerts', 'student-queries', 'important-services'];
+        const validTabs = ['home', 'about-school', 'results', 'leaders', 'tablet', 'schedules', 'exam-schedules', 'alerts', 'student-queries', 'important-services'];
         let tabId = 'home';
         const hasDirectAlbum = new URLSearchParams(window.location.search).has('album');
         if (hasDirectAlbum) {
@@ -747,7 +750,7 @@
                     root.addEventListener('keydown',event=>{if(event.key==='Escape')root.open=false;});
                     const markAll=document.getElementById('siteNotificationsMarkAll');
                     const deleteAll=document.getElementById('siteNotificationsDeleteAll');
-                    const allowedTabs=new Set(['home','results','leaders','tablet','schedules','exam-schedules','alerts','student-queries','important-services']);
+                    const allowedTabs=new Set(['home','about-school','results','leaders','tablet','schedules','exam-schedules','alerts','student-queries','important-services']);
                     let unread=0,requestId=0;
                     function getVisitorId(){
                         const key="school_site_notifications_visitor_v1";
@@ -1064,6 +1067,8 @@
             <div class="flex overflow-x-auto space-x-reverse space-x-1 border-b border-slate-700 no-scrollbar">
                 <button onclick="switchTab('home')" id="tab-home" class="tab-btn active-tab px-5 py-3 font-bold text-sm border-b-4 border-gold text-gold flex items-center gap-2 whitespace-nowrap transition">
                     <span class="home-tab-highlight"><i class="fa-solid fa-house"></i><span data-page-edit-id="auto-86a2d128591a87ee">الرئيسية</span></span></button>
+                <button onclick="switchTab('about-school')" id="tab-about-school" class="tab-btn px-5 py-3 font-bold text-sm border-b-4 border-transparent text-slate-300 hover:text-white flex items-center gap-2 whitespace-nowrap transition">
+                    <i class="fa-solid fa-school"></i><span>عن المدرسة</span></button>
                 <button onclick="switchTab('results')" id="tab-results" class="tab-btn px-5 py-3 font-bold text-sm border-b-4 border-transparent text-slate-300 hover:text-white flex items-center gap-2 whitespace-nowrap transition">
                     <i class="fa-solid fa-square-poll-vertical"></i><span data-page-edit-id="auto-656e20432e2502d5">نتائج الطلاب</span></button>
                 <button onclick="switchTab('leaders')" id="tab-leaders" class="tab-btn px-5 py-3 font-bold text-sm border-b-4 border-transparent text-slate-300 hover:text-white flex items-center gap-2 whitespace-nowrap transition">
@@ -1610,6 +1615,72 @@
             </section>
         </section>
 
+        <!-- TAB: ABOUT THE SCHOOL -->
+        <section id="content-about-school" class="tab-content hidden space-y-6" aria-labelledby="about-school-title">
+            <style id="about-school-section-styles">
+                #content-about-school .about-school-cover{position:relative;overflow:hidden;border-radius:1.5rem;background:#0b1d3b;box-shadow:0 16px 36px rgba(8,25,55,.18)}
+                #content-about-school .about-school-cover img{display:block;width:100%;max-height:390px;object-fit:cover;object-position:center 42%}
+                #content-about-school .about-school-cover:after{content:"";position:absolute;inset:35% 0 0;background:linear-gradient(0deg,rgba(4,18,43,.92),transparent);pointer-events:none}
+                #content-about-school .about-school-cover-copy{position:absolute;z-index:1;right:clamp(1rem,4vw,2.5rem);bottom:clamp(1rem,4vw,2rem);left:1rem;color:#fff}
+                #content-about-school .about-school-panel{border:1px solid #e2e8f0;border-radius:1.25rem;background:#fff;padding:clamp(1rem,2.5vw,1.6rem);box-shadow:0 7px 22px rgba(15,35,70,.06)}
+                #content-about-school .about-school-heading{display:flex;align-items:center;gap:.65rem;color:#10264d;font-size:1.2rem;font-weight:900;margin:0 0 .8rem}
+                #content-about-school .about-school-heading i{color:#c58b12}
+                #content-about-school .about-school-copy{color:#475569;line-height:2.05;margin:0}
+                #content-about-school .about-school-stat{border:1px solid rgba(245,185,40,.55);border-radius:1rem;background:linear-gradient(145deg,#fffdf5,#fff);padding:1rem;text-align:center}
+                #content-about-school .about-school-stat strong{display:block;color:#10264d;font-size:1.25rem;font-weight:900}
+                #content-about-school .about-school-stat span{display:block;color:#64748b;font-size:.78rem;font-weight:700;margin-top:.25rem}
+                #content-about-school .about-school-list{display:grid;gap:.65rem}
+                #content-about-school .about-school-list li{display:flex;align-items:flex-start;gap:.6rem;color:#475569;line-height:1.85}
+                #content-about-school .about-school-list i{color:#c58b12;margin-top:.45rem;flex:none}
+                @media(max-width:640px){#content-about-school .about-school-cover img{height:250px;min-height:250px}#content-about-school .about-school-cover:after{inset:20% 0 0}#content-about-school .about-school-cover-copy h2{font-size:1.35rem}}
+            </style>
+            <div class="flex items-center justify-between gap-3 flex-wrap">
+                <div><p class="text-xs font-extrabold tracking-wide text-amber-700">تعرف على مدرستنا</p><h2 id="about-school-title" class="text-2xl md:text-3xl font-black text-navy">عن المدرسة</h2></div>
+                <button type="button" onclick="switchTab('home')" class="inline-flex items-center gap-2 rounded-full bg-navy px-4 py-2 text-sm font-bold text-white hover:bg-blue-900"><i class="fa-solid fa-house"></i> الرئيسية</button>
+            </div>
+            <div class="about-school-cover">
+                <img src="./assets/principal-message-banner-optimized.webp" alt="واجهة مدرسة عمر بن الخطاب الثانوية بنين" width="662" height="497" loading="lazy" decoding="async">
+                <div class="about-school-cover-copy"><span class="inline-flex rounded-full bg-amber-400 px-3 py-1 text-xs font-black text-navy">مدرسة حكومية</span><h2 class="mt-3 text-2xl md:text-3xl font-black">مدرسة عمر بن الخطاب الثانوية بنين</h2><p class="mt-1 text-sm font-semibold text-slate-100">إدارة المستقبل التعليمية – محافظة القاهرة</p></div>
+            </div>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                <div class="about-school-stat"><strong>2005/2006</strong><span>سنة التأسيس</span></div>
+                <div class="about-school-stat"><strong>حكومية</strong><span>نوع المدرسة</span></div>
+                <div class="about-school-stat"><strong>الثانوية</strong><span>المرحلة التعليمية</span></div>
+                <div class="about-school-stat"><strong>القاهرة</strong><span>المحافظة</span></div>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-5 gap-4">
+                <article class="about-school-panel lg:col-span-3">
+                    <h3 class="about-school-heading"><i class="fa-solid fa-landmark"></i> نبذة عن المدرسة</h3>
+                    <p class="about-school-copy">مدرسة عمر بن الخطاب الثانوية بنين مدرسة حكومية، تأسست عام 2005/2006، وتتبع إدارة المستقبل التعليمية بمحافظة القاهرة. تعمل المدرسة على توفير بيئة تعليمية وتربوية جادة ومحفزة، تهتم ببناء شخصية الطالب وتنمية قدراته العلمية والفكرية، وإعداده لمستقبل أفضل.</p>
+                    <p class="about-school-copy mt-3">وتؤمن المدرسة بأن دورها لا يقتصر على تقديم المعرفة، بل يمتد إلى ترسيخ القيم الإيجابية، وتنمية روح الانتماء والمسؤولية، وتشجيع الطلاب على الإبداع والتميز.</p>
+                </article>
+                <figure class="lg:col-span-2 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                    <img src="./assets/school.jpg" srcset="./assets/388x464.webp 388w, ./assets/617x739.webp 617w" sizes="(max-width: 1024px) 100vw, 40vw" alt="مدخل مدرسة عمر بن الخطاب الثانوية بنين" width="1296" height="1553" loading="lazy" decoding="async" class="w-full h-full max-h-[390px] object-cover">
+                    <figcaption class="bg-slate-50 px-4 py-3 text-center text-sm font-bold text-navy">مدخل المدرسة</figcaption>
+                </figure>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <article class="about-school-panel"><h3 class="about-school-heading"><i class="fa-solid fa-eye"></i> رؤيتنا</h3><p class="about-school-copy">أن نكون بيئة تعليمية متميزة، توفر فرصًا عادلة للتعلم والتفوق، وتُعد طالبًا واعيًا ومبدعًا قادرًا على مواجهة تحديات المستقبل.</p></article>
+                <article class="about-school-panel"><h3 class="about-school-heading"><i class="fa-solid fa-bullseye"></i> رسالتنا</h3><p class="about-school-copy">تقديم تعليم فعال يجمع بين المعرفة والقيم والتكنولوجيا، من خلال دعم الطلاب، وتطوير الأداء التعليمي، وتعزيز التعاون بين إدارة المدرسة والمعلمين والطلاب وأولياء الأمور.</p></article>
+            </div>
+            <div class="about-school-panel">
+                <h3 class="about-school-heading"><i class="fa-solid fa-graduation-cap"></i> أهدافنا</h3>
+                <ul class="about-school-list grid grid-cols-1 md:grid-cols-2 gap-x-6">
+                    <li><i class="fa-solid fa-check-circle"></i><span>الارتقاء بالمستوى العلمي والتحصيلي للطلاب.</span></li>
+                    <li><i class="fa-solid fa-check-circle"></i><span>تنمية مهارات التفكير والإبداع والبحث والتعلم الذاتي.</span></li>
+                    <li><i class="fa-solid fa-check-circle"></i><span>ترسيخ قيم الانضباط والاحترام والانتماء.</span></li>
+                    <li><i class="fa-solid fa-check-circle"></i><span>اكتشاف المواهب ورعاية المتفوقين.</span></li>
+                    <li><i class="fa-solid fa-check-circle"></i><span>توظيف التكنولوجيا في تطوير العملية التعليمية.</span></li>
+                    <li><i class="fa-solid fa-check-circle"></i><span>تيسير وصول الطلاب إلى المعلومات والخدمات المدرسية.</span></li>
+                </ul>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <article class="about-school-panel"><h3 class="about-school-heading"><i class="fa-solid fa-heart"></i> قيمنا</h3><p class="about-school-copy font-extrabold text-navy">العلم – الانضباط – الاحترام – المسؤولية – التعاون – الإبداع – الانتماء.</p></article>
+                <article class="about-school-panel"><h3 class="about-school-heading"><i class="fa-solid fa-users"></i> إدارة المدرسة</h3><p class="about-school-copy">تعمل إدارة المدرسة بقيادة الأستاذ محمد السويسي، وبالتعاون مع المعلمين والعاملين، على دعم العملية التعليمية وتوفير المناخ المناسب للتعلم والتميز.</p></article>
+            </div>
+            <div class="rounded-2xl bg-gradient-to-l from-[#0b1d3b] to-[#17427a] px-5 py-6 text-center text-white shadow-lg"><h3 class="text-xl font-black text-amber-300">التطوير التكنولوجي</h3><p class="mx-auto mt-2 max-w-3xl text-sm leading-8 text-slate-100">تحرص المدرسة على الاستفادة من التكنولوجيا والتحول الرقمي في دعم العملية التعليمية، وتيسير وصول الطلاب إلى النتائج والجداول والخدمات الإلكترونية والأنشطة والمعلومات المدرسية من خلال موقعها الإلكتروني.</p></div>
+        </section>
+
         <!-- TAB 2: STUDENT RESULTS -->
         <section id="content-results" class="tab-content hidden space-y-6">
             <div class="flex justify-start mb-3">
@@ -2147,6 +2218,7 @@
             <div class="space-y-3 footer-quick-links-column">
                 <h4 data-page-edit-id="quick-links-title" class="text-lg font-bold text-gold">روابط سريعة</h4>
                 <ul class="text-xs text-slate-300 space-y-2">
+                    <li><a href="#about-school" onclick="event.preventDefault(); switchTab('about-school')" class="hover:text-gold">عن المدرسة</a></li>
                     <li><a data-page-edit-id="quick-results-link" href="#results" onclick="event.preventDefault(); switchTab('results')" class="hover:text-gold">استعلام نتائج الطلاب</a></li>
                     <li>
   <a data-page-edit-id="quick-leaders-link"
@@ -2814,7 +2886,7 @@ window.addEventListener('DOMContentLoaded', () => {
             }
         }
 
-        const VALID_TAB_IDS = ['home', 'results', 'leaders', 'tablet', 'schedules', 'exam-schedules', 'alerts', 'student-queries', 'important-services'];
+        const VALID_TAB_IDS = ['home', 'about-school', 'results', 'leaders', 'tablet', 'schedules', 'exam-schedules', 'alerts', 'student-queries', 'important-services'];
 
         // جهّز إطارات الخدمات الخارجية عند ظهور نية واضحة لفتح القسم،
         // بدل ترك المتصفح يؤجل iframe بسبب loading=lazy بعد ضغط التبويب.
@@ -13360,6 +13432,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   <div id="site-menu-sections" class="mt-5 space-y-1">
     <h2 class="px-2 pb-2 text-sm font-extrabold text-amber-300">جميع الأقسام</h2>
     <button class="site-menu-link" type="button" data-site-tab="home"><i class="fa-solid fa-house w-5 text-amber-300"></i>الرئيسية</button>
+    <button class="site-menu-link" type="button" data-site-tab="about-school"><i class="fa-solid fa-school w-5 text-amber-300"></i>عن المدرسة</button>
     <button class="site-menu-link" type="button" data-site-tab="results"><i class="fa-solid fa-square-poll-vertical w-5 text-amber-300"></i>نتائج الطلاب</button>
     <button class="site-menu-link" type="button" data-site-tab="leaders"><i class="fa-solid fa-trophy w-5 text-amber-300"></i>أوائل المدرسة</button>
     <button class="site-menu-link" type="button" data-site-tab="tablet"><i class="fa-solid fa-tablet-screen-button w-5 text-amber-300"></i>التطوير التكنولوجي والتابلت</button>
