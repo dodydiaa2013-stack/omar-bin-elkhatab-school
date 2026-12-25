@@ -77,7 +77,7 @@
             font-family: 'Cairo';
             font-style: normal;
             font-weight: 200 1000;
-            font-display: block;
+            font-display: swap;
             src: url('./assets/fonts/cairo/cairo-arabic-wght-normal.woff2') format('woff2');
             unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FEFC, U+10E60-10E7E, U+10E80-10EBF, U+10EC2-10EC4, U+10EFC-10EFF, U+1EE00-1EEFF;
         }
@@ -273,6 +273,14 @@
     html[data-current-tab="exam-schedules"] #tab-exam-schedules {
         color: #F59E0B;
         border-bottom-color: #F59E0B;
+    }
+    /* ثبّت تبويب عن المدرسة من أول رسم: لا يعتمد على كلاس hidden أو انتقالات ظهور. */
+    html[data-current-tab="about-school"] #content-about-school {
+        display: block !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        animation: none !important;
+        transition: none !important;
     }
     html[data-current-tab="home"] #content-home,
     html[data-current-tab="about-school"] #content-about-school,
@@ -1624,7 +1632,7 @@
         </section>
 
         <!-- TAB: ABOUT THE SCHOOL -->
-        <section id="content-about-school" class="tab-content hidden space-y-6" aria-labelledby="about-school-title">
+        <section id="content-about-school" class="tab-content space-y-6" aria-labelledby="about-school-title">
             <style id="about-school-section-styles">
                 #content-about-school .about-school-cover{position:relative;overflow:hidden;border-radius:1.5rem;background:#0b1d3b;box-shadow:0 16px 36px rgba(8,25,55,.18)}
                 #content-about-school .about-school-cover img{display:block;width:100%;max-height:390px;object-fit:cover;object-position:center 42%}
@@ -1676,7 +1684,7 @@
                 </figure>
             </article>
                 <figure class="lg:col-span-2 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-                    <img src="./assets/school.jpg" srcset="./assets/388x464.webp 388w, ./assets/617x739.webp 617w" sizes="(max-width: 1024px) 100vw, 40vw" alt="مدخل مدرسة عمر بن الخطاب الثانوية بنين" width="1296" height="1553" loading="eager" decoding="async" class="w-full h-full max-h-[390px] object-cover">
+                    <img src="./assets/school.jpg" srcset="./assets/388x464.webp 388w, ./assets/617x739.webp 617w" sizes="(max-width: 1024px) 100vw, 40vw" alt="مدخل مدرسة عمر بن الخطاب الثانوية بنين" width="1296" height="1553" loading="eager" decoding="sync" fetchpriority="high" class="w-full h-full max-h-[390px] object-cover">
                     <figcaption class="bg-slate-50 px-4 py-3 text-center text-sm font-bold text-navy" data-page-edit-id="auto-a000000000000024">مدخل المدرسة</figcaption>
                 </figure>
             </div>
