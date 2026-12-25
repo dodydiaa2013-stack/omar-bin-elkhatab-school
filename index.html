@@ -78,7 +78,6 @@
     <link rel="preload" href="./assets/fonts/cairo/cairo-arabic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
     <!-- الصورة المحلية لمدخل المدرسة هي المصدر الأول، وGoogle Drive بديل عند تعذرها -->
     <link rel="preload" as="image" href="./assets/principal-message-banner-optimized.webp" fetchpriority="high">
-    <link rel="preload" as="image" href="./assets/1798055868529.webp" fetchpriority="high">
     <link rel="preload" as="image" href="./assets/school.jpg" imagesrcset="./assets/388x464.webp 388w, ./assets/617x739.webp 617w" imagesizes="(max-width: 1024px) 100vw, 40vw" fetchpriority="high">
     <!-- حمّل خلفيات بطاقات عن المدرسة مبكرًا حتى تكون جاهزة عند فتح التبويب. -->
     <link rel="preload" as="image" href="./assets/school.jpg" fetchpriority="low">
@@ -1140,11 +1139,6 @@
                 }
                 .principal-message-banner-wrap { position:relative; isolation:isolate; width:100%; aspect-ratio:8/5; height:auto; overflow:hidden; display:flex; align-items:center; justify-content:center; background:#e8eef5; }
                 .principal-message-banner { display:block; position:relative; z-index:1; width:100%; height:100%; aspect-ratio:auto; object-fit:cover; object-position:center 58%; transform:none; }
-                #schoolEmblemDraggable {
-                    position:absolute; z-index:3; left:4%; top:2%; width:15%; height:auto;
-                    object-fit:contain; border-radius:50%; background:#fff; mix-blend-mode:normal; overflow:hidden;
-                    user-select:none; -webkit-user-drag:none; pointer-events:none;
-                }
                 .principal-message-body { display:grid; grid-template-columns:minmax(145px,205px) minmax(0,1fr); gap:clamp(1rem,3vw,2rem); align-items:center; padding:clamp(1.15rem,3vw,2rem); }
                 .principal-message-photo { width:100%; max-width:205px; aspect-ratio:292/389; object-fit:cover; object-position:center top; border-radius:1rem; border:4px solid #fff; box-shadow:0 8px 22px rgba(7,35,78,.18); background:#dbe7f5; }
                 .principal-message-copy { color:#17345a; text-align:right; }
@@ -1406,7 +1400,6 @@
             <section class="principal-message" aria-labelledby="principal-message-title">
                 <div class="principal-message-banner-wrap">
                     <img class="principal-message-banner" src="./assets/principal-message-banner-optimized.webp" alt="واجهة مدرسة عمر بن الخطاب ث بنين" loading="eager" decoding="sync" fetchpriority="high" width="662" height="497">
-                    <img id="schoolEmblemDraggable" src="./assets/1798055868529.webp" alt="شعار مدرسة عمر بن الخطاب الثانوية بنين" width="180" height="180" loading="eager" decoding="sync" fetchpriority="high" draggable="false">
                 </div>
                 <div class="principal-message-body">
                     <img class="principal-message-photo" src="./assets/principal-photo-mobile-optimized.webp" srcset="./assets/principal-photo-mobile-optimized.webp 292w, ./assets/principal-photo-optimized-1.webp 584w" sizes="(max-width: 600px) 97px, 205px" alt="الأستاذ محمد السويسي مدير المدرسة" loading="eager" decoding="sync" fetchpriority="high" width="292" height="389">
@@ -1644,7 +1637,6 @@
                 #content-about-school .about-school-panel{animation:none!important;transition:none!important}
                 #content-about-school .about-school-cover img{display:block;width:100%;height:clamp(250px,36vw,390px);max-height:390px;aspect-ratio:662/497;object-fit:cover;object-position:center 42%;opacity:1;transform:none;backface-visibility:hidden}
                 #content-about-school .about-school-panel{background-color:#f8fafc;background-repeat:no-repeat;background-position:center;background-size:cover}
-                #content-about-school .about-school-emblem{display:block;width:10rem;height:10rem;aspect-ratio:1/1;flex:none;opacity:1;transform:none}
                 #content-about-school .about-school-entrance{height:clamp(280px,65vw,390px);min-height:280px;max-height:390px}
                 #content-about-school .about-school-entrance img{display:block;width:100%;height:100%;max-height:none;object-fit:cover;opacity:1;transform:none}
                 #content-about-school .about-school-cover:after{content:"";position:absolute;inset:35% 0 0;background:linear-gradient(0deg,rgba(4,18,43,.92),transparent);pointer-events:none}
@@ -1691,9 +1683,6 @@
                 <h3 class="about-school-heading"><i class="fa-solid fa-landmark"></i> <span data-page-edit-id="auto-a000000000000016">نبذة عن المدرسة</span></h3>
                 <p class="about-school-copy" data-page-edit-id="auto-a000000000000017">مدرسة عمر بن الخطاب الثانوية بنين مدرسة حكومية، تأسست عام 2005/2006، وتتبع إدارة المستقبل التعليمية بمحافظة القاهرة. تعمل المدرسة على توفير بيئة تعليمية وتربوية جادة ومحفزة، تهتم ببناء شخصية الطالب وتنمية قدراته العلمية والفكرية، وإعداده لمستقبل أفضل.</p>
                 <p class="about-school-copy mt-3" data-page-edit-id="auto-a000000000000018">وتؤمن المدرسة بأن دورها لا يقتصر على تقديم المعرفة، بل يمتد إلى ترسيخ القيم الإيجابية، وتنمية روح الانتماء والمسؤولية، وتشجيع الطلاب على الإبداع والتميز.</p>
-                <figure class="mt-5 flex justify-center">
-                    <img src="./assets/1798055868529.webp" alt="شعار مدرسة عمر بن الخطاب الثانوية بنين" width="240" height="240" loading="eager" decoding="sync" fetchpriority="high" class="about-school-emblem h-40 w-40 sm:h-48 sm:w-48 rounded-full object-contain bg-white p-1.5 shadow-md ring-2 ring-amber-300">
-                </figure>
             </article>
                 <figure class="about-school-entrance lg:col-span-2 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                     <img src="./assets/school.jpg" srcset="./assets/388x464.webp 388w, ./assets/617x739.webp 617w" sizes="(max-width: 1024px) 100vw, 40vw" alt="مدخل مدرسة عمر بن الخطاب الثانوية بنين" width="1296" height="1553" loading="eager" decoding="sync" fetchpriority="high" class="w-full h-full max-h-[390px] object-cover">
