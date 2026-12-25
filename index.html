@@ -6103,6 +6103,8 @@ function renderTabletGalleryAlbumCards_(images) {
                 coverArea.appendChild(img);
             }
             if (img.getAttribute('src') !== cover && img.dataset.pendingSrc !== cover) {
+                coverArea.dataset.requestedCover = cover;
+                coverArea.querySelectorAll('img[data-pending-src]').forEach(pending => pending.remove());
                 const pending = document.createElement('img');
                 pending.dataset.albumCoverImage = 'true';
                 pending.dataset.pendingSrc = cover;
@@ -6113,6 +6115,10 @@ function renderTabletGalleryAlbumCards_(images) {
                 pending.className = 'absolute inset-0 w-full h-full object-cover';
                 pending.style.opacity = '0';
                 pending.onload = () => {
+                    if (coverArea.dataset.requestedCover !== cover) {
+                        pending.remove();
+                        return;
+                    }
                     pending.style.opacity = '1';
                     coverArea.querySelectorAll('img[data-album-cover-image]').forEach(existing => {
                         if (existing !== pending) existing.remove();
