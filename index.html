@@ -1,6 +1,25 @@
 ﻿<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
+<script>
+    (() => {
+        const validTabs = ['home', 'about-school', 'results', 'leaders', 'tablet', 'schedules', 'exam-schedules', 'alerts', 'student-queries', 'important-services'];
+        let tabId = 'home';
+        const hasDirectAlbum = new URLSearchParams(window.location.search).has('album');
+        if (hasDirectAlbum) {
+            tabId = 'alerts';
+            document.documentElement.setAttribute('data-direct-photo-album', 'true');
+        } else {
+            try {
+                // احتفظ بالقسم الموجود في رابط الصفحة، حتى عند تحديث الصفحة (Refresh).
+                const requested = decodeURIComponent((window.location.hash || '').replace(/^#/, ''));
+                if (validTabs.includes(requested)) tabId = requested;
+            } catch (_) {}
+        }
+        document.documentElement.setAttribute('data-current-tab', tabId);
+    })();
+</script>
+
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="google-site-verification" content="0AXMSgIL9kwn4LhWez3cJIhU3Xpmyakm7gzoRS2LrW4">
@@ -296,24 +315,7 @@
     html[data-current-tab="exam-schedules"] #content-exam-schedules { display: block !important; }
 
 </style>
-<script>
-    (() => {
-        const validTabs = ['home', 'about-school', 'results', 'leaders', 'tablet', 'schedules', 'exam-schedules', 'alerts', 'student-queries', 'important-services'];
-        let tabId = 'home';
-        const hasDirectAlbum = new URLSearchParams(window.location.search).has('album');
-        if (hasDirectAlbum) {
-            tabId = 'alerts';
-            document.documentElement.setAttribute('data-direct-photo-album', 'true');
-        } else {
-            try {
-                // احتفظ بالقسم الموجود في رابط الصفحة، حتى عند تحديث الصفحة (Refresh).
-                const requested = decodeURIComponent((window.location.hash || '').replace(/^#/, ''));
-                if (validTabs.includes(requested)) tabId = requested;
-            } catch (_) {}
-        }
-        document.documentElement.setAttribute('data-current-tab', tabId);
-    })();
-</script>
+
 <style id="direct-photo-album-first-paint">
     /* افتح الألبوم المشترك من أول رسم، ولا تعرض فهرس المعرض أثناء جلب بياناته. */
     html[data-direct-photo-album="true"] #content-alerts > .bg-white > .flex.flex-wrap.justify-between,
@@ -9794,6 +9796,27 @@ async function deletePhotoAlbumImage(imageId) {
             if (!cg || !g) return;
 
             const admin = hasDualAdminAuthorization();
+            // احتفظ ببطاقات التصنيفين/المجلدين كما هي إذا لم تتغير بيانات العرض؛
+            // لا تمسح DOM في كل استجابة متتابعة من الفهرس المحلي وDrive.
+            const renderSignature = JSON.stringify({
+                categoryId: currentPhotoAlbumCategoryId == null ? null : String(currentPhotoAlbumCategoryId),
+                admin,
+                categories: photoAlbumCategoriesCache.map(category => [
+                    String(category.id), String(category.title || ''),
+                    String(category.description || '')
+                ]),
+                albums: photoAlbumsCache.map(album => [
+                    String(album.id), String(album.categoryId || 'legacy'),
+                    String(album.title || ''), String(album.description || ''),
+                    String(getSafeHttpsUrl(album.coverUrl) || ''),
+                    Number(album.imageCount) || 0
+                ])
+            });
+            if (cg.dataset.renderSignature === renderSignature &&
+                g.dataset.renderSignature === renderSignature &&
+                (cg.children.length || g.children.length)) return;
+            cg.dataset.renderSignature = renderSignature;
+            g.dataset.renderSignature = renderSignature;
             document.getElementById('photoAlbumsManagement')?.classList.toggle('hidden', !admin || currentPhotoAlbumCategoryId == null);
             document.getElementById('photoAlbumCategoriesPanel')?.classList.toggle('hidden', currentPhotoAlbumCategoryId != null);
             document.getElementById('photoAlbumsNavigation')?.classList.toggle('hidden', currentPhotoAlbumCategoryId == null);
