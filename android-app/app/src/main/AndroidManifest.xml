@@ -4,7 +4,9 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <application
         android:allowBackup="false"
-        android:label="مدرسة عمر بن الخطاب الثانوية بنين"
+        android:icon="@drawable/ic_school_launcher"
+        android:roundIcon="@drawable/ic_school_launcher"
+        android:label="مدرسة عمر بن الخطاب"
         android:theme="@style/AppTheme"
         android:usesCleartextTraffic="false">
         <activity
