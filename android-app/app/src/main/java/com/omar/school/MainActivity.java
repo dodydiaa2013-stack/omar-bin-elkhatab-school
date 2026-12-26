@@ -9,6 +9,9 @@ import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
+import android.speech.tts.TextToSpeech;
+import android.webkit.JavascriptInterface;
+import java.util.Locale;
 import android.view.View;
 import android.view.MotionEvent;
 import android.webkit.CookieManager;
@@ -35,6 +38,8 @@ public class MainActivity extends Activity {
     private boolean swipeEligible;
     private static final int AUDIO_PERMISSION_REQUEST = 72;
     private PermissionRequest pendingAudioRequest;
+    private TextToSpeech textToSpeech;
+    private boolean textToSpeechReady;
 
     @Override public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -91,6 +96,17 @@ public class MainActivity extends Activity {
         });
         setContentView(root);
 
+        textToSpeech = new TextToSpeech(this, status -> {
+            if (status == TextToSpeech.SUCCESS) {
+                int languageStatus = textToSpeech.setLanguage(new Locale("ar", "EG"));
+                if (languageStatus == TextToSpeech.LANG_MISSING_DATA || languageStatus == TextToSpeech.LANG_NOT_SUPPORTED) {
+                    languageStatus = textToSpeech.setLanguage(new Locale("ar"));
+                }
+                textToSpeechReady = languageStatus != TextToSpeech.LANG_MISSING_DATA
+                        && languageStatus != TextToSpeech.LANG_NOT_SUPPORTED;
+            }
+        });
+
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
@@ -104,7 +120,24 @@ public class MainActivity extends Activity {
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true);
 
+        webView.addJavascriptInterface(new SchoolSpeechBridge(), "AndroidSchoolTTS");
         webView.setWebViewClient(new WebViewClient() {
+            @Override public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                if (url != null && url.startsWith(HOME)) {
+                    view.evaluateJavascript(
+                        "(function(){try{" +
+                        "if(window.__schoolNativeTtsInstalled)return;" +
+                        "window.__schoolNativeTtsInstalled=true;" +
+                        "if(!window.SpeechSynthesisUtterance){window.SpeechSynthesisUtterance=function(text){this.text=String(text||'');this.lang='ar-EG';this.rate=1;this.pitch=1;};}" +
+                        "var synth=window.speechSynthesis||{};" +
+                        "synth.speak=function(u){if(window.AndroidSchoolTTS)AndroidSchoolTTS.speak(String(u&&u.text||''));};" +
+                        "synth.cancel=function(){if(window.AndroidSchoolTTS)AndroidSchoolTTS.stop();};" +
+                        "synth.getVoices=function(){return [{name:'Arabic (Egypt) - Android',lang:'ar-EG',default:true}];};" +
+                        "window.speechSynthesis=synth;" +
+                        "}catch(e){}})();", null);
+                }
+            }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 return handleUrl(request.getUrl().toString());
             }
@@ -182,6 +215,25 @@ public class MainActivity extends Activity {
         else webView.loadUrl(HOME);
     }
 
+    private final class SchoolSpeechBridge {
+        @JavascriptInterface public void speak(String text) {
+            runOnUiThread(() -> {
+                if (textToSpeech == null || !textToSpeechReady || text == null || text.trim().isEmpty()) {
+                    Toast.makeText(MainActivity.this, "تعذر تشغيل الصوت العربي. تحقق من تثبيت بيانات تحويل النص إلى كلام في أندرويد.", Toast.LENGTH_LONG).show();
+                    return;
+                }
+                textToSpeech.setSpeechRate(0.95f);
+                textToSpeech.speak(text, TextToSpeech.QUEUE_FLUSH, null, "school-assistant-reply");
+            });
+        }
+
+        @JavascriptInterface public void stop() {
+            runOnUiThread(() -> {
+                if (textToSpeech != null) textToSpeech.stop();
+            });
+        }
+    }
+
     private boolean handleUrl(String value) {
         Uri uri = Uri.parse(value);
         String scheme = uri.getScheme() == null ? "" : uri.getScheme();
@@ -231,6 +283,7 @@ public class MainActivity extends Activity {
         if (uploadCallback != null) uploadCallback.onReceiveValue(null);
         if (pendingAudioRequest != null) { pendingAudioRequest.deny(); pendingAudioRequest = null; }
         if (webView != null) { webView.stopLoading(); webView.destroy(); }
+        if (textToSpeech != null) { textToSpeech.stop(); textToSpeech.shutdown(); textToSpeech = null; }
         super.onDestroy();
     }
 
