@@ -7,8 +7,8 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
-import android.view.Gravity;
 import android.view.View;
+import android.view.MotionEvent;
 import android.webkit.CookieManager;
 import android.webkit.DownloadListener;
 import android.webkit.ValueCallback;
@@ -28,6 +28,8 @@ public class MainActivity extends Activity {
     private ProgressBar progress;
     private ValueCallback<Uri[]> uploadCallback;
     private static final int FILE_CHOOSER = 41;
+    private float swipeStartY;
+    private boolean swipeEligible;
 
     @Override public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -43,8 +45,45 @@ public class MainActivity extends Activity {
         progress.setIndeterminate(false);
         root.addView(progress, new LinearLayout.LayoutParams(-1, dp(3)));
 
+        TextView refreshButton = new TextView(this);
+        refreshButton.setText("↻  تحديث الصفحة");
+        refreshButton.setTextColor(0xFFFFFFFF);
+        refreshButton.setTextSize(16);
+        refreshButton.setGravity(android.view.Gravity.CENTER);
+        refreshButton.setTypeface(null, android.graphics.Typeface.BOLD);
+        refreshButton.setBackgroundColor(0xFF123B63);
+        refreshButton.setClickable(true);
+        refreshButton.setFocusable(true);
+        refreshButton.setOnClickListener(v -> {
+            if (webView != null) {
+                progress.setVisibility(View.VISIBLE);
+                webView.reload();
+            }
+        });
+        root.addView(refreshButton, new LinearLayout.LayoutParams(-1, dp(46)));
+
         webView = new WebView(this);
         root.addView(webView, new LinearLayout.LayoutParams(-1, 0, 1));
+        webView.setOnTouchListener((view, event) -> {
+            switch (event.getAction()) {
+                case MotionEvent.ACTION_DOWN:
+                    swipeStartY = event.getY();
+                    swipeEligible = webView.getScrollY() <= 0;
+                    break;
+                case MotionEvent.ACTION_UP:
+                    float distance = event.getY() - swipeStartY;
+                    if (swipeEligible && distance > dp(90) && webView.getScrollY() <= 0) {
+                        progress.setVisibility(View.VISIBLE);
+                        webView.reload();
+                    }
+                    swipeEligible = false;
+                    break;
+                case MotionEvent.ACTION_CANCEL:
+                    swipeEligible = false;
+                    break;
+            }
+            return false;
+        });
         setContentView(root);
 
         WebSettings settings = webView.getSettings();
