@@ -13714,6 +13714,47 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     });
   }
   let servicesLoadRequestedForSearch=false;
+  let gallerySearchLoadPromise=null;
+  let gallerySearchLoadAttempted=false;
+  async function ensureGallerySearchData(){
+    if(typeof photoAlbumsCache!=='undefined' && Array.isArray(photoAlbumsCache) &&
+       (photoAlbumsLoadedOnce || photoAlbumsCache.length)) return;
+    if(gallerySearchLoadPromise) return gallerySearchLoadPromise;
+    if(gallerySearchLoadAttempted) return;
+    gallerySearchLoadAttempted=true;
+    gallerySearchLoadPromise=(async()=>{
+      // حمّل فهرس أسماء الألبومات والتصنيفات في الخلفية دون فتح تبويب المعرض.
+      try{
+        if(typeof ensurePhotoAlbumStaticSnapshotLoaded_==='function'){
+          await ensurePhotoAlbumStaticSnapshotLoaded_();
+        }
+      }catch(error){
+        console.warn('تعذر تحميل فهرس المعرض الثابت للبحث؛ ستتم محاولة القراءة المباشرة:',error);
+      }
+      if(typeof photoAlbumsCache!=='undefined' && Array.isArray(photoAlbumsCache) &&
+         (photoAlbumsLoadedOnce || photoAlbumsCache.length)) return;
+      try{
+        if(typeof fetchPhotoAlbumsSnapshot!=='function') return;
+        const albums=await fetchPhotoAlbumsSnapshot();
+        photoAlbumsCache=Array.isArray(albums)?albums:[];
+        photoAlbumsLoadedOnce=true;
+        if(typeof fetchPhotoAlbumCategoriesSnapshot==='function'){
+          try{
+            const categories=await fetchPhotoAlbumCategoriesSnapshot();
+            if(typeof applyPhotoAlbumCategories==='function') applyPhotoAlbumCategories(categories);
+          }catch(categoryError){
+            console.warn('تعذر تحميل تصنيفات المعرض للبحث:',categoryError);
+          }
+        }
+        window.dispatchEvent(new CustomEvent('school:albums-updated'));
+      }catch(error){
+        gallerySearchLoadAttempted=false;
+        console.warn('تعذر تحميل بيانات معرض الصور للبحث:',error);
+      }
+    })();
+    try{return await gallerySearchLoadPromise;}
+    finally{gallerySearchLoadPromise=null;}
+  }
   input.addEventListener('input',()=>{
     const query=normalize(input.value);
     // البحث العام يشمل الخدمات والنماذج المنشورة حتى لو لم يفتح الزائر قسمها بعد.
@@ -13721,6 +13762,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       servicesLoadRequestedForSearch=true;
       loadImportantServices(false);
     }
+    // بيانات الألبومات لا تُحمّل عادةً إلا عند فتح المعرض؛ اجلب فهرسها عند أول بحث.
+    if(query) ensureGallerySearchData();
     showMatches();
   });
   input.addEventListener('focus',()=>{if(!searchIndex.length)searchIndex=buildIndex();});
