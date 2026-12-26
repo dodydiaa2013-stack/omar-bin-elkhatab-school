@@ -1,9 +1,11 @@
 package com.omar.school;
 
+import android.Manifest;
 import android.app.Activity;
 import android.app.DownloadManager;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
@@ -13,6 +15,7 @@ import android.webkit.CookieManager;
 import android.webkit.DownloadListener;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
+import android.webkit.PermissionRequest;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -30,6 +33,8 @@ public class MainActivity extends Activity {
     private static final int FILE_CHOOSER = 41;
     private float swipeStartY;
     private boolean swipeEligible;
+    private static final int AUDIO_PERMISSION_REQUEST = 72;
+    private PermissionRequest pendingAudioRequest;
 
     @Override public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -109,6 +114,35 @@ public class MainActivity extends Activity {
         });
 
         webView.setWebChromeClient(new WebChromeClient() {
+            @Override public void onPermissionRequest(PermissionRequest request) {
+                runOnUiThread(() -> {
+                    Uri origin = request.getOrigin();
+                    String host = origin == null ? "" : origin.getHost();
+                    boolean schoolOrigin = "dodydiaa2013-stack.github.io".equalsIgnoreCase(host);
+                    boolean audioOnly = true;
+                    for (String resource : request.getResources()) {
+                        if (!PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource)) {
+                            audioOnly = false;
+                            break;
+                        }
+                    }
+                    if (!schoolOrigin || !audioOnly) {
+                        request.deny();
+                        return;
+                    }
+                    if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                        request.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+                    } else {
+                        if (pendingAudioRequest != null) pendingAudioRequest.deny();
+                        pendingAudioRequest = request;
+                        requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, AUDIO_PERMISSION_REQUEST);
+                    }
+                });
+            }
+
+            @Override public void onPermissionRequestCanceled(PermissionRequest request) {
+                if (pendingAudioRequest == request) pendingAudioRequest = null;
+            }
             @Override public void onProgressChanged(WebView view, int value) {
                 progress.setProgress(value);
                 progress.setVisibility(value >= 100 ? View.GONE : View.VISIBLE);
@@ -160,6 +194,20 @@ public class MainActivity extends Activity {
         return true;
     }
 
+    @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == AUDIO_PERMISSION_REQUEST && pendingAudioRequest != null) {
+            PermissionRequest request = pendingAudioRequest;
+            pendingAudioRequest = null;
+            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                request.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+            } else {
+                request.deny();
+                Toast.makeText(this, "يلزم السماح بالميكروفون لاستخدام المساعد الصوتي", Toast.LENGTH_LONG).show();
+            }
+        }
+    }
+
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == FILE_CHOOSER && uploadCallback != null) {
@@ -181,6 +229,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onDestroy() {
         if (uploadCallback != null) uploadCallback.onReceiveValue(null);
+        if (pendingAudioRequest != null) { pendingAudioRequest.deny(); pendingAudioRequest = null; }
         if (webView != null) { webView.stopLoading(); webView.destroy(); }
         super.onDestroy();
     }
