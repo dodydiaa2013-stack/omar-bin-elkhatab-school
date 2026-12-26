@@ -34,10 +34,12 @@ jobs:
       - name: Build debug APK
         working-directory: android-app
         run: gradle --no-daemon assembleDebug
+      - name: Rename APK for sharing
+        run: cp "android-app/app/build/outputs/apk/debug/app-debug.apk" "android-app/app/build/outputs/apk/debug/Omar -School.apk"
       - name: Upload installable APK
         uses: actions/upload-artifact@v4
         with:
-          name: omar-school-android-apk
-          path: android-app/app/build/outputs/apk/debug/app-debug.apk
+          name: Omar -School
+          path: "android-app/app/build/outputs/apk/debug/Omar -School.apk"
           if-no-files-found: error
           retention-days: 30

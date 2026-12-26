@@ -6,7 +6,7 @@
         android:allowBackup="false"
         android:icon="@drawable/school_site_icon"
         android:roundIcon="@drawable/school_site_icon"
-        android:label="مدرسة عمر بن الخطاب"
+        android:label="مدرسة عمر بن الخطاب ث بنين"
         android:theme="@style/AppTheme"
         android:usesCleartextTraffic="false">
         <activity
