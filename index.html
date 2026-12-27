@@ -7306,7 +7306,7 @@ function renderSchedules() {
                     <img decoding="async" src="${(item && item.previewUrl && getSafeHttpsUrl(item.previewUrl)) || getSchedulePreviewImageUrl(imgUrl)}"
                          alt="قائمة فصل ${cls}"
                          loading="lazy"
-                         class="w-full h-52 object-cover rounded-lg border border-slate-200">
+                         class="block w-full h-auto max-h-52 object-contain rounded-lg">
                 </button>`;
         } else {
             imageContent = `
@@ -7957,7 +7957,7 @@ function renderSecondGradeSchedules() {
                     <img decoding="async" src="${(item && item.previewUrl && getSafeHttpsUrl(item.previewUrl)) || getSchedulePreviewImageUrl(imgUrl)}"
                          alt="قائمة فصل ${cls}"
                          loading="lazy"
-                         class="w-full h-52 object-cover rounded-lg border border-slate-200">
+                         class="block w-full h-auto max-h-52 object-contain rounded-lg">
                 </button>`;
         } else {
             imageContent = `
