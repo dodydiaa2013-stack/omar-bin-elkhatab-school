@@ -11,9 +11,10 @@ on:
 
 permissions:
   contents: write
+  pull-requests: write
 
 concurrency:
-  group: gallery-static-snapshot-prototype
+  group: gallery-static-snapshot-production
   cancel-in-progress: true
 
 jobs:
@@ -26,7 +27,7 @@ jobs:
         with:
           ref: main
 
-      - name: Validate inline JavaScript in the prototype page
+      - name: Validate inline JavaScript in the production page
         shell: bash
         run: |
           node <<'NODE'
@@ -339,6 +340,7 @@ jobs:
             const report = {
               generatedAt: index.generatedAt,
               targetBranch: 'main',
+              publishMethod: 'pull_request',
               categories: { count: categories.length, durationMs: categoryResult.durationMs, responseBytes: categoryResult.responseBytes },
               albums: { count: albums.length, durationMs: albumResult.durationMs, responseBytes: albumResult.responseBytes },
               contents: contentsResults.map(x => ({
@@ -370,7 +372,7 @@ jobs:
                 publicVideoPreviewPagesReachable: videoPreviewChecks.length === new Set(videoIds).size,
                 noAdminFieldsIncluded: true
               },
-              note: 'Validated production snapshot. Files are committed to main and published with the GitHub Pages site.'
+              note: 'Validated production snapshot. Files are proposed in a pull request and are published with the GitHub Pages site after the pull request is merged.'
             };
             fs.writeFileSync(path.join(root, 'report.json'), JSON.stringify(report, null, 2) + '\n');
             console.log(JSON.stringify(report, null, 2));
@@ -380,24 +382,28 @@ jobs:
           });
           NODE
 
-      - name: Upload prototype snapshot artifact (not published)
+      - name: Upload validated production snapshot artifact
         uses: actions/upload-artifact@v4
         with:
-          name: gallery-static-snapshot-prototype
+          name: gallery-static-snapshot-production
           path: gallery-snapshot/
           if-no-files-found: error
           retention-days: 7
 
-      - name: Commit validated snapshot to production main
+      - name: Create or update production snapshot pull request
         if: success()
-        shell: bash
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add gallery-snapshot/
-          if git diff --cached --quiet; then
-            echo "Snapshot is unchanged; no commit needed."
-            exit 0
-          fi
-          git commit -m "Build validated gallery snapshot (prototype)"
-          git push origin "HEAD:main"
+        uses: peter-evans/create-pull-request@v7
+        with:
+          commit-message: "Update validated production gallery snapshot"
+          branch: automation/gallery-static-snapshot
+          delete-branch: true
+          title: "تحديث اللقطة الثابتة لمعرض الصور"
+          body: |
+            تم إنشاء هذه اللقطة آليًا من بيانات الألبومات العامة في Apps Script بعد التحقق من:
+            - اكتمال بيانات جميع الألبومات ومحتوياتها.
+            - سلامة روابط الصور والملفات ومعاينات الفيديو.
+            - عدم وجود حقول إدارية أو بيانات سرية.
+
+            راجع الملفات ثم ادمج هذا الطلب لنشر اللقطة على الموقع الإنتاجي GitHub Pages.
+          add-paths: |
+            gallery-snapshot/
