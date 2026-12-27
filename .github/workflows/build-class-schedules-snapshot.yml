@@ -147,6 +147,34 @@ jobs:
               throw new Error('Expected exactly 14 unique class schedule images.');
             }
 
+            // Keep the published snapshot untouched when the actual Drive image
+            // contents and class metadata have not changed. This prevents a PR
+            // every 15 minutes merely because generatedAt would otherwise advance.
+            const snapshotPath = 'class-schedules-snapshot/index.json';
+            if (fs.existsSync(snapshotPath)) {
+              try {
+                const previous = JSON.parse(fs.readFileSync(snapshotPath, 'utf8'));
+                const sameGrade = (oldItems, newItems, classes) =>
+                  classes.every(className => {
+                    const oldItem = oldItems && oldItems[className];
+                    const newItem = newItems && newItems[className];
+                    return !!oldItem && !!newItem &&
+                      String(oldItem.id || '') === String(newItem.id || '') &&
+                      String(oldItem.name || '') === String(newItem.name || '') &&
+                      String(oldItem.contentHash || '') === String(newItem.contentHash || '') &&
+                      Number(oldItem.updatedAt || 0) === Number(newItem.updatedAt || 0);
+                  });
+                if (previous && previous.schemaVersion === 1 &&
+                    sameGrade(previous.schedules && previous.schedules.first, first, grades.first) &&
+                    sameGrade(previous.schedules && previous.schedules.second, second, grades.second)) {
+                  console.log('All 14 schedule images and metadata are unchanged; preserving the existing snapshot.');
+                  return;
+                }
+              } catch (error) {
+                console.log('Previous snapshot could not be parsed; rebuilding it:', error.message);
+              }
+            }
+
             const snapshot = {
               schemaVersion: 1,
               generatedAt: new Date().toISOString(),
@@ -156,7 +184,7 @@ jobs:
               schedules: { first, second }
             };
             fs.mkdirSync('class-schedules-snapshot', { recursive: true });
-            fs.writeFileSync('class-schedules-snapshot/index.json',
+            fs.writeFileSync(snapshotPath,
               JSON.stringify(snapshot, null, 2) + '\n');
 
             const report = {
