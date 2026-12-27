@@ -80,7 +80,6 @@
     <link rel="preload" as="image" href="./assets/principal-message-banner-optimized.webp" fetchpriority="high">
     <link rel="preload" as="image" href="./assets/school.jpg" imagesrcset="./assets/388x464.webp 388w, ./assets/617x739.webp 617w" imagesizes="(max-width: 1024px) 100vw, 40vw" fetchpriority="high">
     <!-- حمّل خلفيات بطاقات عن المدرسة مبكرًا حتى تكون جاهزة عند فتح التبويب. -->
-    <link rel="preload" as="image" href="./assets/school.jpg" fetchpriority="low">
     <link rel="preload" as="image" href="./assets/vision-optimized.webp" fetchpriority="low">
     <link rel="preload" as="image" href="./assets/image_7b93cvb2gf24.png" fetchpriority="low">
     <link rel="preload" as="image" href="./assets/IMG_20261204_133249_edit_240244435122549-optimized.webp" fetchpriority="low">
@@ -1637,8 +1636,8 @@
                 #content-about-school .about-school-panel{animation:none!important;transition:none!important}
                 #content-about-school .about-school-cover img{display:block;width:100%;height:clamp(250px,36vw,390px);max-height:390px;aspect-ratio:662/497;object-fit:cover;object-position:center 42%;opacity:1;transform:none;backface-visibility:hidden}
                 #content-about-school .about-school-panel{background-color:#f8fafc;background-repeat:no-repeat;background-position:center;background-size:cover}
-                #content-about-school .about-school-entrance{height:clamp(280px,65vw,390px);min-height:280px;max-height:390px}
-                #content-about-school .about-school-entrance img{display:block;width:100%;height:100%;max-height:none;object-fit:cover;opacity:1;transform:none}
+                #content-about-school .about-school-entrance{width:min(100%,430px);aspect-ratio:5/6;height:auto;min-height:0;max-height:none;justify-self:center;align-self:center;background:#071b43}
+                #content-about-school .about-school-entrance img{display:block;width:100%;height:100%;max-height:none;aspect-ratio:5/6;object-fit:contain;object-position:center;opacity:1;transform:none;background:#071b43}
                 #content-about-school .about-school-cover:after{content:"";position:absolute;inset:35% 0 0;background:linear-gradient(0deg,rgba(4,18,43,.92),transparent);pointer-events:none}
                 #content-about-school .about-school-cover-copy{position:absolute;z-index:1;right:clamp(1rem,4vw,2.5rem);bottom:clamp(1rem,4vw,2rem);left:1rem;color:#fff}
                 #content-about-school .about-school-panel{border:1px solid #e2e8f0;border-radius:1.25rem;background:#fff;padding:clamp(1rem,2.5vw,1.6rem);box-shadow:0 7px 22px rgba(15,35,70,.06)}
@@ -1685,7 +1684,7 @@
                 <p class="about-school-copy mt-3" data-page-edit-id="auto-a000000000000018">وتؤمن المدرسة بأن دورها لا يقتصر على تقديم المعرفة، بل يمتد إلى ترسيخ القيم الإيجابية، وتنمية روح الانتماء والمسؤولية، وتشجيع الطلاب على الإبداع والتميز.</p>
             </article>
                 <figure class="about-school-entrance lg:col-span-2 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-                    <img src="./assets/school.jpg" srcset="./assets/388x464.webp 388w, ./assets/617x739.webp 617w" sizes="(max-width: 1024px) 100vw, 40vw" alt="مدخل مدرسة عمر بن الخطاب الثانوية بنين" width="1296" height="1553" loading="eager" decoding="sync" fetchpriority="high" class="w-full h-full max-h-[390px] object-cover">
+                    <img src="./assets/school.jpg" srcset="./assets/388x464.webp 388w, ./assets/617x739.webp 617w" sizes="(max-width: 456px) calc(100vw - 1.6rem), 430px" alt="مدخل مدرسة عمر بن الخطاب الثانوية بنين" width="1296" height="1553" loading="lazy" decoding="async" class="w-full h-full object-contain">
                     <figcaption class="bg-slate-50 px-4 py-3 text-center text-sm font-bold text-navy" data-page-edit-id="auto-a000000000000024">مدخل المدرسة</figcaption>
                 </figure>
             </div>
