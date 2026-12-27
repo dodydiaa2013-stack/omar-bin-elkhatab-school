@@ -7303,7 +7303,7 @@ function renderSchedules() {
         if (imgUrl) {
             imageContent = `
                 <button type="button" class="schedule-image-preview block w-full cursor-zoom-in" aria-label="عرض قائمة فصل ${cls} داخل الموقع">
-                    <img decoding="async" src="${getSchedulePreviewImageUrl(imgUrl)}"
+                    <img decoding="async" src="${(item && item.previewUrl && getSafeHttpsUrl(item.previewUrl)) || getSchedulePreviewImageUrl(imgUrl)}"
                          alt="قائمة فصل ${cls}"
                          loading="lazy"
                          class="w-full h-52 object-cover rounded-lg border border-slate-200">
@@ -7954,7 +7954,7 @@ function renderSecondGradeSchedules() {
         if (imgUrl) {
             imageContent = `
                 <button type="button" class="second-grade-schedule-image-preview block w-full cursor-zoom-in" aria-label="عرض قائمة فصل ${cls} داخل الموقع">
-                    <img decoding="async" src="${getSchedulePreviewImageUrl(imgUrl)}"
+                    <img decoding="async" src="${(item && item.previewUrl && getSafeHttpsUrl(item.previewUrl)) || getSchedulePreviewImageUrl(imgUrl)}"
                          alt="قائمة فصل ${cls}"
                          loading="lazy"
                          class="w-full h-52 object-cover rounded-lg border border-slate-200">
