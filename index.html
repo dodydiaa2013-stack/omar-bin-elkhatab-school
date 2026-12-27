@@ -772,6 +772,32 @@
                     }
                     const visitorId=getVisitorId();
                     const deploymentNoticeId='site-update-about-sections-20261227';
+                    const bannerImageNoticeId='site-update-about-school-banner-20261227';
+                    const bannerImageNoticeReadKey='school_site_notifications_local_read_v1_'+visitorId+'_'+bannerImageNoticeId;
+                    let bannerImageNoticeReadMemory=false;
+                    function isBannerImageNoticeRead(){
+                        try{return localStorage.getItem(bannerImageNoticeReadKey)==='1';}
+                        catch(_){return bannerImageNoticeReadMemory;}
+                    }
+                    function setBannerImageNoticeRead(value){
+                        bannerImageNoticeReadMemory=!!value;
+                        try{if(value)localStorage.setItem(bannerImageNoticeReadKey,'1');else localStorage.removeItem(bannerImageNoticeReadKey);}
+                        catch(_){}
+                    }
+                    function getBannerImageNotice(){
+                        const read=isBannerImageNoticeRead();
+                        return {
+                            id:bannerImageNoticeId,
+                            title:'صورة جديدة في قسم عن المدرسة',
+                            message:'أضفنا صورة المدرسة بجوار نبذة المدرسة. اضغط لعرض الصورة والتحديث.',
+                            createdAt:'2026-12-27T20:01:00.000Z',
+                            contentType:'announcement',
+                            target:{tabId:'about-school',elementId:'content-about-school'},
+                            localOnly:true,
+                            isRead:read,
+                            read:read
+                        };
+                    }
                     const deploymentNoticeReadKey='school_site_notifications_local_read_v1_'+visitorId;
                     let deploymentNoticeReadMemory=false;
                     function isDeploymentNoticeRead(){
@@ -1034,7 +1060,7 @@
                             if(!itemsResult||itemsResult.success===false)throw new Error(itemsResult&&itemsResult.message||'تعذر جلب الإشعارات.');
                             const serverItems=Array.isArray(itemsResult.notifications)?itemsResult.notifications.slice(0,30):(Array.isArray(itemsResult.items)?itemsResult.items.slice(0,30):[]);
                             serverUnread=serverItems.filter(x=>!(x.isRead===true||x.read===true)).length;
-                            const allItems=[getDeploymentNotice(),...serverItems].sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||''))).slice(0,30);
+                            const allItems=[getDeploymentNotice(),getBannerImageNotice(),...serverItems].sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||''))).slice(0,30);
                             // Keep a public-only copy for chatbot discovery; per-visitor read/hide state is not included.
                             window.__schoolChatbotPublicNotifications=allItems.map(item=>{
                                 let target=item&&item.target;
