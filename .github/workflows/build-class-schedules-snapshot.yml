@@ -232,6 +232,7 @@ jobs:
           git push origin "HEAD:${GITHUB_REF_NAME}"
 
       - name: Propose snapshot updates to production through a pull request
+        id: snapshot-pr
         if: github.ref_name == 'main'
         uses: peter-evans/create-pull-request@v7
         with:
@@ -249,3 +250,12 @@ jobs:
             راجع التقرير ثم ادمج الطلب لنشر اللقطة على GitHub Pages.
           add-paths: |
             class-schedules-snapshot/
+
+      - name: Enable automatic merge for future validated snapshot updates
+        if: github.ref_name == 'main' && steps.snapshot-pr.outputs.pull-request-number != ''
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ steps.snapshot-pr.outputs.pull-request-number }}
+        run: |
+          gh pr merge "$PR_NUMBER" --auto --squash --repo "$GITHUB_REPOSITORY"
