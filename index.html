@@ -1015,7 +1015,7 @@
                             if(!itemsResult||itemsResult.success===false)throw new Error(itemsResult&&itemsResult.message||'تعذر جلب الإشعارات.');
                             const serverItems=Array.isArray(itemsResult.notifications)?itemsResult.notifications.slice(0,30):(Array.isArray(itemsResult.items)?itemsResult.items.slice(0,30):[]);
                             serverUnread=serverItems.filter(x=>!(x.isRead===true||x.read===true)).length;
-                            const allItems=[getDeploymentNotice(),...serverItems].slice(0,30);
+                            const allItems=[getDeploymentNotice(),...serverItems].sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||''))).slice(0,30);
                             // Keep a public-only copy for chatbot discovery; per-visitor read/hide state is not included.
                             window.__schoolChatbotPublicNotifications=allItems.map(item=>{
                                 let target=item&&item.target;
