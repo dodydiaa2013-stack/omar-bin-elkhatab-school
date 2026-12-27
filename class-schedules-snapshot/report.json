@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-27T18:54:09.661Z",
+  "generatedAt": "2026-12-27T18:58:16.859Z",
   "expectedClassCount": 14,
   "actualClassCount": 14,
   "firstGradeCount": 8,
   "secondGradeCount": 6,
-  "totalImageBytes": 4409814,
+  "totalImageBytes": 4409805,
   "images": [
     {
       "className": "1/1",
@@ -27,8 +27,8 @@
     {
       "className": "1/4",
       "id": "1hk369pKaTZA8e5YI6PmCJ03T_SD0_MV7",
-      "contentHash": "ff12df78ccd4ecbd31cdbe7a91f31938169fe6ae9d3bb78d07c9cd900c63dc2c",
-      "sizeBytes": 302605
+      "contentHash": "e4835071cdc529999a84c656ce08a3904920d5036372e8119c9f87cd1784048f",
+      "sizeBytes": 302596
     },
     {
       "className": "1/5",
