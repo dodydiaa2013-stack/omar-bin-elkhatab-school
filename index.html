@@ -1084,9 +1084,9 @@
                 <button onclick="switchTab('results')" id="tab-results" class="tab-btn px-5 py-3 font-bold text-sm border-b-4 border-transparent text-slate-300 hover:text-white flex items-center gap-2 whitespace-nowrap transition">
                     <i class="fa-solid fa-square-poll-vertical"></i><span data-page-edit-id="auto-656e20432e2502d5">نتائج الطلاب</span></button>
                 <button onclick="switchTab('leaders')" id="tab-leaders" class="tab-btn px-5 py-3 font-bold text-sm border-b-4 border-transparent text-slate-300 hover:text-white flex items-center gap-2 whitespace-nowrap transition">
-                    <i class="fa-solid fa-trophy"></i><span data-page-edit-id="auto-f95ef1ba1dd385dc">أوائل المدرسة</span></button>
+                    <i class="fa-solid fa-award"></i><span data-page-edit-id="auto-f95ef1ba1dd385dc">أوائل المدرسة</span></button>
                 <button onclick="switchTab('tablet')" id="tab-tablet" class="tab-btn px-5 py-3 font-bold text-sm border-b-4 border-transparent text-slate-300 hover:text-white flex items-center gap-2 whitespace-nowrap transition">
-                    <i class="fa-solid fa-tablet-screen-button"></i><span data-page-edit-id="auto-21be9ba56301b173">التطوير التكنولوجي والتابلت</span></button>
+                    <i class="fa-solid fa-laptop-code"></i><span data-page-edit-id="auto-21be9ba56301b173">التطوير التكنولوجي والتابلت</span></button>
                 <button onclick="switchTab('schedules')" id="tab-schedules" class="tab-btn px-5 py-3 font-bold text-sm border-b-4 border-transparent text-slate-300 hover:text-white flex items-center gap-2 whitespace-nowrap transition">
                     <i class="fa-solid fa-calendar-days"></i><span data-page-edit-id="auto-539f0a245831829a">قوائم الفصول</span></button>
                 <button onclick="switchTab('exam-schedules')" id="tab-exam-schedules" class="tab-btn px-5 py-3 font-bold text-sm border-b-4 border-transparent text-slate-300 hover:text-white flex items-center gap-2 whitespace-nowrap transition">
@@ -1698,8 +1698,8 @@
                     <h3 id="aboutSchoolSectionsTitle" class="about-school-sections-title">أقسام الموقع</h3>
                     <div class="about-school-sections-grid">
                         <button type="button" class="about-school-section-link" onclick="switchTab('results')"><span class="about-school-section-art"><i class="fa-solid fa-file-lines" aria-hidden="true"></i></span><span class="about-school-section-label">نتائج الطلاب <i class="fa-solid fa-arrow-left" aria-hidden="true"></i></span></button>
-                        <button type="button" class="about-school-section-link" onclick="switchTab('leaders')"><span class="about-school-section-art"><i class="fa-solid fa-trophy" aria-hidden="true"></i></span><span class="about-school-section-label">أوائل المدرسة <i class="fa-solid fa-arrow-left" aria-hidden="true"></i></span></button>
-                        <button type="button" class="about-school-section-link" onclick="switchTab('tablet')"><span class="about-school-section-art"><i class="fa-solid fa-tablet-screen-button" aria-hidden="true"></i></span><span class="about-school-section-label">التطوير التكنولوجي والتابلت <i class="fa-solid fa-arrow-left" aria-hidden="true"></i></span></button>
+                        <button type="button" class="about-school-section-link" onclick="switchTab('leaders')"><span class="about-school-section-art"><i class="fa-solid fa-award" aria-hidden="true"></i></span><span class="about-school-section-label">أوائل المدرسة <i class="fa-solid fa-arrow-left" aria-hidden="true"></i></span></button>
+                        <button type="button" class="about-school-section-link" onclick="switchTab('tablet')"><span class="about-school-section-art"><i class="fa-solid fa-laptop-code" aria-hidden="true"></i></span><span class="about-school-section-label">التطوير التكنولوجي والتابلت <i class="fa-solid fa-arrow-left" aria-hidden="true"></i></span></button>
                         <button type="button" class="about-school-section-link" onclick="switchTab('schedules')"><span class="about-school-section-art"><i class="fa-solid fa-calendar-check" aria-hidden="true"></i></span><span class="about-school-section-label">قوائم الفصول <i class="fa-solid fa-arrow-left" aria-hidden="true"></i></span></button>
                         <button type="button" class="about-school-section-link" onclick="switchTab('exam-schedules')"><span class="about-school-section-art"><i class="fa-solid fa-calendar-days" aria-hidden="true"></i></span><span class="about-school-section-label">جداول الامتحانات <i class="fa-solid fa-arrow-left" aria-hidden="true"></i></span></button>
                         <button type="button" class="about-school-section-link" onclick="switchTab('alerts')"><span class="about-school-section-art"><i class="fa-solid fa-images" aria-hidden="true"></i></span><span class="about-school-section-label">الأخبار والصور والأنشطة <i class="fa-solid fa-arrow-left" aria-hidden="true"></i></span></button>
@@ -1779,7 +1779,7 @@
             <div class="bg-white rounded-2xl p-4 md:p-6 border border-slate-200 shadow-sm">
                 <div class="border-b border-slate-100 pb-4 mb-4">
                     <h2 class="text-2xl font-bold text-navy flex items-center gap-2">
-                        <i class="fa-solid fa-trophy text-gold"></i><span data-page-edit-id="auto-9a879ce8f1c67e82">أوائل المدرسة</span></h2>
+                        <i class="fa-solid fa-award text-gold"></i><span data-page-edit-id="auto-9a879ce8f1c67e82">أوائل المدرسة</span></h2>
                     <p class="text-xs text-slate-500 mt-1" data-page-edit-id="auto-ad200b611c96d0f9">قائمة العشرة الأوائل للصف الأول الثانوي حسب المجموع الكلي.</p>
                 </div>
                 <div class="w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
@@ -6040,7 +6040,7 @@ function renderTabletGalleryAlbumCards_(images) {
 
     const albumDefinitions = [
         { key: 'newsletter', title: 'نشرات التطوير', description: 'ألبوم نشرات التطوير ودلائل العمل المدرسي', icon: 'fa-file-lines' },
-        { key: 'tablet-guide', title: 'دلائل التابلت', description: 'ألبوم أدلة استخدام التابلت والتعليمات', icon: 'fa-tablet-screen-button' }
+        { key: 'tablet-guide', title: 'دلائل التابلت', description: 'ألبوم أدلة استخدام التابلت والتعليمات', icon: 'fa-laptop-code' }
     ];
     const entries = { newsletter: [], 'tablet-guide': [] };
 
@@ -13541,8 +13541,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     <button class="site-menu-link" type="button" data-site-tab="home"><i class="fa-solid fa-house w-5 text-amber-300"></i>الرئيسية</button>
     <button class="site-menu-link" type="button" data-site-tab="about-school"><i class="fa-solid fa-school w-5 text-amber-300"></i>عن المدرسة</button>
     <button class="site-menu-link" type="button" data-site-tab="results"><i class="fa-solid fa-square-poll-vertical w-5 text-amber-300"></i>نتائج الطلاب</button>
-    <button class="site-menu-link" type="button" data-site-tab="leaders"><i class="fa-solid fa-trophy w-5 text-amber-300"></i>أوائل المدرسة</button>
-    <button class="site-menu-link" type="button" data-site-tab="tablet"><i class="fa-solid fa-tablet-screen-button w-5 text-amber-300"></i>التطوير التكنولوجي والتابلت</button>
+    <button class="site-menu-link" type="button" data-site-tab="leaders"><i class="fa-solid fa-award w-5 text-amber-300"></i>أوائل المدرسة</button>
+    <button class="site-menu-link" type="button" data-site-tab="tablet"><i class="fa-solid fa-laptop-code w-5 text-amber-300"></i>التطوير التكنولوجي والتابلت</button>
     <button class="site-menu-link" type="button" data-site-tab="schedules"><i class="fa-solid fa-calendar-days w-5 text-amber-300"></i>قوائم الفصول</button>
     <button class="site-menu-link" type="button" data-site-tab="exam-schedules"><i class="fa-solid fa-calendar-check w-5 text-amber-300"></i>جداول الامتحانات</button>
     <button class="site-menu-link" type="button" data-site-tab="alerts"><i class="fa-solid fa-images w-5 text-amber-300"></i>الأخبار والصور والأنشطة</button>
