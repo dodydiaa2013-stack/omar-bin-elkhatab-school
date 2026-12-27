@@ -1,22 +1,32 @@
 {
-  "generatedAt": "2026-12-23T15:14:07.632Z",
-  "testBranch": "test/gallery-static-snapshot-prototype-20261223",
+  "generatedAt": "2026-12-27T18:41:42.380Z",
+  "targetBranch": "main",
+  "publishMethod": "pull_request",
   "categories": {
-    "count": 8,
-    "durationMs": 1385,
-    "responseBytes": 1834
+    "count": 9,
+    "durationMs": 1319,
+    "responseBytes": 2009
   },
   "albums": {
-    "count": 8,
-    "durationMs": 1708,
-    "responseBytes": 19752
+    "count": 9,
+    "durationMs": 1359,
+    "responseBytes": 20303
   },
   "contents": [
     {
+      "albumTitle": "مسارات البكالوريا المصرية والمواد المقررة لكل مرحلة",
+      "albumId": "1zIV_jESLugy6JUhS1WpFVFm84hSnJHK7",
+      "durationMs": 1802,
+      "responseBytes": 2021,
+      "imageCount": 4,
+      "videoCount": 0,
+      "pdfCount": 1
+    },
+    {
       "albumTitle": "ورشة عمل فنية",
       "albumId": "1gq4e80rITAL8-OKW5VOa5tITgKrf-3e2",
-      "durationMs": 1523,
-      "responseBytes": 675,
+      "durationMs": 1536,
+      "responseBytes": 676,
       "imageCount": 1,
       "videoCount": 1,
       "pdfCount": 0
@@ -24,8 +34,8 @@
     {
       "albumTitle": "ورشة عمل لإعلاء القيم الأخلاقية",
       "albumId": "1K-bGgrZictJhm6PxJip3dGtYSTwe4Ax8",
-      "durationMs": 2282,
-      "responseBytes": 803,
+      "durationMs": 1852,
+      "responseBytes": 804,
       "imageCount": 1,
       "videoCount": 2,
       "pdfCount": 0
@@ -33,8 +43,8 @@
     {
       "albumTitle": "جزء من أعمال المشاريع البحثية",
       "albumId": "1QjQXzSdEiNpVCyKSKYlsd17iWxybqOS8",
-      "durationMs": 1880,
-      "responseBytes": 2143,
+      "durationMs": 2079,
+      "responseBytes": 2142,
       "imageCount": 6,
       "videoCount": 0,
       "pdfCount": 0
@@ -42,7 +52,7 @@
     {
       "albumTitle": "شكل المدرسة",
       "albumId": "1Sb2AxDzwkY2e5xUgtQbcUsZUwRhdIXBw",
-      "durationMs": 2473,
+      "durationMs": 2194,
       "responseBytes": 677,
       "imageCount": 1,
       "videoCount": 1,
@@ -51,8 +61,8 @@
     {
       "albumTitle": "إرشادات وتحذيرات هامة للمحافظة على جهاز التابلت التعليمي",
       "albumId": "1jBXrzQuyryeRX6sxMspSDanSGsGtlgmn",
-      "durationMs": 1671,
-      "responseBytes": 895,
+      "durationMs": 1549,
+      "responseBytes": 894,
       "imageCount": 2,
       "videoCount": 0,
       "pdfCount": 0
@@ -60,7 +70,7 @@
     {
       "albumTitle": "ندوة عن الذكاء الاصطناعي",
       "albumId": "1-9WMq0oOWQb1YOaGmpvJOMVOWn23U90v",
-      "durationMs": 1721,
+      "durationMs": 1637,
       "responseBytes": 3228,
       "imageCount": 9,
       "videoCount": 1,
@@ -69,29 +79,29 @@
     {
       "albumTitle": "ندوة عن انجازات الدولة",
       "albumId": "1mEYKx-KXBKL2YXkrsq9wmkpNIiqGDxbA",
-      "durationMs": 1813,
-      "responseBytes": 3821,
+      "durationMs": 1602,
+      "responseBytes": 3820,
       "imageCount": 10,
       "videoCount": 1,
       "pdfCount": 0
     },
     {
-      "albumTitle": "مسارات البكالوريا المصرية والمواد المقررة لكل مرحلة",
-      "albumId": "1zIV_jESLugy6JUhS1WpFVFm84hSnJHK7",
-      "durationMs": 2267,
-      "responseBytes": 2021,
-      "imageCount": 4,
-      "videoCount": 0,
-      "pdfCount": 1
+      "albumTitle": "تفعيل الايميل الموحد",
+      "albumId": "1l9T9sRg3JstvWpZ1bSKpqfQCpDMMlvBA",
+      "durationMs": 2019,
+      "responseBytes": 1442,
+      "imageCount": 3,
+      "videoCount": 2,
+      "pdfCount": 0
     }
   ],
-  "totalImages": 34,
-  "totalVideos": 6,
+  "totalImages": 37,
+  "totalVideos": 8,
   "totalPdfs": 1,
-  "publicImageUrlsChecked": 42,
+  "publicImageUrlsChecked": 46,
   "publicPdfUrlsChecked": 1,
   "publicMediaUrlsReachable": true,
-  "publicVideoPreviewPagesChecked": 6,
+  "publicVideoPreviewPagesChecked": 8,
   "publicVideoPreviewPagesReachable": true,
   "validation": {
     "duplicateAlbumIds": true,
@@ -105,5 +115,5 @@
     "publicVideoPreviewPagesReachable": true,
     "noAdminFieldsIncluded": true
   },
-  "note": "Validated prototype snapshot. Files are committed only to the isolated test branch; nothing is published to the live site."
+  "note": "Validated production snapshot. Files are proposed in a pull request and are published with the GitHub Pages site after the pull request is merged."
 }
