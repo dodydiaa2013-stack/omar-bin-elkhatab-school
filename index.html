@@ -924,7 +924,9 @@
                                 }
                                 if(imageCard){
                                     imageCard.scrollIntoView({behavior:'smooth',block:'center'});
-                                    const opener=imageCard.querySelector('.photo-album-image-preview');
+                                    const opener=requestedMediaId
+                                        ?imageCard.querySelector('.photo-album-image-preview,.photo-album-video-open')
+                                        :imageCard.querySelector('.photo-album-image-preview');
                                     if(opener)opener.click();
                                 }else if(requestedMediaId){
                                     status.textContent='الصورة المرتبطة بالإشعار لم تعد موجودة داخل الألبوم.';
