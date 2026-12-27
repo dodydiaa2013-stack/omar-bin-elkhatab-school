@@ -37,7 +37,7 @@ jobs:
           const fs = require('node:fs');
           const crypto = require('node:crypto');
           const html = fs.readFileSync('index.html', 'utf8');
-          const match = html.match(/const GOOGLE_SCRIPT_URL\\s*=\\s*["']([^"']+)["']/);
+          const match = html.match(/const GOOGLE_SCRIPT_URL\s*=\s*["']([^"']+)["']/);
           if (!match) throw new Error('Could not locate the public Apps Script endpoint in index.html');
           const base = match[1];
 
@@ -157,7 +157,7 @@ jobs:
             };
             fs.mkdirSync('class-schedules-snapshot', { recursive: true });
             fs.writeFileSync('class-schedules-snapshot/index.json',
-              JSON.stringify(snapshot, null, 2) + '\\n');
+              JSON.stringify(snapshot, null, 2) + '\n');
 
             const report = {
               generatedAt: snapshot.generatedAt,
