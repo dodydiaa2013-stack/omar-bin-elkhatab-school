@@ -791,7 +791,7 @@
                             message:'أضفنا بطاقات أقسام الموقع لتسهيل الوصول إلى الخدمات والأقسام. اضغط لعرض التحديث.',
                             createdAt:'2026-12-27T20:00:00.000Z',
                             contentType:'announcement',
-                            target:{tabId:'about-school'},
+                            target:{tabId:'about-school',elementId:'aboutSchoolSectionsGrid'},
                             localOnly:true,
                             isRead:read,
                             read:read
@@ -909,16 +909,27 @@
                                 const album=photoAlbumsCache.find(x=>String(x.id)===String(target.albumId));
                                 if(!album){status.textContent='الألبوم المرتبط بالإشعار لم يعد متاحًا.';return;}
                                 await openPhotoAlbum(target.albumId);
-                                if(target.mediaId){
-                                    const mediaId=String(target.mediaId);
-                                    setTimeout(()=>{
-                                        const cards=Array.from(document.querySelectorAll('#photoAlbumImagesGrid [data-notification-media-id]'));
-                                        const card=cards.find(el=>el.dataset.notificationMediaId===mediaId);
-                                        if(!card)return;
-                                        card.scrollIntoView({behavior:'smooth',block:'center'});
-                                        const opener=card.querySelector('.photo-album-image-preview,.photo-album-video-open');
-                                        if(opener)opener.click();
-                                    },120);
+                                // انتظر اكتمال إضافة بطاقات الصور إلى الشبكة؛ فهي تُضاف على دفعات.
+                                // إذا حدد الإشعار صورة بعينها نفتحها، وإلا نفتح أول صورة في الألبوم.
+                                const requestedMediaId=target.mediaId?String(target.mediaId):'';
+                                let imageCard=null;
+                                for(let attempt=0;attempt<80;attempt++){
+                                    if(String(currentPhotoAlbumId)!==String(target.albumId))break;
+                                    const cards=Array.from(document.querySelectorAll('#photoAlbumImagesGrid [data-notification-media-id]'));
+                                    imageCard=requestedMediaId
+                                        ?cards.find(el=>el.dataset.notificationMediaId===requestedMediaId)
+                                        :cards.find(el=>el.querySelector('.photo-album-image-preview'));
+                                    if(imageCard)break;
+                                    await new Promise(resolve=>setTimeout(resolve,100));
+                                }
+                                if(imageCard){
+                                    imageCard.scrollIntoView({behavior:'smooth',block:'center'});
+                                    const opener=requestedMediaId
+                                        ?imageCard.querySelector('.photo-album-image-preview,.photo-album-video-open')
+                                        :imageCard.querySelector('.photo-album-image-preview');
+                                    if(opener)opener.click();
+                                }else if(requestedMediaId){
+                                    status.textContent='الصورة المرتبطة بالإشعار لم تعد موجودة داخل الألبوم.';
                                 }
                                 return;
                             }catch(error){status.textContent=error.message||'تعذر فتح المحتوى المرتبط بالإشعار.';return;}
@@ -964,17 +975,25 @@
                         if(tab==='exam-schedules'&&typeof window.refreshExamSchedulesForChatbot==='function'){
                             try{await window.refreshExamSchedulesForChatbot();}catch(error){console.warn('[Notifications] تعذر تحديث الجداول قبل فتح الإشعار.',error);}
                         }
-                        const id=String(target.elementId||target.anchorId||'');
+                        // توجيه موحّد إلى العنصر المقصود بعد فتح التبويب وتحميل محتواه.
+                        const elementId=String(target.elementId||target.anchorId||'');
                         const pageEditId=String(target.pageEditId||'');
-                        if(id||pageEditId){
+                        const serviceId=String(target.serviceId||'');
+                        if(elementId||pageEditId||serviceId){
                             let el=null;
-                            for(let attempt=0;attempt<25&&!el;attempt++){
-                                el=id?document.getElementById(id):Array.from(document.querySelectorAll('[data-page-edit-id]')).find(node=>node.getAttribute('data-page-edit-id')===pageEditId);
-                                if(!el)await new Promise(resolve=>setTimeout(resolve,100));
+                            for(let attempt=0;attempt<60;attempt++){
+                                el=elementId?document.getElementById(elementId)
+                                    :pageEditId?Array.from(document.querySelectorAll('[data-page-edit-id]')).find(node=>node.getAttribute('data-page-edit-id')===pageEditId)
+                                    :document.getElementById('important-service-'+serviceId);
+                                if(el&&el.getClientRects().length)break;
+                                el=null;
+                                await new Promise(resolve=>setTimeout(resolve,120));
                             }
                             if(el){
                                 el.scrollIntoView({behavior:'smooth',block:'center'});
-                                if(typeof el.focus==='function')el.focus({preventScroll:true});
+                                if(typeof el.focus==='function'&&el.matches('button,a,input,textarea,select,[tabindex]'))el.focus({preventScroll:true});
+                            }else{
+                                status.textContent='تم فتح القسم، لكن العنصر المرتبط بالإشعار لم يعد ظاهرًا أو لم يعد متاحًا.';
                             }
                         }
                     }
@@ -1730,7 +1749,7 @@
             </article>
                 <section class="about-school-sections" aria-labelledby="aboutSchoolSectionsTitle">
                     <h3 id="aboutSchoolSectionsTitle" class="about-school-sections-title">أقسام الموقع</h3>
-                    <div class="about-school-sections-grid">
+                    <div id="aboutSchoolSectionsGrid" class="about-school-sections-grid">
                         <button type="button" class="about-school-section-link" onclick="switchTab('results')"><span class="about-school-section-art"><i class="fa-solid fa-file-lines" aria-hidden="true"></i></span><span class="about-school-section-label">نتائج الطلاب <i class="fa-solid fa-arrow-left" aria-hidden="true"></i></span></button>
                         <button type="button" class="about-school-section-link" onclick="switchTab('leaders')"><span class="about-school-section-art"><i class="fa-solid fa-award" aria-hidden="true"></i></span><span class="about-school-section-label">أوائل المدرسة <i class="fa-solid fa-arrow-left" aria-hidden="true"></i></span></button>
                         <button type="button" class="about-school-section-link" onclick="switchTab('tablet')"><span class="about-school-section-art"><i class="fa-solid fa-laptop-code" aria-hidden="true"></i></span><span class="about-school-section-label">التطوير التكنولوجي والتابلت <i class="fa-solid fa-arrow-left" aria-hidden="true"></i></span></button>
