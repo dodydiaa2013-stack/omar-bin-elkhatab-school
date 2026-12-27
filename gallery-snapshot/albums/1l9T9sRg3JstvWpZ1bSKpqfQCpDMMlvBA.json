@@ -1,0 +1,56 @@
+{
+  "albumId": "1l9T9sRg3JstvWpZ1bSKpqfQCpDMMlvBA",
+  "images": [
+    {
+      "id": "1YuLP8aUhBk45pZ4wDySG81AgFKoEKxyW",
+      "name": "173746.jpg",
+      "url": "https://drive.google.com/thumbnail?id=1YuLP8aUhBk45pZ4wDySG81AgFKoEKxyW&sz=w1200"
+    },
+    {
+      "id": "1pPMHqqTN4VFkVmGFuA6SllqzY3yZNIcn",
+      "name": "173747.jpg",
+      "url": "https://drive.google.com/thumbnail?id=1pPMHqqTN4VFkVmGFuA6SllqzY3yZNIcn&sz=w1200"
+    },
+    {
+      "id": "1Ah2kiaiN495J0TEk9U5TBdo6MjT1o5gk",
+      "name": "173748.jpg",
+      "url": "https://drive.google.com/thumbnail?id=1Ah2kiaiN495J0TEk9U5TBdo6MjT1o5gk&sz=w1200"
+    }
+  ],
+  "media": [
+    {
+      "type": "video",
+      "id": "1RgJSdyyLGkYPsVnJoJdpAxW9OgSjqys9",
+      "driveFileId": "1RgJSdyyLGkYPsVnJoJdpAxW9OgSjqys9",
+      "name": "173744.mp4"
+    },
+    {
+      "type": "video",
+      "id": "1xMg8LqFpknFgQL0n9VBxGbVwJtjvOYHt",
+      "driveFileId": "1xMg8LqFpknFgQL0n9VBxGbVwJtjvOYHt",
+      "name": "173745.mp4"
+    },
+    {
+      "type": "image",
+      "id": "1YuLP8aUhBk45pZ4wDySG81AgFKoEKxyW",
+      "name": "173746.jpg",
+      "url": "https://drive.google.com/thumbnail?id=1YuLP8aUhBk45pZ4wDySG81AgFKoEKxyW&sz=w1200"
+    },
+    {
+      "type": "image",
+      "id": "1pPMHqqTN4VFkVmGFuA6SllqzY3yZNIcn",
+      "name": "173747.jpg",
+      "url": "https://drive.google.com/thumbnail?id=1pPMHqqTN4VFkVmGFuA6SllqzY3yZNIcn&sz=w1200"
+    },
+    {
+      "type": "image",
+      "id": "1Ah2kiaiN495J0TEk9U5TBdo6MjT1o5gk",
+      "name": "173748.jpg",
+      "url": "https://drive.google.com/thumbnail?id=1Ah2kiaiN495J0TEk9U5TBdo6MjT1o5gk&sz=w1200"
+    }
+  ],
+  "documents": [],
+  "imageCount": 3,
+  "videoCount": 2,
+  "pdfCount": 0
+}

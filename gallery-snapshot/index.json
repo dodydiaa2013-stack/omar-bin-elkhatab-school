@@ -1,10 +1,15 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-23T15:14:07.632Z",
+  "generatedAt": "2026-12-27T18:41:42.380Z",
   "source": "existing public Google Apps Script read endpoints",
-  "categoryCount": 8,
-  "albumCount": 8,
+  "categoryCount": 9,
+  "albumCount": 9,
   "categories": [
+    {
+      "id": "1c1otd201glTcVJjcv61Zr7ypNfnvCeJ0",
+      "title": "الايميل الموحد",
+      "description": "تفعيل الايميل الموحد"
+    },
     {
       "id": "1WWuBuggIp-6EXl3QtJqZY1ySEk4wOCGH",
       "title": "دليل المسارات والمواد المقررة",
@@ -47,6 +52,19 @@
     }
   ],
   "albums": [
+    {
+      "id": "1zIV_jESLugy6JUhS1WpFVFm84hSnJHK7",
+      "title": "مسارات البكالوريا المصرية والمواد المقررة لكل مرحلة",
+      "description": "تعرف على مسارات البكالوريا المصرية والمواد المقررة على كل مرحلة من خلال الاطلاع على الصور المرفقة هنا",
+      "categoryId": "1WWuBuggIp-6EXl3QtJqZY1ySEk4wOCGH",
+      "categoryTitle": "دليل المسارات والمواد المقررة",
+      "coverUrl": "https://drive.google.com/thumbnail?id=1O71x3om0vfLNe02ZyXLsKYYWO5Wp7W-h&sz=w1200",
+      "imageCount": 4,
+      "videoCount": 0,
+      "pdfCount": 1,
+      "updatedAt": "2026-12-20T10:48:23.129Z",
+      "contentsPath": "albums/1zIV_jESLugy6JUhS1WpFVFm84hSnJHK7.json"
+    },
     {
       "id": "1gq4e80rITAL8-OKW5VOa5tITgKrf-3e2",
       "title": "ورشة عمل فنية",
@@ -122,7 +140,7 @@
       "imageCount": 9,
       "videoCount": 1,
       "pdfCount": 0,
-      "updatedAt": "2026-12-04T09:00:10.793Z",
+      "updatedAt": "2026-12-24T08:19:43.976Z",
       "contentsPath": "albums/1-9WMq0oOWQb1YOaGmpvJOMVOWn23U90v.json"
     },
     {
@@ -139,17 +157,17 @@
       "contentsPath": "albums/1mEYKx-KXBKL2YXkrsq9wmkpNIiqGDxbA.json"
     },
     {
-      "id": "1zIV_jESLugy6JUhS1WpFVFm84hSnJHK7",
-      "title": "مسارات البكالوريا المصرية والمواد المقررة لكل مرحلة",
-      "description": "تعرف على مسارات البكالوريا المصرية والمواد المقررة على كل مرحلة من خلال الاطلاع على الصور المرفقة هنا",
-      "categoryId": "1WWuBuggIp-6EXl3QtJqZY1ySEk4wOCGH",
-      "categoryTitle": "دليل المسارات والمواد المقررة",
-      "coverUrl": "https://drive.google.com/thumbnail?id=1O71x3om0vfLNe02ZyXLsKYYWO5Wp7W-h&sz=w1200",
-      "imageCount": 4,
-      "videoCount": 0,
-      "pdfCount": 1,
-      "updatedAt": "2026-12-20T10:48:23.129Z",
-      "contentsPath": "albums/1zIV_jESLugy6JUhS1WpFVFm84hSnJHK7.json"
+      "id": "1l9T9sRg3JstvWpZ1bSKpqfQCpDMMlvBA",
+      "title": "تفعيل الايميل الموحد",
+      "description": "خطوات تفعيل الايميل الالكتروني الموحد للطالب",
+      "categoryId": "1c1otd201glTcVJjcv61Zr7ypNfnvCeJ0",
+      "categoryTitle": "الايميل الموحد",
+      "coverUrl": "https://drive.google.com/thumbnail?id=1L25hqGR21miJM4vAwoQDMm0XDdonHHot&sz=w1200",
+      "imageCount": 3,
+      "videoCount": 2,
+      "pdfCount": 0,
+      "updatedAt": "2026-12-27T18:13:42.761Z",
+      "contentsPath": "albums/1l9T9sRg3JstvWpZ1bSKpqfQCpDMMlvBA.json"
     }
   ]
 }
