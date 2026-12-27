@@ -181,7 +181,7 @@ jobs:
               updatePolicy: 'The workflow polls every 15 minutes and changes the snapshot only when an image content hash or class metadata changes.'
             };
             fs.writeFileSync('class-schedules-snapshot/report.json',
-              JSON.stringify(report, null, 2) + '\\n');
+              JSON.stringify(report, null, 2) + '\n');
             console.log(JSON.stringify(report, null, 2));
           })().catch(error => {
             console.error(error && error.stack ? error.stack : error);
