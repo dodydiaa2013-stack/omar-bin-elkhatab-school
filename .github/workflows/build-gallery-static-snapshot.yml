@@ -385,7 +385,7 @@ jobs:
       - name: Upload validated production snapshot artifact
         uses: actions/upload-artifact@v4
         with:
-          name: gallery-static-snapshot-prototype
+          name: gallery-static-snapshot-production
           path: gallery-snapshot/
           if-no-files-found: error
           retention-days: 7
