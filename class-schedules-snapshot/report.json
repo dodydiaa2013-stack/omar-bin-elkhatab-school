@@ -97,5 +97,10 @@
     "allImagesDownloadedAndHashed": true,
     "uniqueDriveFileIds": true
   },
-  "updatePolicy": "The workflow polls every 15 minutes and changes the snapshot only when an image content hash or class metadata changes."
+  "updatePolicy": "The workflow polls every 15 minutes and changes the snapshot only when an image content hash or class metadata changes.",
+  "thumbnailFormat": "webp",
+  "thumbnailCount": 14,
+  "thumbnailSourceBytes": 4409805,
+  "thumbnailBytes": 292584,
+  "thumbnailSavingsPercent": 93.4
 }
