@@ -761,7 +761,7 @@
                     const markAll=document.getElementById('siteNotificationsMarkAll');
                     const deleteAll=document.getElementById('siteNotificationsDeleteAll');
                     const allowedTabs=new Set(['home','about-school','results','leaders','tablet','schedules','exam-schedules','alerts','student-queries','important-services']);
-                    let unread=0,requestId=0;
+                    let unread=0,requestId=0,serverUnread=0;
                     function getVisitorId(){
                         const key="school_site_notifications_visitor_v1";
                         try{
@@ -1014,6 +1014,7 @@
                             if(seq!==requestId)return;
                             if(!itemsResult||itemsResult.success===false)throw new Error(itemsResult&&itemsResult.message||'تعذر جلب الإشعارات.');
                             const serverItems=Array.isArray(itemsResult.notifications)?itemsResult.notifications.slice(0,30):(Array.isArray(itemsResult.items)?itemsResult.items.slice(0,30):[]);
+                            serverUnread=serverItems.filter(x=>!(x.isRead===true||x.read===true)).length;
                             const allItems=[getDeploymentNotice(),...serverItems].slice(0,30);
                             // Keep a public-only copy for chatbot discovery; per-visitor read/hide state is not included.
                             window.__schoolChatbotPublicNotifications=allItems.map(item=>{
@@ -1036,7 +1037,7 @@
                     }
                     // يتيح لمسار حفظ النصوص تحديث الجرس فور تأكيد الحفظ.
                     window.refreshSiteNotifications = () => refresh(true);
-                    markAll.addEventListener('click',async()=>{if(!unread)return;markAll.disabled=true;setDeploymentNoticeRead(true);try{await post('markAllNotificationsRead',{});await refresh(false);}catch(e){status.textContent=e.message;markAll.disabled=false;await refresh(false);}});
+                    markAll.addEventListener('click',async()=>{if(!unread)return;markAll.disabled=true;setDeploymentNoticeRead(true);try{if(serverUnread>0)await post('markAllNotificationsRead',{});await refresh(false);}catch(e){status.textContent=e.message;markAll.disabled=false;await refresh(false);}});
                     deleteAll.addEventListener('click',()=>{
                         const visibleRows=Array.from(list.children).filter(el=>el.querySelector('button[title^="إخفاء هذا الإشعار"]'));
                         if(!visibleRows.length)return;
