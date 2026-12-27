@@ -13,6 +13,9 @@ import android.speech.tts.TextToSpeech;
 import android.webkit.JavascriptInterface;
 import java.util.Locale;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewParent;
+import android.widget.FrameLayout;
 import android.view.MotionEvent;
 import android.webkit.CookieManager;
 import android.webkit.DownloadListener;
@@ -39,6 +42,10 @@ public class MainActivity extends Activity {
     private static final int AUDIO_PERMISSION_REQUEST = 72;
     private PermissionRequest pendingAudioRequest;
     private TextToSpeech textToSpeech;
+    private View fullscreenView;
+    private FrameLayout fullscreenContainer;
+    private WebChromeClient.CustomViewCallback fullscreenCallback;
+    private int previousSystemUiVisibility;
     private boolean textToSpeechReady;
 
     @Override public void onCreate(Bundle savedInstanceState) {
@@ -150,6 +157,38 @@ public class MainActivity extends Activity {
         });
 
         webView.setWebChromeClient(new WebChromeClient() {
+            @Override public void onShowCustomView(View view, CustomViewCallback callback) {
+                if (fullscreenView != null) {
+                    callback.onCustomViewHidden();
+                    return;
+                }
+                fullscreenView = view;
+                fullscreenCallback = callback;
+                previousSystemUiVisibility = getWindow().getDecorView().getSystemUiVisibility();
+
+                ViewGroup decor = (ViewGroup) getWindow().getDecorView();
+                fullscreenContainer = new FrameLayout(MainActivity.this);
+                fullscreenContainer.setBackgroundColor(0xFF000000);
+                if (view.getParent() instanceof ViewGroup) {
+                    ((ViewGroup) view.getParent()).removeView(view);
+                }
+                fullscreenContainer.addView(view, new FrameLayout.LayoutParams(-1, -1));
+                decor.addView(fullscreenContainer, new ViewGroup.LayoutParams(-1, -1));
+
+                getWindow().getDecorView().setSystemUiVisibility(
+                    View.SYSTEM_UI_FLAG_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                    | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                    | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                    | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                );
+            }
+
+            @Override public void onHideCustomView() {
+                exitFullscreen(false);
+            }
+
             @Override public void onPermissionRequest(PermissionRequest request) {
                 runOnUiThread(() -> {
                     Uri origin = request.getOrigin();
@@ -277,7 +316,30 @@ public class MainActivity extends Activity {
         super.onSaveInstanceState(outState);
     }
 
+    private void exitFullscreen(boolean notifyWebView) {
+        if (fullscreenView == null && fullscreenContainer == null) return;
+
+        if (fullscreenView != null && fullscreenView.getParent() instanceof ViewGroup) {
+            ((ViewGroup) fullscreenView.getParent()).removeView(fullscreenView);
+        }
+        if (fullscreenContainer != null) {
+            ViewParent parent = fullscreenContainer.getParent();
+            if (parent instanceof ViewGroup) ((ViewGroup) parent).removeView(fullscreenContainer);
+            fullscreenContainer = null;
+        }
+        fullscreenView = null;
+
+        getWindow().getDecorView().setSystemUiVisibility(previousSystemUiVisibility);
+        WebChromeClient.CustomViewCallback callback = fullscreenCallback;
+        fullscreenCallback = null;
+        if (notifyWebView && callback != null) callback.onCustomViewHidden();
+    }
+
     @Override public void onBackPressed() {
+        if (fullscreenView != null) {
+            exitFullscreen(true);
+            return;
+        }
         if (webView != null && webView.canGoBack()) webView.goBack();
         else super.onBackPressed();
     }
@@ -285,6 +347,7 @@ public class MainActivity extends Activity {
     @Override protected void onDestroy() {
         if (uploadCallback != null) uploadCallback.onReceiveValue(null);
         if (pendingAudioRequest != null) { pendingAudioRequest.deny(); pendingAudioRequest = null; }
+        exitFullscreen(false);
         if (webView != null) { webView.stopLoading(); webView.destroy(); }
         if (textToSpeech != null) { textToSpeech.stop(); textToSpeech.shutdown(); textToSpeech = null; }
         super.onDestroy();
