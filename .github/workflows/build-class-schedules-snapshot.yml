@@ -275,7 +275,7 @@ jobs:
           snapshot["thumbnailWidthMax"] = 480
           with open(path, "w", encoding="utf-8") as f:
               json.dump(snapshot, f, ensure_ascii=False, indent=2)
-              f.write("\\n")
+              f.write("\n")
 
           report_path = "class-schedules-snapshot/report.json"
           if os.path.exists(report_path):
@@ -290,7 +290,7 @@ jobs:
           report["thumbnailSavingsPercent"] = round((1 - total_webp / total_source) * 100, 1) if total_source else 0
           with open(report_path, "w", encoding="utf-8") as f:
               json.dump(report, f, ensure_ascii=False, indent=2)
-              f.write("\\n")
+              f.write("\n")
 
           print(json.dumps({
               "thumbnailCount": converted,
