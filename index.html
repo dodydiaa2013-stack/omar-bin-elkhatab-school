@@ -1802,7 +1802,7 @@
 
                 <div class="w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
                     <iframe
-                        src="https://script.google.com/macros/s/AKfycbxpPJWT0nSbvaAOLV3jRz9gxx7ppMDxEymMWMFWXAeuWTQ9QLVV7alDPcTBKp17hBMP/exec"
+                        data-src="https://script.google.com/macros/s/AKfycbxpPJWT0nSbvaAOLV3jRz9gxx7ppMDxEymMWMFWXAeuWTQ9QLVV7alDPcTBKp17hBMP/exec"
                         title="استعلام نتيجة الطالب - مدرسة عمر بن الخطاب ث بنين"
                         class="w-full"
                         style="display:block; width:100%; height:900px; border:0;"
@@ -1837,7 +1837,7 @@
                 </div>
                 <div class="w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
                     <iframe
-                        src="https://script.google.com/macros/s/AKfycbxpPJWT0nSbvaAOLV3jRz9gxx7ppMDxEymMWMFWXAeuWTQ9QLVV7alDPcTBKp17hBMP/exec?page=leaders"
+                        data-src="https://script.google.com/macros/s/AKfycbxpPJWT0nSbvaAOLV3jRz9gxx7ppMDxEymMWMFWXAeuWTQ9QLVV7alDPcTBKp17hBMP/exec?page=leaders"
                         title="أوائل الصف الأول الثانوي - مدرسة عمر بن الخطاب ث بنين"
                         class="w-full"
                         style="display:block; width:100%; height:850px; border:0;"
@@ -2993,13 +2993,19 @@ window.addEventListener('DOMContentLoaded', () => {
 
         const VALID_TAB_IDS = ['home', 'about-school', 'results', 'leaders', 'tablet', 'schedules', 'exam-schedules', 'alerts', 'student-queries', 'important-services'];
 
-        // جهّز إطارات الخدمات الخارجية عند ظهور نية واضحة لفتح القسم،
-        // بدل ترك المتصفح يؤجل iframe بسبب loading=lazy بعد ضغط التبويب.
+        // حمّل نتائج الطلاب والأوائل عند فتح تبويبهما لأول مرة فقط.
+        // بعد تعيين src نترك الإطار كما هو حتى لا يعاد تحميله عند العودة للقسم.
         function prepareEmbeddedServiceFrame(tabId) {
             if (!['results', 'leaders', 'student-queries'].includes(tabId)) return;
             const section = document.getElementById('content-' + tabId);
             if (!section) return;
             section.querySelectorAll('iframe').forEach(frame => {
+                if (tabId === 'results' || tabId === 'leaders') {
+                    if (!frame.getAttribute('src')) {
+                        const deferredSrc = frame.getAttribute('data-src');
+                        if (deferredSrc) frame.setAttribute('src', deferredSrc);
+                    }
+                }
                 frame.loading = 'eager';
                 frame.dataset.sectionLoadPrepared = 'true';
             });
@@ -3017,9 +3023,9 @@ window.addEventListener('DOMContentLoaded', () => {
 
             // Direct album links start in the gallery viewer, not on the home page.
             const hasDirectAlbum = new URLSearchParams(window.location.search).has('album');
-            // على الكمبيوتر يبدأ تجهيز إطارات الخدمات عند المرور أو وصول التركيز إلى التبويب.
-            // على الهاتف يتم التجهيز مباشرة عند اختيار القسم داخل switchTab.
-            ['results', 'leaders', 'student-queries'].forEach(tabId => {
+            // الاستعلامات الطلابية تحتفظ بسلوكها الحالي؛ النتائج والأوائل لا يُحمّلان
+            // بمجرد المرور على التبويب، بل عند فتح القسم فعليًا داخل switchTab.
+            ['student-queries'].forEach(tabId => {
                 const tabButton = document.getElementById('tab-' + tabId);
                 if (!tabButton) return;
                 const prepare = () => prepareEmbeddedServiceFrame(tabId);
