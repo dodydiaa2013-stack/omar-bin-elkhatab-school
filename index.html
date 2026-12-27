@@ -1800,7 +1800,12 @@
                     <p class="text-xs text-slate-500 mt-1" data-page-edit-id="auto-372422a0258864b0">أدخل الرقم القومي وكود الطالب للاطلاع على النتيجة التفصيلية.</p>
                 </div>
 
-                <div class="w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+                <div class="service-frame-shell relative w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+                    <div class="service-frame-fallback absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-gradient-to-br from-slate-900 via-blue-950 to-blue-800 px-6 text-center text-white" role="status" aria-label="واجهة استعلام النتائج">
+                        <span class="flex h-14 w-14 items-center justify-center rounded-2xl border border-amber-300/50 bg-white/10 text-amber-300"><i class="fa-solid fa-square-poll-vertical text-2xl"></i></span>
+                        <strong class="text-xl font-extrabold">استعلام نتائج الطلاب</strong>
+                        <span class="max-w-md text-sm leading-7 text-blue-100">خدمات مدرسة عمر بن الخطاب الثانوية بنين</span>
+                    </div>
                     <iframe
                         data-src="https://script.google.com/macros/s/AKfycbxpPJWT0nSbvaAOLV3jRz9gxx7ppMDxEymMWMFWXAeuWTQ9QLVV7alDPcTBKp17hBMP/exec"
                         title="استعلام نتيجة الطالب - مدرسة عمر بن الخطاب ث بنين"
@@ -1835,7 +1840,12 @@
                         <i class="fa-solid fa-award text-gold"></i><span data-page-edit-id="auto-9a879ce8f1c67e82">أوائل المدرسة</span></h2>
                     <p class="text-xs text-slate-500 mt-1" data-page-edit-id="auto-ad200b611c96d0f9">قائمة العشرة الأوائل للصف الأول الثانوي حسب المجموع الكلي.</p>
                 </div>
-                <div class="w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+                <div class="service-frame-shell relative w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+                    <div class="service-frame-fallback absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-gradient-to-br from-slate-900 via-blue-950 to-blue-800 px-6 text-center text-white" role="status" aria-label="واجهة أوائل المدرسة">
+                        <span class="flex h-14 w-14 items-center justify-center rounded-2xl border border-amber-300/50 bg-white/10 text-amber-300"><i class="fa-solid fa-award text-2xl"></i></span>
+                        <strong class="text-xl font-extrabold">أوائل المدرسة</strong>
+                        <span class="max-w-md text-sm leading-7 text-blue-100">خدمات مدرسة عمر بن الخطاب الثانوية بنين</span>
+                    </div>
                     <iframe
                         data-src="https://script.google.com/macros/s/AKfycbxpPJWT0nSbvaAOLV3jRz9gxx7ppMDxEymMWMFWXAeuWTQ9QLVV7alDPcTBKp17hBMP/exec?page=leaders"
                         title="أوائل الصف الأول الثانوي - مدرسة عمر بن الخطاب ث بنين"
@@ -3001,6 +3011,17 @@ window.addEventListener('DOMContentLoaded', () => {
             if (!section) return;
             section.querySelectorAll('iframe').forEach(frame => {
                 if (tabId === 'results' || tabId === 'leaders') {
+                    if (!frame.dataset.fallbackBound) {
+                        frame.dataset.fallbackBound = 'true';
+                        frame.addEventListener('load', () => {
+                            const fallback = frame.parentElement?.querySelector('.service-frame-fallback');
+                            if (!fallback) return;
+                            window.setTimeout(() => {
+                                fallback.classList.add('opacity-0', 'pointer-events-none');
+                                fallback.setAttribute('aria-hidden', 'true');
+                            }, 900);
+                        }, { once: true });
+                    }
                     if (!frame.getAttribute('src')) {
                         const deferredSrc = frame.getAttribute('data-src');
                         if (deferredSrc) frame.setAttribute('src', deferredSrc);
