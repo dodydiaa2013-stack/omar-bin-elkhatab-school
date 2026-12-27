@@ -210,7 +210,7 @@ function getPhotoAlbums() {
           const id = file.getId();
 
           if (isImageMimeType(mime)) {
-            if (metadata.includeCoverInImages || id !== metadata.coverFileId) imageCount++;
+            if (id !== metadata.coverFileId) imageCount++;
           } else if (mime === "video/mp4") {
             videoCount++;
           } else if (mime === "application/pdf") {
@@ -315,8 +315,8 @@ function getPhotoAlbumContents(albumId) {
       const name = file.getName();
 
       if (isImageMimeType(mime)) {
-        // الألبومات الجديدة تعرض صورة الغلاف أيضًا ضمن الصور؛ القديمة تحتفظ بالسلوك السابق.
-        if (!metadata.includeCoverInImages && id === metadata.coverFileId) continue;
+        // الغلاف لا يدخل ضمن صور محتوى الألبوم.
+        if (id === metadata.coverFileId) continue;
 
         const image = {
           id: id,
@@ -484,7 +484,6 @@ function getPhotoAlbumMetadata(folder) {
   const description = folder.getDescription();
   const empty = {
     title: folder.getName(), description: "", coverFileId: "",
-    includeCoverInImages: false,
     updatedAt: ""
   };
   if (!description) return empty;
@@ -494,7 +493,6 @@ function getPhotoAlbumMetadata(folder) {
       title: data.title || folder.getName(),
       description: data.description || "",
       coverFileId: data.coverFileId || "",
-      includeCoverInImages: data.includeCoverInImages === true,
       updatedAt: data.updatedAt || ""
     };
   } catch (error) {
@@ -508,9 +506,6 @@ function savePhotoAlbumMetadata(folder, data) {
     title: data.title || oldData.title,
     description: data.description !== undefined ? data.description : oldData.description,
     coverFileId: data.coverFileId !== undefined ? data.coverFileId : oldData.coverFileId,
-    includeCoverInImages: data.includeCoverInImages !== undefined
-      ? data.includeCoverInImages === true
-      : oldData.includeCoverInImages === true,
     updatedAt: new Date().toISOString()
   };
   folder.setDescription(JSON.stringify(metadata));
@@ -1407,7 +1402,6 @@ function createPhotoAlbum(p) {
       title: title,
       description: description,
       coverFileId: "",
-      includeCoverInImages: true,
       categoryId: categoryId
     });
 
