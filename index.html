@@ -3093,7 +3093,12 @@ window.addEventListener('DOMContentLoaded', () => {
             if (options.updateHistory !== false && window.location.hash !== '#' + tabId) {
                 window.history.pushState({ tabId }, '', '#' + tabId);
             }
-            if (tabId === 'alerts' && options.loadPhotoAlbums !== false) loadPhotoAlbums(false);
+            if (tabId === 'alerts' && options.loadPhotoAlbums !== false) {
+                // لا تعتمد على نتيجة قديمة من نفس جلسة الصفحة؛ قد يكون أُنشئ ألبوم جديد
+                // بعد آخر زيارة للمعرض. اعرض النسخة الثابتة أولًا إن لزم، ثم حدّث القائمة مباشرة من Apps Script.
+                photoAlbumsFreshFetched = false;
+                loadPhotoAlbums(false);
+            }
             if (tabId === 'important-services') loadImportantServices(false);
 
 
