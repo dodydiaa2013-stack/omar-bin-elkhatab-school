@@ -1,0 +1,101 @@
+{
+  "generatedAt": "2026-12-27T18:53:38.434Z",
+  "expectedClassCount": 14,
+  "actualClassCount": 14,
+  "firstGradeCount": 8,
+  "secondGradeCount": 6,
+  "totalImageBytes": 4409805,
+  "images": [
+    {
+      "className": "1/1",
+      "id": "1_lindU2Q4_PYRjMNrtc6wzf_WbmTFXL_",
+      "contentHash": "79830951646b031ffb5abdd8a048a3deeb57baaffa2d232f8db5180291ce265e",
+      "sizeBytes": 280211
+    },
+    {
+      "className": "1/2",
+      "id": "1bVFtkpYiNSXhaLNKYHpbThBPe8HLuhcb",
+      "contentHash": "a3be85955fac8078bf63f0472e12d91425ca433238eda526ce6a548f9a601443",
+      "sizeBytes": 249422
+    },
+    {
+      "className": "1/3",
+      "id": "1w5pUtVIUemKb5yr797ceYfpWKnSR5BYf",
+      "contentHash": "3919af91bee5d8780343ba5454833fd5ae03731425bc1a10b112e47f4240ac97",
+      "sizeBytes": 288827
+    },
+    {
+      "className": "1/4",
+      "id": "1hk369pKaTZA8e5YI6PmCJ03T_SD0_MV7",
+      "contentHash": "e4835071cdc529999a84c656ce08a3904920d5036372e8119c9f87cd1784048f",
+      "sizeBytes": 302596
+    },
+    {
+      "className": "1/5",
+      "id": "1GiFqu9IsOIRYEs5odQO-s6pOA0aPDsSn",
+      "contentHash": "43a5053404f35ac5e7f3df52f9795aa28b076e0ff3913fec4d7c5374bddea48e",
+      "sizeBytes": 260282
+    },
+    {
+      "className": "1/6",
+      "id": "1SMmCFc6tYqFU3iUlwT3CaS3xWf97Kh_6",
+      "contentHash": "d81cea2886d31f2b887fdefbac025035da39cd9aba5b89c1ad513a679b5eb752",
+      "sizeBytes": 297046
+    },
+    {
+      "className": "1/7",
+      "id": "1u3Dt2Hckv2CHpwwryOezoE4YOe-CUOnM",
+      "contentHash": "30498a0dd2b1f0ec478b34557c7dc35dbdb1692b0ddc152e6f8808dfd70e2a59",
+      "sizeBytes": 240235
+    },
+    {
+      "className": "1/8",
+      "id": "1z-kbmMiDtl_kJQ-7y2H6eSA0yYyMBvQq",
+      "contentHash": "e603333e4ec12752282c43859634871cef95786240bc4f95d61a988bd41eed2f",
+      "sizeBytes": 193090
+    },
+    {
+      "className": "2/1",
+      "id": "1Qek-6CfVPg8opIe-5J-B50lhz2J-7_my",
+      "contentHash": "ce7fcba8f7358545b1590255a4986509efd1cb5d978f0e76b43a9c73f636e522",
+      "sizeBytes": 318684
+    },
+    {
+      "className": "2/2",
+      "id": "10bZwe7gRPgwIUwSCzbKv8GCBtDR0whNa",
+      "contentHash": "cdf47d7212dab60f11aae92ab60bf658e1f02e78bbbb82275159d9ba4158c693",
+      "sizeBytes": 256245
+    },
+    {
+      "className": "2/3",
+      "id": "1Jph2Q0maw81_UcRGOgJz633dycWJZOUD",
+      "contentHash": "f701fca2cac0c6e65a17686064d57a4d2cc6c4d5e041896cf7ae9db610be3c95",
+      "sizeBytes": 328189
+    },
+    {
+      "className": "2/4",
+      "id": "19N1qphvw7B9zd909Rt1bRi0_YZrUKT4P",
+      "contentHash": "7645fa51a05ee599a8ffdf925853b7804254f7d6231e8bb412048ca896b39c89",
+      "sizeBytes": 496657
+    },
+    {
+      "className": "2/5",
+      "id": "1GMjc23cX8mAji6F8LBFDyy5jAtnn-jlM",
+      "contentHash": "36c7ff09c32dc6dbc55e76eef7634d9d2a404c52bd06d6a70fd727ea2da808a1",
+      "sizeBytes": 495983
+    },
+    {
+      "className": "2/6",
+      "id": "1stUNpDoBQSdG7464VrpTdA4zCEzHvRjj",
+      "contentHash": "0a803c22d5aa8bc488a121d1fd8037b5cf809f6d91f409cbaa1cb4f6648256b8",
+      "sizeBytes": 402338
+    }
+  ],
+  "validation": {
+    "all14ClassesPresent": true,
+    "allImageUrlsHttps": true,
+    "allImagesDownloadedAndHashed": true,
+    "uniqueDriveFileIds": true
+  },
+  "updatePolicy": "The workflow polls every 15 minutes and changes the snapshot only when an image content hash or class metadata changes."
+}\n
