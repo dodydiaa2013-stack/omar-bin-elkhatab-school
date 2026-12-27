@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-27T18:53:38.434Z",
+  "generatedAt": "2026-12-27T18:54:09.661Z",
   "source": "public Apps Script schedules endpoints; image content SHA-256 verified",
   "expectedClassCount": 14,
   "actualClassCount": 14,
@@ -37,10 +37,10 @@
         "className": "1/4",
         "id": "1hk369pKaTZA8e5YI6PmCJ03T_SD0_MV7",
         "name": "166058.png",
-        "url": "https://drive.google.com/thumbnail?id=1hk369pKaTZA8e5YI6PmCJ03T_SD0_MV7&sz=w1200&obk_snapshot=e4835071cdc529999a84",
+        "url": "https://drive.google.com/thumbnail?id=1hk369pKaTZA8e5YI6PmCJ03T_SD0_MV7&sz=w1200&obk_snapshot=ff12df78ccd4ecbd31cd",
         "updatedAt": 0,
-        "contentHash": "e4835071cdc529999a84c656ce08a3904920d5036372e8119c9f87cd1784048f",
-        "sizeBytes": 302596
+        "contentHash": "ff12df78ccd4ecbd31cdbe7a91f31938169fe6ae9d3bb78d07c9cd900c63dc2c",
+        "sizeBytes": 302605
       },
       "1/5": {
         "className": "1/5",
