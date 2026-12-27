@@ -2881,15 +2881,21 @@
             } catch (error) { return ''; }
         }
 
-        // Use a lightweight Google Drive rendition for schedule-card previews.
-        // The original URL remains in the viewer gallery and download actions.
+        // Use a 480px Google Drive rendition for schedule-card previews.
+        // Drive snapshot URLs use /thumbnail?sz=w1200, so resizing the pathname
+        // alone does nothing; resize the sz query parameter as well.
+        // The original full-resolution URL remains in the viewer and download actions.
         function getSchedulePreviewImageUrl(value) {
             const safeUrl = getSafeHttpsUrl(value);
             if (!safeUrl) return '';
             try {
                 const url = new URL(safeUrl);
-                const previewPath = url.pathname.replace(/=w\d+(?:-h\d+)?$/i, '=w480');
-                if (previewPath !== url.pathname) url.pathname = previewPath;
+                if (url.pathname === '/thumbnail' && url.searchParams.has('sz')) {
+                    url.searchParams.set('sz', 'w480');
+                } else {
+                    const previewPath = url.pathname.replace(/=w\d+(?:-h\d+)?$/i, '=w480');
+                    if (previewPath !== url.pathname) url.pathname = previewPath;
+                }
                 return url.href;
             } catch (error) {
                 return safeUrl;
@@ -7299,7 +7305,7 @@ function renderSchedules() {
                 <button type="button" class="schedule-image-preview block w-full cursor-zoom-in" aria-label="عرض قائمة فصل ${cls} داخل الموقع">
                     <img decoding="async" src="${getSchedulePreviewImageUrl(imgUrl)}"
                          alt="قائمة فصل ${cls}"
-                         loading="lazy" fetchpriority="low"
+                         loading="lazy"
                          class="w-full h-52 object-cover rounded-lg border border-slate-200">
                 </button>`;
         } else {
@@ -7950,7 +7956,7 @@ function renderSecondGradeSchedules() {
                 <button type="button" class="second-grade-schedule-image-preview block w-full cursor-zoom-in" aria-label="عرض قائمة فصل ${cls} داخل الموقع">
                     <img decoding="async" src="${getSchedulePreviewImageUrl(imgUrl)}"
                          alt="قائمة فصل ${cls}"
-                         loading="lazy" fetchpriority="low"
+                         loading="lazy"
                          class="w-full h-52 object-cover rounded-lg border border-slate-200">
                 </button>`;
         } else {
