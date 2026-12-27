@@ -1,7 +1,13 @@
-name: Gallery static snapshot prototype (isolated)
+name: Gallery static snapshot (production)
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'index.html'
+      - '.github/workflows/build-gallery-static-snapshot.yml'
 
 permissions:
   contents: write
@@ -15,10 +21,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - name: Checkout prototype branch only
+      - name: Checkout production branch
         uses: actions/checkout@v4
         with:
-          ref: test/gallery-static-snapshot-prototype-20261223
+          ref: main
 
       - name: Validate inline JavaScript in the prototype page
         shell: bash
@@ -332,7 +338,7 @@ jobs:
 
             const report = {
               generatedAt: index.generatedAt,
-              testBranch: 'test/gallery-static-snapshot-prototype-20261223',
+              targetBranch: 'main',
               categories: { count: categories.length, durationMs: categoryResult.durationMs, responseBytes: categoryResult.responseBytes },
               albums: { count: albums.length, durationMs: albumResult.durationMs, responseBytes: albumResult.responseBytes },
               contents: contentsResults.map(x => ({
@@ -364,7 +370,7 @@ jobs:
                 publicVideoPreviewPagesReachable: videoPreviewChecks.length === new Set(videoIds).size,
                 noAdminFieldsIncluded: true
               },
-              note: 'Validated prototype snapshot. Files are committed only to the isolated test branch; nothing is published to the live site.'
+              note: 'Validated production snapshot. Files are committed to main and published with the GitHub Pages site.'
             };
             fs.writeFileSync(path.join(root, 'report.json'), JSON.stringify(report, null, 2) + '\n');
             console.log(JSON.stringify(report, null, 2));
@@ -382,7 +388,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      - name: Commit validated snapshot to the prototype branch only
+      - name: Commit validated snapshot to production main
         if: success()
         shell: bash
         run: |
@@ -394,4 +400,4 @@ jobs:
             exit 0
           fi
           git commit -m "Build validated gallery snapshot (prototype)"
-          git push origin "HEAD:test/gallery-static-snapshot-prototype-20261223"
+          git push origin "HEAD:main"
