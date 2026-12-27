@@ -217,6 +217,89 @@ jobs:
           });
           NODE
 
+      - name: Generate optimized local WebP thumbnails
+        shell: bash
+        run: |
+          python -m pip install --disable-pip-version-check Pillow
+          python <<'PY'
+          import json
+          import os
+          import urllib.request
+          from io import BytesIO
+          from PIL import Image, ImageOps
+
+          path = "class-schedules-snapshot/index.json"
+          with open(path, "r", encoding="utf-8") as f:
+              snapshot = json.load(f)
+
+          output_dir = "class-schedules-snapshot/images"
+          os.makedirs(output_dir, exist_ok=True)
+          total_source = 0
+          total_webp = 0
+          converted = 0
+
+          for grade in ("first", "second"):
+              for class_name, item in snapshot["schedules"][grade].items():
+                  request = urllib.request.Request(
+                      item["url"],
+                      headers={"User-Agent": "OBK-Class-Schedule-Snapshot/1.0"}
+                  )
+                  with urllib.request.urlopen(request, timeout=45) as response:
+                      source = response.read()
+                  if not source:
+                      raise RuntimeError(f"Empty image for {grade} {class_name}")
+
+                  image = Image.open(BytesIO(source))
+                  image = ImageOps.exif_transpose(image).convert("RGB")
+                  image.thumbnail((480, 480), Image.Resampling.LANCZOS)
+
+                  safe_class = class_name.replace("/", "-")
+                  filename = f"{grade}-{safe_class}-{item['contentHash'][:16]}.webp"
+                  output_path = os.path.join(output_dir, filename)
+                  image.save(output_path, "WEBP", quality=78, method=6)
+
+                  size = os.path.getsize(output_path)
+                  if size <= 0:
+                      raise RuntimeError(f"WebP output is empty for {grade} {class_name}")
+
+                  item["previewUrl"] = f"class-schedules-snapshot/images/{filename}"
+                  item["previewSizeBytes"] = size
+                  total_source += len(source)
+                  total_webp += size
+                  converted += 1
+
+          if converted != 14:
+              raise RuntimeError(f"Expected 14 WebP thumbnails, generated {converted}")
+
+          snapshot["thumbnailFormat"] = "webp"
+          snapshot["thumbnailWidthMax"] = 480
+          with open(path, "w", encoding="utf-8") as f:
+              json.dump(snapshot, f, ensure_ascii=False, indent=2)
+              f.write("\\n")
+
+          report_path = "class-schedules-snapshot/report.json"
+          if os.path.exists(report_path):
+              with open(report_path, "r", encoding="utf-8") as f:
+                  report = json.load(f)
+          else:
+              report = {}
+          report["thumbnailFormat"] = "webp"
+          report["thumbnailCount"] = converted
+          report["thumbnailSourceBytes"] = total_source
+          report["thumbnailBytes"] = total_webp
+          report["thumbnailSavingsPercent"] = round((1 - total_webp / total_source) * 100, 1) if total_source else 0
+          with open(report_path, "w", encoding="utf-8") as f:
+              json.dump(report, f, ensure_ascii=False, indent=2)
+              f.write("\\n")
+
+          print(json.dumps({
+              "thumbnailCount": converted,
+              "sourceBytes": total_source,
+              "webpBytes": total_webp,
+              "savingsPercent": report["thumbnailSavingsPercent"]
+          }, ensure_ascii=False, indent=2))
+          PY
+
       - name: Commit snapshot directly to the preview branch
         if: github.ref_name != 'main'
         shell: bash
