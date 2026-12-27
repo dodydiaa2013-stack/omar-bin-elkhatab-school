@@ -2973,14 +2973,13 @@
 window.addEventListener('DOMContentLoaded', () => {
     initLocalStorage();
     initializeTabNavigation();
-    // Restore the last known schedule image URLs before the first visible render.
+    // Restore the last known schedule image URLs immediately, then prefer the
+    // centrally published static snapshot. Live Drive is only the fallback.
     loadScheduleCachesFromLocal();
-    // Photo albums are loaded independently after page initialization.
     renderSchedules();
-            renderSecondGradeSchedules();
-    loadSchedulesFromDrive();
     renderSecondGradeSchedules();
-    loadSecondGradeSchedulesFromDrive();
+    initializeClassSchedulesStaticFirst_();
+    // Photo albums are loaded independently after page initialization.
     renderTabletGallery();
     assignPageEditIds();
 
@@ -7186,6 +7185,80 @@ function loadScheduleCachesFromLocal() {
     const secondGradeCache = readScheduleCacheFromLocal('second');
     if (firstGradeCache) driveSchedules = firstGradeCache;
     if (secondGradeCache) secondGradeDriveSchedules = secondGradeCache;
+}
+
+/**
+ * Read the centrally published class-list snapshot before any live Drive request.
+ * The snapshot is immutable between changes; its image URLs include content hashes
+ * so replacing a Drive file cannot leave visitors with a stale browser-cached image.
+ */
+async function loadClassSchedulesStaticSnapshot_() {
+    const snapshotUrl = new URL('class-schedules-snapshot/index.json', document.baseURI);
+    snapshotUrl.searchParams.set('_', String(Date.now()));
+    const response = await fetch(snapshotUrl.href, { cache: 'no-store' });
+    if (!response.ok) throw new Error('تعذر قراءة اللقطة الثابتة لقوائم الفصول.');
+    const snapshot = await response.json();
+    if (!snapshot || snapshot.schemaVersion !== 1 ||
+        !snapshot.schedules || typeof snapshot.schedules !== 'object') {
+        throw new Error('صيغة اللقطة الثابتة لقوائم الفصول غير صالحة.');
+    }
+
+    const cleanGrade = (source, allowed, label) => {
+        if (!source || typeof source !== 'object' || Array.isArray(source)) {
+            throw new Error('بيانات ' + label + ' غير مكتملة في اللقطة الثابتة.');
+        }
+        const clean = {};
+        allowed.forEach(className => {
+            const item = source[className];
+            const url = item && item.url ? getSafeHttpsUrl(item.url) : '';
+            if (!item || !item.id || !url) {
+                throw new Error('صورة فصل ' + className + ' غير موجودة في اللقطة الثابتة.');
+            }
+            clean[className] = {
+                className,
+                id: String(item.id),
+                name: String(item.name || ('قائمة فصل ' + className)),
+                url,
+                updatedAt: Number(item.updatedAt || 0),
+                contentHash: String(item.contentHash || '')
+            };
+        });
+        if (Object.keys(source).length !== allowed.length) {
+            throw new Error('عدد فصول ' + label + ' لا يطابق العدد المعتمد.');
+        }
+        return clean;
+    };
+
+    const first = cleanGrade(snapshot.schedules.first, CLASSES, 'الصف الأول');
+    const second = cleanGrade(snapshot.schedules.second, SECOND_GRADE_CLASSES, 'الصف الثاني');
+    driveSchedules = first;
+    secondGradeDriveSchedules = second;
+    saveScheduleCacheToLocal('first', first);
+    saveScheduleCacheToLocal('second', second);
+    renderSchedules();
+    renderSecondGradeSchedules();
+    return {
+        generatedAt: String(snapshot.generatedAt || ''),
+        firstCount: Object.keys(first).length,
+        secondCount: Object.keys(second).length
+    };
+}
+
+async function initializeClassSchedulesStaticFirst_() {
+    try {
+        const snapshot = await loadClassSchedulesStaticSnapshot_();
+        console.info('[ClassSchedules] Static snapshot displayed:', snapshot);
+        // Do not immediately overwrite the content-hashed URLs with ordinary Drive
+        // URLs; that would defeat cache-busting after a same-file replacement.
+        return snapshot;
+    } catch (error) {
+        console.info('[ClassSchedules] Static snapshot unavailable; using live Drive data:', error.message);
+        await Promise.all([
+            loadSchedulesFromDrive(),
+            loadSecondGradeSchedulesFromDrive()
+        ]);
+        return null;
+    }
 }
 
 let driveSchedules = {};
