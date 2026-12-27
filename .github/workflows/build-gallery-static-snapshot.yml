@@ -27,7 +27,7 @@ jobs:
         with:
           ref: main
 
-      - name: Validate inline JavaScript in the prototype page
+      - name: Validate inline JavaScript in the production page
         shell: bash
         run: |
           node <<'NODE'
@@ -340,7 +340,7 @@ jobs:
             const report = {
               generatedAt: index.generatedAt,
               targetBranch: 'main',
-      publishMethod: 'pull_request',
+              publishMethod: 'pull_request',
               categories: { count: categories.length, durationMs: categoryResult.durationMs, responseBytes: categoryResult.responseBytes },
               albums: { count: albums.length, durationMs: albumResult.durationMs, responseBytes: albumResult.responseBytes },
               contents: contentsResults.map(x => ({
