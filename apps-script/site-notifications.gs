@@ -4,7 +4,7 @@ const NOTIFICATIONS_FOLDER_MARKER_ = "OBK_SITE_NOTIFICATIONS_FOLDER_V1";
 const NOTIFICATIONS_FILE_MARKER_ = "OBK_SITE_NOTIFICATIONS_DATA_V1";
 const NOTIFICATIONS_MAX_ITEMS_ = 30;
 const NOTIFICATIONS_MAX_JSON_CHARS_ = 2000000;
-const NOTIFICATIONS_ALLOWED_TABS_ = ["home","results","leaders","tablet","schedules","exam-schedules","alerts","student-queries","important-services"];
+const NOTIFICATIONS_ALLOWED_TABS_ = ["home","about-school","results","leaders","tablet","schedules","exam-schedules","alerts","student-queries","important-services"];
 
 function getNotificationsStoreFolder_() {
   const props = PropertiesService.getScriptProperties();
