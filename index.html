@@ -10134,7 +10134,7 @@ async function deletePhotoAlbumImage(imageId) {
                     next.style.cssText = 'opacity:0;transition:opacity .85s ease;will-change:opacity,transform;transform:scale(1.035)';
                     area.dataset.obkCoverBusy = '1';
                     next.addEventListener('load', () => {
-                        if (!document.documentElement.classList.contains(area.dataset.obkMotionScope === 'tablet' ? 'obk-tablet-gallery-motion-enabled' : 'obk-photo-gallery-motion-enabled')) {
+                        if (!document.documentElement.classList.contains(getObkGalleryMotionClass(area.dataset.obkMotionScope || 'photo'))) {
                             next.remove();
                             area.dataset.obkCoverBusy = '0';
                             return;
