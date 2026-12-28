@@ -2301,6 +2301,15 @@
                     </div>
                 </div>
                 <p id="photoAlbumsStatus" class="text-xs text-slate-500 text-center py-2" role="status" aria-live="polite"></p>
+                    <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3" aria-label="التحكم في حركة معرض الصور">
+                        <div class="flex flex-col gap-1">
+                            <span class="text-xs font-extrabold text-navy"><i class="fa-solid fa-images ml-1 text-gold" aria-hidden="true"></i>الحركة السينمائية لمعرض الصور</span>
+                            <span class="text-[10px] text-slate-500">يمكنك إيقاف تبديل الأغلفة وحركة الصور في أي وقت.</span>
+                        </div>
+                        <button id="obkGalleryMotionToggle" type="button" class="rounded-full border border-slate-300 bg-white px-3 py-2 text-[11px] font-bold text-navy hover:bg-slate-50" aria-pressed="true">
+                            <i class="fa-solid fa-pause ml-1" aria-hidden="true"></i> إيقاف الحركة
+                        </button>
+                    </div>
                 <div id="photoAlbumCategoriesPanel" class="space-y-3"><div class="flex flex-wrap items-center justify-between gap-2"><h3 class="font-extrabold text-navy">تصنيفات المعرض</h3><p class="text-xs text-slate-500">اختر تصنيفًا لعرض الألبومات التابعة له</p></div><div id="photoAlbumCategoriesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" aria-live="polite"></div></div>
                 <div id="photoAlbumsNavigation" class="hidden flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3"><div class="flex items-center gap-3"><button type="button" onclick="showPhotoAlbumCategories()" class="rounded-lg bg-white border px-3 py-2 text-xs font-bold text-navy">التصنيفات</button><h3 id="photoAlbumCurrentCategoryTitle" class="font-extrabold text-navy"></h3></div><button id="photoAlbumCreateInCategoryButton" type="button" onclick="openPhotoAlbumCreate()" class="hidden rounded-lg bg-navy text-gold px-3 py-2 text-xs font-bold">إضافة ألبوم لهذا التصنيف</button></div>
                 <div id="photoAlbumsManagement" class="hidden flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
@@ -2353,15 +2362,6 @@
                         <button type="button" onclick="clearContentSelection('albumImages')" class="rounded-lg bg-white border px-3 py-2 text-xs font-bold">إلغاء التحديد</button>
                         <button type="button" onclick="bulkDeleteSelectedContent('albumImages')" class="rounded-lg bg-red-600 text-white px-3 py-2 text-xs font-bold">حذف المحدد</button>
                         <span id="albumImagesSelectionStatus" class="text-xs text-slate-500" aria-live="polite">لم يتم تحديد صور.</span>
-                    </div>
-                    <div class="obk-gallery-preview-toolbar" aria-label="أدوات معاينة المعرض">
-                        <div class="flex flex-col gap-1">
-                            <span class="text-xs font-extrabold text-navy"><i class="fa-solid fa-images ml-1 text-gold" aria-hidden="true"></i>تجربة الإعجابات والحركة السينمائية</span>
-                            <span class="text-[10px] text-slate-500">عدادات توضيحية محفوظة على هذا الجهاز في المعاينة فقط.</span>
-                        </div>
-                        <button id="obkGalleryMotionToggle" type="button" class="rounded-full border border-slate-300 bg-white px-3 py-2 text-[11px] font-bold text-navy hover:bg-slate-50" aria-pressed="true">
-                            <i class="fa-solid fa-pause ml-1" aria-hidden="true"></i> إيقاف الحركة
-                        </button>
                     </div>
                     <div id="photoAlbumImagesGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3"></div>
                 </div>
@@ -9729,10 +9729,26 @@ async function refreshPhotoAlbums(button) {
             render();
         }
         function setObkGalleryPreviewMotion(enabled) {
-            document.documentElement.classList.toggle('obk-gallery-cinematic-enabled', !!enabled);
+            const isEnabled = !!enabled;
+            document.documentElement.classList.toggle('obk-gallery-cinematic-enabled', isEnabled);
+            // أوقف أي تبديل غلاف جارٍ فورًا، وليس تأثير التكبير فقط.
+            document.querySelectorAll('[data-obk-album-cover-rotation="ready"]').forEach(area => {
+                if (!isEnabled) {
+                    area.querySelectorAll('img[aria-hidden="true"]').forEach(image => image.remove());
+                    area.querySelectorAll('img').forEach(image => {
+                        image.style.transition = 'none';
+                        if (image.dataset.obkCoverActive === '1') image.style.opacity = '1';
+                    });
+                    area.dataset.obkCoverBusy = '0';
+                } else {
+                    area.querySelectorAll('img').forEach(image => {
+                        image.style.transition = 'opacity .85s ease';
+                    });
+                }
+            });
             document.querySelectorAll('#obkGalleryMotionToggle, .obkGalleryMotionToggleAny').forEach(button => {
-                button.setAttribute('aria-pressed', String(!!enabled));
-                button.innerHTML = enabled
+                button.setAttribute('aria-pressed', String(isEnabled));
+                button.innerHTML = isEnabled
                     ? '<i class="fa-solid fa-pause ml-1" aria-hidden="true"></i> إيقاف الحركة'
                     : '<i class="fa-solid fa-play ml-1" aria-hidden="true"></i> تشغيل الحركة';
             });
@@ -10070,7 +10086,7 @@ async function deletePhotoAlbumImage(imageId) {
         // ويحتفظ بالصورة الحالية ظاهرة حتى تكتمل الصورة التالية لتجنب أي إطار فارغ.
         if (!window.__obkAlbumCoverRotationTimer) {
             window.__obkAlbumCoverRotationTimer = window.setInterval(() => {
-                if (document.hidden) return;
+                if (document.hidden || !document.documentElement.classList.contains('obk-gallery-cinematic-enabled')) return;
                 document.querySelectorAll('[data-obk-album-cover-rotation="ready"]').forEach(area => {
                     const urls = area._obkCoverUrls;
                     if (!Array.isArray(urls) || urls.length < 2 || area.dataset.obkCoverBusy === '1') return;
@@ -10084,6 +10100,11 @@ async function deletePhotoAlbumImage(imageId) {
                     next.style.cssText = 'opacity:0;transition:opacity .85s ease;will-change:opacity,transform;transform:scale(1.035)';
                     area.dataset.obkCoverBusy = '1';
                     next.addEventListener('load', () => {
+                        if (!document.documentElement.classList.contains('obk-gallery-cinematic-enabled')) {
+                            next.remove();
+                            area.dataset.obkCoverBusy = '0';
+                            return;
+                        }
                         const previous = area.querySelector('img[data-obk-cover-active="1"]');
                         next.dataset.obkCoverActive = '1';
                         next.style.opacity = '1';
