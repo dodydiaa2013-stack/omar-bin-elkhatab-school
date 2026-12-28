@@ -6404,7 +6404,7 @@ async function renderTabletGallery(imagesOverride) {
 
             imagePreview.appendChild(img);
             div.appendChild(imagePreview);
-            addObkGalleryPreviewLike(div, 'tablet-gallery', fileId || url);
+            addObkGallerySharedReaction_(div, fileId || url);
 
             const footer = document.createElement('div');
             footer.className = 'p-2 text-xs font-bold text-navy bg-white';
@@ -9705,6 +9705,77 @@ async function refreshPhotoAlbums(button) {
             for (let i = 0; i < key.length; i++) hash = ((hash << 5) - hash + key.charCodeAt(i)) | 0;
             return 18 + (Math.abs(hash) % 69);
         }
+        // إعجابات صور قسم التطوير تستخدم مخزن الإعجابات المشترك نفسه الخاص بالمعرض.
+        const obkDevelopmentReactionQueue_ = [];
+        let obkDevelopmentReactionQueueTimer_ = null;
+        function flushObkDevelopmentReactionQueue_() {
+            obkDevelopmentReactionQueueTimer_ = null;
+            const batch = obkDevelopmentReactionQueue_.splice(0, 100);
+            if (!batch.length) return;
+            requestGalleryReactionCounts_(batch.map(item => item.photoId)).then(result => {
+                batch.forEach(item => {
+                    if (!item.button.isConnected) return;
+                    updateGalleryReactionButton_(
+                        item.button,
+                        result.counts && result.counts[item.photoId] || 0,
+                        !!(result.likedByVisitor && result.likedByVisitor[item.photoId])
+                    );
+                    item.button.disabled = false;
+                });
+            }).catch(error => {
+                batch.forEach(item => {
+                    if (!item.button.isConnected) return;
+                    item.button.disabled = false;
+                    const countNode = item.button.querySelector('.gallery-reaction-count-value');
+                    if (countNode) countNode.textContent = '—';
+                });
+                console.warn('Development gallery reactions unavailable:', error);
+            });
+            if (obkDevelopmentReactionQueue_.length && !obkDevelopmentReactionQueueTimer_) {
+                obkDevelopmentReactionQueueTimer_ = setTimeout(flushObkDevelopmentReactionQueue_, 0);
+            }
+        }
+        function addObkGallerySharedReaction_(card, photoId) {
+            const id = String(photoId || '').trim();
+            if (!card || !id || card.querySelector('.gallery-reaction-count')) return;
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'gallery-reaction-count inline-flex items-center gap-1 rounded-full bg-rose-50 text-rose-600 hover:bg-rose-100 px-3 py-1.5 text-xs font-bold transition disabled:opacity-60';
+            button.dataset.photoId = id;
+            button.dataset.liked = '0';
+            button.disabled = true;
+            button.setAttribute('aria-label', 'أعجب بهذه الصورة');
+            button.setAttribute('aria-pressed', 'false');
+            button.innerHTML = '<span class="gallery-reaction-heart" aria-hidden="true">♡</span><span class="gallery-reaction-count-value">—</span>';
+            button.addEventListener('click', async event => {
+                event.preventDefault();
+                event.stopPropagation();
+                if (button.disabled) return;
+                button.disabled = true;
+                button.setAttribute('aria-busy', 'true');
+                try {
+                    const expectedLiked = button.dataset.liked !== '1';
+                    const result = await postGalleryReactionToggle_(id, expectedLiked);
+                    if (String(result.photoId || '') !== id) throw new Error('استجابة الإعجاب لا تطابق الصورة.');
+                    updateGalleryReactionButton_(button, result.count, !!result.liked);
+                } catch (error) {
+                    console.warn('Development gallery reaction failed:', error);
+                    alert(error && error.message ? error.message : 'تعذر تسجيل الإعجاب الآن.');
+                } finally {
+                    button.disabled = false;
+                    button.removeAttribute('aria-busy');
+                }
+            });
+            const row = document.createElement('div');
+            row.className = 'flex items-center justify-start gap-2 px-2 pb-2';
+            row.appendChild(button);
+            card.appendChild(row);
+            obkDevelopmentReactionQueue_.push({photoId:id,button});
+            if (!obkDevelopmentReactionQueueTimer_) {
+                obkDevelopmentReactionQueueTimer_ = setTimeout(flushObkDevelopmentReactionQueue_, 0);
+            }
+        }
+
         function addObkGalleryPreviewLike(card, type, mediaId) {
             if (!card || !mediaId || card.querySelector('.obk-gallery-preview-like')) return;
             const key = type + ':' + String(mediaId);
