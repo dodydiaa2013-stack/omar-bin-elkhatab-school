@@ -603,21 +603,7 @@
 
 
 <style id="gallery-native-preview-effects">
-    /* معاينة محلية: الحركة والإعجابات داخل تصميم المعرض الأصلي فقط. */
-    #photoAlbumViewer .obk-gallery-preview-toolbar {
-        display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between;
-        gap:.65rem; padding:.75rem 1rem; border:1px solid #dbe4ef; border-radius:1rem;
-        background:linear-gradient(110deg,#f8fafc,#fff 55%,#fffbeb);
-    }
-    #photoAlbumViewer .obk-gallery-preview-like {
-        display:inline-flex; align-items:center; justify-content:center; gap:.4rem;
-        min-height:34px; border:1px solid #fecdd3; border-radius:999px;
-        padding:.42rem .75rem; background:#fff1f2; color:#9f1239;
-        font-family:inherit; font-size:11px; line-height:1.2; font-weight:700; cursor:pointer; transition:transform .18s ease,background .18s ease;
-    }
-    #photoAlbumViewer .obk-gallery-preview-like:hover { transform:translateY(-1px); background:#ffe4e6; }
-    #photoAlbumViewer .obk-gallery-preview-like[aria-pressed="true"] { background:#9f1239; border-color:#9f1239; color:#fff; }
-    #photoAlbumViewer .obk-gallery-preview-count { color:#64748b; font-size:11px; font-weight:700; white-space:nowrap; }
+    /* الحركة السينمائية الهادئة لمعاينات الصور والأغلفة. */
     html.obk-photo-gallery-motion-enabled #photoAlbumImagesGrid .photo-album-image-preview img,
     html.obk-photo-gallery-motion-enabled #photoAlbumImagesGrid .photo-album-video-open > img,
     html.obk-newsletter-gallery-motion-enabled #tabletGallery[data-obk-active-motion-scope="newsletter"] .group > button:first-child img,
@@ -644,7 +630,6 @@
     @media (prefers-reduced-motion:reduce) {
         html.obk-photo-gallery-motion-enabled #photoAlbumImagesGrid .photo-album-image-preview img,
         html.obk-photo-gallery-motion-enabled #photoAlbumImagesGrid .photo-album-video-open > img { animation:none!important; will-change:auto; }
-        #photoAlbumViewer .obk-gallery-preview-like { transition:none; }
     }
 </style>
 
@@ -6404,7 +6389,6 @@ async function renderTabletGallery(imagesOverride) {
 
             imagePreview.appendChild(img);
             div.appendChild(imagePreview);
-            addObkGallerySharedReaction_(div, fileId || url);
 
             const footer = document.createElement('div');
             footer.className = 'p-2 text-xs font-bold text-navy bg-white';
@@ -9694,122 +9678,6 @@ async function refreshPhotoAlbums(button) {
 
 
         
-        // أدوات تجريبية للمعاينة فقط؛ لا تتصل بـ Apps Script ولا تغيّر بيانات المدرسة.
-        const OBK_GALLERY_PREVIEW_LIKES_KEY = 'obk-gallery-native-preview-likes-v1';
-        function readObkGalleryPreviewLikes() {
-            try { return JSON.parse(localStorage.getItem(OBK_GALLERY_PREVIEW_LIKES_KEY) || '{}') || {}; }
-            catch (_) { return {}; }
-        }
-        function obkGalleryPreviewBaseCount(key) {
-            let hash = 0;
-            for (let i = 0; i < key.length; i++) hash = ((hash << 5) - hash + key.charCodeAt(i)) | 0;
-            return 18 + (Math.abs(hash) % 69);
-        }
-        // إعجابات صور قسم التطوير تستخدم مخزن الإعجابات المشترك نفسه الخاص بالمعرض.
-        const obkDevelopmentReactionQueue_ = [];
-        let obkDevelopmentReactionQueueTimer_ = null;
-        function flushObkDevelopmentReactionQueue_() {
-            obkDevelopmentReactionQueueTimer_ = null;
-            const batch = obkDevelopmentReactionQueue_.splice(0, 100);
-            if (!batch.length) return;
-            requestGalleryReactionCounts_(batch.map(item => item.photoId)).then(result => {
-                batch.forEach(item => {
-                    if (!item.button.isConnected) return;
-                    updateGalleryReactionButton_(
-                        item.button,
-                        result.counts && result.counts[item.photoId] || 0,
-                        !!(result.likedByVisitor && result.likedByVisitor[item.photoId])
-                    );
-                    item.button.disabled = false;
-                });
-            }).catch(error => {
-                batch.forEach(item => {
-                    if (!item.button.isConnected) return;
-                    item.button.disabled = false;
-                    const countNode = item.button.querySelector('.gallery-reaction-count-value');
-                    if (countNode) countNode.textContent = '—';
-                });
-                console.warn('Development gallery reactions unavailable:', error);
-            });
-            if (obkDevelopmentReactionQueue_.length && !obkDevelopmentReactionQueueTimer_) {
-                obkDevelopmentReactionQueueTimer_ = setTimeout(flushObkDevelopmentReactionQueue_, 0);
-            }
-        }
-        function addObkGallerySharedReaction_(card, photoId) {
-            const id = String(photoId || '').trim();
-            if (!card || !id || card.querySelector('.gallery-reaction-count')) return;
-            const button = document.createElement('button');
-            button.type = 'button';
-            button.className = 'gallery-reaction-count inline-flex items-center gap-1 rounded-full bg-rose-50 text-rose-600 hover:bg-rose-100 px-3 py-1.5 text-xs font-bold transition disabled:opacity-60';
-            button.dataset.photoId = id;
-            button.dataset.liked = '0';
-            button.disabled = true;
-            button.setAttribute('aria-label', 'أعجب بهذه الصورة');
-            button.setAttribute('aria-pressed', 'false');
-            button.innerHTML = '<span class="gallery-reaction-heart" aria-hidden="true">♡</span><span class="gallery-reaction-count-value">—</span>';
-            button.addEventListener('click', async event => {
-                event.preventDefault();
-                event.stopPropagation();
-                if (button.disabled) return;
-                button.disabled = true;
-                button.setAttribute('aria-busy', 'true');
-                const previousLiked = button.dataset.liked === '1';
-                const countNode = button.querySelector('.gallery-reaction-count-value');
-                const previousCount = Math.max(0, Number.parseInt(countNode && countNode.textContent, 10) || 0);
-                const expectedLiked = !previousLiked;
-                // استجابة فورية للمستخدم؛ يُعتمد العدد النهائي من الخادم بعد اكتمال الحفظ.
-                updateGalleryReactionButton_(button, Math.max(0, previousCount + (expectedLiked ? 1 : -1)), expectedLiked);
-                try {
-                    const result = await postGalleryReactionToggle_(id, expectedLiked);
-                    if (String(result.photoId || '') !== id) throw new Error('استجابة الإعجاب لا تطابق الصورة.');
-                    updateGalleryReactionButton_(button, result.count, !!result.liked);
-                } catch (error) {
-                    // إذا لم يؤكد الخادم الحفظ، أعد الحالة المرئية السابقة.
-                    updateGalleryReactionButton_(button, previousCount, previousLiked);
-                    console.warn('Development gallery reaction failed:', error);
-                    alert(error && error.message ? error.message : 'تعذر تسجيل الإعجاب الآن.');
-                } finally {
-                    button.disabled = false;
-                    button.removeAttribute('aria-busy');
-                }
-            });
-            const row = document.createElement('div');
-            row.className = 'flex items-center justify-start gap-2 px-2 pb-2';
-            row.appendChild(button);
-            card.appendChild(row);
-            obkDevelopmentReactionQueue_.push({photoId:id,button});
-            if (!obkDevelopmentReactionQueueTimer_) {
-                obkDevelopmentReactionQueueTimer_ = setTimeout(flushObkDevelopmentReactionQueue_, 0);
-            }
-        }
-
-        function addObkGalleryPreviewLike(card, type, mediaId) {
-            if (!card || !mediaId || card.querySelector('.obk-gallery-preview-like')) return;
-            const key = type + ':' + String(mediaId);
-            const row = document.createElement('div');
-            row.className = 'flex items-center justify-between gap-2 px-2 pb-2';
-            const button = document.createElement('button');
-            button.type = 'button';
-            button.className = 'obk-gallery-preview-like';
-            button.setAttribute('aria-label', 'إعجاب بهذا المحتوى');
-            const count = document.createElement('span');
-            count.className = 'obk-gallery-preview-count';
-            function render() {
-                const liked = !!readObkGalleryPreviewLikes()[key];
-                button.setAttribute('aria-pressed', String(liked));
-                button.innerHTML = '<span aria-hidden="true" style="font-size:15px;line-height:1">' + (liked ? '♥' : '♡') + '</span><span>' + (liked ? 'أعجبك' : 'أعجبني') + '</span>';
-                count.textContent = (obkGalleryPreviewBaseCount(key) + (liked ? 1 : 0)) + ' إعجابًا';
-            }
-            button.addEventListener('click', () => {
-                const state = readObkGalleryPreviewLikes();
-                state[key] = !state[key];
-                try { localStorage.setItem(OBK_GALLERY_PREVIEW_LIKES_KEY, JSON.stringify(state)); } catch (_) {}
-                render();
-            });
-            row.append(button, count);
-            card.appendChild(row);
-            render();
-        }
         function getObkGalleryMotionClass(scope) {
             return ({
                 photo: 'obk-photo-gallery-motion-enabled',
@@ -9870,161 +9738,10 @@ async function refreshPhotoAlbums(button) {
         setObkGalleryPreviewMotion('newsletter', true);
         setObkGalleryPreviewMotion('tablet-guide', true);
 
-        function requestGalleryReactionCounts_(photoIds) {
-            const ids = Array.from(new Set(
-                (Array.isArray(photoIds) ? photoIds : [])
-                    .map(id => String(id || '').trim())
-                    .filter(Boolean)
-            )).slice(0, 100);
-            if (!ids.length) return Promise.resolve({success:true,counts:{},likedByVisitor:{}});
-
-            const visitorId = getGalleryReactionVisitorId_();
-            return new Promise((resolve, reject) => {
-                const callbackName = 'galleryReactionCounts_' + Date.now() + '_' +
-                    Math.random().toString(36).slice(2).replace(/[^a-zA-Z0-9_]/g, '');
-                const script = document.createElement('script');
-                let settled = false;
-                const cleanup = () => {
-                    if (settled) return;
-                    settled = true;
-                    clearTimeout(timer);
-                    script.onerror = null;
-                    script.remove();
-                    delete window[callbackName];
-                };
-                const timer = setTimeout(() => {
-                    cleanup();
-                    reject(new Error('انتهت مهلة تحميل أعداد الإعجابات.'));
-                }, 15000);
-                window[callbackName] = result => {
-                    cleanup();
-                    if (!result || result.success !== true) {
-                        reject(new Error(result && result.message ? result.message : 'تعذر تحميل أعداد الإعجابات.'));
-                        return;
-                    }
-                    resolve(result);
-                };
-                script.onerror = () => {
-                    cleanup();
-                    reject(new Error('تعذر الاتصال بخدمة الإعجابات.'));
-                };
-                const params = new URLSearchParams({
-                    action: 'galleryReactionCounts',
-                    photoIds: JSON.stringify(ids),
-                    visitorId: visitorId,
-                    callback: callbackName,
-                    _: String(Date.now())
-                });
-                script.src = GOOGLE_SCRIPT_URL + '?' + params.toString();
-                document.body.appendChild(script);
-            });
-        }
-
-        function getGalleryReactionVisitorId_() {
-            const key = 'school_site_notifications_visitor_v1';
-            try {
-                let value = localStorage.getItem(key);
-                if (!value) {
-                    value = 'visitor_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2);
-                    localStorage.setItem(key, value);
-                }
-                return value;
-            } catch (_) {
-                return 'visitor_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2);
-            }
-        }
-
-        function postGalleryReactionToggle_(photoId, expectedLiked) {
-            const visitorId = getGalleryReactionVisitorId_();
-            const origin = window.location.origin;
-            const nonce = 'gallery-reaction-' + Date.now() + '-' + Math.random().toString(36).slice(2);
-            return new Promise((resolve, reject) => {
-                const frame = document.createElement('iframe');
-                const form = document.createElement('form');
-                const target = 'galleryReactionFrame_' + nonce.replace(/[^a-zA-Z0-9_]/g, '');
-                frame.name = target;
-                frame.title = 'gallery reaction response';
-                frame.style.display = 'none';
-                form.method = 'POST';
-                form.action = GOOGLE_SCRIPT_URL;
-                form.target = target;
-                form.style.display = 'none';
-                const fields = {action:'toggleGalleryReaction',photoId:String(photoId || ''),visitorId,origin,nonce};
-                Object.entries(fields).forEach(([key,value]) => {
-                    const input = document.createElement('input');
-                    input.type = 'hidden'; input.name = key; input.value = String(value == null ? '' : value);
-                    form.appendChild(input);
-                });
-                let settled = false;
-                const finish = (ok,value) => {
-                    if (settled) return;
-                    settled = true;
-                    clearTimeout(timer);
-                    window.removeEventListener('message',onMessage);
-                    frame.remove(); form.remove();
-                    ok ? resolve(value) : reject(value);
-                };
-                const onMessage = event => {
-                    if (!trustedAppsScriptOrigin(event.origin)) return;
-                    const message = event.data;
-                    if (!message || message.type !== 'galleryReactionResult' || message.nonce !== nonce) return;
-                    if (message.result && message.result.success === true) finish(true,message.result);
-                    else finish(false,new Error(message.result && message.result.message ? message.result.message : 'تعذر تسجيل الإعجاب.'));
-                };
-                // بعض استجابات Apps Script تحفظ التغيير بنجاح لكن لا تعيد postMessage إلى الصفحة.
-                // عند غياب الرسالة نتحقق من الحالة المحفوظة عبر واجهة القراءة، بدل إظهار فشل كاذب.
-                const confirmFromStore = async () => {
-                    let lastError = null;
-                    for (let attempt = 0; attempt < 3; attempt++) {
-                        try {
-                            const state = await requestGalleryReactionCounts_([String(photoId || '')]);
-                            const liked = !!(state.likedByVisitor && state.likedByVisitor[String(photoId || '')]);
-                            if (liked === !!expectedLiked) {
-                                finish(true,{
-                                    success:true,
-                                    photoId:String(photoId || ''),
-                                    count:Number(state.counts && state.counts[String(photoId || '')] || 0),
-                                    liked
-                                });
-                                return;
-                            }
-                        } catch (error) {
-                            lastError = error;
-                        }
-                        if (attempt < 2) await new Promise(resolveRetry => setTimeout(resolveRetry,1200));
-                    }
-                    finish(false,new Error(lastError && lastError.message
-                        ? 'تعذر التحقق من حفظ الإعجاب: ' + lastError.message
-                        : 'لم يتأكد حفظ الإعجاب بعد. لم نغيّر حالة القلب محليًا.'));
-                };
-                const timer = setTimeout(confirmFromStore,12000);
-                window.addEventListener('message',onMessage);
-                document.body.append(frame,form);
-                form.submit();
-            });
-        }
-
-        function updateGalleryReactionButton_(button,count,liked) {
-            if (!button) return;
-            const countNode = button.querySelector('.gallery-reaction-count-value');
-            const heartNode = button.querySelector('.gallery-reaction-heart');
-            const value = Number(count);
-            if (countNode) countNode.textContent = String(Number.isFinite(value) && value >= 0 ? value : 0);
-            button.dataset.liked = liked ? '1' : '0';
-            button.setAttribute('aria-pressed',liked ? 'true' : 'false');
-            button.setAttribute('aria-label',liked ? 'إلغاء الإعجاب بهذه الصورة' : 'أعجب بهذه الصورة');
-            if (heartNode) heartNode.textContent = liked ? '♥' : '♡';
-            button.classList.toggle('bg-rose-100',!!liked);
-            button.classList.toggle('text-rose-700',!!liked);
-            button.classList.toggle('bg-rose-50',!liked);
-            button.classList.toggle('text-rose-600',!liked);
-        }
-
         function renderPhotoAlbumImagesWithoutVideos(album) {
             const grid = document.getElementById('photoAlbumImagesGrid');
             if (!grid) return;
             resetPhotoAlbumCardQueue(grid);
-            const reactionCardRefs = [];
             const albumImageGallery = (album.images || []).map((item, itemIndex) => ({
                 id: String(item && item.id || ''),
                 url: getSafeHttpsUrl(item && item.url),
@@ -10046,40 +9763,6 @@ async function refreshPhotoAlbums(button) {
                         <button type="button" onclick="replacePhotoAlbumImage('${photoAlbumEscape(image.id)}')" class="flex-1 rounded-md bg-amber-100 text-amber-900 py-1.5 text-[10px] font-bold">استبدال</button>
                         <button type="button" onclick="deletePhotoAlbumImage('${photoAlbumEscape(image.id)}')" class="flex-1 rounded-md bg-red-100 text-red-700 py-1.5 text-[10px] font-bold">حذف</button>
                     </div>` : ''}`;
-
-                const reactionButton = document.createElement('button');
-                reactionButton.type = 'button';
-                reactionButton.className = 'gallery-reaction-count inline-flex items-center gap-1 rounded-full bg-rose-50 text-rose-600 hover:bg-rose-100 px-3 py-1.5 text-xs font-bold transition disabled:opacity-60';
-                reactionButton.dataset.photoId = id;
-                reactionButton.dataset.liked = '0';
-                reactionButton.setAttribute('aria-label','أعجب بهذه الصورة');
-                reactionButton.setAttribute('aria-pressed','false');
-                reactionButton.innerHTML = '<span class="gallery-reaction-heart" aria-hidden="true">♡</span><span class="gallery-reaction-count-value">—</span>';
-                const reactionRow = document.createElement('div');
-                reactionRow.className = 'flex items-center justify-start px-2 pb-2';
-                reactionRow.appendChild(reactionButton);
-                card.appendChild(reactionRow);
-                reactionButton.addEventListener('click', async event => {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    if (reactionButton.disabled) return;
-                    reactionButton.disabled = true;
-                    reactionButton.setAttribute('aria-busy','true');
-                    try {
-                        const expectedLiked = reactionButton.dataset.liked !== '1';
-                        const result = await postGalleryReactionToggle_(id, expectedLiked);
-                        if (String(result.photoId || '') !== id) throw new Error('استجابة الإعجاب لا تطابق الصورة المطلوبة.');
-                        reactionButton.dataset.reactionChanged = '1';
-                        updateGalleryReactionButton_(reactionButton,result.count,!!result.liked);
-                    } catch (error) {
-                        console.warn('Gallery reaction failed:',error);
-                        alert(error && error.message ? error.message : 'تعذر تسجيل الإعجاب الآن. حاول مرة أخرى.');
-                    } finally {
-                        reactionButton.disabled = false;
-                        reactionButton.removeAttribute('aria-busy');
-                    }
-                });
-
 
                 // إتاحة تنزيل الصورة الأصلية لجميع زوار الموقع.
                 if (image.id) {
@@ -10122,7 +9805,6 @@ async function refreshPhotoAlbums(button) {
                     controls.append(up, down);
                     card.appendChild(controls);
                 }
-                reactionCardRefs.push({id:id,card:card});
                 queuePhotoAlbumCard(grid, card);
                 const previewButton = card.querySelector('.photo-album-image-preview');
                 if (previewButton) previewButton.addEventListener('click', () => {
@@ -10131,21 +9813,6 @@ async function refreshPhotoAlbums(button) {
                 });
             });
             if (!albumImageGallery.length) grid.innerHTML = '<p class="col-span-full text-center text-sm text-slate-400 py-8">لا توجد صور داخل هذا الألبوم حتى الآن.</p>';
-            const reactionIds = reactionCardRefs.map(item => item.id).filter(Boolean);
-            for (let offset = 0; offset < reactionIds.length; offset += 100) {
-                const batch = reactionIds.slice(offset, offset + 100);
-                requestGalleryReactionCounts_(batch).then(result => {
-                    reactionCardRefs.filter(item => batch.includes(item.id)).forEach(item => {
-                        const button = item.card && item.card.querySelector('.gallery-reaction-count');
-                        if (!button || button.dataset.reactionChanged === '1') return;
-                        updateGalleryReactionButton_(
-                            button,
-                            result.counts && result.counts[item.id] || 0,
-                            !!(result.likedByVisitor && result.likedByVisitor[item.id])
-                        );
-                    });
-                }).catch(error => console.warn('Gallery reaction counts unavailable:',error));
-            }
             contentSelectionStatus('albumImages');
         }
 
@@ -11045,7 +10712,6 @@ async function deletePhotoAlbumImage(imageId) {
                 title.className = 'p-3 text-xs font-bold text-navy';
                 title.textContent = v.name || ('فيديو ' + (i + 1));
                 card.appendChild(title);
-                addObkGalleryPreviewLike(card, 'video', id);
 
                 const viewControls = document.createElement('div');
                 viewControls.className = 'flex flex-wrap gap-2 px-3 pb-3';
@@ -11106,7 +10772,6 @@ async function deletePhotoAlbumImage(imageId) {
                 info.append(title, size);
                 heading.append(icon, info);
                 card.appendChild(heading);
-                addObkGalleryPreviewLike(card, 'pdf', id);
 
                 const instruction = String(doc.instruction || '').trim();
                 if (instruction) {
