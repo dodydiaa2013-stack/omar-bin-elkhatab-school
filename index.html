@@ -625,6 +625,15 @@
         will-change:transform;
         backface-visibility:hidden;
     }
+    html.obk-gallery-cinematic-enabled #tabletGallery .group > button:first-child img,
+    html.obk-gallery-cinematic-enabled #tabletGalleryAlbumFilters [data-obk-album-cover-rotation] img {
+        animation:obkGalleryCinematicDrift 17s ease-in-out infinite alternate;
+        transform-origin:center;will-change:transform;backface-visibility:hidden;
+    }
+    @media (prefers-reduced-motion:reduce) {
+        html.obk-gallery-cinematic-enabled #tabletGallery .group > button:first-child img,
+        html.obk-gallery-cinematic-enabled #tabletGalleryAlbumFilters [data-obk-album-cover-rotation] img { animation:none!important;will-change:auto; }
+    }
     @keyframes obkGalleryCinematicDrift {
         0% { transform:scale(1) translate3d(0,0,0); }
         100% { transform:scale(1.16) translate3d(2.5%,-1.5%,0); }
@@ -2014,6 +2023,12 @@
                 <div class="flex justify-end pt-2">
                     <button type="button" onclick="refreshTabletGallery(this)" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-navy hover:bg-slate-50">
                         <i class="fa-solid fa-rotate ml-1"></i><span data-page-edit-id="auto-46f51d79cb328d89">تحديث الصور</span></button>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3" aria-label="التحكم في حركة معرض التطوير">
+                    <span class="text-xs font-bold text-navy"><i class="fa-solid fa-images ml-1 text-gold" aria-hidden="true"></i>عرض الصور والإعجابات</span>
+                    <button type="button" class="obkGalleryMotionToggleAny rounded-full border border-slate-300 bg-white px-3 py-2 text-[11px] font-bold text-navy hover:bg-slate-50" aria-pressed="true">
+                        <i class="fa-solid fa-pause ml-1" aria-hidden="true"></i> إيقاف الحركة
+                    </button>
                 </div>
                 <div id="tabletImageManagement" class="hidden flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
                     <span class="text-xs font-bold text-navy">إدارة الصور:</span>
@@ -6198,6 +6213,7 @@ function renderTabletGalleryAlbumCards_(images) {
     albumDefinitions.forEach((definition, index) => {
         const items = entries[definition.key];
         const cover = items.length ? items[0].url : '';
+        const rotatingCoverUrls = items.map(entry => entry.url).filter((url, i, all) => url && all.indexOf(url) === i);
         const card = document.createElement('article');
         card.className = 'bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm';
 
@@ -6219,12 +6235,18 @@ function renderTabletGalleryAlbumCards_(images) {
             img.loading = 'eager';
             img.fetchPriority = 'high';
             img.decoding = 'async';
-            img.className = 'w-full h-full object-cover';
+            img.className = 'absolute inset-0 w-full h-full object-cover';
+            img.dataset.obkCoverActive = '1';
             img.onerror = () => {
                 img.remove();
                 coverArea.innerHTML = '<i class="fa-solid ' + definition.icon + ' absolute left-6 top-6 text-6xl text-white/30" aria-hidden="true"></i>';
             };
             coverArea.appendChild(img);
+            if (rotatingCoverUrls.length > 1) {
+                coverArea._obkCoverUrls = rotatingCoverUrls;
+                coverArea.dataset.obkAlbumCoverRotation = 'ready';
+                coverArea.dataset.obkCoverIndex = '0';
+            }
         } else {
             const icon = document.createElement('i');
             icon.className = 'fa-solid ' + definition.icon + ' absolute left-6 top-6 text-6xl text-white/30';
@@ -6378,6 +6400,7 @@ async function renderTabletGallery(imagesOverride) {
 
             imagePreview.appendChild(img);
             div.appendChild(imagePreview);
+            addObkGalleryPreviewLike(div, 'tablet-gallery', fileId || url);
 
             const footer = document.createElement('div');
             footer.className = 'p-2 text-xs font-bold text-navy bg-white';
@@ -9707,16 +9730,15 @@ async function refreshPhotoAlbums(button) {
         }
         function setObkGalleryPreviewMotion(enabled) {
             document.documentElement.classList.toggle('obk-gallery-cinematic-enabled', !!enabled);
-            const button = document.getElementById('obkGalleryMotionToggle');
-            if (button) {
+            document.querySelectorAll('#obkGalleryMotionToggle, .obkGalleryMotionToggleAny').forEach(button => {
                 button.setAttribute('aria-pressed', String(!!enabled));
                 button.innerHTML = enabled
                     ? '<i class="fa-solid fa-pause ml-1" aria-hidden="true"></i> إيقاف الحركة'
                     : '<i class="fa-solid fa-play ml-1" aria-hidden="true"></i> تشغيل الحركة';
-            }
+            });
         }
         document.addEventListener('click', event => {
-            if (event.target.closest && event.target.closest('#obkGalleryMotionToggle')) {
+            if (event.target.closest && event.target.closest('#obkGalleryMotionToggle, .obkGalleryMotionToggleAny')) {
                 setObkGalleryPreviewMotion(!document.documentElement.classList.contains('obk-gallery-cinematic-enabled'));
             }
         });
