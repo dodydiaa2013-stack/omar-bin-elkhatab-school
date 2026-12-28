@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#102a43">
+<title>معاينة الإعجابات والحركة السينمائية</title>
+<style>
+:root{color-scheme:dark;--bg:#071827;--panel:#102a3d;--muted:#a9bdca;--gold:#e8bd67;--line:#28465a}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 0%,#1d4960 0,transparent 42%),linear-gradient(150deg,#071827,#0b2234 58%,#102b3c);color:#f4f8fb;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
+.wrap{width:min(1120px,calc(100% - 30px));margin:auto;padding:30px 0 60px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:26px}
+.brand{display:flex;align-items:center;gap:12px}.mark{width:46px;height:46px;border-radius:15px;background:linear-gradient(145deg,#f4d38e,#b98235);display:grid;place-items:center;color:#102a3d;font-size:23px;box-shadow:0 8px 25px #0005}
+.kicker{color:var(--gold);font-size:12px;letter-spacing:.12em}.brand h1{font-size:18px;margin:3px 0 0}
+.pill{border:1px solid #527186;border-radius:30px;padding:8px 13px;color:#d6e4ec;font-size:12px}
+.hero{padding:30px clamp(18px,4vw,42px);border:1px solid #45657a;border-radius:26px;background:linear-gradient(120deg,#173d51dd,#0c2638ee);box-shadow:0 20px 55px #0003;position:relative;overflow:hidden}
+.hero:after{content:"";position:absolute;width:220px;height:220px;border:1px solid #ffffff17;border-radius:50%;left:-70px;top:-100px;box-shadow:0 0 0 25px #ffffff08,0 0 0 50px #ffffff05}
+.hero h2{font-size:clamp(25px,4vw,40px);line-height:1.25;margin:0 0 12px;max-width:700px}.hero p{color:#c4d5df;line-height:1.9;max-width:720px;margin:0}
+.stats{display:flex;gap:9px;flex-wrap:wrap;margin-top:20px}.stat{background:#ffffff0c;border:1px solid #ffffff16;padding:9px 13px;border-radius:12px;font-size:12px;color:#d5e4eb}
+.section-head{display:flex;justify-content:space-between;align-items:end;gap:12px;margin:34px 2px 15px;flex-wrap:wrap}.section-head h3{font-size:21px;margin:0}.section-head p{margin:5px 0 0;color:var(--muted);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px}
+.card{background:linear-gradient(160deg,#14354a,#0c2435);border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:0 15px 35px #0003;min-width:0}
+.visual{height:230px;position:relative;overflow:hidden;background:#132d40}.visual img{position:absolute;width:100%;height:100%;inset:0;object-fit:cover;filter:saturate(1.04);animation:panzoom 17s ease-in-out infinite alternate;transform-origin:center}.visual img.second{opacity:0;animation:crossfade 12s ease-in-out infinite,panzoom2 19s ease-in-out infinite alternate}
+@keyframes panzoom{0%{transform:scale(1) translate3d(0,0,0)}100%{transform:scale(1.16) translate3d(2.5%,-1.5%,0)}}
+@keyframes panzoom2{0%{transform:scale(1.13) translate3d(-2%,1%,0)}100%{transform:scale(1) translate3d(1%,0,0)}}
+@keyframes crossfade{0%,42%{opacity:0}55%,90%{opacity:1}100%{opacity:0}}
+.visual:after{content:"";position:absolute;inset:35% 0 0;background:linear-gradient(transparent,#061725aa)}
+.tag{position:absolute;z-index:2;top:13px;right:13px;background:#071827c9;border:1px solid #ffffff35;border-radius:30px;padding:6px 10px;font-size:11px;backdrop-filter:blur(8px)}
+.card-body{padding:16px}.card h4{font-size:17px;margin:0 0 7px}.desc{color:#aebfca;font-size:12px;line-height:1.7;min-height:40px}
+.actions{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:15px;padding-top:13px;border-top:1px solid #ffffff16}
+.like{border:1px solid #6a5260;background:#281f2c;color:#ffdce5;border-radius:30px;padding:9px 13px;font:inherit;font-size:13px;cursor:pointer;display:flex;align-items:center;gap:7px;transition:.2s}
+.like:hover{transform:translateY(-2px);border-color:#ff8ca9}.like.active{background:#6b263d;border-color:#ff7998;color:#fff}.heart{font-size:17px;line-height:1}
+.count{font-size:12px;color:#cfdae1;font-variant-numeric:tabular-nums}
+.motion{display:inline-flex;align-items:center;gap:6px;color:#b7d9e7;font-size:11px}
+.control{margin-top:20px;display:flex;justify-content:center}.pause{background:#17384c;border:1px solid #4a6b7f;color:#e7f1f6;border-radius:30px;padding:10px 16px;font:inherit;cursor:pointer}
+.paused img{animation-play-state:paused!important}
+.note{margin-top:22px;border:1px dashed #557386;background:#ffffff08;border-radius:15px;padding:14px 16px;color:#c5d5df;font-size:12px;line-height:1.8}
+footer{text-align:center;color:#8fa8b7;font-size:11px;margin-top:30px}
+@media(max-width:800px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.visual{height:190px}}
+@media(max-width:540px){.wrap{width:calc(100% - 22px);padding-top:18px}.grid{grid-template-columns:1fr;gap:13px}.visual{height:225px}.hero{padding:24px 18px}.hero h2{font-size:27px}.brand h1{font-size:15px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header class="top"><div class="brand"><div class="mark">✦</div><div><div class="kicker">مدرسة عمر بن الخطاب الثانوية بنين</div><h1>معرض الصور والأنشطة</h1></div></div><span class="pill">معاينة تصميمية مستقلة</span></header>
+<section class="hero"><div class="kicker">تجربة تفاعلية جديدة</div><h2>خلّي لحظات المدرسة تتحرك… وخلي رأيك يظهر</h2><p>تصور لطريقة عرض الصور والأنشطة بحركة سينمائية هادئة، مع زر إعجاب واضح وعدّاد أسفل كل محتوى. الحركة مستمرة بسلاسة من غير تحويل الصور إلى فيديوهات ثقيلة.</p><div class="stats"><span class="stat">حركة تقريب وانزلاق ناعمة</span><span class="stat">انتقالات متداخلة</span><span class="stat">إعجاب لكل عنصر</span></div></section>
+<div class="section-head"><div><h3>لقطات من أنشطة المدرسة</h3><p>اضغط على «أعجبني» لتجربة التفاعل، أو أوقف الحركة للمشاهدة الثابتة.</p></div><span class="motion">✧ حركة تلقائية هادئة</span></div>
+<section class="grid" id="gallery">
+<article class="card"><div class="visual"><span class="tag">نشاط فني</span><img src="https://drive.google.com/thumbnail?id=1RR1xI1jV5RrWeZ5GisUx6DGehXe0cX6t&sz=w1200" alt="ورشة عمل فنية" loading="eager"><img class="second" src="https://drive.google.com/thumbnail?id=1pLUgMEjHi1V6y6rB4BfqCIQB1cQLio2i&sz=w1200" alt="" loading="lazy"></div><div class="card-body"><h4>ورشة عمل فنية</h4><div class="desc">بالألوان نرسم الوعي، وبالإبداع نصنع التغيير.</div><div class="actions"><button class="like" data-id="art" aria-pressed="false"><span class="heart">♡</span><span>أعجبني</span></button><span class="count" data-count="art">128 إعجابًا</span></div></div></article>
+<article class="card"><div class="visual"><span class="tag">المدرسة</span><img src="https://drive.google.com/thumbnail?id=1YqB2FhSsOQkbgo5UO9ydq41UVikF6Za5&sz=w1200" alt="شكل المدرسة" loading="eager"><img class="second" src="https://drive.google.com/thumbnail?id=1XHvCBcmyXyjYZ9Q-CFIv4xJLJKsDrrt8&sz=w1200" alt="" loading="lazy"></div><div class="card-body"><h4>شكل المدرسة</h4><div class="desc">مشاهد من مبنى المدرسة وبيئتها التعليمية.</div><div class="actions"><button class="like" data-id="school" aria-pressed="false"><span class="heart">♡</span><span>أعجبني</span></button><span class="count" data-count="school">86 إعجابًا</span></div></div></article>
+<article class="card"><div class="visual"><span class="tag">مشروعات الطلاب</span><img src="https://drive.google.com/thumbnail?id=11L4Kz_k7_0ZCuFs--i0KfyHWsm6fusHx&sz=w1200" alt="المشاريع البحثية" loading="eager"><img class="second" src="https://drive.google.com/thumbnail?id=1O71x3om0vfLNe02ZyXLsKYYWO5Wp7W-h&sz=w1200" alt="" loading="lazy"></div><div class="card-body"><h4>المشاريع البحثية</h4><div class="desc">نماذج من أعمال الطلاب وإبداعاتهم التعليمية.</div><div class="actions"><button class="like" data-id="projects" aria-pressed="false"><span class="heart">♡</span><span>أعجبني</span></button><span class="count" data-count="projects">54 إعجابًا</span></div></div></article>
+</section>
+<div class="control"><button class="pause" id="pause" type="button">Ⅱ إيقاف الحركة</button></div>
+<div class="note"><strong>تنبيه بخصوص العدّاد:</strong> الأرقام المعروضة تجريبية لتوضيح الشكل فقط. الضغط على الإعجاب يحفظ اختيارك على هذا الجهاز في المعاينة؛ لا تُسجَّل إعجابات عامة ولا تظهر إحصائيات حقيقية للمدرسة في هذه النسخة. ربط العدّاد الحقيقي يحتاج تخزينًا مركزيًا آمنًا قبل نشر الميزة.</div>
+<footer>نسخة معاينة فقط — لا تغيّر الموقع الأصلي ولا بيانات الألبومات.</footer>
+</main>
+<script>
+const seed={art:128,school:86,projects:54};
+const key='obk-gallery-feature-preview-v1';
+let liked={};try{liked=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch(e){}
+function render(){document.querySelectorAll('.like').forEach(btn=>{const id=btn.dataset.id,on=!!liked[id];btn.classList.toggle('active',on);btn.setAttribute('aria-pressed',String(on));btn.querySelector('.heart').textContent=on?'♥':'♡';btn.querySelector('span:nth-child(2)').textContent=on?'أعجبك':'أعجبني';document.querySelector('[data-count="'+id+'"]').textContent=(seed[id]+(on?1:0))+' إعجابًا'})}
+document.querySelectorAll('.like').forEach(btn=>btn.addEventListener('click',()=>{const id=btn.dataset.id;liked[id]=!liked[id];try{localStorage.setItem(key,JSON.stringify(liked))}catch(e){}render()}));render();
+const gallery=document.getElementById('gallery'),pause=document.getElementById('pause');pause.addEventListener('click',()=>{const stopped=gallery.classList.toggle('paused');pause.textContent=stopped?'▶ تشغيل الحركة':'Ⅱ إيقاف الحركة'});
+</script>
+</body></html>
