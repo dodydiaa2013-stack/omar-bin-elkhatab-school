@@ -10103,6 +10103,8 @@ async function deletePhotoAlbumImage(imageId) {
             window.__obkAlbumCoverRotationTimer = window.setInterval(() => {
                 if (document.hidden) return;
                 document.querySelectorAll('[data-obk-album-cover-rotation="ready"]').forEach(area => {
+                    const motionClass = area.dataset.obkMotionScope === 'tablet' ? 'obk-tablet-gallery-motion-enabled' : 'obk-photo-gallery-motion-enabled';
+                    if (!document.documentElement.classList.contains(motionClass)) return;
                     const urls = area._obkCoverUrls;
                     if (!Array.isArray(urls) || urls.length < 2 || area.dataset.obkCoverBusy === '1') return;
                     const nextIndex = ((Number(area.dataset.obkCoverIndex) || 0) + 1) % urls.length;
