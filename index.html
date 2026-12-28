@@ -601,6 +601,40 @@
         }
     </style>
 
+
+<style id="gallery-native-preview-effects">
+    /* معاينة محلية: الحركة والإعجابات داخل تصميم المعرض الأصلي فقط. */
+    #photoAlbumViewer .obk-gallery-preview-toolbar {
+        display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between;
+        gap:.65rem; padding:.75rem 1rem; border:1px solid #dbe4ef; border-radius:1rem;
+        background:linear-gradient(110deg,#f8fafc,#fff 55%,#fffbeb);
+    }
+    #photoAlbumViewer .obk-gallery-preview-like {
+        display:inline-flex; align-items:center; justify-content:center; gap:.4rem;
+        min-height:34px; border:1px solid #fecdd3; border-radius:999px;
+        padding:.42rem .75rem; background:#fff1f2; color:#9f1239;
+        font:700 11px/1.2 inherit; cursor:pointer; transition:transform .18s ease,background .18s ease;
+    }
+    #photoAlbumViewer .obk-gallery-preview-like:hover { transform:translateY(-1px); background:#ffe4e6; }
+    #photoAlbumViewer .obk-gallery-preview-like[aria-pressed="true"] { background:#9f1239; border-color:#9f1239; color:#fff; }
+    #photoAlbumViewer .obk-gallery-preview-count { color:#64748b; font-size:11px; font-weight:700; white-space:nowrap; }
+    html.obk-gallery-cinematic-enabled #photoAlbumImagesGrid .photo-album-image-preview img,
+    html.obk-gallery-cinematic-enabled #photoAlbumImagesGrid .photo-album-video-open > img {
+        animation:obkGalleryCinematicDrift 19s ease-in-out infinite alternate;
+        transform-origin:center;
+        will-change:transform;
+    }
+    @keyframes obkGalleryCinematicDrift {
+        0% { transform:scale(1) translate3d(0,0,0); }
+        100% { transform:scale(1.075) translate3d(1.2%,-.8%,0); }
+    }
+    @media (prefers-reduced-motion:reduce) {
+        html.obk-gallery-cinematic-enabled #photoAlbumImagesGrid .photo-album-image-preview img,
+        html.obk-gallery-cinematic-enabled #photoAlbumImagesGrid .photo-album-video-open > img { animation:none!important; will-change:auto; }
+        #photoAlbumViewer .obk-gallery-preview-like { transition:none; }
+    }
+</style>
+
 </head>
 <body class="bg-slate-50 text-slate-800 flex flex-col min-h-screen">
 
@@ -2303,6 +2337,15 @@
                         <button type="button" onclick="clearContentSelection('albumImages')" class="rounded-lg bg-white border px-3 py-2 text-xs font-bold">إلغاء التحديد</button>
                         <button type="button" onclick="bulkDeleteSelectedContent('albumImages')" class="rounded-lg bg-red-600 text-white px-3 py-2 text-xs font-bold">حذف المحدد</button>
                         <span id="albumImagesSelectionStatus" class="text-xs text-slate-500" aria-live="polite">لم يتم تحديد صور.</span>
+                    </div>
+                    <div class="obk-gallery-preview-toolbar" aria-label="أدوات معاينة المعرض">
+                        <div class="flex flex-col gap-1">
+                            <span class="text-xs font-extrabold text-navy"><i class="fa-solid fa-sparkles ml-1 text-gold" aria-hidden="true"></i>تجربة الإعجابات والحركة السينمائية</span>
+                            <span class="text-[10px] text-slate-500">عدادات توضيحية محفوظة على هذا الجهاز في المعاينة فقط.</span>
+                        </div>
+                        <button id="obkGalleryMotionToggle" type="button" class="rounded-full border border-slate-300 bg-white px-3 py-2 text-[11px] font-bold text-navy hover:bg-slate-50" aria-pressed="true">
+                            <i class="fa-solid fa-pause ml-1" aria-hidden="true"></i> إيقاف الحركة
+                        </button>
                     </div>
                     <div id="photoAlbumImagesGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3"></div>
                 </div>
@@ -9568,6 +9611,62 @@ async function refreshPhotoAlbums(button) {
 
 
 
+        
+        // أدوات تجريبية للمعاينة فقط؛ لا تتصل بـ Apps Script ولا تغيّر بيانات المدرسة.
+        const OBK_GALLERY_PREVIEW_LIKES_KEY = 'obk-gallery-native-preview-likes-v1';
+        function readObkGalleryPreviewLikes() {
+            try { return JSON.parse(localStorage.getItem(OBK_GALLERY_PREVIEW_LIKES_KEY) || '{}') || {}; }
+            catch (_) { return {}; }
+        }
+        function obkGalleryPreviewBaseCount(key) {
+            let hash = 0;
+            for (let i = 0; i < key.length; i++) hash = ((hash << 5) - hash + key.charCodeAt(i)) | 0;
+            return 18 + (Math.abs(hash) % 69);
+        }
+        function addObkGalleryPreviewLike(card, type, mediaId) {
+            if (!card || !mediaId || card.querySelector('.obk-gallery-preview-like')) return;
+            const key = type + ':' + String(mediaId);
+            const row = document.createElement('div');
+            row.className = 'flex items-center justify-between gap-2 px-2 pb-2';
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'obk-gallery-preview-like';
+            button.setAttribute('aria-label', 'إعجاب بهذا المحتوى');
+            const count = document.createElement('span');
+            count.className = 'obk-gallery-preview-count';
+            function render() {
+                const liked = !!readObkGalleryPreviewLikes()[key];
+                button.setAttribute('aria-pressed', String(liked));
+                button.innerHTML = '<i class="fa-solid ' + (liked ? 'fa-heart' : 'fa-heart') + '" aria-hidden="true"></i><span>' + (liked ? 'أعجبك' : 'أعجبني') + '</span>';
+                count.textContent = (obkGalleryPreviewBaseCount(key) + (liked ? 1 : 0)) + ' إعجابًا';
+            }
+            button.addEventListener('click', () => {
+                const state = readObkGalleryPreviewLikes();
+                state[key] = !state[key];
+                try { localStorage.setItem(OBK_GALLERY_PREVIEW_LIKES_KEY, JSON.stringify(state)); } catch (_) {}
+                render();
+            });
+            row.append(button, count);
+            card.appendChild(row);
+            render();
+        }
+        function setObkGalleryPreviewMotion(enabled) {
+            document.documentElement.classList.toggle('obk-gallery-cinematic-enabled', !!enabled);
+            const button = document.getElementById('obkGalleryMotionToggle');
+            if (button) {
+                button.setAttribute('aria-pressed', String(!!enabled));
+                button.innerHTML = enabled
+                    ? '<i class="fa-solid fa-pause ml-1" aria-hidden="true"></i> إيقاف الحركة'
+                    : '<i class="fa-solid fa-play ml-1" aria-hidden="true"></i> تشغيل الحركة';
+            }
+        }
+        document.addEventListener('click', event => {
+            if (event.target.closest && event.target.closest('#obkGalleryMotionToggle')) {
+                setObkGalleryPreviewMotion(!document.documentElement.classList.contains('obk-gallery-cinematic-enabled'));
+            }
+        });
+        setObkGalleryPreviewMotion(true);
+
         function renderPhotoAlbumImagesWithoutVideos(album) {
             const grid = document.getElementById('photoAlbumImagesGrid');
             if (!grid) return;
@@ -9593,6 +9692,8 @@ async function refreshPhotoAlbums(button) {
                         <button type="button" onclick="replacePhotoAlbumImage('${photoAlbumEscape(image.id)}')" class="flex-1 rounded-md bg-amber-100 text-amber-900 py-1.5 text-[10px] font-bold">استبدال</button>
                         <button type="button" onclick="deletePhotoAlbumImage('${photoAlbumEscape(image.id)}')" class="flex-1 rounded-md bg-red-100 text-red-700 py-1.5 text-[10px] font-bold">حذف</button>
                     </div>` : ''}`;
+
+                addObkGalleryPreviewLike(card, 'image', id);
 
                 // إتاحة تنزيل الصورة الأصلية لجميع زوار الموقع.
                 if (image.id) {
@@ -10445,6 +10546,7 @@ async function deletePhotoAlbumImage(imageId) {
                 title.className = 'p-3 text-xs font-bold text-navy';
                 title.textContent = v.name || ('فيديو ' + (i + 1));
                 card.appendChild(title);
+                addObkGalleryPreviewLike(card, 'video', id);
 
                 const viewControls = document.createElement('div');
                 viewControls.className = 'flex flex-wrap gap-2 px-3 pb-3';
@@ -10505,6 +10607,7 @@ async function deletePhotoAlbumImage(imageId) {
                 info.append(title, size);
                 heading.append(icon, info);
                 card.appendChild(heading);
+                addObkGalleryPreviewLike(card, 'pdf', id);
 
                 const instruction = String(doc.instruction || '').trim();
                 if (instruction) {
