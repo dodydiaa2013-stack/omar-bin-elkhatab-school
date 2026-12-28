@@ -9753,12 +9753,19 @@ async function refreshPhotoAlbums(button) {
                 if (button.disabled) return;
                 button.disabled = true;
                 button.setAttribute('aria-busy', 'true');
+                const previousLiked = button.dataset.liked === '1';
+                const countNode = button.querySelector('.gallery-reaction-count-value');
+                const previousCount = Math.max(0, Number.parseInt(countNode && countNode.textContent, 10) || 0);
+                const expectedLiked = !previousLiked;
+                // استجابة فورية للمستخدم؛ يُعتمد العدد النهائي من الخادم بعد اكتمال الحفظ.
+                updateGalleryReactionButton_(button, Math.max(0, previousCount + (expectedLiked ? 1 : -1)), expectedLiked);
                 try {
-                    const expectedLiked = button.dataset.liked !== '1';
                     const result = await postGalleryReactionToggle_(id, expectedLiked);
                     if (String(result.photoId || '') !== id) throw new Error('استجابة الإعجاب لا تطابق الصورة.');
                     updateGalleryReactionButton_(button, result.count, !!result.liked);
                 } catch (error) {
+                    // إذا لم يؤكد الخادم الحفظ، أعد الحالة المرئية السابقة.
+                    updateGalleryReactionButton_(button, previousCount, previousLiked);
                     console.warn('Development gallery reaction failed:', error);
                     alert(error && error.message ? error.message : 'تعذر تسجيل الإعجاب الآن.');
                 } finally {
