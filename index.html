@@ -618,29 +618,28 @@
     #photoAlbumViewer .obk-gallery-preview-like:hover { transform:translateY(-1px); background:#ffe4e6; }
     #photoAlbumViewer .obk-gallery-preview-like[aria-pressed="true"] { background:#9f1239; border-color:#9f1239; color:#fff; }
     #photoAlbumViewer .obk-gallery-preview-count { color:#64748b; font-size:11px; font-weight:700; white-space:nowrap; }
-    html.obk-gallery-cinematic-enabled #photoAlbumImagesGrid .photo-album-image-preview img,
-    html.obk-gallery-cinematic-enabled #photoAlbumImagesGrid .photo-album-video-open > img {
-        animation:obkGalleryCinematicDrift 17s ease-in-out infinite alternate;
-        transform-origin:center;
-        will-change:transform;
-        backface-visibility:hidden;
-    }
-    html.obk-gallery-cinematic-enabled #tabletGallery .group > button:first-child img,
-    html.obk-gallery-cinematic-enabled #tabletGalleryAlbumFilters [data-obk-album-cover-rotation] img {
+    html.obk-photo-gallery-motion-enabled #photoAlbumImagesGrid .photo-album-image-preview img,
+    html.obk-photo-gallery-motion-enabled #photoAlbumImagesGrid .photo-album-video-open > img,
+    html.obk-tablet-gallery-motion-enabled #tabletGallery .group > button:first-child img,
+    html.obk-tablet-gallery-motion-enabled #tabletGalleryAlbumFilters [data-obk-album-cover-rotation] img {
         animation:obkGalleryCinematicDrift 17s ease-in-out infinite alternate;
         transform-origin:center;will-change:transform;backface-visibility:hidden;
     }
     @media (prefers-reduced-motion:reduce) {
-        html.obk-gallery-cinematic-enabled #tabletGallery .group > button:first-child img,
-        html.obk-gallery-cinematic-enabled #tabletGalleryAlbumFilters [data-obk-album-cover-rotation] img { animation:none!important;will-change:auto; }
+        html.obk-photo-gallery-motion-enabled #photoAlbumImagesGrid .photo-album-image-preview img,
+        html.obk-photo-gallery-motion-enabled #photoAlbumImagesGrid .photo-album-video-open > img,
+        html.obk-tablet-gallery-motion-enabled #tabletGallery .group > button:first-child img,
+        html.obk-tablet-gallery-motion-enabled #tabletGalleryAlbumFilters [data-obk-album-cover-rotation] img {
+            animation:none!important;will-change:auto;
+        }
     }
     @keyframes obkGalleryCinematicDrift {
         0% { transform:scale(1) translate3d(0,0,0); }
         100% { transform:scale(1.16) translate3d(2.5%,-1.5%,0); }
     }
     @media (prefers-reduced-motion:reduce) {
-        html.obk-gallery-cinematic-enabled #photoAlbumImagesGrid .photo-album-image-preview img,
-        html.obk-gallery-cinematic-enabled #photoAlbumImagesGrid .photo-album-video-open > img { animation:none!important; will-change:auto; }
+        html.obk-photo-gallery-motion-enabled #photoAlbumImagesGrid .photo-album-image-preview img,
+        html.obk-photo-gallery-motion-enabled #photoAlbumImagesGrid .photo-album-video-open > img { animation:none!important; will-change:auto; }
         #photoAlbumViewer .obk-gallery-preview-like { transition:none; }
     }
 </style>
@@ -6245,6 +6244,7 @@ function renderTabletGalleryAlbumCards_(images) {
             if (rotatingCoverUrls.length > 1) {
                 coverArea._obkCoverUrls = rotatingCoverUrls;
                 coverArea.dataset.obkAlbumCoverRotation = 'ready';
+                coverArea.dataset.obkMotionScope = 'tablet';
                 coverArea.dataset.obkCoverIndex = '0';
             }
         } else {
@@ -9728,25 +9728,34 @@ async function refreshPhotoAlbums(button) {
             card.appendChild(row);
             render();
         }
-        function setObkGalleryPreviewMotion(enabled) {
+        function setObkGalleryPreviewMotion(scope, enabled) {
             const isEnabled = !!enabled;
-            document.documentElement.classList.toggle('obk-gallery-cinematic-enabled', isEnabled);
-            // أوقف أي تبديل غلاف جارٍ فورًا، وليس تأثير التكبير فقط.
-            document.querySelectorAll('[data-obk-album-cover-rotation="ready"]').forEach(area => {
+            const root = document.documentElement;
+            const className = scope === 'tablet' ? 'obk-tablet-gallery-motion-enabled' : 'obk-photo-gallery-motion-enabled';
+            root.classList.toggle(className, isEnabled);
+
+            // أوقف التحميل/التبديل الجاري في نطاق هذا المعرض فقط، مع الإبقاء على الغلاف الأصلي النشط.
+            document.querySelectorAll('[data-obk-album-cover-rotation="ready"][data-obk-motion-scope="' + scope + '"]').forEach(area => {
                 if (!isEnabled) {
-                    area.querySelectorAll('img[aria-hidden="true"]').forEach(image => image.remove());
                     area.querySelectorAll('img').forEach(image => {
-                        image.style.transition = 'none';
-                        if (image.dataset.obkCoverActive === '1') image.style.opacity = '1';
+                        if (image.dataset.obkCoverActive !== '1') image.remove();
+                        else {
+                            image.style.transition = 'none';
+                            image.style.opacity = '1';
+                            image.style.animation = 'none';
+                        }
                     });
                     area.dataset.obkCoverBusy = '0';
                 } else {
-                    area.querySelectorAll('img').forEach(image => {
+                    area.querySelectorAll('img[data-obk-cover-active="1"]').forEach(image => {
                         image.style.transition = 'opacity .85s ease';
+                        image.style.animation = '';
                     });
                 }
             });
-            document.querySelectorAll('#obkGalleryMotionToggle, .obkGalleryMotionToggleAny').forEach(button => {
+
+            const selector = scope === 'tablet' ? '.obkGalleryMotionToggleAny' : '#obkGalleryMotionToggle';
+            document.querySelectorAll(selector).forEach(button => {
                 button.setAttribute('aria-pressed', String(isEnabled));
                 button.innerHTML = isEnabled
                     ? '<i class="fa-solid fa-pause ml-1" aria-hidden="true"></i> إيقاف الحركة'
@@ -9754,11 +9763,17 @@ async function refreshPhotoAlbums(button) {
             });
         }
         document.addEventListener('click', event => {
-            if (event.target.closest && event.target.closest('#obkGalleryMotionToggle, .obkGalleryMotionToggleAny')) {
-                setObkGalleryPreviewMotion(!document.documentElement.classList.contains('obk-gallery-cinematic-enabled'));
+            if (!event.target.closest) return;
+            const photoButton = event.target.closest('#obkGalleryMotionToggle');
+            const tabletButton = event.target.closest('.obkGalleryMotionToggleAny');
+            if (photoButton) {
+                setObkGalleryPreviewMotion('photo', !document.documentElement.classList.contains('obk-photo-gallery-motion-enabled'));
+            } else if (tabletButton) {
+                setObkGalleryPreviewMotion('tablet', !document.documentElement.classList.contains('obk-tablet-gallery-motion-enabled'));
             }
         });
-        setObkGalleryPreviewMotion(true);
+        setObkGalleryPreviewMotion('photo', true);
+        setObkGalleryPreviewMotion('tablet', true);
 
         function renderPhotoAlbumImagesWithoutVideos(album) {
             const grid = document.getElementById('photoAlbumImagesGrid');
@@ -10086,7 +10101,7 @@ async function deletePhotoAlbumImage(imageId) {
         // ويحتفظ بالصورة الحالية ظاهرة حتى تكتمل الصورة التالية لتجنب أي إطار فارغ.
         if (!window.__obkAlbumCoverRotationTimer) {
             window.__obkAlbumCoverRotationTimer = window.setInterval(() => {
-                if (document.hidden || !document.documentElement.classList.contains('obk-gallery-cinematic-enabled')) return;
+                if (document.hidden) return;
                 document.querySelectorAll('[data-obk-album-cover-rotation="ready"]').forEach(area => {
                     const urls = area._obkCoverUrls;
                     if (!Array.isArray(urls) || urls.length < 2 || area.dataset.obkCoverBusy === '1') return;
@@ -10100,7 +10115,7 @@ async function deletePhotoAlbumImage(imageId) {
                     next.style.cssText = 'opacity:0;transition:opacity .85s ease;will-change:opacity,transform;transform:scale(1.035)';
                     area.dataset.obkCoverBusy = '1';
                     next.addEventListener('load', () => {
-                        if (!document.documentElement.classList.contains('obk-gallery-cinematic-enabled')) {
+                        if (!document.documentElement.classList.contains(area.dataset.obkMotionScope === 'tablet' ? 'obk-tablet-gallery-motion-enabled' : 'obk-photo-gallery-motion-enabled')) {
                             next.remove();
                             area.dataset.obkCoverBusy = '0';
                             return;
@@ -10238,6 +10253,7 @@ async function deletePhotoAlbumImage(imageId) {
                     if (coverUrls.length > 1) {
                         button._obkCoverUrls = coverUrls;
                         button.dataset.obkAlbumCoverRotation = 'ready';
+                        button.dataset.obkMotionScope = 'photo';
                         button.dataset.obkCoverIndex = '0';
                     }
                     button.addEventListener('click', () => openPhotoAlbumCategory(id));
@@ -10367,6 +10383,7 @@ async function deletePhotoAlbumImage(imageId) {
                     if (rotatingUrls.length > 1) {
                         coverArea._obkCoverUrls = rotatingUrls;
                         coverArea.dataset.obkAlbumCoverRotation = 'ready';
+                        coverArea.dataset.obkMotionScope = 'photo';
                         coverArea.dataset.obkCoverIndex = '0';
                         coverImage.dataset.obkCoverActive = '1';
                         coverImage.style.transition = 'opacity .85s ease';
