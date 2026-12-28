@@ -613,7 +613,7 @@
         display:inline-flex; align-items:center; justify-content:center; gap:.4rem;
         min-height:34px; border:1px solid #fecdd3; border-radius:999px;
         padding:.42rem .75rem; background:#fff1f2; color:#9f1239;
-        font:700 11px/1.2 inherit; cursor:pointer; transition:transform .18s ease,background .18s ease;
+        font-family:inherit; font-size:11px; line-height:1.2; font-weight:700; cursor:pointer; transition:transform .18s ease,background .18s ease;
     }
     #photoAlbumViewer .obk-gallery-preview-like:hover { transform:translateY(-1px); background:#ffe4e6; }
     #photoAlbumViewer .obk-gallery-preview-like[aria-pressed="true"] { background:#9f1239; border-color:#9f1239; color:#fff; }
@@ -2340,7 +2340,7 @@
                     </div>
                     <div class="obk-gallery-preview-toolbar" aria-label="أدوات معاينة المعرض">
                         <div class="flex flex-col gap-1">
-                            <span class="text-xs font-extrabold text-navy"><i class="fa-solid fa-sparkles ml-1 text-gold" aria-hidden="true"></i>تجربة الإعجابات والحركة السينمائية</span>
+                            <span class="text-xs font-extrabold text-navy"><i class="fa-solid fa-images ml-1 text-gold" aria-hidden="true"></i>تجربة الإعجابات والحركة السينمائية</span>
                             <span class="text-[10px] text-slate-500">عدادات توضيحية محفوظة على هذا الجهاز في المعاينة فقط.</span>
                         </div>
                         <button id="obkGalleryMotionToggle" type="button" class="rounded-full border border-slate-300 bg-white px-3 py-2 text-[11px] font-bold text-navy hover:bg-slate-50" aria-pressed="true">
@@ -9637,7 +9637,7 @@ async function refreshPhotoAlbums(button) {
             function render() {
                 const liked = !!readObkGalleryPreviewLikes()[key];
                 button.setAttribute('aria-pressed', String(liked));
-                button.innerHTML = '<i class="fa-solid ' + (liked ? 'fa-heart' : 'fa-heart') + '" aria-hidden="true"></i><span>' + (liked ? 'أعجبك' : 'أعجبني') + '</span>';
+                button.innerHTML = '<span aria-hidden="true" style="font-size:15px;line-height:1">' + (liked ? '♥' : '♡') + '</span><span>' + (liked ? 'أعجبك' : 'أعجبني') + '</span>';
                 count.textContent = (obkGalleryPreviewBaseCount(key) + (liked ? 1 : 0)) + ' إعجابًا';
             }
             button.addEventListener('click', () => {
