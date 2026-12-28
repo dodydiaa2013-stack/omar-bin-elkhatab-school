@@ -9459,6 +9459,55 @@ async function deleteSecondGradeScheduleImage(cls) {
             });
         }
 
+        // جهّز صورًا فعلية من داخل الألبومات لتظهر على غلاف التصنيف الخارجي.
+        // نبدأ بعد أول رسم، ونستخدم الكاش/اللقطة الثابتة فقط دون طلبات Drive متزامنة.
+        let photoAlbumCategoryCoverPrefetchPromise = null;
+        function prefetchPhotoAlbumCategoryCoverImages_() {
+            if (photoAlbumCategoryCoverPrefetchPromise || hasDualAdminAuthorization() ||
+                currentPhotoAlbumCategoryId != null) return;
+            photoAlbumCategoryCoverPrefetchPromise = (async () => {
+                const categories = photoAlbumCategoriesCache.slice();
+                const selected = [];
+                categories.forEach(category => {
+                    const albums = photoAlbumsCache.filter(album =>
+                        album && String(album.categoryId || 'legacy') === String(category.id)
+                    ).slice(0, 3);
+                    albums.forEach(album => {
+                        if (selected.length < 18 && !selected.some(item => String(item.id) === String(album.id))) {
+                            selected.push(album);
+                        }
+                    });
+                });
+                await Promise.all(selected.map(async album => {
+                    if (album._contentsLoaded) return;
+                    const id = String(album.id);
+                    try {
+                        let contents = readPhotoAlbumContentsLocalCache(id);
+                        let source = 'local-cache';
+                        if (!contents && photoAlbumStaticSnapshotLoaded) {
+                            contents = await fetchPhotoAlbumStaticContents_(album);
+                            source = 'static';
+                        }
+                        if (!contents) return;
+                        const target = photoAlbumsCache.find(item => String(item.id) === id);
+                        if (!target) return;
+                        target.images = Array.isArray(contents.images) ? contents.images : [];
+                        target.media = Array.isArray(contents.media) ? contents.media : [];
+                        target.documents = Array.isArray(contents.documents) ? contents.documents : [];
+                        target.imageCount = Number(contents.imageCount) || target.images.length;
+                        target._contentsLoaded = true;
+                        target._contentsSource = source;
+                        savePhotoAlbumContentsLocalCache(target);
+                    } catch (error) {
+                        console.warn('تعذر تجهيز صور غلاف التصنيف من الكاش الثابت:', id, error);
+                    }
+                }));
+                if (currentPhotoAlbumCategoryId == null) renderPhotoAlbums();
+            })().finally(() => {
+                photoAlbumCategoryCoverPrefetchPromise = null;
+            });
+        }
+
         async function ensurePhotoAlbumStaticSnapshotLoaded_() {
             if (photoAlbumStaticSnapshotLoaded && photoAlbumsLoadedOnce) return true;
 
@@ -10078,8 +10127,20 @@ async function deletePhotoAlbumImage(imageId) {
                         String(album.categoryId || 'legacy') === id
                     );
                     const count = categoryAlbums.length;
-                    const coverAlbum = categoryAlbums.find(album => getSafeHttpsUrl(album.coverUrl));
-                    const coverUrl = coverAlbum ? getSafeHttpsUrl(coverAlbum.coverUrl) : '';
+                    const coverUrls = [];
+                    const addCategoryCoverUrl = value => {
+                        const safe = getSafeHttpsUrl(value);
+                        if (safe && !coverUrls.includes(safe)) coverUrls.push(safe);
+                    };
+                    // امزج صور الألبومات نفسها مع أغلفتها، حتى يرى الزائر محتوى التصنيف
+                    // من الخارج قبل فتحه، مع إبقاء أول غلاف متاح للظهور الفوري.
+                    categoryAlbums.forEach(album => {
+                        if (album._contentsLoaded && Array.isArray(album.images)) {
+                            album.images.forEach(image => addCategoryCoverUrl(image && image.url));
+                        }
+                        addCategoryCoverUrl(album.coverUrl);
+                    });
+                    const coverUrl = coverUrls[0] || '';
                     const title = String(category.title || 'تصنيف');
                     const description = String(category.description || 'لحظات وذكريات من أنشطة المدرسة');
                     const normalizedTitle = title.toLowerCase();
@@ -10111,7 +10172,7 @@ async function deletePhotoAlbumImage(imageId) {
                     button.setAttribute('aria-label', 'فتح تصنيف ' + title);
 
                     const image = coverUrl
-                        ? '<img src="' + photoAlbumEscape(coverUrl) + '" alt="" aria-hidden="true" loading="eager" fetchpriority="high" decoding="async" class="absolute inset-0 w-full h-full object-cover" style="opacity:1">'
+                        ? '<img data-obk-cover-active="1" src="' + photoAlbumEscape(coverUrl) + '" alt="" aria-hidden="true" loading="eager" fetchpriority="high" decoding="async" class="absolute inset-0 w-full h-full object-cover" style="opacity:1;transition:opacity .85s ease;will-change:opacity,transform">'
                         : '';
                     const decorative = coverUrl ? '' :
                         '<div aria-hidden="true" class="absolute" style="width:190px;height:190px;left:-42px;top:-48px;border:1px solid rgba(255,255,255,.22);border-radius:50%;box-shadow:0 0 0 22px rgba(255,255,255,.06),0 0 0 48px rgba(255,255,255,.04)"></div>' +
@@ -10131,6 +10192,11 @@ async function deletePhotoAlbumImage(imageId) {
                                 '</span>' +
                             '</span>' +
                         '</span>';
+                    if (coverUrls.length > 1) {
+                        button._obkCoverUrls = coverUrls;
+                        button.dataset.obkAlbumCoverRotation = 'ready';
+                        button.dataset.obkCoverIndex = '0';
+                    }
                     button.addEventListener('click', () => openPhotoAlbumCategory(id));
                     if (coverUrl) {
                         const coverImage = button.querySelector('img');
@@ -10163,6 +10229,7 @@ async function deletePhotoAlbumImage(imageId) {
                     cg.appendChild(card);
                 });
                 if (st) st.textContent = 'اختر تصنيفًا لعرض الألبومات.';
+                prefetchPhotoAlbumCategoryCoverImages_();
                 return;
             }
 
