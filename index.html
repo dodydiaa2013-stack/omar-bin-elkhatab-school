@@ -10052,7 +10052,9 @@ async function refreshPhotoAlbums(button) {
                 reactionButton.className = 'gallery-reaction-count inline-flex items-center gap-1 rounded-full bg-rose-50 text-rose-600 hover:bg-rose-100 px-3 py-1.5 text-xs font-bold transition disabled:opacity-60';
                 reactionButton.dataset.photoId = id;
                 reactionButton.dataset.liked = '0';
-                reactionButton.setAttribute('aria-label','أعجب بهذه الصورة');
+                // لا تسمح بتبديل الإعجاب قبل تحميل الحالة الحقيقية من المخزن المشترك.
+                reactionButton.disabled = true;
+                reactionButton.setAttribute('aria-label','جارٍ تحميل حالة الإعجاب');
                 reactionButton.setAttribute('aria-pressed','false');
                 reactionButton.innerHTML = '<span class="gallery-reaction-heart" aria-hidden="true">♡</span><span class="gallery-reaction-count-value">—</span>';
                 const reactionRow = document.createElement('div');
@@ -10143,6 +10145,8 @@ async function refreshPhotoAlbums(button) {
                             result.counts && result.counts[item.id] || 0,
                             !!(result.likedByVisitor && result.likedByVisitor[item.id])
                         );
+                        // تفعيل الزر بعد معرفة حالة الإعجاب الفعلية فقط.
+                        button.disabled = false;
                     });
                 }).catch(error => console.warn('Gallery reaction counts unavailable:',error));
             }
