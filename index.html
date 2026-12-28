@@ -601,6 +601,53 @@
         }
     </style>
 
+
+<style id="gallery-native-preview-effects">
+    /* معاينة محلية: الحركة والإعجابات داخل تصميم المعرض الأصلي فقط. */
+    #photoAlbumViewer .obk-gallery-preview-toolbar {
+        display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between;
+        gap:.65rem; padding:.75rem 1rem; border:1px solid #dbe4ef; border-radius:1rem;
+        background:linear-gradient(110deg,#f8fafc,#fff 55%,#fffbeb);
+    }
+    #photoAlbumViewer .obk-gallery-preview-like {
+        display:inline-flex; align-items:center; justify-content:center; gap:.4rem;
+        min-height:34px; border:1px solid #fecdd3; border-radius:999px;
+        padding:.42rem .75rem; background:#fff1f2; color:#9f1239;
+        font-family:inherit; font-size:11px; line-height:1.2; font-weight:700; cursor:pointer; transition:transform .18s ease,background .18s ease;
+    }
+    #photoAlbumViewer .obk-gallery-preview-like:hover { transform:translateY(-1px); background:#ffe4e6; }
+    #photoAlbumViewer .obk-gallery-preview-like[aria-pressed="true"] { background:#9f1239; border-color:#9f1239; color:#fff; }
+    #photoAlbumViewer .obk-gallery-preview-count { color:#64748b; font-size:11px; font-weight:700; white-space:nowrap; }
+    html.obk-photo-gallery-motion-enabled #photoAlbumImagesGrid .photo-album-image-preview img,
+    html.obk-photo-gallery-motion-enabled #photoAlbumImagesGrid .photo-album-video-open > img,
+    html.obk-newsletter-gallery-motion-enabled #tabletGallery[data-obk-active-motion-scope="newsletter"] .group > button:first-child img,
+    html.obk-tablet-guide-gallery-motion-enabled #tabletGallery[data-obk-active-motion-scope="tablet-guide"] .group > button:first-child img,
+    html.obk-newsletter-gallery-motion-enabled #tabletGalleryAlbumFilters [data-obk-motion-scope="newsletter"][data-obk-album-cover-rotation] img,
+    html.obk-tablet-guide-gallery-motion-enabled #tabletGalleryAlbumFilters [data-obk-motion-scope="tablet-guide"][data-obk-album-cover-rotation] img {
+        animation:obkGalleryCinematicDrift 17s ease-in-out infinite alternate;
+        transform-origin:center;will-change:transform;backface-visibility:hidden;
+    }
+    @media (prefers-reduced-motion:reduce) {
+        html.obk-photo-gallery-motion-enabled #photoAlbumImagesGrid .photo-album-image-preview img,
+        html.obk-photo-gallery-motion-enabled #photoAlbumImagesGrid .photo-album-video-open > img,
+        html.obk-newsletter-gallery-motion-enabled #tabletGallery[data-obk-active-motion-scope="newsletter"] .group > button:first-child img,
+        html.obk-tablet-guide-gallery-motion-enabled #tabletGallery[data-obk-active-motion-scope="tablet-guide"] .group > button:first-child img,
+        html.obk-newsletter-gallery-motion-enabled #tabletGalleryAlbumFilters [data-obk-motion-scope="newsletter"][data-obk-album-cover-rotation] img,
+        html.obk-tablet-guide-gallery-motion-enabled #tabletGalleryAlbumFilters [data-obk-motion-scope="tablet-guide"][data-obk-album-cover-rotation] img {
+            animation:none!important;will-change:auto;
+        }
+    }
+    @keyframes obkGalleryCinematicDrift {
+        0% { transform:scale(1) translate3d(0,0,0); }
+        100% { transform:scale(1.16) translate3d(2.5%,-1.5%,0); }
+    }
+    @media (prefers-reduced-motion:reduce) {
+        html.obk-photo-gallery-motion-enabled #photoAlbumImagesGrid .photo-album-image-preview img,
+        html.obk-photo-gallery-motion-enabled #photoAlbumImagesGrid .photo-album-video-open > img { animation:none!important; will-change:auto; }
+        #photoAlbumViewer .obk-gallery-preview-like { transition:none; }
+    }
+</style>
+
 </head>
 <body class="bg-slate-50 text-slate-800 flex flex-col min-h-screen">
 
@@ -2244,6 +2291,9 @@
                     <div class="flex flex-wrap items-center gap-2">
                         <button type="button" onclick="refreshPhotoAlbums(this)" class="bg-white border border-slate-300 text-navy font-bold px-3 py-2 rounded-xl text-xs flex items-center gap-2 hover:bg-slate-50">
                             <i class="fa-solid fa-rotate"></i><span data-page-edit-id="auto-33bd4a76e129934c">تحديث الألبومات</span></button>
+                        <button id="obkPhotoGalleryMotionHeaderToggle" type="button" class="obkGalleryPhotoMotionToggle rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-bold text-navy hover:bg-slate-100" aria-pressed="true">
+                            <i class="fa-solid fa-pause ml-1" aria-hidden="true"></i> إيقاف الحركة
+                        </button>
                         <div id="alertsTeacherControl" class="hidden flex flex-wrap gap-2">
                             <button type="button" onclick="openPhotoAlbumCategoryCreate()" class="bg-amber-100 text-amber-900 font-bold px-3 py-2 rounded-xl text-xs"><i class="fa-solid fa-folder-plus ml-1"></i> إضافة تصنيف</button>
                             <button type="button" onclick="openPhotoAlbumCreate()" class="bg-navy hover:bg-navy-light text-gold font-bold px-4 py-2 rounded-xl text-xs flex items-center gap-2"><i class="fa-solid fa-plus"></i> إضافة ألبوم جديد</button>
@@ -6154,6 +6204,7 @@ function renderTabletGalleryAlbumCards_(images) {
     albumDefinitions.forEach((definition, index) => {
         const items = entries[definition.key];
         const cover = items.length ? items[0].url : '';
+        const rotatingCoverUrls = items.map(entry => entry.url).filter((url, i, all) => url && all.indexOf(url) === i);
         const card = document.createElement('article');
         card.className = 'bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm';
 
@@ -6175,12 +6226,19 @@ function renderTabletGalleryAlbumCards_(images) {
             img.loading = 'eager';
             img.fetchPriority = 'high';
             img.decoding = 'async';
-            img.className = 'w-full h-full object-cover';
+            img.className = 'absolute inset-0 w-full h-full object-cover';
+            img.dataset.obkCoverActive = '1';
             img.onerror = () => {
                 img.remove();
                 coverArea.innerHTML = '<i class="fa-solid ' + definition.icon + ' absolute left-6 top-6 text-6xl text-white/30" aria-hidden="true"></i>';
             };
             coverArea.appendChild(img);
+            if (rotatingCoverUrls.length > 1) {
+                coverArea._obkCoverUrls = rotatingCoverUrls;
+                coverArea.dataset.obkAlbumCoverRotation = 'ready';
+                coverArea.dataset.obkMotionScope = definition.key;
+                coverArea.dataset.obkCoverIndex = '0';
+            }
         } else {
             const icon = document.createElement('i');
             icon.className = 'fa-solid ' + definition.icon + ' absolute left-6 top-6 text-6xl text-white/30';
@@ -6203,6 +6261,15 @@ function renderTabletGalleryAlbumCards_(images) {
         button.append(coverArea, details);
         button.addEventListener('click', () => setTabletGalleryAlbumFilter(definition.key));
         card.appendChild(button);
+        const motionControl = document.createElement('button');
+        motionControl.type = 'button';
+        motionControl.className = 'm-3 mt-0 rounded-full border border-slate-300 bg-slate-50 px-3 py-2 text-[11px] font-bold text-navy hover:bg-slate-100';
+        motionControl.dataset.obkMotionControl = definition.key;
+        motionControl.setAttribute('aria-pressed', String(document.documentElement.classList.contains(getObkGalleryMotionClass(definition.key))));
+        motionControl.innerHTML = document.documentElement.classList.contains(getObkGalleryMotionClass(definition.key))
+            ? '<i class="fa-solid fa-pause ml-1" aria-hidden="true"></i> إيقاف الحركة'
+            : '<i class="fa-solid fa-play ml-1" aria-hidden="true"></i> تشغيل الحركة';
+        card.appendChild(motionControl);
         container.appendChild(card);
 
         const countTarget = document.getElementById(
@@ -6230,7 +6297,10 @@ function setTabletGalleryAlbumFilter(filter) {
     const folderView = document.getElementById('tabletGalleryFolderView');
     const folderTitle = document.getElementById('tabletGalleryFolderTitle');
     if (filters) filters.classList.add('hidden');
-    if (folderView) folderView.classList.remove('hidden');
+    if (folderView) {
+        folderView.classList.remove('hidden');
+        folderView.dataset.obkActiveMotionScope = filter;
+    }
     if (folderTitle) folderTitle.textContent = filter === 'newsletter' ? 'نشرات التطوير' : 'دلائل التابلت';
     renderTabletGallery(tabletGalleryCache);
 }
@@ -6334,6 +6404,7 @@ async function renderTabletGallery(imagesOverride) {
 
             imagePreview.appendChild(img);
             div.appendChild(imagePreview);
+            addObkGalleryPreviewLike(div, 'tablet-gallery', fileId || url);
 
             const footer = document.createElement('div');
             footer.className = 'p-2 text-xs font-bold text-navy bg-white';
@@ -9407,6 +9478,60 @@ async function deleteSecondGradeScheduleImage(cls) {
                     ready,
                     failed: categoryAlbums.length - ready
                 });
+                // أعد رسم بطاقات الألبومات بعد اكتمال تجهيز الصور حتى تتحول الأغلفة
+                // من صورة ثابتة إلى عرض متتابع، دون تعطيل ظهور الغلاف الأول سريعًا.
+                if (String(currentPhotoAlbumCategoryId || '') === categoryId) {
+                    renderPhotoAlbums();
+                }
+            });
+        }
+
+        // جهّز صورًا فعلية من داخل الألبومات لتظهر على غلاف التصنيف الخارجي.
+        // نبدأ بعد أول رسم، ونستخدم الكاش/اللقطة الثابتة فقط دون طلبات Drive متزامنة.
+        let photoAlbumCategoryCoverPrefetchPromise = null;
+        function prefetchPhotoAlbumCategoryCoverImages_() {
+            if (photoAlbumCategoryCoverPrefetchPromise || hasDualAdminAuthorization() ||
+                currentPhotoAlbumCategoryId != null) return;
+            photoAlbumCategoryCoverPrefetchPromise = (async () => {
+                const categories = photoAlbumCategoriesCache.slice();
+                const selected = [];
+                categories.forEach(category => {
+                    const albums = photoAlbumsCache.filter(album =>
+                        album && String(album.categoryId || 'legacy') === String(category.id)
+                    ).slice(0, 3);
+                    albums.forEach(album => {
+                        if (selected.length < 18 && !selected.some(item => String(item.id) === String(album.id))) {
+                            selected.push(album);
+                        }
+                    });
+                });
+                await Promise.all(selected.map(async album => {
+                    if (album._contentsLoaded) return;
+                    const id = String(album.id);
+                    try {
+                        let contents = readPhotoAlbumContentsLocalCache(id);
+                        let source = 'local-cache';
+                        if (!contents && photoAlbumStaticSnapshotLoaded) {
+                            contents = await fetchPhotoAlbumStaticContents_(album);
+                            source = 'static';
+                        }
+                        if (!contents) return;
+                        const target = photoAlbumsCache.find(item => String(item.id) === id);
+                        if (!target) return;
+                        target.images = Array.isArray(contents.images) ? contents.images : [];
+                        target.media = Array.isArray(contents.media) ? contents.media : [];
+                        target.documents = Array.isArray(contents.documents) ? contents.documents : [];
+                        target.imageCount = Number(contents.imageCount) || target.images.length;
+                        target._contentsLoaded = true;
+                        target._contentsSource = source;
+                        savePhotoAlbumContentsLocalCache(target);
+                    } catch (error) {
+                        console.warn('تعذر تجهيز صور غلاف التصنيف من الكاش الثابت:', id, error);
+                    }
+                }));
+                if (currentPhotoAlbumCategoryId == null) renderPhotoAlbums();
+            })().finally(() => {
+                photoAlbumCategoryCoverPrefetchPromise = null;
             });
         }
 
@@ -9568,10 +9693,234 @@ async function refreshPhotoAlbums(button) {
 
 
 
+        
+        // أدوات تجريبية للمعاينة فقط؛ لا تتصل بـ Apps Script ولا تغيّر بيانات المدرسة.
+        const OBK_GALLERY_PREVIEW_LIKES_KEY = 'obk-gallery-native-preview-likes-v1';
+        function readObkGalleryPreviewLikes() {
+            try { return JSON.parse(localStorage.getItem(OBK_GALLERY_PREVIEW_LIKES_KEY) || '{}') || {}; }
+            catch (_) { return {}; }
+        }
+        function obkGalleryPreviewBaseCount(key) {
+            let hash = 0;
+            for (let i = 0; i < key.length; i++) hash = ((hash << 5) - hash + key.charCodeAt(i)) | 0;
+            return 18 + (Math.abs(hash) % 69);
+        }
+        function addObkGalleryPreviewLike(card, type, mediaId) {
+            if (!card || !mediaId || card.querySelector('.obk-gallery-preview-like')) return;
+            const key = type + ':' + String(mediaId);
+            const row = document.createElement('div');
+            row.className = 'flex items-center justify-between gap-2 px-2 pb-2';
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'obk-gallery-preview-like';
+            button.setAttribute('aria-label', 'إعجاب بهذا المحتوى');
+            const count = document.createElement('span');
+            count.className = 'obk-gallery-preview-count';
+            function render() {
+                const liked = !!readObkGalleryPreviewLikes()[key];
+                button.setAttribute('aria-pressed', String(liked));
+                button.innerHTML = '<span aria-hidden="true" style="font-size:15px;line-height:1">' + (liked ? '♥' : '♡') + '</span><span>' + (liked ? 'أعجبك' : 'أعجبني') + '</span>';
+                count.textContent = (obkGalleryPreviewBaseCount(key) + (liked ? 1 : 0)) + ' إعجابًا';
+            }
+            button.addEventListener('click', () => {
+                const state = readObkGalleryPreviewLikes();
+                state[key] = !state[key];
+                try { localStorage.setItem(OBK_GALLERY_PREVIEW_LIKES_KEY, JSON.stringify(state)); } catch (_) {}
+                render();
+            });
+            row.append(button, count);
+            card.appendChild(row);
+            render();
+        }
+        function getObkGalleryMotionClass(scope) {
+            return ({
+                photo: 'obk-photo-gallery-motion-enabled',
+                newsletter: 'obk-newsletter-gallery-motion-enabled',
+                'tablet-guide': 'obk-tablet-guide-gallery-motion-enabled'
+            })[scope] || 'obk-photo-gallery-motion-enabled';
+        }
+        function setObkGalleryPreviewMotion(scope, enabled) {
+            const isEnabled = !!enabled;
+            const root = document.documentElement;
+            const className = getObkGalleryMotionClass(scope);
+            root.classList.toggle(className, isEnabled);
+
+            // أوقف التحميل/التبديل الجاري في نطاق هذا المعرض فقط، مع الإبقاء على الغلاف الأصلي النشط.
+            document.querySelectorAll('[data-obk-album-cover-rotation="ready"][data-obk-motion-scope="' + scope + '"]').forEach(area => {
+                if (!isEnabled) {
+                    area.querySelectorAll('img').forEach(image => {
+                        if (image.dataset.obkCoverActive !== '1') image.remove();
+                        else {
+                            image.style.transition = 'none';
+                            image.style.opacity = '1';
+                            image.style.animation = 'none';
+                        }
+                    });
+                    area.dataset.obkCoverBusy = '0';
+                } else {
+                    area.querySelectorAll('img[data-obk-cover-active="1"]').forEach(image => {
+                        image.style.transition = 'opacity .85s ease';
+                        image.style.animation = '';
+                    });
+                }
+            });
+
+            const selector = scope === 'photo'
+                ? '.obkGalleryPhotoMotionToggle'
+                : '[data-obk-motion-control="' + scope + '"]';
+            document.querySelectorAll(selector).forEach(button => {
+                button.setAttribute('aria-pressed', String(isEnabled));
+                button.innerHTML = isEnabled
+                    ? '<i class="fa-solid fa-pause ml-1" aria-hidden="true"></i> إيقاف الحركة'
+                    : '<i class="fa-solid fa-play ml-1" aria-hidden="true"></i> تشغيل الحركة';
+            });
+        }
+        document.addEventListener('click', event => {
+            if (!event.target.closest) return;
+            const photoButton = event.target.closest('.obkGalleryPhotoMotionToggle');
+            const tabletButton = event.target.closest('[data-obk-motion-control]');
+            if (photoButton) {
+                setObkGalleryPreviewMotion('photo', !document.documentElement.classList.contains(getObkGalleryMotionClass('photo')));
+            } else if (tabletButton) {
+                const scope = tabletButton.dataset.obkMotionControl;
+                if (scope === 'newsletter' || scope === 'tablet-guide') {
+                    setObkGalleryPreviewMotion(scope, !document.documentElement.classList.contains(getObkGalleryMotionClass(scope)));
+                }
+            }
+        });
+        setObkGalleryPreviewMotion('photo', true);
+        setObkGalleryPreviewMotion('newsletter', true);
+        setObkGalleryPreviewMotion('tablet-guide', true);
+
+        function requestGalleryReactionCounts_(photoIds) {
+            const ids = Array.from(new Set(
+                (Array.isArray(photoIds) ? photoIds : [])
+                    .map(id => String(id || '').trim())
+                    .filter(Boolean)
+            )).slice(0, 100);
+            if (!ids.length) return Promise.resolve({success:true,counts:{},likedByVisitor:{}});
+
+            const visitorId = getGalleryReactionVisitorId_();
+            return new Promise((resolve, reject) => {
+                const callbackName = 'galleryReactionCounts_' + Date.now() + '_' +
+                    Math.random().toString(36).slice(2).replace(/[^a-zA-Z0-9_]/g, '');
+                const script = document.createElement('script');
+                let settled = false;
+                const cleanup = () => {
+                    if (settled) return;
+                    settled = true;
+                    clearTimeout(timer);
+                    script.onerror = null;
+                    script.remove();
+                    delete window[callbackName];
+                };
+                const timer = setTimeout(() => {
+                    cleanup();
+                    reject(new Error('انتهت مهلة تحميل أعداد الإعجابات.'));
+                }, 15000);
+                window[callbackName] = result => {
+                    cleanup();
+                    if (!result || result.success !== true) {
+                        reject(new Error(result && result.message ? result.message : 'تعذر تحميل أعداد الإعجابات.'));
+                        return;
+                    }
+                    resolve(result);
+                };
+                script.onerror = () => {
+                    cleanup();
+                    reject(new Error('تعذر الاتصال بخدمة الإعجابات.'));
+                };
+                const params = new URLSearchParams({
+                    action: 'galleryReactionCounts',
+                    photoIds: JSON.stringify(ids),
+                    visitorId: visitorId,
+                    callback: callbackName,
+                    _: String(Date.now())
+                });
+                script.src = GOOGLE_SCRIPT_URL + '?' + params.toString();
+                document.body.appendChild(script);
+            });
+        }
+
+        function getGalleryReactionVisitorId_() {
+            const key = 'school_site_notifications_visitor_v1';
+            try {
+                let value = localStorage.getItem(key);
+                if (!value) {
+                    value = 'visitor_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2);
+                    localStorage.setItem(key, value);
+                }
+                return value;
+            } catch (_) {
+                return 'visitor_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2);
+            }
+        }
+
+        function postGalleryReactionToggle_(photoId) {
+            const visitorId = getGalleryReactionVisitorId_();
+            const origin = window.location.origin;
+            const nonce = 'gallery-reaction-' + Date.now() + '-' + Math.random().toString(36).slice(2);
+            return new Promise((resolve, reject) => {
+                const frame = document.createElement('iframe');
+                const form = document.createElement('form');
+                const target = 'galleryReactionFrame_' + nonce.replace(/[^a-zA-Z0-9_]/g, '');
+                frame.name = target;
+                frame.title = 'gallery reaction response';
+                frame.style.display = 'none';
+                form.method = 'POST';
+                form.action = GOOGLE_SCRIPT_URL;
+                form.target = target;
+                form.style.display = 'none';
+                const fields = {action:'toggleGalleryReaction',photoId:String(photoId || ''),visitorId,origin,nonce};
+                Object.entries(fields).forEach(([key,value]) => {
+                    const input = document.createElement('input');
+                    input.type = 'hidden'; input.name = key; input.value = String(value == null ? '' : value);
+                    form.appendChild(input);
+                });
+                let settled = false;
+                const finish = (ok,value) => {
+                    if (settled) return;
+                    settled = true;
+                    clearTimeout(timer);
+                    window.removeEventListener('message',onMessage);
+                    frame.remove(); form.remove();
+                    ok ? resolve(value) : reject(value);
+                };
+                const onMessage = event => {
+                    if (!trustedAppsScriptOrigin(event.origin)) return;
+                    const message = event.data;
+                    if (!message || message.type !== 'galleryReactionResult' || message.nonce !== nonce) return;
+                    if (message.result && message.result.success === true) finish(true,message.result);
+                    else finish(false,new Error(message.result && message.result.message ? message.result.message : 'تعذر تسجيل الإعجاب.'));
+                };
+                const timer = setTimeout(() => finish(false,new Error('لم يصل تأكيد تسجيل الإعجاب.')),20000);
+                window.addEventListener('message',onMessage);
+                document.body.append(frame,form);
+                form.submit();
+            });
+        }
+
+        function updateGalleryReactionButton_(button,count,liked) {
+            if (!button) return;
+            const countNode = button.querySelector('.gallery-reaction-count-value');
+            const heartNode = button.querySelector('.gallery-reaction-heart');
+            const value = Number(count);
+            if (countNode) countNode.textContent = String(Number.isFinite(value) && value >= 0 ? value : 0);
+            button.dataset.liked = liked ? '1' : '0';
+            button.setAttribute('aria-pressed',liked ? 'true' : 'false');
+            button.setAttribute('aria-label',liked ? 'إلغاء الإعجاب بهذه الصورة' : 'أعجب بهذه الصورة');
+            if (heartNode) heartNode.textContent = liked ? '♥' : '♡';
+            button.classList.toggle('bg-rose-100',!!liked);
+            button.classList.toggle('text-rose-700',!!liked);
+            button.classList.toggle('bg-rose-50',!liked);
+            button.classList.toggle('text-rose-600',!liked);
+        }
+
         function renderPhotoAlbumImagesWithoutVideos(album) {
             const grid = document.getElementById('photoAlbumImagesGrid');
             if (!grid) return;
             resetPhotoAlbumCardQueue(grid);
+            const reactionCardRefs = [];
             const albumImageGallery = (album.images || []).map((item, itemIndex) => ({
                 id: String(item && item.id || ''),
                 url: getSafeHttpsUrl(item && item.url),
@@ -9593,6 +9942,39 @@ async function refreshPhotoAlbums(button) {
                         <button type="button" onclick="replacePhotoAlbumImage('${photoAlbumEscape(image.id)}')" class="flex-1 rounded-md bg-amber-100 text-amber-900 py-1.5 text-[10px] font-bold">استبدال</button>
                         <button type="button" onclick="deletePhotoAlbumImage('${photoAlbumEscape(image.id)}')" class="flex-1 rounded-md bg-red-100 text-red-700 py-1.5 text-[10px] font-bold">حذف</button>
                     </div>` : ''}`;
+
+                const reactionButton = document.createElement('button');
+                reactionButton.type = 'button';
+                reactionButton.className = 'gallery-reaction-count inline-flex items-center gap-1 rounded-full bg-rose-50 text-rose-600 hover:bg-rose-100 px-3 py-1.5 text-xs font-bold transition disabled:opacity-60';
+                reactionButton.dataset.photoId = id;
+                reactionButton.dataset.liked = '0';
+                reactionButton.setAttribute('aria-label','أعجب بهذه الصورة');
+                reactionButton.setAttribute('aria-pressed','false');
+                reactionButton.innerHTML = '<span class="gallery-reaction-heart" aria-hidden="true">♡</span><span class="gallery-reaction-count-value">—</span>';
+                const reactionRow = document.createElement('div');
+                reactionRow.className = 'flex items-center justify-start px-2 pb-2';
+                reactionRow.appendChild(reactionButton);
+                card.appendChild(reactionRow);
+                reactionButton.addEventListener('click', async event => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    if (reactionButton.disabled) return;
+                    reactionButton.disabled = true;
+                    reactionButton.setAttribute('aria-busy','true');
+                    try {
+                        const result = await postGalleryReactionToggle_(id);
+                        if (String(result.photoId || '') !== id) throw new Error('استجابة الإعجاب لا تطابق الصورة المطلوبة.');
+                        reactionButton.dataset.reactionChanged = '1';
+                        updateGalleryReactionButton_(reactionButton,result.count,!!result.liked);
+                    } catch (error) {
+                        console.warn('Gallery reaction failed:',error);
+                        alert(error && error.message ? error.message : 'تعذر تسجيل الإعجاب الآن. حاول مرة أخرى.');
+                    } finally {
+                        reactionButton.disabled = false;
+                        reactionButton.removeAttribute('aria-busy');
+                    }
+                });
+
 
                 // إتاحة تنزيل الصورة الأصلية لجميع زوار الموقع.
                 if (image.id) {
@@ -9635,6 +10017,7 @@ async function refreshPhotoAlbums(button) {
                     controls.append(up, down);
                     card.appendChild(controls);
                 }
+                reactionCardRefs.push({id:id,card:card});
                 queuePhotoAlbumCard(grid, card);
                 const previewButton = card.querySelector('.photo-album-image-preview');
                 if (previewButton) previewButton.addEventListener('click', () => {
@@ -9643,6 +10026,21 @@ async function refreshPhotoAlbums(button) {
                 });
             });
             if (!albumImageGallery.length) grid.innerHTML = '<p class="col-span-full text-center text-sm text-slate-400 py-8">لا توجد صور داخل هذا الألبوم حتى الآن.</p>';
+            const reactionIds = reactionCardRefs.map(item => item.id).filter(Boolean);
+            for (let offset = 0; offset < reactionIds.length; offset += 100) {
+                const batch = reactionIds.slice(offset, offset + 100);
+                requestGalleryReactionCounts_(batch).then(result => {
+                    reactionCardRefs.filter(item => batch.includes(item.id)).forEach(item => {
+                        const button = item.card && item.card.querySelector('.gallery-reaction-count');
+                        if (!button || button.dataset.reactionChanged === '1') return;
+                        updateGalleryReactionButton_(
+                            button,
+                            result.counts && result.counts[item.id] || 0,
+                            !!(result.likedByVisitor && result.likedByVisitor[item.id])
+                        );
+                    });
+                }).catch(error => console.warn('Gallery reaction counts unavailable:',error));
+            }
             contentSelectionStatus('albumImages');
         }
 
@@ -9888,6 +10286,51 @@ async function deletePhotoAlbumImage(imageId) {
             return candidates;
         }
 
+        // مؤقت واحد خفيف لكل بطاقات الأغلفة؛ يحمل الصورة التالية فقط عند دورها
+        // ويحتفظ بالصورة الحالية ظاهرة حتى تكتمل الصورة التالية لتجنب أي إطار فارغ.
+        if (!window.__obkAlbumCoverRotationTimer) {
+            window.__obkAlbumCoverRotationTimer = window.setInterval(() => {
+                if (document.hidden) return;
+                document.querySelectorAll('[data-obk-album-cover-rotation="ready"]').forEach(area => {
+                    const motionClass = getObkGalleryMotionClass(area.dataset.obkMotionScope || 'photo');
+                    if (!document.documentElement.classList.contains(motionClass)) return;
+                    const urls = area._obkCoverUrls;
+                    if (!Array.isArray(urls) || urls.length < 2 || area.dataset.obkCoverBusy === '1') return;
+                    const nextIndex = ((Number(area.dataset.obkCoverIndex) || 0) + 1) % urls.length;
+                    const next = document.createElement('img');
+                    next.alt = '';
+                    next.setAttribute('aria-hidden', 'true');
+                    next.decoding = 'async';
+                    next.loading = 'eager';
+                    next.className = 'absolute inset-0 w-full h-full object-cover';
+                    next.style.cssText = 'opacity:0;transition:opacity .85s ease;will-change:opacity,transform;transform:scale(1.035)';
+                    area.dataset.obkCoverBusy = '1';
+                    next.addEventListener('load', () => {
+                        if (!document.documentElement.classList.contains(getObkGalleryMotionClass(area.dataset.obkMotionScope || 'photo'))) {
+                            next.remove();
+                            area.dataset.obkCoverBusy = '0';
+                            return;
+                        }
+                        const previous = area.querySelector('img[data-obk-cover-active="1"]');
+                        next.dataset.obkCoverActive = '1';
+                        next.style.opacity = '1';
+                        if (previous) {
+                            previous.style.opacity = '0';
+                            window.setTimeout(() => previous.remove(), 950);
+                        }
+                        area.dataset.obkCoverIndex = String(nextIndex);
+                        area.dataset.obkCoverBusy = '0';
+                    }, { once: true });
+                    next.addEventListener('error', () => {
+                        area.dataset.obkCoverBusy = '0';
+                        area.dataset.obkCoverIndex = String(nextIndex);
+                    }, { once: true });
+                    next.src = urls[nextIndex];
+                    area.appendChild(next);
+                });
+            }, 4800);
+        }
+
         function renderPhotoAlbums(){
             const cg = document.getElementById('photoAlbumCategoriesGrid');
             const g = document.getElementById('photoAlbumsGrid');
@@ -9908,7 +10351,11 @@ async function deletePhotoAlbumImage(imageId) {
                     String(album.id), String(album.categoryId || 'legacy'),
                     String(album.title || ''), String(album.description || ''),
                     String(getSafeHttpsUrl(album.coverUrl) || ''),
-                    Number(album.imageCount) || 0
+                    Number(album.imageCount) || 0,
+                    !!album._contentsLoaded,
+                    album._contentsLoaded && Array.isArray(album.images)
+                        ? album.images.map(image => getSafeHttpsUrl(image && image.url) || '').filter(Boolean)
+                        : []
                 ])
             });
             if (cg.dataset.renderSignature === renderSignature &&
@@ -9929,8 +10376,20 @@ async function deletePhotoAlbumImage(imageId) {
                         String(album.categoryId || 'legacy') === id
                     );
                     const count = categoryAlbums.length;
-                    const coverAlbum = categoryAlbums.find(album => getSafeHttpsUrl(album.coverUrl));
-                    const coverUrl = coverAlbum ? getSafeHttpsUrl(coverAlbum.coverUrl) : '';
+                    const coverUrls = [];
+                    const addCategoryCoverUrl = value => {
+                        const safe = getSafeHttpsUrl(value);
+                        if (safe && !coverUrls.includes(safe)) coverUrls.push(safe);
+                    };
+                    // امزج صور الألبومات نفسها مع أغلفتها، حتى يرى الزائر محتوى التصنيف
+                    // من الخارج قبل فتحه، مع إبقاء أول غلاف متاح للظهور الفوري.
+                    categoryAlbums.forEach(album => {
+                        if (album._contentsLoaded && Array.isArray(album.images)) {
+                            album.images.forEach(image => addCategoryCoverUrl(image && image.url));
+                        }
+                        addCategoryCoverUrl(album.coverUrl);
+                    });
+                    const coverUrl = coverUrls[0] || '';
                     const title = String(category.title || 'تصنيف');
                     const description = String(category.description || 'لحظات وذكريات من أنشطة المدرسة');
                     const normalizedTitle = title.toLowerCase();
@@ -9962,7 +10421,7 @@ async function deletePhotoAlbumImage(imageId) {
                     button.setAttribute('aria-label', 'فتح تصنيف ' + title);
 
                     const image = coverUrl
-                        ? '<img src="' + photoAlbumEscape(coverUrl) + '" alt="" aria-hidden="true" loading="eager" fetchpriority="high" decoding="async" class="absolute inset-0 w-full h-full object-cover" style="opacity:1">'
+                        ? '<img data-obk-cover-active="1" src="' + photoAlbumEscape(coverUrl) + '" alt="" aria-hidden="true" loading="eager" fetchpriority="high" decoding="async" class="absolute inset-0 w-full h-full object-cover" style="opacity:1;transition:opacity .85s ease;will-change:opacity,transform">'
                         : '';
                     const decorative = coverUrl ? '' :
                         '<div aria-hidden="true" class="absolute" style="width:190px;height:190px;left:-42px;top:-48px;border:1px solid rgba(255,255,255,.22);border-radius:50%;box-shadow:0 0 0 22px rgba(255,255,255,.06),0 0 0 48px rgba(255,255,255,.04)"></div>' +
@@ -9982,6 +10441,12 @@ async function deletePhotoAlbumImage(imageId) {
                                 '</span>' +
                             '</span>' +
                         '</span>';
+                    if (coverUrls.length > 1) {
+                        button._obkCoverUrls = coverUrls;
+                        button.dataset.obkAlbumCoverRotation = 'ready';
+                        button.dataset.obkMotionScope = 'photo';
+                        button.dataset.obkCoverIndex = '0';
+                    }
                     button.addEventListener('click', () => openPhotoAlbumCategory(id));
                     if (coverUrl) {
                         const coverImage = button.querySelector('img');
@@ -10014,6 +10479,7 @@ async function deletePhotoAlbumImage(imageId) {
                     cg.appendChild(card);
                 });
                 if (st) st.textContent = 'اختر تصنيفًا لعرض الألبومات.';
+                prefetchPhotoAlbumCategoryCoverImages_();
                 return;
             }
 
@@ -10095,6 +10561,27 @@ async function deletePhotoAlbumImage(imageId) {
                 coverArea.append(coverFallback, coverImage);
                 if (coverSources.length) showNextCoverSource();
 
+                // اجمع روابط صور الألبوم بترتيبها، مع إزالة المكرر والروابط غير الآمنة.
+                // الغلاف الأول يبقى ظاهرًا فورًا، ثم تتوالى بقية الصور بتداخل ناعم.
+                if (album._contentsLoaded && Array.isArray(album.images)) {
+                    const rotatingUrls = [];
+                    const addRotatingUrl = value => {
+                        const safe = getSafeHttpsUrl(value);
+                        if (safe && !rotatingUrls.includes(safe)) rotatingUrls.push(safe);
+                    };
+                    album.images.forEach(image => addRotatingUrl(image && image.url));
+                    addRotatingUrl(album.coverUrl);
+                    if (rotatingUrls.length > 1) {
+                        coverArea._obkCoverUrls = rotatingUrls;
+                        coverArea.dataset.obkAlbumCoverRotation = 'ready';
+                        coverArea.dataset.obkMotionScope = 'photo';
+                        coverArea.dataset.obkCoverIndex = '0';
+                        coverImage.dataset.obkCoverActive = '1';
+                        coverImage.style.transition = 'opacity .85s ease';
+                        coverImage.style.willChange = 'opacity,transform';
+                    }
+                }
+
                 const details = document.createElement('div');
                 details.className = 'p-4';
                 const title = document.createElement('h3');
@@ -10110,6 +10597,14 @@ async function deletePhotoAlbumImage(imageId) {
                 button.append(coverArea, details);
                 button.onclick = () => openPhotoAlbum(album.id);
                 card.appendChild(button);
+                const motionControl = document.createElement('button');
+                motionControl.type = 'button';
+                motionControl.className = 'obkGalleryPhotoMotionToggle m-3 mt-0 rounded-full border border-slate-300 bg-slate-50 px-3 py-2 text-[11px] font-bold text-navy hover:bg-slate-100';
+                motionControl.setAttribute('aria-pressed', String(document.documentElement.classList.contains('obk-photo-gallery-motion-enabled')));
+                motionControl.innerHTML = document.documentElement.classList.contains('obk-photo-gallery-motion-enabled')
+                    ? '<i class="fa-solid fa-pause ml-1" aria-hidden="true"></i> إيقاف الحركة'
+                    : '<i class="fa-solid fa-play ml-1" aria-hidden="true"></i> تشغيل الحركة';
+                card.appendChild(motionControl);
                 if (admin) {
                     const controls = document.createElement('div');
                     controls.className = 'flex items-center gap-2 border-t bg-slate-50 p-3';
@@ -10445,6 +10940,7 @@ async function deletePhotoAlbumImage(imageId) {
                 title.className = 'p-3 text-xs font-bold text-navy';
                 title.textContent = v.name || ('فيديو ' + (i + 1));
                 card.appendChild(title);
+                addObkGalleryPreviewLike(card, 'video', id);
 
                 const viewControls = document.createElement('div');
                 viewControls.className = 'flex flex-wrap gap-2 px-3 pb-3';
@@ -10505,6 +11001,7 @@ async function deletePhotoAlbumImage(imageId) {
                 info.append(title, size);
                 heading.append(icon, info);
                 card.appendChild(heading);
+                addObkGalleryPreviewLike(card, 'pdf', id);
 
                 const instruction = String(doc.instruction || '').trim();
                 if (instruction) {
@@ -10944,6 +11441,7 @@ async function deletePhotoAlbumImage(imageId) {
             const grid = document.getElementById('photoAlbumImagesGrid');
             if (!viewer || !grid) return;
             viewer.classList.remove('hidden');
+            document.getElementById('obkPhotoGalleryMotionHeaderToggle')?.classList.add('hidden');
             document.getElementById('photoAlbumsGrid')?.classList.add('hidden');
             document.getElementById('photoAlbumCategoriesPanel')?.classList.add('hidden');
             document.getElementById('photoAlbumsNavigation')?.classList.add('hidden');
@@ -11108,6 +11606,7 @@ async function deletePhotoAlbumImage(imageId) {
             // ارجع إلى قائمة ألبومات التصنيف الحالي بدل الخروج إلى القسم الرئيسي.
             document.documentElement.removeAttribute('data-direct-photo-album');
             document.getElementById('photoAlbumViewer').classList.add('hidden');
+            document.getElementById('obkPhotoGalleryMotionHeaderToggle')?.classList.remove('hidden');
             document.getElementById('photoAlbumsStatus').classList.remove('hidden');
             const categoryView = currentPhotoAlbumCategoryId != null;
             document.getElementById('photoAlbumCategoriesPanel')?.classList.toggle('hidden', categoryView);
