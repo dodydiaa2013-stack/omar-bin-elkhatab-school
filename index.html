@@ -6328,7 +6328,9 @@ async function renderTabletGallery(imagesOverride) {
             const img = document.createElement('img');
             img.src = url;
             img.alt = album.title;
-            img.loading = 'lazy';
+            // حمّل أول أربع صور ظاهرة فور فتح الألبوم، واترك بقية الصور للتحميل الكسول لتقليل ضغط الشبكة.
+            img.loading = visibleIndex < 4 ? 'eager' : 'lazy';
+            img.fetchPriority = visibleIndex < 4 ? 'high' : 'low';
             img.decoding = 'async';
             img.className = 'w-full h-48 object-cover group-hover:scale-105 transition duration-300';
 
