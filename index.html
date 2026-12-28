@@ -2023,12 +2023,6 @@
                     <button type="button" onclick="refreshTabletGallery(this)" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-navy hover:bg-slate-50">
                         <i class="fa-solid fa-rotate ml-1"></i><span data-page-edit-id="auto-46f51d79cb328d89">تحديث الصور</span></button>
                 </div>
-                <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3" aria-label="التحكم في حركة معرض التطوير">
-                    <span class="text-xs font-bold text-navy"><i class="fa-solid fa-images ml-1 text-gold" aria-hidden="true"></i>عرض الصور والإعجابات</span>
-                    <button type="button" class="obkGalleryMotionToggleAny rounded-full border border-slate-300 bg-white px-3 py-2 text-[11px] font-bold text-navy hover:bg-slate-50" aria-pressed="true">
-                        <i class="fa-solid fa-pause ml-1" aria-hidden="true"></i> إيقاف الحركة
-                    </button>
-                </div>
                 <div id="tabletImageManagement" class="hidden flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
                     <span class="text-xs font-bold text-navy">إدارة الصور:</span>
                     <button type="button" onclick="selectAllContent('gallery')" class="rounded-lg bg-white border px-3 py-2 text-xs font-bold">تحديد الكل</button>
@@ -2293,6 +2287,9 @@
                     <div class="flex flex-wrap items-center gap-2">
                         <button type="button" onclick="refreshPhotoAlbums(this)" class="bg-white border border-slate-300 text-navy font-bold px-3 py-2 rounded-xl text-xs flex items-center gap-2 hover:bg-slate-50">
                             <i class="fa-solid fa-rotate"></i><span data-page-edit-id="auto-33bd4a76e129934c">تحديث الألبومات</span></button>
+                        <button type="button" class="obkGalleryPhotoMotionToggle rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-bold text-navy hover:bg-slate-100" aria-pressed="true">
+                            <i class="fa-solid fa-pause ml-1" aria-hidden="true"></i> إيقاف الحركة
+                        </button>
                         <div id="alertsTeacherControl" class="hidden flex flex-wrap gap-2">
                             <button type="button" onclick="openPhotoAlbumCategoryCreate()" class="bg-amber-100 text-amber-900 font-bold px-3 py-2 rounded-xl text-xs"><i class="fa-solid fa-folder-plus ml-1"></i> إضافة تصنيف</button>
                             <button type="button" onclick="openPhotoAlbumCreate()" class="bg-navy hover:bg-navy-light text-gold font-bold px-4 py-2 rounded-xl text-xs flex items-center gap-2"><i class="fa-solid fa-plus"></i> إضافة ألبوم جديد</button>
@@ -6260,6 +6257,14 @@ function renderTabletGalleryAlbumCards_(images) {
         button.append(coverArea, details);
         button.addEventListener('click', () => setTabletGalleryAlbumFilter(definition.key));
         card.appendChild(button);
+        const motionControl = document.createElement('button');
+        motionControl.type = 'button';
+        motionControl.className = 'obkGalleryMotionToggleAny m-3 mt-0 rounded-full border border-slate-300 bg-slate-50 px-3 py-2 text-[11px] font-bold text-navy hover:bg-slate-100';
+        motionControl.setAttribute('aria-pressed', String(document.documentElement.classList.contains('obk-tablet-gallery-motion-enabled')));
+        motionControl.innerHTML = document.documentElement.classList.contains('obk-tablet-gallery-motion-enabled')
+            ? '<i class="fa-solid fa-pause ml-1" aria-hidden="true"></i> إيقاف الحركة'
+            : '<i class="fa-solid fa-play ml-1" aria-hidden="true"></i> تشغيل الحركة';
+        card.appendChild(motionControl);
         container.appendChild(card);
 
         const countTarget = document.getElementById(
@@ -9745,7 +9750,7 @@ async function refreshPhotoAlbums(button) {
                 }
             });
 
-            const selector = scope === 'tablet' ? '.obkGalleryMotionToggleAny' : '#obkGalleryMotionToggle';
+            const selector = scope === 'tablet' ? '.obkGalleryMotionToggleAny' : '.obkGalleryPhotoMotionToggle';
             document.querySelectorAll(selector).forEach(button => {
                 button.setAttribute('aria-pressed', String(isEnabled));
                 button.innerHTML = isEnabled
@@ -9755,7 +9760,7 @@ async function refreshPhotoAlbums(button) {
         }
         document.addEventListener('click', event => {
             if (!event.target.closest) return;
-            const photoButton = event.target.closest('#obkGalleryMotionToggle');
+            const photoButton = event.target.closest('.obkGalleryPhotoMotionToggle');
             const tabletButton = event.target.closest('.obkGalleryMotionToggleAny');
             if (photoButton) {
                 setObkGalleryPreviewMotion('photo', !document.documentElement.classList.contains('obk-photo-gallery-motion-enabled'));
@@ -10399,6 +10404,14 @@ async function deletePhotoAlbumImage(imageId) {
                 button.append(coverArea, details);
                 button.onclick = () => openPhotoAlbum(album.id);
                 card.appendChild(button);
+                const motionControl = document.createElement('button');
+                motionControl.type = 'button';
+                motionControl.className = 'obkGalleryPhotoMotionToggle m-3 mt-0 rounded-full border border-slate-300 bg-slate-50 px-3 py-2 text-[11px] font-bold text-navy hover:bg-slate-100';
+                motionControl.setAttribute('aria-pressed', String(document.documentElement.classList.contains('obk-photo-gallery-motion-enabled')));
+                motionControl.innerHTML = document.documentElement.classList.contains('obk-photo-gallery-motion-enabled')
+                    ? '<i class="fa-solid fa-pause ml-1" aria-hidden="true"></i> إيقاف الحركة'
+                    : '<i class="fa-solid fa-play ml-1" aria-hidden="true"></i> تشغيل الحركة';
+                card.appendChild(motionControl);
                 if (admin) {
                     const controls = document.createElement('div');
                     controls.className = 'flex items-center gap-2 border-t bg-slate-50 p-3';
