@@ -9451,6 +9451,11 @@ async function deleteSecondGradeScheduleImage(cls) {
                     ready,
                     failed: categoryAlbums.length - ready
                 });
+                // أعد رسم بطاقات الألبومات بعد اكتمال تجهيز الصور حتى تتحول الأغلفة
+                // من صورة ثابتة إلى عرض متتابع، دون تعطيل ظهور الغلاف الأول سريعًا.
+                if (String(currentPhotoAlbumCategoryId || '') === categoryId) {
+                    renderPhotoAlbums();
+                }
             });
         }
 
@@ -9990,6 +9995,44 @@ async function deletePhotoAlbumImage(imageId) {
             return candidates;
         }
 
+        // مؤقت واحد خفيف لكل بطاقات الأغلفة؛ يحمل الصورة التالية فقط عند دورها
+        // ويحتفظ بالصورة الحالية ظاهرة حتى تكتمل الصورة التالية لتجنب أي إطار فارغ.
+        if (!window.__obkAlbumCoverRotationTimer) {
+            window.__obkAlbumCoverRotationTimer = window.setInterval(() => {
+                if (document.hidden) return;
+                document.querySelectorAll('[data-obk-album-cover-rotation="ready"]').forEach(area => {
+                    const urls = area._obkCoverUrls;
+                    if (!Array.isArray(urls) || urls.length < 2 || area.dataset.obkCoverBusy === '1') return;
+                    const nextIndex = ((Number(area.dataset.obkCoverIndex) || 0) + 1) % urls.length;
+                    const next = document.createElement('img');
+                    next.alt = '';
+                    next.setAttribute('aria-hidden', 'true');
+                    next.decoding = 'async';
+                    next.loading = 'eager';
+                    next.className = 'absolute inset-0 w-full h-full object-cover';
+                    next.style.cssText = 'opacity:0;transition:opacity .85s ease;will-change:opacity,transform;transform:scale(1.035)';
+                    area.dataset.obkCoverBusy = '1';
+                    next.addEventListener('load', () => {
+                        const previous = area.querySelector('img[data-obk-cover-active="1"]');
+                        next.dataset.obkCoverActive = '1';
+                        next.style.opacity = '1';
+                        if (previous) {
+                            previous.style.opacity = '0';
+                            window.setTimeout(() => previous.remove(), 950);
+                        }
+                        area.dataset.obkCoverIndex = String(nextIndex);
+                        area.dataset.obkCoverBusy = '0';
+                    }, { once: true });
+                    next.addEventListener('error', () => {
+                        area.dataset.obkCoverBusy = '0';
+                        area.dataset.obkCoverIndex = String(nextIndex);
+                    }, { once: true });
+                    next.src = urls[nextIndex];
+                    area.appendChild(next);
+                });
+            }, 4800);
+        }
+
         function renderPhotoAlbums(){
             const cg = document.getElementById('photoAlbumCategoriesGrid');
             const g = document.getElementById('photoAlbumsGrid');
@@ -10010,7 +10053,11 @@ async function deletePhotoAlbumImage(imageId) {
                     String(album.id), String(album.categoryId || 'legacy'),
                     String(album.title || ''), String(album.description || ''),
                     String(getSafeHttpsUrl(album.coverUrl) || ''),
-                    Number(album.imageCount) || 0
+                    Number(album.imageCount) || 0,
+                    !!album._contentsLoaded,
+                    album._contentsLoaded && Array.isArray(album.images)
+                        ? album.images.map(image => getSafeHttpsUrl(image && image.url) || '').filter(Boolean)
+                        : []
                 ])
             });
             if (cg.dataset.renderSignature === renderSignature &&
@@ -10196,6 +10243,26 @@ async function deletePhotoAlbumImage(imageId) {
 
                 coverArea.append(coverFallback, coverImage);
                 if (coverSources.length) showNextCoverSource();
+
+                // اجمع روابط صور الألبوم بترتيبها، مع إزالة المكرر والروابط غير الآمنة.
+                // الغلاف الأول يبقى ظاهرًا فورًا، ثم تتوالى بقية الصور بتداخل ناعم.
+                if (album._contentsLoaded && Array.isArray(album.images)) {
+                    const rotatingUrls = [];
+                    const addRotatingUrl = value => {
+                        const safe = getSafeHttpsUrl(value);
+                        if (safe && !rotatingUrls.includes(safe)) rotatingUrls.push(safe);
+                    };
+                    album.images.forEach(image => addRotatingUrl(image && image.url));
+                    addRotatingUrl(album.coverUrl);
+                    if (rotatingUrls.length > 1) {
+                        coverArea._obkCoverUrls = rotatingUrls;
+                        coverArea.dataset.obkAlbumCoverRotation = 'ready';
+                        coverArea.dataset.obkCoverIndex = '0';
+                        coverImage.dataset.obkCoverActive = '1';
+                        coverImage.style.transition = 'opacity .85s ease';
+                        coverImage.style.willChange = 'opacity,transform';
+                    }
+                }
 
                 const details = document.createElement('div');
                 details.className = 'p-4';
