@@ -620,13 +620,14 @@
     #photoAlbumViewer .obk-gallery-preview-count { color:#64748b; font-size:11px; font-weight:700; white-space:nowrap; }
     html.obk-gallery-cinematic-enabled #photoAlbumImagesGrid .photo-album-image-preview img,
     html.obk-gallery-cinematic-enabled #photoAlbumImagesGrid .photo-album-video-open > img {
-        animation:obkGalleryCinematicDrift 19s ease-in-out infinite alternate;
+        animation:obkGalleryCinematicDrift 17s ease-in-out infinite alternate;
         transform-origin:center;
         will-change:transform;
+        backface-visibility:hidden;
     }
     @keyframes obkGalleryCinematicDrift {
         0% { transform:scale(1) translate3d(0,0,0); }
-        100% { transform:scale(1.075) translate3d(1.2%,-.8%,0); }
+        100% { transform:scale(1.16) translate3d(2.5%,-1.5%,0); }
     }
     @media (prefers-reduced-motion:reduce) {
         html.obk-gallery-cinematic-enabled #photoAlbumImagesGrid .photo-album-image-preview img,
