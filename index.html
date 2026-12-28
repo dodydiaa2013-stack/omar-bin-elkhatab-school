@@ -9856,7 +9856,7 @@ async function refreshPhotoAlbums(button) {
             }
         }
 
-        function postGalleryReactionToggle_(photoId) {
+        function postGalleryReactionToggle_(photoId, expectedLiked) {
             const visitorId = getGalleryReactionVisitorId_();
             const origin = window.location.origin;
             const nonce = 'gallery-reaction-' + Date.now() + '-' + Math.random().toString(36).slice(2);
@@ -9893,7 +9893,33 @@ async function refreshPhotoAlbums(button) {
                     if (message.result && message.result.success === true) finish(true,message.result);
                     else finish(false,new Error(message.result && message.result.message ? message.result.message : 'تعذر تسجيل الإعجاب.'));
                 };
-                const timer = setTimeout(() => finish(false,new Error('لم يصل تأكيد تسجيل الإعجاب.')),20000);
+                // بعض استجابات Apps Script تحفظ التغيير بنجاح لكن لا تعيد postMessage إلى الصفحة.
+                // عند غياب الرسالة نتحقق من الحالة المحفوظة عبر واجهة القراءة، بدل إظهار فشل كاذب.
+                const confirmFromStore = async () => {
+                    let lastError = null;
+                    for (let attempt = 0; attempt < 3; attempt++) {
+                        try {
+                            const state = await requestGalleryReactionCounts_([String(photoId || '')]);
+                            const liked = !!(state.likedByVisitor && state.likedByVisitor[String(photoId || '')]);
+                            if (liked === !!expectedLiked) {
+                                finish(true,{
+                                    success:true,
+                                    photoId:String(photoId || ''),
+                                    count:Number(state.counts && state.counts[String(photoId || '')] || 0),
+                                    liked
+                                });
+                                return;
+                            }
+                        } catch (error) {
+                            lastError = error;
+                        }
+                        if (attempt < 2) await new Promise(resolveRetry => setTimeout(resolveRetry,1200));
+                    }
+                    finish(false,new Error(lastError && lastError.message
+                        ? 'تعذر التحقق من حفظ الإعجاب: ' + lastError.message
+                        : 'لم يتأكد حفظ الإعجاب بعد. لم نغيّر حالة القلب محليًا.'));
+                };
+                const timer = setTimeout(confirmFromStore,12000);
                 window.addEventListener('message',onMessage);
                 document.body.append(frame,form);
                 form.submit();
@@ -9962,7 +9988,8 @@ async function refreshPhotoAlbums(button) {
                     reactionButton.disabled = true;
                     reactionButton.setAttribute('aria-busy','true');
                     try {
-                        const result = await postGalleryReactionToggle_(id);
+                        const expectedLiked = reactionButton.dataset.liked !== '1';
+                        const result = await postGalleryReactionToggle_(id, expectedLiked);
                         if (String(result.photoId || '') !== id) throw new Error('استجابة الإعجاب لا تطابق الصورة المطلوبة.');
                         reactionButton.dataset.reactionChanged = '1';
                         updateGalleryReactionButton_(reactionButton,result.count,!!result.liked);
