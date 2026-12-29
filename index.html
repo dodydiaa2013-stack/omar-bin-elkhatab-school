@@ -603,44 +603,24 @@
 
 
 <style id="obk-cinematic-motion-preview">
-    /* الحركة تشمل صور إرشادات التابلت وصور المعرض الديناميكية. */
-    #content-tablet .tablet-guidance-image img,
-    #tabletGalleryAlbumFilters img,
-    #tabletGallery img,
-    #photoAlbumCategoriesGrid img,
-    #photoAlbumsGrid img,
-    #photoAlbumImagesGrid img {
-        animation: obkPreviewCinematicDrift 17s ease-in-out infinite alternate !important;
-        transform-origin: center;
-        will-change: transform;
-        backface-visibility: hidden;
+    /* تبديل أغلفة الصور بتدرج ناعم؛ لا يوجد تكبير أو تحريك للصورة نفسها. */
+    .obk-cover-slide-image { transition: opacity .65s ease; }
+    .obk-cover-motion-controls {
+        display:flex; align-items:center; justify-content:center; flex-wrap:wrap;
+        gap:.45rem; padding:.65rem .75rem; border-top:1px solid #e2e8f0;
+        background:#f8fafc;
     }
-    @keyframes obkPreviewCinematicDrift {
-        0% { transform: scale(1) translate3d(0, 0, 0); }
-        100% { transform: scale(1.13) translate3d(1.8%, -1.2%, 0); }
-    }
-    html[data-obk-cinematic-motion="paused"] #content-tablet .tablet-guidance-image img,
-    html[data-obk-cinematic-motion="paused"] #tabletGalleryAlbumFilters img,
-    html[data-obk-cinematic-motion="paused"] #tabletGallery img,
-    html[data-obk-cinematic-motion="paused"] #photoAlbumCategoriesGrid img,
-    html[data-obk-cinematic-motion="paused"] #photoAlbumsGrid img,
-    html[data-obk-cinematic-motion="paused"] #photoAlbumImagesGrid img {
-        animation-play-state: paused !important;
-    }
-    .obk-cinematic-controls {
-        display:flex; align-items:center; justify-content:flex-start; flex-wrap:wrap;
-        gap:.5rem; padding:.7rem .85rem; border:1px solid #dbe3ef;
-        border-radius:.85rem; background:#f8fafc;
-    }
-    .obk-cinematic-controls button {
-        border-radius:.6rem; padding:.5rem .85rem; font-size:.8rem;
+    .obk-cover-motion-controls button {
+        border-radius:.55rem; padding:.45rem .75rem; font-size:.76rem;
         font-weight:800; border:1px solid #cbd5e1; background:#fff; color:#17345d;
     }
-    .obk-cinematic-controls button[aria-pressed="true"] {
+    .obk-cover-motion-controls button[aria-pressed="true"] {
         background:#123b70; border-color:#123b70; color:#fff;
     }
-    .obk-cinematic-controls .obk-cinematic-status {
-        color:#475569; font-size:.75rem; font-weight:700;
+    .obk-cover-motion-controls button:disabled { opacity:.4; cursor:not-allowed; }
+    .obk-cover-motion-status { color:#475569; font-size:.72rem; font-weight:700; }
+    @media (prefers-reduced-motion: reduce) {
+        .obk-cover-slide-image { transition:none !important; }
     }
 </style>
 </head>
@@ -1932,12 +1912,6 @@
 
         <!-- TAB 3: DEVELOPMENT & TABLET SECTION -->
         <section id="content-tablet" class="tab-content hidden space-y-6">
-            <div class="obk-cinematic-controls" role="group" aria-label="التحكم في الحركة السينمائية">
-                <span class="text-sm font-extrabold text-navy">الحركة السينمائية:</span>
-                <button type="button" data-obk-motion-action="play" aria-pressed="true">▶ تشغيل الحركة</button>
-                <button type="button" data-obk-motion-action="pause" aria-pressed="false">Ⅱ إيقاف الحركة</button>
-                <span class="obk-cinematic-status" aria-live="polite">الحركة تعمل</span>
-            </div>
             <div class="flex justify-start mb-3">
                 <button type="button" onclick="switchTab('home')" class="inline-flex items-center gap-2 bg-navy hover:bg-navy-light text-white font-bold text-sm px-4 py-2 rounded-lg shadow-sm transition focus:outline-none focus:ring-2 focus:ring-gold">
                     <i class="fa-solid fa-house"></i><span data-page-edit-id="auto-fc4e52d177305b2f">الرئيسية</span></button>
@@ -6257,6 +6231,13 @@ function renderTabletGalleryAlbumCards_(images) {
         button.append(coverArea, details);
         button.addEventListener('click', () => setTabletGalleryAlbumFilter(definition.key));
         card.appendChild(button);
+        const tabletCoverImage = coverArea.querySelector('img');
+        if (tabletCoverImage) {
+            window.obkAttachCoverSlideshow_(
+                card, tabletCoverImage, items.map(entry => entry.url),
+                'tablet-gallery:' + definition.key, definition.title
+            );
+        }
         container.appendChild(card);
 
         const countTarget = document.getElementById(
@@ -9454,6 +9435,11 @@ async function deleteSecondGradeScheduleImage(cls) {
             });
 
             void Promise.all(tasks).then(() => {
+                categoryAlbums.forEach(album => {
+                    if (!album || !album._contentsLoaded || !Array.isArray(album.images)) return;
+                    const urls = album.images.map(item => getSafeHttpsUrl(item && item.url)).filter(Boolean);
+                    window.obkUpdateCoverSlideshow_('photo-album:' + String(album.id), urls);
+                });
                 const ready = categoryAlbums.filter(album => album._contentsLoaded).length;
                 photoAlbumPerfMark_('album-prefetch-category-complete', {
                     categoryId,
@@ -10050,6 +10036,16 @@ async function deletePhotoAlbumImage(imageId) {
                         }, { once: true });
                     }
                     card.appendChild(button);
+                    const categoryCoverImage = button.querySelector('img');
+                    const categoryCoverUrls = categoryAlbums
+                        .map(item => getSafeHttpsUrl(item.coverUrl))
+                        .filter(Boolean);
+                    if (categoryCoverImage) {
+                        window.obkAttachCoverSlideshow_(
+                            card, categoryCoverImage, categoryCoverUrls,
+                            'photo-category:' + id, title
+                        );
+                    }
 
                     if (admin && !category.legacy && id !== 'legacy') {
                         const row = document.createElement('div');
@@ -10164,6 +10160,13 @@ async function deletePhotoAlbumImage(imageId) {
                 button.append(coverArea, details);
                 button.onclick = () => openPhotoAlbum(album.id);
                 card.appendChild(button);
+                const albumSlideUrls = Array.isArray(album.images)
+                    ? album.images.map(item => getSafeHttpsUrl(item && item.url)).filter(Boolean)
+                    : coverSources.slice(0, 1);
+                window.obkAttachCoverSlideshow_(
+                    card, coverImage, albumSlideUrls,
+                    'photo-album:' + String(album.id), album.title || 'الألبوم'
+                );
                 if (admin) {
                     const controls = document.createElement('div');
                     controls.className = 'flex items-center gap-2 border-t bg-slate-50 p-3';
@@ -13952,31 +13955,121 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 
-<script id="obk-cinematic-motion-controls">
+
+<script id="obk-cover-slideshow-engine">
 (() => {
     'use strict';
-    const root = document.documentElement;
-    const bars = Array.from(document.querySelectorAll('.obk-cinematic-controls'));
-    if (!bars.length) return;
-    let isRunning = true;
-    const render = () => {
-        root.setAttribute('data-obk-cinematic-motion', isRunning ? 'running' : 'paused');
-        bars.forEach(bar => {
-            const play = bar.querySelector('[data-obk-motion-action="play"]');
-            const pause = bar.querySelector('[data-obk-motion-action="pause"]');
-            const status = bar.querySelector('.obk-cinematic-status');
-            if (play) play.setAttribute('aria-pressed', String(isRunning));
-            if (pause) pause.setAttribute('aria-pressed', String(!isRunning));
-            if (status) status.textContent = isRunning ? 'الحركة تعمل' : 'الحركة متوقفة';
+    const instances = new Map();
+    const cleanUrls = values => Array.from(new Set((Array.isArray(values) ? values : [])
+        .map(value => {
+            try {
+                const url = new URL(String(value || ''), document.baseURI);
+                return url.protocol === 'https:' ? url.href : '';
+            } catch (_) { return ''; }
+        }).filter(Boolean)));
+
+    function paint(instance) {
+        const { playButton, pauseButton, status, urls, running } = instance;
+        if (playButton) {
+            playButton.disabled = urls.length < 2;
+            playButton.setAttribute('aria-pressed', String(running));
+        }
+        if (pauseButton) {
+            pauseButton.disabled = urls.length < 2;
+            pauseButton.setAttribute('aria-pressed', String(!running));
+        }
+        if (status) status.textContent = urls.length < 2
+            ? 'لا توجد صور متعددة للتبديل'
+            : (running ? 'تبديل الأغلفة يعمل' : 'تبديل الأغلفة متوقف');
+    }
+
+    function showNext(instance) {
+        if (!instance.image || !instance.image.isConnected || !instance.urls.length) return;
+        let nextIndex = (instance.index + 1) % instance.urls.length;
+        if (nextIndex === instance.index && instance.urls.length > 1) nextIndex = (nextIndex + 1) % instance.urls.length;
+        const nextUrl = instance.urls[nextIndex];
+        const preload = new Image();
+        preload.onload = () => {
+            if (!instance.image || !instance.image.isConnected || !instance.running) return;
+            instance.image.style.opacity = '0';
+            window.setTimeout(() => {
+                if (!instance.image || !instance.image.isConnected || !instance.running) return;
+                instance.image.src = nextUrl;
+                instance.image.style.opacity = '1';
+                instance.index = nextIndex;
+            }, 220);
+        };
+        preload.onerror = () => { instance.index = nextIndex; };
+        preload.src = nextUrl;
+    }
+
+    function start(instance) {
+        if (instance.timer) window.clearInterval(instance.timer);
+        instance.timer = null;
+        if (instance.running && instance.urls.length > 1) {
+            instance.timer = window.setInterval(() => {
+                if (!instance.image || !instance.image.isConnected) {
+                    window.clearInterval(instance.timer);
+                    instance.timer = null;
+                    return;
+                }
+                showNext(instance);
+            }, 4200);
+        }
+        paint(instance);
+    }
+
+    window.obkAttachCoverSlideshow_ = (card, image, values, key, label) => {
+        if (!card || !image || !key) return;
+        const urls = cleanUrls(values);
+        image.classList.add('obk-cover-slide-image');
+        image.dataset.obkCoverSlideKey = key;
+        const instance = {
+            card, image, urls, key, label: String(label || ''),
+            index: Math.max(0, urls.indexOf(image.currentSrc || image.src)),
+            running: true, timer: null, playButton: null, pauseButton: null, status: null
+        };
+        const bar = document.createElement('div');
+        bar.className = 'obk-cover-motion-controls';
+        bar.setAttribute('role', 'group');
+        bar.setAttribute('aria-label', 'التحكم في أغلفة ' + instance.label);
+        const play = document.createElement('button');
+        play.type = 'button';
+        play.textContent = '▶ تشغيل الحركة';
+        const pause = document.createElement('button');
+        pause.type = 'button';
+        pause.textContent = 'Ⅱ إيقاف الحركة';
+        const status = document.createElement('span');
+        status.className = 'obk-cover-motion-status';
+        status.setAttribute('aria-live', 'polite');
+        instance.playButton = play;
+        instance.pauseButton = pause;
+        instance.status = status;
+        play.addEventListener('click', () => { instance.running = true; start(instance); });
+        pause.addEventListener('click', () => {
+            instance.running = false;
+            if (instance.timer) window.clearInterval(instance.timer);
+            instance.timer = null;
+            paint(instance);
         });
+        bar.append(play, pause, status);
+        card.appendChild(bar);
+        instances.set(key, instance);
+        start(instance);
     };
-    bars.forEach(bar => bar.addEventListener('click', event => {
-        const button = event.target.closest('[data-obk-motion-action]');
-        if (!button) return;
-        isRunning = button.dataset.obkMotionAction === 'play';
-        render();
-    }));
-    render();
+
+    window.obkUpdateCoverSlideshow_ = (key, values) => {
+        const instance = instances.get(String(key));
+        if (!instance) return;
+        const nextUrls = cleanUrls(values);
+        if (nextUrls.length) {
+            const current = instance.image && (instance.image.currentSrc || instance.image.src);
+            instance.urls = nextUrls;
+            const currentIndex = nextUrls.indexOf(current);
+            instance.index = currentIndex >= 0 ? currentIndex : 0;
+        }
+        start(instance);
+    };
 })();
 </script>
 </body>
