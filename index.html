@@ -11430,6 +11430,9 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
   #school-chatbot-launcher:active{cursor:grabbing}
   #school-chatbot-launcher svg{display:block;width:58px;height:52px;overflow:visible}
   #school-chatbot-launcher:active{transform:scale(.96)}
+  #school-chatbot-launcher.scb-scroll-hidden{opacity:0;visibility:hidden;pointer-events:none;transform:translateY(14px) scale(.88)}
+  #school-chatbot-launcher{transition:opacity .22s ease,visibility .22s ease,transform .22s ease,box-shadow .18s ease}
+  @media(prefers-reduced-motion:reduce){#school-chatbot-launcher{transition:none}}
   #school-chatbot-launcher:focus-visible,#school-chatbot-panel button:focus-visible,#school-chatbot-panel input:focus-visible{outline:3px solid #d9a441;outline-offset:3px}
   #school-chatbot-panel{position:fixed;left:18px;bottom:82px;z-index:10021;width:min(370px,calc(100vw - 28px));height:min(510px,calc(100dvh - 115px));display:none;flex-direction:column;overflow:hidden;border:1px solid #d7dfeb;border-radius:18px;background:#fff;box-shadow:0 18px 55px #0b132b35;color:#172033;font-family:inherit;direction:rtl}
   #school-chatbot-panel[data-open="true"]{display:flex}
@@ -11470,7 +11473,8 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
   #school-chatbot-panel .scb-voice-controls button[aria-pressed="true"]{background:#e0f2fe;border-color:#38a3d8;color:#075985}
   #school-chatbot-panel .scb-voice-status{font-size:10px;color:#64748b;min-width:0}
   @media(max-width:480px){
-    #school-chatbot-launcher{left:12px;bottom:max(12px,env(safe-area-inset-bottom));width:62px;height:62px;padding:0;min-height:62px}
+    #school-chatbot-launcher{left:12px;bottom:max(12px,env(safe-area-inset-bottom));width:54px;height:54px;padding:0;min-height:54px}
+    #school-chatbot-launcher svg{width:50px;height:46px}
     #school-chatbot-panel{left:8px;bottom:calc(66px + env(safe-area-inset-bottom));width:calc(100vw - 16px);height:min(560px,calc(100dvh - 82px - env(safe-area-inset-bottom)));max-height:calc(100dvh - 82px);border-radius:16px}
     #school-chatbot-panel .scb-messages{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
     #school-chatbot-panel .scb-form{padding:9px;gap:8px}
@@ -13151,6 +13155,30 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
   } catch (_) {}
   // لا تُظهر الزر قبل استعادة موضعه المحفوظ حتى لا يقفز لحظة تحديث الصفحة.
   launcher.style.visibility = 'visible';
+  // أخفِ زر المساعد أثناء التمرير لأسفل لتجنب حجب النصوص، وأعده عند الرجوع لأعلى أو التوقف.
+  let chatbotLastScrollY = window.scrollY || 0;
+  let chatbotScrollIdleTimer = 0;
+  function revealChatbotLauncher() {
+    launcher.classList.remove('scb-scroll-hidden');
+  }
+  function handleChatbotPageScroll() {
+    const currentY = window.scrollY || 0;
+    const delta = currentY - chatbotLastScrollY;
+    chatbotLastScrollY = currentY;
+    if (panel.dataset.open === 'true' || launcherDrag) {
+      revealChatbotLauncher();
+      return;
+    }
+    if (delta < -2 || currentY < 80) {
+      revealChatbotLauncher();
+    } else if (delta > 2) {
+      launcher.classList.add('scb-scroll-hidden');
+    }
+    window.clearTimeout(chatbotScrollIdleTimer);
+    chatbotScrollIdleTimer = window.setTimeout(revealChatbotLauncher, 1800);
+  }
+  window.addEventListener('scroll', handleChatbotPageScroll, { passive: true });
+  window.addEventListener('resize', revealChatbotLauncher, { passive: true });
   launcher.addEventListener('pointerdown', event => {
     if (event.button !== undefined && event.button !== 0) return;
     launcherDrag = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY,
