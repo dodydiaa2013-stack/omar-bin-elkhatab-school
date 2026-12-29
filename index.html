@@ -9366,10 +9366,13 @@ async function deleteSecondGradeScheduleImage(cls) {
         const photoAlbumContentsPrefetching = new Set();
         const photoAlbumContentsPrefetchPromises = new Map();
 
-        function prefetchPhotoAlbumCategoryContents_() {
-            if (hasDualAdminAuthorization() || !currentPhotoAlbumCategoryId) return;
+        function prefetchPhotoAlbumCategoryContents_(categoryIdOverride) {
+            const requestedCategoryId = categoryIdOverride == null
+                ? currentPhotoAlbumCategoryId
+                : categoryIdOverride;
+            if (requestedCategoryId == null || String(requestedCategoryId) === '') return;
 
-            const categoryId = String(currentPhotoAlbumCategoryId);
+            const categoryId = String(requestedCategoryId);
             const categoryAlbums = photoAlbumsCache.filter(album =>
                 album && String(album.categoryId || 'legacy') === categoryId
             );
@@ -10054,6 +10057,14 @@ async function deletePhotoAlbumImage(imageId) {
                             'photo-category:' + id, title
                         );
                     }
+                    // إذا لم تتوفر إلا صورة غلاف واحدة، جهّز صور التصنيف في الخلفية
+                    // حتى يعمل زر الغلاف الخارجي دون انتظار فتح الألبوم يدويًا.
+                    const needsCategorySlides = categoryCoverUrls.length < 2 &&
+                        categoryAlbums.some(album =>
+                            Number(album && album.imageCount) > 1 ||
+                            !Number.isFinite(Number(album && album.imageCount))
+                        );
+                    if (needsCategorySlides) prefetchPhotoAlbumCategoryContents_(id);
 
                     if (admin && !category.legacy && id !== 'legacy') {
                         const row = document.createElement('div');
