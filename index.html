@@ -2252,12 +2252,6 @@
 
         <!-- TAB 5: INDEPENDENT SCHOOL PHOTO ALBUMS -->
         <section id="content-alerts" class="tab-content hidden space-y-6">
-            <div class="obk-cinematic-controls" role="group" aria-label="التحكم في الحركة السينمائية">
-                <span class="text-sm font-extrabold text-navy">الحركة السينمائية:</span>
-                <button type="button" data-obk-motion-action="play" aria-pressed="true">▶ تشغيل الحركة</button>
-                <button type="button" data-obk-motion-action="pause" aria-pressed="false">Ⅱ إيقاف الحركة</button>
-                <span class="obk-cinematic-status" aria-live="polite">الحركة تعمل</span>
-            </div>
             <div class="flex justify-start mb-3">
                 <button type="button" onclick="switchTab('home')" class="inline-flex items-center gap-2 bg-navy hover:bg-navy-light text-white font-bold text-sm px-4 py-2 rounded-lg shadow-sm transition focus:outline-none focus:ring-2 focus:ring-gold">
                     <i class="fa-solid fa-house"></i><span data-page-edit-id="auto-3819c2eced57a8a0">الرئيسية</span></button>
@@ -10038,7 +10032,12 @@ async function deletePhotoAlbumImage(imageId) {
                     card.appendChild(button);
                     const categoryCoverImage = button.querySelector('img');
                     const categoryCoverUrls = categoryAlbums
-                        .map(item => getSafeHttpsUrl(item.coverUrl))
+                        .map(item => {
+                            const firstImage = Array.isArray(item.images)
+                                ? item.images.find(photo => photo && getSafeHttpsUrl(photo.url))
+                                : null;
+                            return getSafeHttpsUrl(firstImage && firstImage.url) || getSafeHttpsUrl(item.coverUrl);
+                        })
                         .filter(Boolean);
                     if (categoryCoverImage) {
                         window.obkAttachCoverSlideshow_(
@@ -14021,6 +14020,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
     window.obkAttachCoverSlideshow_ = (card, image, values, key, label) => {
         if (!card || !image || !key) return;
+        const previous = instances.get(key);
+        if (previous && previous.timer) window.clearInterval(previous.timer);
         const urls = cleanUrls(values);
         image.classList.add('obk-cover-slide-image');
         image.dataset.obkCoverSlideKey = key;
