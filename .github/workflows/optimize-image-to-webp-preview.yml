@@ -41,8 +41,8 @@ jobs:
           from PIL import Image
 
           source = Path("assets/exam-schedules/first-secondary.jpg")
-          output = source.with_name(source.stem + ".optimized.webp")
-          quality = 92
+          output = source.with_name(source.stem + ".test-q82.webp")
+          quality = 82
 
           if not source.is_file():
               raise SystemExit(f"Source image not found: {source}")
@@ -60,12 +60,15 @@ jobs:
           print(f"Original: {before:,} bytes")
           print(f"WebP:     {after:,} bytes")
           print(f"Reduction: {(1 - after / before) * 100:.1f}%")
+if after >= before:
+    output.unlink()
+    raise SystemExit("WebP is not smaller than the JPG; removed the test output and will not commit it.")
           PY
 
       - name: Commit optimized image to preview branch
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- "assets/exam-schedules/first-secondary.optimized.webp"
-          git commit -m "Optimize first secondary exam schedule for preview"
+          git add -- "assets/exam-schedules/first-secondary.test-q82.webp"
+          git commit -m "Test quality-82 WebP compression for first secondary schedule"
           git push origin HEAD:preview/webp-optimization
