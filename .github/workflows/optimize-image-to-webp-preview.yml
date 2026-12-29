@@ -1,11 +1,13 @@
 name: Optimize one image to WebP (preview only)
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - preview/webp-optimization
     paths:
       - ".github/workflows/optimize-image-to-webp-preview.yml"
+      - "assets/exam-schedules/first-secondary.jpg"
 
 permissions:
   contents: write
