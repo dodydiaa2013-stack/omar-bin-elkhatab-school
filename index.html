@@ -9434,6 +9434,14 @@ async function deleteSecondGradeScheduleImage(cls) {
                     const urls = album.images.map(item => getSafeHttpsUrl(item && item.url)).filter(Boolean);
                     window.obkUpdateCoverSlideshow_('photo-album:' + String(album.id), urls);
                 });
+                const categoryCoverUrls = categoryAlbums.flatMap(album => {
+                    const imageUrls = Array.isArray(album && album.images)
+                        ? album.images.map(item => getSafeHttpsUrl(item && item.url)).filter(Boolean)
+                        : [];
+                    const coverUrl = getSafeHttpsUrl(album && album.coverUrl);
+                    return imageUrls.length ? imageUrls : (coverUrl ? [coverUrl] : []);
+                });
+                window.obkUpdateCoverSlideshow_('photo-category:' + categoryId, categoryCoverUrls);
                 const ready = categoryAlbums.filter(album => album._contentsLoaded).length;
                 photoAlbumPerfMark_('album-prefetch-category-complete', {
                     categoryId,
@@ -10032,11 +10040,12 @@ async function deletePhotoAlbumImage(imageId) {
                     card.appendChild(button);
                     const categoryCoverImage = button.querySelector('img');
                     const categoryCoverUrls = categoryAlbums
-                        .map(item => {
-                            const firstImage = Array.isArray(item.images)
-                                ? item.images.find(photo => photo && getSafeHttpsUrl(photo.url))
-                                : null;
-                            return getSafeHttpsUrl(firstImage && firstImage.url) || getSafeHttpsUrl(item.coverUrl);
+                        .flatMap(item => {
+                            const imageUrls = Array.isArray(item.images)
+                                ? item.images.map(photo => getSafeHttpsUrl(photo && photo.url)).filter(Boolean)
+                                : [];
+                            const coverUrl = getSafeHttpsUrl(item.coverUrl);
+                            return imageUrls.length ? imageUrls : (coverUrl ? [coverUrl] : []);
                         })
                         .filter(Boolean);
                     if (categoryCoverImage) {
@@ -13968,14 +13977,11 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         }).filter(Boolean)));
 
     function paint(instance) {
-        const { playButton, pauseButton, status, urls, running } = instance;
-        if (playButton) {
-            playButton.disabled = urls.length < 2;
-            playButton.setAttribute('aria-pressed', String(running));
-        }
-        if (pauseButton) {
-            pauseButton.disabled = urls.length < 2;
-            pauseButton.setAttribute('aria-pressed', String(!running));
+        const { toggleButton, status, urls, running } = instance;
+        if (toggleButton) {
+            toggleButton.disabled = urls.length < 2;
+            toggleButton.textContent = running ? 'Ⅱ إيقاف الحركة' : '▶ تشغيل الحركة';
+            toggleButton.setAttribute('aria-pressed', String(running));
         }
         if (status) status.textContent = urls.length < 2
             ? 'لا توجد صور متعددة للتبديل'
@@ -14028,32 +14034,24 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         const instance = {
             card, image, urls, key, label: String(label || ''),
             index: Math.max(0, urls.indexOf(image.currentSrc || image.src)),
-            running: true, timer: null, playButton: null, pauseButton: null, status: null
+            running: true, timer: null, toggleButton: null, status: null
         };
         const bar = document.createElement('div');
         bar.className = 'obk-cover-motion-controls';
         bar.setAttribute('role', 'group');
         bar.setAttribute('aria-label', 'التحكم في أغلفة ' + instance.label);
-        const play = document.createElement('button');
-        play.type = 'button';
-        play.textContent = '▶ تشغيل الحركة';
-        const pause = document.createElement('button');
-        pause.type = 'button';
-        pause.textContent = 'Ⅱ إيقاف الحركة';
+        const toggle = document.createElement('button');
+        toggle.type = 'button';
         const status = document.createElement('span');
         status.className = 'obk-cover-motion-status';
         status.setAttribute('aria-live', 'polite');
-        instance.playButton = play;
-        instance.pauseButton = pause;
+        instance.toggleButton = toggle;
         instance.status = status;
-        play.addEventListener('click', () => { instance.running = true; start(instance); });
-        pause.addEventListener('click', () => {
-            instance.running = false;
-            if (instance.timer) window.clearInterval(instance.timer);
-            instance.timer = null;
-            paint(instance);
+        toggle.addEventListener('click', () => {
+            instance.running = !instance.running;
+            start(instance);
         });
-        bar.append(play, pause, status);
+        bar.append(toggle, status);
         card.appendChild(bar);
         instances.set(key, instance);
         start(instance);
