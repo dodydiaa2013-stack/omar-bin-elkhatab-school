@@ -1,0 +1,102 @@
+name: Optimize one image to WebP (preview only)
+
+on:
+  workflow_dispatch:
+    inputs:
+      image_path:
+        description: "Repository image path (inside assets/, JPG/JPEG/PNG)"
+        required: true
+        default: "assets/exam-schedules/first-secondary.jpg"
+        type: string
+      quality:
+        description: "WebP quality (85-95 recommended for text-heavy images)"
+        required: true
+        default: "90"
+        type: choice
+        options:
+          - "85"
+          - "88"
+          - "90"
+          - "92"
+          - "95"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: image-optimization-preview
+  cancel-in-progress: false
+
+jobs:
+  optimize:
+    if: github.ref == 'refs/heads/preview/webp-optimization'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout preview branch
+        uses: actions/checkout@v4
+        with:
+          ref: preview/webp-optimization
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Pillow
+        run: python -m pip install --upgrade Pillow
+
+      - name: Convert and compare
+        id: convert
+        env:
+          IMAGE_PATH: ${{ inputs.image_path }}
+          QUALITY: ${{ inputs.quality }}
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          from PIL import Image
+
+          source = Path(os.environ["IMAGE_PATH"])
+          quality = int(os.environ["QUALITY"])
+          if not 85 <= quality <= 95:
+              raise SystemExit("Quality must be between 85 and 95.")
+          if not source.as_posix().startswith("assets/"):
+              raise SystemExit("Only files inside assets/ are allowed.")
+          if ".." in source.parts or source.suffix.lower() not in {".jpg", ".jpeg", ".png"}:
+              raise SystemExit("Choose an existing JPG, JPEG, or PNG inside assets/.")
+          if not source.is_file():
+              raise SystemExit(f"Image not found: {source}")
+
+          output = source.with_name(source.stem + ".optimized.webp")
+          if output.exists():
+              raise SystemExit(f"Output already exists; refusing to overwrite: {output}")
+
+          with Image.open(source) as im:
+              im.load()
+              kwargs = {"format": "WEBP", "quality": quality, "method": 6}
+              if im.info.get("icc_profile"):
+                  kwargs["icc_profile"] = im.info["icc_profile"]
+              if "A" in im.getbands():
+                  kwargs["lossless"] = False
+              im.save(output, **kwargs)
+
+          before, after = source.stat().st_size, output.stat().st_size
+          saving = (1 - after / before) * 100
+          print(f"Original: {source} — {before:,} bytes")
+          print(f"WebP:     {output} — {after:,} bytes")
+          print(f"Saving:   {saving:.1f}%")
+          if after >= before:
+              print("NOTICE: WebP is not smaller; output retained for manual review.")
+          PY
+
+      - name: Commit optimized image to preview branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- 'assets/*.optimized.webp' 'assets/**/*.optimized.webp'
+          if git diff --cached --quiet; then
+            echo "No optimized image to commit."
+            exit 0
+          fi
+          git commit -m "Optimize selected image as WebP for preview"
+          git push origin HEAD:preview/webp-optimization
