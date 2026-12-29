@@ -601,6 +601,36 @@
         }
     </style>
 
+
+<style id="obk-cinematic-motion-preview">
+    /* حركة سينمائية هادئة للصور داخل التطوير التكنولوجي ومعرض الصور فقط. */
+    #tabletGalleryAlbumFilters img,
+    #tabletGallery img,
+    #photoAlbumCategoriesGrid img,
+    #photoAlbumsGrid img,
+    #photoAlbumImagesGrid .photo-album-image-preview img,
+    #photoAlbumImagesGrid .photo-album-video-open > img {
+        animation: obkPreviewCinematicDrift 17s ease-in-out infinite alternate;
+        transform-origin: center;
+        will-change: transform;
+        backface-visibility: hidden;
+    }
+    @keyframes obkPreviewCinematicDrift {
+        0% { transform: scale(1) translate3d(0, 0, 0); }
+        100% { transform: scale(1.16) translate3d(2.5%, -1.5%, 0); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        #tabletGalleryAlbumFilters img,
+        #tabletGallery img,
+        #photoAlbumCategoriesGrid img,
+        #photoAlbumsGrid img,
+        #photoAlbumImagesGrid .photo-album-image-preview img,
+        #photoAlbumImagesGrid .photo-album-video-open > img {
+            animation: none !important;
+            will-change: auto;
+        }
+    }
+</style>
 </head>
 <body class="bg-slate-50 text-slate-800 flex flex-col min-h-screen">
 
