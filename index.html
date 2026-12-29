@@ -602,37 +602,27 @@
     </style>
 
 
-<style id="gallery-native-preview-effects">
-    /* الحركة السينمائية الهادئة لمعاينات الصور والأغلفة. */
-    html.obk-photo-gallery-motion-enabled #photoAlbumImagesGrid .photo-album-image-preview img,
-    html.obk-photo-gallery-motion-enabled #photoAlbumImagesGrid .photo-album-video-open > img,
-    html.obk-newsletter-gallery-motion-enabled #tabletGallery[data-obk-active-motion-scope="newsletter"] .group > button:first-child img,
-    html.obk-tablet-guide-gallery-motion-enabled #tabletGallery[data-obk-active-motion-scope="tablet-guide"] .group > button:first-child img,
-    html.obk-newsletter-gallery-motion-enabled #tabletGalleryAlbumFilters [data-obk-motion-scope="newsletter"][data-obk-album-cover-rotation] img,
-    html.obk-tablet-guide-gallery-motion-enabled #tabletGalleryAlbumFilters [data-obk-motion-scope="tablet-guide"][data-obk-album-cover-rotation] img {
-        animation:obkGalleryCinematicDrift 17s ease-in-out infinite alternate;
-        transform-origin:center;will-change:transform;backface-visibility:hidden;
+<style id="obk-cinematic-motion-preview">
+    /* تبديل أغلفة الصور بتدرج ناعم؛ لا يوجد تكبير أو تحريك للصورة نفسها. */
+    .obk-cover-slide-image { transition: opacity .65s ease; }
+    .obk-cover-motion-controls {
+        display:flex; align-items:center; justify-content:center; flex-wrap:wrap;
+        gap:.45rem; padding:.65rem .75rem; border-top:1px solid #e2e8f0;
+        background:#f8fafc;
     }
-    @media (prefers-reduced-motion:reduce) {
-        html.obk-photo-gallery-motion-enabled #photoAlbumImagesGrid .photo-album-image-preview img,
-        html.obk-photo-gallery-motion-enabled #photoAlbumImagesGrid .photo-album-video-open > img,
-        html.obk-newsletter-gallery-motion-enabled #tabletGallery[data-obk-active-motion-scope="newsletter"] .group > button:first-child img,
-        html.obk-tablet-guide-gallery-motion-enabled #tabletGallery[data-obk-active-motion-scope="tablet-guide"] .group > button:first-child img,
-        html.obk-newsletter-gallery-motion-enabled #tabletGalleryAlbumFilters [data-obk-motion-scope="newsletter"][data-obk-album-cover-rotation] img,
-        html.obk-tablet-guide-gallery-motion-enabled #tabletGalleryAlbumFilters [data-obk-motion-scope="tablet-guide"][data-obk-album-cover-rotation] img {
-            animation:none!important;will-change:auto;
-        }
+    .obk-cover-motion-controls button {
+        border-radius:.55rem; padding:.45rem .75rem; font-size:.76rem;
+        font-weight:800; border:1px solid #cbd5e1; background:#fff; color:#17345d;
     }
-    @keyframes obkGalleryCinematicDrift {
-        0% { transform:scale(1) translate3d(0,0,0); }
-        100% { transform:scale(1.16) translate3d(2.5%,-1.5%,0); }
+    .obk-cover-motion-controls button[aria-pressed="true"] {
+        background:#123b70; border-color:#123b70; color:#fff;
     }
-    @media (prefers-reduced-motion:reduce) {
-        html.obk-photo-gallery-motion-enabled #photoAlbumImagesGrid .photo-album-image-preview img,
-        html.obk-photo-gallery-motion-enabled #photoAlbumImagesGrid .photo-album-video-open > img { animation:none!important; will-change:auto; }
+    .obk-cover-motion-controls button:disabled { opacity:.4; cursor:not-allowed; }
+    .obk-cover-motion-status { color:#475569; font-size:.72rem; font-weight:700; }
+    @media (prefers-reduced-motion: reduce) {
+        .obk-cover-slide-image { transition:none !important; }
     }
 </style>
-
 </head>
 <body class="bg-slate-50 text-slate-800 flex flex-col min-h-screen">
 
@@ -2276,9 +2266,6 @@
                     <div class="flex flex-wrap items-center gap-2">
                         <button type="button" onclick="refreshPhotoAlbums(this)" class="bg-white border border-slate-300 text-navy font-bold px-3 py-2 rounded-xl text-xs flex items-center gap-2 hover:bg-slate-50">
                             <i class="fa-solid fa-rotate"></i><span data-page-edit-id="auto-33bd4a76e129934c">تحديث الألبومات</span></button>
-                        <button id="obkPhotoGalleryMotionHeaderToggle" type="button" class="obkGalleryPhotoMotionToggle rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-bold text-navy hover:bg-slate-100" aria-pressed="true">
-                            <i class="fa-solid fa-pause ml-1" aria-hidden="true"></i> إيقاف الحركة
-                        </button>
                         <div id="alertsTeacherControl" class="hidden flex flex-wrap gap-2">
                             <button type="button" onclick="openPhotoAlbumCategoryCreate()" class="bg-amber-100 text-amber-900 font-bold px-3 py-2 rounded-xl text-xs"><i class="fa-solid fa-folder-plus ml-1"></i> إضافة تصنيف</button>
                             <button type="button" onclick="openPhotoAlbumCreate()" class="bg-navy hover:bg-navy-light text-gold font-bold px-4 py-2 rounded-xl text-xs flex items-center gap-2"><i class="fa-solid fa-plus"></i> إضافة ألبوم جديد</button>
@@ -6189,7 +6176,6 @@ function renderTabletGalleryAlbumCards_(images) {
     albumDefinitions.forEach((definition, index) => {
         const items = entries[definition.key];
         const cover = items.length ? items[0].url : '';
-        const rotatingCoverUrls = items.map(entry => entry.url).filter((url, i, all) => url && all.indexOf(url) === i);
         const card = document.createElement('article');
         card.className = 'bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm';
 
@@ -6211,19 +6197,12 @@ function renderTabletGalleryAlbumCards_(images) {
             img.loading = 'eager';
             img.fetchPriority = 'high';
             img.decoding = 'async';
-            img.className = 'absolute inset-0 w-full h-full object-cover';
-            img.dataset.obkCoverActive = '1';
+            img.className = 'w-full h-full object-cover';
             img.onerror = () => {
                 img.remove();
                 coverArea.innerHTML = '<i class="fa-solid ' + definition.icon + ' absolute left-6 top-6 text-6xl text-white/30" aria-hidden="true"></i>';
             };
             coverArea.appendChild(img);
-            if (rotatingCoverUrls.length > 1) {
-                coverArea._obkCoverUrls = rotatingCoverUrls;
-                coverArea.dataset.obkAlbumCoverRotation = 'ready';
-                coverArea.dataset.obkMotionScope = definition.key;
-                coverArea.dataset.obkCoverIndex = '0';
-            }
         } else {
             const icon = document.createElement('i');
             icon.className = 'fa-solid ' + definition.icon + ' absolute left-6 top-6 text-6xl text-white/30';
@@ -6246,15 +6225,13 @@ function renderTabletGalleryAlbumCards_(images) {
         button.append(coverArea, details);
         button.addEventListener('click', () => setTabletGalleryAlbumFilter(definition.key));
         card.appendChild(button);
-        const motionControl = document.createElement('button');
-        motionControl.type = 'button';
-        motionControl.className = 'm-3 mt-0 rounded-full border border-slate-300 bg-slate-50 px-3 py-2 text-[11px] font-bold text-navy hover:bg-slate-100';
-        motionControl.dataset.obkMotionControl = definition.key;
-        motionControl.setAttribute('aria-pressed', String(document.documentElement.classList.contains(getObkGalleryMotionClass(definition.key))));
-        motionControl.innerHTML = document.documentElement.classList.contains(getObkGalleryMotionClass(definition.key))
-            ? '<i class="fa-solid fa-pause ml-1" aria-hidden="true"></i> إيقاف الحركة'
-            : '<i class="fa-solid fa-play ml-1" aria-hidden="true"></i> تشغيل الحركة';
-        card.appendChild(motionControl);
+        const tabletCoverImage = coverArea.querySelector('img');
+        if (tabletCoverImage) {
+            window.obkAttachCoverSlideshow_(
+                card, tabletCoverImage, items.map(entry => entry.url),
+                'tablet-gallery:' + definition.key, definition.title
+            );
+        }
         container.appendChild(card);
 
         const countTarget = document.getElementById(
@@ -6282,10 +6259,7 @@ function setTabletGalleryAlbumFilter(filter) {
     const folderView = document.getElementById('tabletGalleryFolderView');
     const folderTitle = document.getElementById('tabletGalleryFolderTitle');
     if (filters) filters.classList.add('hidden');
-    if (folderView) {
-        folderView.classList.remove('hidden');
-        folderView.dataset.obkActiveMotionScope = filter;
-    }
+    if (folderView) folderView.classList.remove('hidden');
     if (folderTitle) folderTitle.textContent = filter === 'newsletter' ? 'نشرات التطوير' : 'دلائل التابلت';
     renderTabletGallery(tabletGalleryCache);
 }
@@ -9392,10 +9366,13 @@ async function deleteSecondGradeScheduleImage(cls) {
         const photoAlbumContentsPrefetching = new Set();
         const photoAlbumContentsPrefetchPromises = new Map();
 
-        function prefetchPhotoAlbumCategoryContents_() {
-            if (hasDualAdminAuthorization() || !currentPhotoAlbumCategoryId) return;
+        function prefetchPhotoAlbumCategoryContents_(categoryIdOverride) {
+            const requestedCategoryId = categoryIdOverride == null
+                ? currentPhotoAlbumCategoryId
+                : categoryIdOverride;
+            if (requestedCategoryId == null || String(requestedCategoryId) === '') return;
 
-            const categoryId = String(currentPhotoAlbumCategoryId);
+            const categoryId = String(requestedCategoryId);
             const categoryAlbums = photoAlbumsCache.filter(album =>
                 album && String(album.categoryId || 'legacy') === categoryId
             );
@@ -9455,6 +9432,19 @@ async function deleteSecondGradeScheduleImage(cls) {
             });
 
             void Promise.all(tasks).then(() => {
+                categoryAlbums.forEach(album => {
+                    if (!album || !album._contentsLoaded || !Array.isArray(album.images)) return;
+                    const urls = album.images.map(item => getSafeHttpsUrl(item && item.url)).filter(Boolean);
+                    window.obkUpdateCoverSlideshow_('photo-album:' + String(album.id), urls);
+                });
+                const categoryCoverUrls = categoryAlbums.flatMap(album => {
+                    const imageUrls = Array.isArray(album && album.images)
+                        ? album.images.map(item => getSafeHttpsUrl(item && item.url)).filter(Boolean)
+                        : [];
+                    const coverUrl = getSafeHttpsUrl(album && album.coverUrl);
+                    return imageUrls.length ? imageUrls : (coverUrl ? [coverUrl] : []);
+                });
+                window.obkUpdateCoverSlideshow_('photo-category:' + categoryId, categoryCoverUrls);
                 const ready = categoryAlbums.filter(album => album._contentsLoaded).length;
                 photoAlbumPerfMark_('album-prefetch-category-complete', {
                     categoryId,
@@ -9462,60 +9452,6 @@ async function deleteSecondGradeScheduleImage(cls) {
                     ready,
                     failed: categoryAlbums.length - ready
                 });
-                // أعد رسم بطاقات الألبومات بعد اكتمال تجهيز الصور حتى تتحول الأغلفة
-                // من صورة ثابتة إلى عرض متتابع، دون تعطيل ظهور الغلاف الأول سريعًا.
-                if (String(currentPhotoAlbumCategoryId || '') === categoryId) {
-                    renderPhotoAlbums();
-                }
-            });
-        }
-
-        // جهّز صورًا فعلية من داخل الألبومات لتظهر على غلاف التصنيف الخارجي.
-        // نبدأ بعد أول رسم، ونستخدم الكاش/اللقطة الثابتة فقط دون طلبات Drive متزامنة.
-        let photoAlbumCategoryCoverPrefetchPromise = null;
-        function prefetchPhotoAlbumCategoryCoverImages_() {
-            if (photoAlbumCategoryCoverPrefetchPromise || hasDualAdminAuthorization() ||
-                currentPhotoAlbumCategoryId != null) return;
-            photoAlbumCategoryCoverPrefetchPromise = (async () => {
-                const categories = photoAlbumCategoriesCache.slice();
-                const selected = [];
-                categories.forEach(category => {
-                    const albums = photoAlbumsCache.filter(album =>
-                        album && String(album.categoryId || 'legacy') === String(category.id)
-                    ).slice(0, 3);
-                    albums.forEach(album => {
-                        if (selected.length < 18 && !selected.some(item => String(item.id) === String(album.id))) {
-                            selected.push(album);
-                        }
-                    });
-                });
-                await Promise.all(selected.map(async album => {
-                    if (album._contentsLoaded) return;
-                    const id = String(album.id);
-                    try {
-                        let contents = readPhotoAlbumContentsLocalCache(id);
-                        let source = 'local-cache';
-                        if (!contents && photoAlbumStaticSnapshotLoaded) {
-                            contents = await fetchPhotoAlbumStaticContents_(album);
-                            source = 'static';
-                        }
-                        if (!contents) return;
-                        const target = photoAlbumsCache.find(item => String(item.id) === id);
-                        if (!target) return;
-                        target.images = Array.isArray(contents.images) ? contents.images : [];
-                        target.media = Array.isArray(contents.media) ? contents.media : [];
-                        target.documents = Array.isArray(contents.documents) ? contents.documents : [];
-                        target.imageCount = Number(contents.imageCount) || target.images.length;
-                        target._contentsLoaded = true;
-                        target._contentsSource = source;
-                        savePhotoAlbumContentsLocalCache(target);
-                    } catch (error) {
-                        console.warn('تعذر تجهيز صور غلاف التصنيف من الكاش الثابت:', id, error);
-                    }
-                }));
-                if (currentPhotoAlbumCategoryId == null) renderPhotoAlbums();
-            })().finally(() => {
-                photoAlbumCategoryCoverPrefetchPromise = null;
             });
         }
 
@@ -9676,67 +9612,6 @@ async function refreshPhotoAlbums(button) {
 
 
 
-
-        
-        function getObkGalleryMotionClass(scope) {
-            return ({
-                photo: 'obk-photo-gallery-motion-enabled',
-                newsletter: 'obk-newsletter-gallery-motion-enabled',
-                'tablet-guide': 'obk-tablet-guide-gallery-motion-enabled'
-            })[scope] || 'obk-photo-gallery-motion-enabled';
-        }
-        function setObkGalleryPreviewMotion(scope, enabled) {
-            const isEnabled = !!enabled;
-            const root = document.documentElement;
-            const className = getObkGalleryMotionClass(scope);
-            root.classList.toggle(className, isEnabled);
-
-            // أوقف التحميل/التبديل الجاري في نطاق هذا المعرض فقط، مع الإبقاء على الغلاف الأصلي النشط.
-            document.querySelectorAll('[data-obk-album-cover-rotation="ready"][data-obk-motion-scope="' + scope + '"]').forEach(area => {
-                if (!isEnabled) {
-                    area.querySelectorAll('img').forEach(image => {
-                        if (image.dataset.obkCoverActive !== '1') image.remove();
-                        else {
-                            image.style.transition = 'none';
-                            image.style.opacity = '1';
-                            image.style.animation = 'none';
-                        }
-                    });
-                    area.dataset.obkCoverBusy = '0';
-                } else {
-                    area.querySelectorAll('img[data-obk-cover-active="1"]').forEach(image => {
-                        image.style.transition = 'opacity .85s ease';
-                        image.style.animation = '';
-                    });
-                }
-            });
-
-            const selector = scope === 'photo'
-                ? '.obkGalleryPhotoMotionToggle'
-                : '[data-obk-motion-control="' + scope + '"]';
-            document.querySelectorAll(selector).forEach(button => {
-                button.setAttribute('aria-pressed', String(isEnabled));
-                button.innerHTML = isEnabled
-                    ? '<i class="fa-solid fa-pause ml-1" aria-hidden="true"></i> إيقاف الحركة'
-                    : '<i class="fa-solid fa-play ml-1" aria-hidden="true"></i> تشغيل الحركة';
-            });
-        }
-        document.addEventListener('click', event => {
-            if (!event.target.closest) return;
-            const photoButton = event.target.closest('.obkGalleryPhotoMotionToggle');
-            const tabletButton = event.target.closest('[data-obk-motion-control]');
-            if (photoButton) {
-                setObkGalleryPreviewMotion('photo', !document.documentElement.classList.contains(getObkGalleryMotionClass('photo')));
-            } else if (tabletButton) {
-                const scope = tabletButton.dataset.obkMotionControl;
-                if (scope === 'newsletter' || scope === 'tablet-guide') {
-                    setObkGalleryPreviewMotion(scope, !document.documentElement.classList.contains(getObkGalleryMotionClass(scope)));
-                }
-            }
-        });
-        setObkGalleryPreviewMotion('photo', true);
-        setObkGalleryPreviewMotion('newsletter', true);
-        setObkGalleryPreviewMotion('tablet-guide', true);
 
         function renderPhotoAlbumImagesWithoutVideos(album) {
             const grid = document.getElementById('photoAlbumImagesGrid');
@@ -10058,51 +9933,6 @@ async function deletePhotoAlbumImage(imageId) {
             return candidates;
         }
 
-        // مؤقت واحد خفيف لكل بطاقات الأغلفة؛ يحمل الصورة التالية فقط عند دورها
-        // ويحتفظ بالصورة الحالية ظاهرة حتى تكتمل الصورة التالية لتجنب أي إطار فارغ.
-        if (!window.__obkAlbumCoverRotationTimer) {
-            window.__obkAlbumCoverRotationTimer = window.setInterval(() => {
-                if (document.hidden) return;
-                document.querySelectorAll('[data-obk-album-cover-rotation="ready"]').forEach(area => {
-                    const motionClass = getObkGalleryMotionClass(area.dataset.obkMotionScope || 'photo');
-                    if (!document.documentElement.classList.contains(motionClass)) return;
-                    const urls = area._obkCoverUrls;
-                    if (!Array.isArray(urls) || urls.length < 2 || area.dataset.obkCoverBusy === '1') return;
-                    const nextIndex = ((Number(area.dataset.obkCoverIndex) || 0) + 1) % urls.length;
-                    const next = document.createElement('img');
-                    next.alt = '';
-                    next.setAttribute('aria-hidden', 'true');
-                    next.decoding = 'async';
-                    next.loading = 'eager';
-                    next.className = 'absolute inset-0 w-full h-full object-cover';
-                    next.style.cssText = 'opacity:0;transition:opacity .85s ease;will-change:opacity,transform;transform:scale(1.035)';
-                    area.dataset.obkCoverBusy = '1';
-                    next.addEventListener('load', () => {
-                        if (!document.documentElement.classList.contains(getObkGalleryMotionClass(area.dataset.obkMotionScope || 'photo'))) {
-                            next.remove();
-                            area.dataset.obkCoverBusy = '0';
-                            return;
-                        }
-                        const previous = area.querySelector('img[data-obk-cover-active="1"]');
-                        next.dataset.obkCoverActive = '1';
-                        next.style.opacity = '1';
-                        if (previous) {
-                            previous.style.opacity = '0';
-                            window.setTimeout(() => previous.remove(), 950);
-                        }
-                        area.dataset.obkCoverIndex = String(nextIndex);
-                        area.dataset.obkCoverBusy = '0';
-                    }, { once: true });
-                    next.addEventListener('error', () => {
-                        area.dataset.obkCoverBusy = '0';
-                        area.dataset.obkCoverIndex = String(nextIndex);
-                    }, { once: true });
-                    next.src = urls[nextIndex];
-                    area.appendChild(next);
-                });
-            }, 4800);
-        }
-
         function renderPhotoAlbums(){
             const cg = document.getElementById('photoAlbumCategoriesGrid');
             const g = document.getElementById('photoAlbumsGrid');
@@ -10123,11 +9953,7 @@ async function deletePhotoAlbumImage(imageId) {
                     String(album.id), String(album.categoryId || 'legacy'),
                     String(album.title || ''), String(album.description || ''),
                     String(getSafeHttpsUrl(album.coverUrl) || ''),
-                    Number(album.imageCount) || 0,
-                    !!album._contentsLoaded,
-                    album._contentsLoaded && Array.isArray(album.images)
-                        ? album.images.map(image => getSafeHttpsUrl(image && image.url) || '').filter(Boolean)
-                        : []
+                    Number(album.imageCount) || 0
                 ])
             });
             if (cg.dataset.renderSignature === renderSignature &&
@@ -10148,20 +9974,8 @@ async function deletePhotoAlbumImage(imageId) {
                         String(album.categoryId || 'legacy') === id
                     );
                     const count = categoryAlbums.length;
-                    const coverUrls = [];
-                    const addCategoryCoverUrl = value => {
-                        const safe = getSafeHttpsUrl(value);
-                        if (safe && !coverUrls.includes(safe)) coverUrls.push(safe);
-                    };
-                    // امزج صور الألبومات نفسها مع أغلفتها، حتى يرى الزائر محتوى التصنيف
-                    // من الخارج قبل فتحه، مع إبقاء أول غلاف متاح للظهور الفوري.
-                    categoryAlbums.forEach(album => {
-                        if (album._contentsLoaded && Array.isArray(album.images)) {
-                            album.images.forEach(image => addCategoryCoverUrl(image && image.url));
-                        }
-                        addCategoryCoverUrl(album.coverUrl);
-                    });
-                    const coverUrl = coverUrls[0] || '';
+                    const coverAlbum = categoryAlbums.find(album => getSafeHttpsUrl(album.coverUrl));
+                    const coverUrl = coverAlbum ? getSafeHttpsUrl(coverAlbum.coverUrl) : '';
                     const title = String(category.title || 'تصنيف');
                     const description = String(category.description || 'لحظات وذكريات من أنشطة المدرسة');
                     const normalizedTitle = title.toLowerCase();
@@ -10193,7 +10007,7 @@ async function deletePhotoAlbumImage(imageId) {
                     button.setAttribute('aria-label', 'فتح تصنيف ' + title);
 
                     const image = coverUrl
-                        ? '<img data-obk-cover-active="1" src="' + photoAlbumEscape(coverUrl) + '" alt="" aria-hidden="true" loading="eager" fetchpriority="high" decoding="async" class="absolute inset-0 w-full h-full object-cover" style="opacity:1;transition:opacity .85s ease;will-change:opacity,transform">'
+                        ? '<img src="' + photoAlbumEscape(coverUrl) + '" alt="" aria-hidden="true" loading="eager" fetchpriority="high" decoding="async" class="absolute inset-0 w-full h-full object-cover" style="opacity:1">'
                         : '';
                     const decorative = coverUrl ? '' :
                         '<div aria-hidden="true" class="absolute" style="width:190px;height:190px;left:-42px;top:-48px;border:1px solid rgba(255,255,255,.22);border-radius:50%;box-shadow:0 0 0 22px rgba(255,255,255,.06),0 0 0 48px rgba(255,255,255,.04)"></div>' +
@@ -10213,12 +10027,6 @@ async function deletePhotoAlbumImage(imageId) {
                                 '</span>' +
                             '</span>' +
                         '</span>';
-                    if (coverUrls.length > 1) {
-                        button._obkCoverUrls = coverUrls;
-                        button.dataset.obkAlbumCoverRotation = 'ready';
-                        button.dataset.obkMotionScope = 'photo';
-                        button.dataset.obkCoverIndex = '0';
-                    }
                     button.addEventListener('click', () => openPhotoAlbumCategory(id));
                     if (coverUrl) {
                         const coverImage = button.querySelector('img');
@@ -10233,6 +10041,30 @@ async function deletePhotoAlbumImage(imageId) {
                         }, { once: true });
                     }
                     card.appendChild(button);
+                    const categoryCoverImage = button.querySelector('img');
+                    const categoryCoverUrls = categoryAlbums
+                        .flatMap(item => {
+                            const imageUrls = Array.isArray(item.images)
+                                ? item.images.map(photo => getSafeHttpsUrl(photo && photo.url)).filter(Boolean)
+                                : [];
+                            const coverUrl = getSafeHttpsUrl(item.coverUrl);
+                            return imageUrls.length ? imageUrls : (coverUrl ? [coverUrl] : []);
+                        })
+                        .filter(Boolean);
+                    if (categoryCoverImage) {
+                        window.obkAttachCoverSlideshow_(
+                            card, categoryCoverImage, categoryCoverUrls,
+                            'photo-category:' + id, title
+                        );
+                    }
+                    // إذا لم تتوفر إلا صورة غلاف واحدة، جهّز صور التصنيف في الخلفية
+                    // حتى يعمل زر الغلاف الخارجي دون انتظار فتح الألبوم يدويًا.
+                    const needsCategorySlides = categoryCoverUrls.length < 2 &&
+                        categoryAlbums.some(album =>
+                            Number(album && album.imageCount) > 1 ||
+                            !Number.isFinite(Number(album && album.imageCount))
+                        );
+                    if (needsCategorySlides) prefetchPhotoAlbumCategoryContents_(id);
 
                     if (admin && !category.legacy && id !== 'legacy') {
                         const row = document.createElement('div');
@@ -10251,7 +10083,6 @@ async function deletePhotoAlbumImage(imageId) {
                     cg.appendChild(card);
                 });
                 if (st) st.textContent = 'اختر تصنيفًا لعرض الألبومات.';
-                prefetchPhotoAlbumCategoryCoverImages_();
                 return;
             }
 
@@ -10333,27 +10164,6 @@ async function deletePhotoAlbumImage(imageId) {
                 coverArea.append(coverFallback, coverImage);
                 if (coverSources.length) showNextCoverSource();
 
-                // اجمع روابط صور الألبوم بترتيبها، مع إزالة المكرر والروابط غير الآمنة.
-                // الغلاف الأول يبقى ظاهرًا فورًا، ثم تتوالى بقية الصور بتداخل ناعم.
-                if (album._contentsLoaded && Array.isArray(album.images)) {
-                    const rotatingUrls = [];
-                    const addRotatingUrl = value => {
-                        const safe = getSafeHttpsUrl(value);
-                        if (safe && !rotatingUrls.includes(safe)) rotatingUrls.push(safe);
-                    };
-                    album.images.forEach(image => addRotatingUrl(image && image.url));
-                    addRotatingUrl(album.coverUrl);
-                    if (rotatingUrls.length > 1) {
-                        coverArea._obkCoverUrls = rotatingUrls;
-                        coverArea.dataset.obkAlbumCoverRotation = 'ready';
-                        coverArea.dataset.obkMotionScope = 'photo';
-                        coverArea.dataset.obkCoverIndex = '0';
-                        coverImage.dataset.obkCoverActive = '1';
-                        coverImage.style.transition = 'opacity .85s ease';
-                        coverImage.style.willChange = 'opacity,transform';
-                    }
-                }
-
                 const details = document.createElement('div');
                 details.className = 'p-4';
                 const title = document.createElement('h3');
@@ -10369,14 +10179,13 @@ async function deletePhotoAlbumImage(imageId) {
                 button.append(coverArea, details);
                 button.onclick = () => openPhotoAlbum(album.id);
                 card.appendChild(button);
-                const motionControl = document.createElement('button');
-                motionControl.type = 'button';
-                motionControl.className = 'obkGalleryPhotoMotionToggle m-3 mt-0 rounded-full border border-slate-300 bg-slate-50 px-3 py-2 text-[11px] font-bold text-navy hover:bg-slate-100';
-                motionControl.setAttribute('aria-pressed', String(document.documentElement.classList.contains('obk-photo-gallery-motion-enabled')));
-                motionControl.innerHTML = document.documentElement.classList.contains('obk-photo-gallery-motion-enabled')
-                    ? '<i class="fa-solid fa-pause ml-1" aria-hidden="true"></i> إيقاف الحركة'
-                    : '<i class="fa-solid fa-play ml-1" aria-hidden="true"></i> تشغيل الحركة';
-                card.appendChild(motionControl);
+                const albumSlideUrls = Array.isArray(album.images)
+                    ? album.images.map(item => getSafeHttpsUrl(item && item.url)).filter(Boolean)
+                    : coverSources.slice(0, 1);
+                window.obkAttachCoverSlideshow_(
+                    card, coverImage, albumSlideUrls,
+                    'photo-album:' + String(album.id), album.title || 'الألبوم'
+                );
                 if (admin) {
                     const controls = document.createElement('div');
                     controls.className = 'flex items-center gap-2 border-t bg-slate-50 p-3';
@@ -11211,7 +11020,6 @@ async function deletePhotoAlbumImage(imageId) {
             const grid = document.getElementById('photoAlbumImagesGrid');
             if (!viewer || !grid) return;
             viewer.classList.remove('hidden');
-            document.getElementById('obkPhotoGalleryMotionHeaderToggle')?.classList.add('hidden');
             document.getElementById('photoAlbumsGrid')?.classList.add('hidden');
             document.getElementById('photoAlbumCategoriesPanel')?.classList.add('hidden');
             document.getElementById('photoAlbumsNavigation')?.classList.add('hidden');
@@ -11376,7 +11184,6 @@ async function deletePhotoAlbumImage(imageId) {
             // ارجع إلى قائمة ألبومات التصنيف الحالي بدل الخروج إلى القسم الرئيسي.
             document.documentElement.removeAttribute('data-direct-photo-album');
             document.getElementById('photoAlbumViewer').classList.add('hidden');
-            document.getElementById('obkPhotoGalleryMotionHeaderToggle')?.classList.remove('hidden');
             document.getElementById('photoAlbumsStatus').classList.remove('hidden');
             const categoryView = currentPhotoAlbumCategoryId != null;
             document.getElementById('photoAlbumCategoriesPanel')?.classList.toggle('hidden', categoryView);
@@ -14167,5 +13974,113 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 
+
+<script id="obk-cover-slideshow-engine">
+(() => {
+    'use strict';
+    const instances = new Map();
+    const cleanUrls = values => Array.from(new Set((Array.isArray(values) ? values : [])
+        .map(value => {
+            try {
+                const url = new URL(String(value || ''), document.baseURI);
+                return url.protocol === 'https:' ? url.href : '';
+            } catch (_) { return ''; }
+        }).filter(Boolean)));
+
+    function paint(instance) {
+        const { toggleButton, status, urls, running } = instance;
+        if (toggleButton) {
+            toggleButton.disabled = urls.length < 2;
+            toggleButton.textContent = running ? 'Ⅱ إيقاف الحركة' : '▶ تشغيل الحركة';
+            toggleButton.setAttribute('aria-pressed', String(running));
+        }
+        if (status) status.textContent = urls.length < 2
+            ? 'لا توجد صور متعددة للتبديل'
+            : (running ? 'تبديل الأغلفة يعمل' : 'تبديل الأغلفة متوقف');
+    }
+
+    function showNext(instance) {
+        if (!instance.image || !instance.image.isConnected || !instance.urls.length) return;
+        let nextIndex = (instance.index + 1) % instance.urls.length;
+        if (nextIndex === instance.index && instance.urls.length > 1) nextIndex = (nextIndex + 1) % instance.urls.length;
+        const nextUrl = instance.urls[nextIndex];
+        const preload = new Image();
+        preload.onload = () => {
+            if (!instance.image || !instance.image.isConnected || !instance.running) return;
+            instance.image.style.opacity = '0';
+            window.setTimeout(() => {
+                if (!instance.image || !instance.image.isConnected || !instance.running) return;
+                instance.image.src = nextUrl;
+                instance.image.style.opacity = '1';
+                instance.index = nextIndex;
+            }, 220);
+        };
+        preload.onerror = () => { instance.index = nextIndex; };
+        preload.src = nextUrl;
+    }
+
+    function start(instance) {
+        if (instance.timer) window.clearInterval(instance.timer);
+        instance.timer = null;
+        if (instance.running && instance.urls.length > 1) {
+            instance.timer = window.setInterval(() => {
+                if (!instance.image || !instance.image.isConnected) {
+                    window.clearInterval(instance.timer);
+                    instance.timer = null;
+                    return;
+                }
+                showNext(instance);
+            }, 4200);
+        }
+        paint(instance);
+    }
+
+    window.obkAttachCoverSlideshow_ = (card, image, values, key, label) => {
+        if (!card || !image || !key) return;
+        const previous = instances.get(key);
+        if (previous && previous.timer) window.clearInterval(previous.timer);
+        const urls = cleanUrls(values);
+        image.classList.add('obk-cover-slide-image');
+        image.dataset.obkCoverSlideKey = key;
+        const instance = {
+            card, image, urls, key, label: String(label || ''),
+            index: Math.max(0, urls.indexOf(image.currentSrc || image.src)),
+            running: true, timer: null, toggleButton: null, status: null
+        };
+        const bar = document.createElement('div');
+        bar.className = 'obk-cover-motion-controls';
+        bar.setAttribute('role', 'group');
+        bar.setAttribute('aria-label', 'التحكم في أغلفة ' + instance.label);
+        const toggle = document.createElement('button');
+        toggle.type = 'button';
+        const status = document.createElement('span');
+        status.className = 'obk-cover-motion-status';
+        status.setAttribute('aria-live', 'polite');
+        instance.toggleButton = toggle;
+        instance.status = status;
+        toggle.addEventListener('click', () => {
+            instance.running = !instance.running;
+            start(instance);
+        });
+        bar.append(toggle, status);
+        card.appendChild(bar);
+        instances.set(key, instance);
+        start(instance);
+    };
+
+    window.obkUpdateCoverSlideshow_ = (key, values) => {
+        const instance = instances.get(String(key));
+        if (!instance) return;
+        const nextUrls = cleanUrls(values);
+        if (nextUrls.length) {
+            const current = instance.image && (instance.image.currentSrc || instance.image.src);
+            instance.urls = nextUrls;
+            const currentIndex = nextUrls.indexOf(current);
+            instance.index = currentIndex >= 0 ? currentIndex : 0;
+        }
+        start(instance);
+    };
+})();
+</script>
 </body>
 </html>
