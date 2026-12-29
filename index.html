@@ -603,32 +603,44 @@
 
 
 <style id="obk-cinematic-motion-preview">
-    /* حركة سينمائية هادئة للصور داخل التطوير التكنولوجي ومعرض الصور فقط. */
+    /* الحركة تشمل صور إرشادات التابلت وصور المعرض الديناميكية. */
+    #content-tablet .tablet-guidance-image img,
     #tabletGalleryAlbumFilters img,
     #tabletGallery img,
     #photoAlbumCategoriesGrid img,
     #photoAlbumsGrid img,
-    #photoAlbumImagesGrid .photo-album-image-preview img,
-    #photoAlbumImagesGrid .photo-album-video-open > img {
-        animation: obkPreviewCinematicDrift 17s ease-in-out infinite alternate;
+    #photoAlbumImagesGrid img {
+        animation: obkPreviewCinematicDrift 17s ease-in-out infinite alternate !important;
         transform-origin: center;
         will-change: transform;
         backface-visibility: hidden;
     }
     @keyframes obkPreviewCinematicDrift {
         0% { transform: scale(1) translate3d(0, 0, 0); }
-        100% { transform: scale(1.16) translate3d(2.5%, -1.5%, 0); }
+        100% { transform: scale(1.13) translate3d(1.8%, -1.2%, 0); }
     }
-    @media (prefers-reduced-motion: reduce) {
-        #tabletGalleryAlbumFilters img,
-        #tabletGallery img,
-        #photoAlbumCategoriesGrid img,
-        #photoAlbumsGrid img,
-        #photoAlbumImagesGrid .photo-album-image-preview img,
-        #photoAlbumImagesGrid .photo-album-video-open > img {
-            animation: none !important;
-            will-change: auto;
-        }
+    html[data-obk-cinematic-motion="paused"] #content-tablet .tablet-guidance-image img,
+    html[data-obk-cinematic-motion="paused"] #tabletGalleryAlbumFilters img,
+    html[data-obk-cinematic-motion="paused"] #tabletGallery img,
+    html[data-obk-cinematic-motion="paused"] #photoAlbumCategoriesGrid img,
+    html[data-obk-cinematic-motion="paused"] #photoAlbumsGrid img,
+    html[data-obk-cinematic-motion="paused"] #photoAlbumImagesGrid img {
+        animation-play-state: paused !important;
+    }
+    .obk-cinematic-controls {
+        display:flex; align-items:center; justify-content:flex-start; flex-wrap:wrap;
+        gap:.5rem; padding:.7rem .85rem; border:1px solid #dbe3ef;
+        border-radius:.85rem; background:#f8fafc;
+    }
+    .obk-cinematic-controls button {
+        border-radius:.6rem; padding:.5rem .85rem; font-size:.8rem;
+        font-weight:800; border:1px solid #cbd5e1; background:#fff; color:#17345d;
+    }
+    .obk-cinematic-controls button[aria-pressed="true"] {
+        background:#123b70; border-color:#123b70; color:#fff;
+    }
+    .obk-cinematic-controls .obk-cinematic-status {
+        color:#475569; font-size:.75rem; font-weight:700;
     }
 </style>
 </head>
@@ -1920,6 +1932,12 @@
 
         <!-- TAB 3: DEVELOPMENT & TABLET SECTION -->
         <section id="content-tablet" class="tab-content hidden space-y-6">
+            <div class="obk-cinematic-controls" role="group" aria-label="التحكم في الحركة السينمائية">
+                <span class="text-sm font-extrabold text-navy">الحركة السينمائية:</span>
+                <button type="button" data-obk-motion-action="play" aria-pressed="true">▶ تشغيل الحركة</button>
+                <button type="button" data-obk-motion-action="pause" aria-pressed="false">Ⅱ إيقاف الحركة</button>
+                <span class="obk-cinematic-status" aria-live="polite">الحركة تعمل</span>
+            </div>
             <div class="flex justify-start mb-3">
                 <button type="button" onclick="switchTab('home')" class="inline-flex items-center gap-2 bg-navy hover:bg-navy-light text-white font-bold text-sm px-4 py-2 rounded-lg shadow-sm transition focus:outline-none focus:ring-2 focus:ring-gold">
                     <i class="fa-solid fa-house"></i><span data-page-edit-id="auto-fc4e52d177305b2f">الرئيسية</span></button>
@@ -2260,6 +2278,12 @@
 
         <!-- TAB 5: INDEPENDENT SCHOOL PHOTO ALBUMS -->
         <section id="content-alerts" class="tab-content hidden space-y-6">
+            <div class="obk-cinematic-controls" role="group" aria-label="التحكم في الحركة السينمائية">
+                <span class="text-sm font-extrabold text-navy">الحركة السينمائية:</span>
+                <button type="button" data-obk-motion-action="play" aria-pressed="true">▶ تشغيل الحركة</button>
+                <button type="button" data-obk-motion-action="pause" aria-pressed="false">Ⅱ إيقاف الحركة</button>
+                <span class="obk-cinematic-status" aria-live="polite">الحركة تعمل</span>
+            </div>
             <div class="flex justify-start mb-3">
                 <button type="button" onclick="switchTab('home')" class="inline-flex items-center gap-2 bg-navy hover:bg-navy-light text-white font-bold text-sm px-4 py-2 rounded-lg shadow-sm transition focus:outline-none focus:ring-2 focus:ring-gold">
                     <i class="fa-solid fa-house"></i><span data-page-edit-id="auto-3819c2eced57a8a0">الرئيسية</span></button>
@@ -13928,5 +13952,32 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 
+<script id="obk-cinematic-motion-controls">
+(() => {
+    'use strict';
+    const root = document.documentElement;
+    const bars = Array.from(document.querySelectorAll('.obk-cinematic-controls'));
+    if (!bars.length) return;
+    let isRunning = true;
+    const render = () => {
+        root.setAttribute('data-obk-cinematic-motion', isRunning ? 'running' : 'paused');
+        bars.forEach(bar => {
+            const play = bar.querySelector('[data-obk-motion-action="play"]');
+            const pause = bar.querySelector('[data-obk-motion-action="pause"]');
+            const status = bar.querySelector('.obk-cinematic-status');
+            if (play) play.setAttribute('aria-pressed', String(isRunning));
+            if (pause) pause.setAttribute('aria-pressed', String(!isRunning));
+            if (status) status.textContent = isRunning ? 'الحركة تعمل' : 'الحركة متوقفة';
+        });
+    };
+    bars.forEach(bar => bar.addEventListener('click', event => {
+        const button = event.target.closest('[data-obk-motion-action]');
+        if (!button) return;
+        isRunning = button.dataset.obkMotionAction === 'play';
+        render();
+    }));
+    render();
+})();
+</script>
 </body>
 </html>
