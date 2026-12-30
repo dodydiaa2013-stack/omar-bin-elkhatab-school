@@ -237,10 +237,16 @@
             display: inline-block;
             animation: ticker 30s linear infinite;
         }
-        .ticker-message { display: none; }
-        .ticker-message.active { display: inline; }
-        .ticker-text.ticker-editing .ticker-message { display: inline; }
-        .ticker-text.ticker-editing .ticker-message + .ticker-message { margin-right: 1.5rem; }
+        .ticker-message { display: inline-block; vertical-align: middle; }
+        .ticker-message + .ticker-message { margin-inline-start: .85rem; }
+        .ticker-message + .ticker-message::before {
+            content: "•";
+            display: inline-block;
+            margin-inline-end: .85rem;
+            color: #fbbf24;
+        }
+        .ticker-text.ticker-editing .ticker-message { display: inline-block; }
+        .ticker-text.ticker-editing .ticker-message + .ticker-message { margin-inline-start: .85rem; }
         .ticker-paused {
             animation-play-state: paused;
         }
@@ -3211,11 +3217,15 @@ window.addEventListener('DOMContentLoaded', () => {
         }
 
         function changeNews() {
-            const messages = document.querySelectorAll('#tickerText .ticker-message');
-            if (!messages.length) return;
-            messages[currentNewsIndex].classList.remove('active');
-            currentNewsIndex = (currentNewsIndex + 1) % messages.length;
-            messages[currentNewsIndex].classList.add('active');
+            const ticker = document.getElementById('tickerText');
+            if (!ticker) return;
+            const messages = ticker.querySelectorAll('.ticker-message');
+            if (messages.length < 2) return;
+            ticker.appendChild(messages[0]);
+            currentNewsIndex = 0;
+            ticker.querySelectorAll('.ticker-message').forEach((message, index) =>
+                message.classList.toggle('active', index === 0)
+            );
         }
 
         // إدارة موحدة لإتاحة النوافذ المنبثقة بلوحة المفاتيح وقارئات الشاشة.
