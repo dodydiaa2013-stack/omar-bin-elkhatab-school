@@ -1,0 +1,152 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-30T11:44:24.686Z",
+  "source": "existing Apps Script schedules and secondGradeSchedules read endpoints",
+  "totalImages": 14,
+  "grades": {
+    "first": 8,
+    "second": 6
+  },
+  "images": [
+    {
+      "grade": "first",
+      "className": "1/1",
+      "driveFileId": "1_lindU2Q4_PYRjMNrtc6wzf_WbmTFXL_",
+      "originalName": "166055.png",
+      "file": "class-schedules-snapshot/first/1-1.png",
+      "mimeType": "image/png",
+      "bytes": 280211,
+      "updatedAt": null
+    },
+    {
+      "grade": "first",
+      "className": "1/2",
+      "driveFileId": "1bVFtkpYiNSXhaLNKYHpbThBPe8HLuhcb",
+      "originalName": "166056.png",
+      "file": "class-schedules-snapshot/first/1-2.png",
+      "mimeType": "image/png",
+      "bytes": 249422,
+      "updatedAt": null
+    },
+    {
+      "grade": "first",
+      "className": "1/3",
+      "driveFileId": "1w5pUtVIUemKb5yr797ceYfpWKnSR5BYf",
+      "originalName": "166057.png",
+      "file": "class-schedules-snapshot/first/1-3.png",
+      "mimeType": "image/png",
+      "bytes": 288827,
+      "updatedAt": null
+    },
+    {
+      "grade": "first",
+      "className": "1/4",
+      "driveFileId": "1hk369pKaTZA8e5YI6PmCJ03T_SD0_MV7",
+      "originalName": "166058.png",
+      "file": "class-schedules-snapshot/first/1-4.png",
+      "mimeType": "image/png",
+      "bytes": 302605,
+      "updatedAt": null
+    },
+    {
+      "grade": "first",
+      "className": "1/5",
+      "driveFileId": "1GiFqu9IsOIRYEs5odQO-s6pOA0aPDsSn",
+      "originalName": "166059.png",
+      "file": "class-schedules-snapshot/first/1-5.png",
+      "mimeType": "image/png",
+      "bytes": 260282,
+      "updatedAt": null
+    },
+    {
+      "grade": "first",
+      "className": "1/6",
+      "driveFileId": "1SMmCFc6tYqFU3iUlwT3CaS3xWf97Kh_6",
+      "originalName": "166060.png",
+      "file": "class-schedules-snapshot/first/1-6.png",
+      "mimeType": "image/png",
+      "bytes": 297046,
+      "updatedAt": null
+    },
+    {
+      "grade": "first",
+      "className": "1/7",
+      "driveFileId": "1u3Dt2Hckv2CHpwwryOezoE4YOe-CUOnM",
+      "originalName": "166061.png",
+      "file": "class-schedules-snapshot/first/1-7.png",
+      "mimeType": "image/png",
+      "bytes": 240235,
+      "updatedAt": null
+    },
+    {
+      "grade": "first",
+      "className": "1/8",
+      "driveFileId": "1z-kbmMiDtl_kJQ-7y2H6eSA0yYyMBvQq",
+      "originalName": "166062.png",
+      "file": "class-schedules-snapshot/first/1-8.png",
+      "mimeType": "image/png",
+      "bytes": 193090,
+      "updatedAt": null
+    },
+    {
+      "grade": "second",
+      "className": "2/1",
+      "driveFileId": "1Qek-6CfVPg8opIe-5J-B50lhz2J-7_my",
+      "originalName": "2-1.png",
+      "file": "class-schedules-snapshot/second/2-1.png",
+      "mimeType": "image/png",
+      "bytes": 318684,
+      "updatedAt": 1796255840767
+    },
+    {
+      "grade": "second",
+      "className": "2/2",
+      "driveFileId": "10bZwe7gRPgwIUwSCzbKv8GCBtDR0whNa",
+      "originalName": "2-2.png",
+      "file": "class-schedules-snapshot/second/2-2.png",
+      "mimeType": "image/png",
+      "bytes": 256245,
+      "updatedAt": 1796255849530
+    },
+    {
+      "grade": "second",
+      "className": "2/3",
+      "driveFileId": "1Jph2Q0maw81_UcRGOgJz633dycWJZOUD",
+      "originalName": "2-3.png",
+      "file": "class-schedules-snapshot/second/2-3.png",
+      "mimeType": "image/png",
+      "bytes": 328189,
+      "updatedAt": 1796255858090
+    },
+    {
+      "grade": "second",
+      "className": "2/4",
+      "driveFileId": "19N1qphvw7B9zd909Rt1bRi0_YZrUKT4P",
+      "originalName": "2-4.png",
+      "file": "class-schedules-snapshot/second/2-4.png",
+      "mimeType": "image/png",
+      "bytes": 496657,
+      "updatedAt": 1796255870998
+    },
+    {
+      "grade": "second",
+      "className": "2/5",
+      "driveFileId": "1GMjc23cX8mAji6F8LBFDyy5jAtnn-jlM",
+      "originalName": "2-5.png",
+      "file": "class-schedules-snapshot/second/2-5.png",
+      "mimeType": "image/png",
+      "bytes": 495983,
+      "updatedAt": 1796255885166
+    },
+    {
+      "grade": "second",
+      "className": "2/6",
+      "driveFileId": "1stUNpDoBQSdG7464VrpTdA4zCEzHvRjj",
+      "originalName": "2-6.png",
+      "file": "class-schedules-snapshot/second/2-6.png",
+      "mimeType": "image/png",
+      "bytes": 402338,
+      "updatedAt": 1796255898119
+    }
+  ]
+}

@@ -3060,11 +3060,13 @@ window.addEventListener('DOMContentLoaded', () => {
     initializeTabNavigation();
     // Restore the last known schedule image URLs before the first visible render.
     loadScheduleCachesFromLocal();
+    // Static image files allow first-time visitors to see class lists before Drive responds.
+    loadClassSchedulesStaticSnapshot_();
     // Photo albums are loaded independently after page initialization.
     renderSchedules();
             renderSecondGradeSchedules();
-    loadSchedulesFromDrive();
-    loadSecondGradeSchedulesFromDrive();
+    // استخدم النسخة المحلية فورًا، وحدّث من Drive فقط عند غياب الكاش أو انتهاء صلاحيته.
+    refreshScheduleCachesIfStale();
     renderTabletGallery();
     assignPageEditIds();
 
@@ -5932,6 +5934,7 @@ function loadSecondGradeSchedulesFromDrive() {
         try {
             const schedules = await fetchSecondGradeSchedulesSnapshot();
             secondGradeDriveSchedules = schedules;
+            classSchedulesLiveLoaded_.second = true;
             saveScheduleCacheToLocal('second', schedules);
             renderSecondGradeSchedules();
             return schedules;
@@ -6536,6 +6539,7 @@ function loadSchedulesFromDrive() {
         try {
             const schedules = await fetchSchedulesSnapshot();
             driveSchedules = schedules;
+            classSchedulesLiveLoaded_.first = true;
             saveScheduleCacheToLocal('first', schedules);
             renderSchedules();
             return schedules;
@@ -7265,11 +7269,102 @@ function saveScheduleCacheToLocal(grade, schedules) {
     }
 }
 
+let classSchedulesStaticSnapshot_ = { first: {}, second: {} };
+let classSchedulesLiveLoaded_ = { first: false, second: false };
+
+async function loadClassSchedulesStaticSnapshot_() {
+    try {
+        const response = await fetch('./class-schedules-snapshot/manifest.json', { cache: 'no-cache' });
+        if (!response.ok) throw new Error('Static schedules manifest HTTP ' + response.status);
+        const manifest = await response.json();
+        if (!manifest || manifest.schemaVersion !== 1 || !Array.isArray(manifest.images)) {
+            throw new Error('Static schedules manifest has an invalid format.');
+        }
+
+        const snapshot = { first: {}, second: {} };
+        manifest.images.forEach(entry => {
+            if (!entry || !['first', 'second'].includes(entry.grade) ||
+                !entry.className || !entry.driveFileId || !entry.file) return;
+            const imageUrl = new URL(String(entry.file).replace(/^\//, ''), document.baseURI).href;
+            snapshot[entry.grade][String(entry.className)] = {
+                className: String(entry.className),
+                id: String(entry.driveFileId),
+                name: String(entry.originalName || entry.className),
+                url: imageUrl,
+                updatedAt: Number(entry.updatedAt || 0)
+            };
+        });
+
+        classSchedulesStaticSnapshot_ = snapshot;
+        renderSchedules();
+        renderSecondGradeSchedules();
+        return true;
+    } catch (error) {
+        console.warn('تعذر تحميل اللقطة الثابتة لقوائم الفصول؛ سيستمر العرض من المصادر الحالية:', error);
+        return false;
+    }
+}
+
+function getScheduleItemsWithStaticImages_(grade, classes, liveSchedules) {
+    const live = liveSchedules || {};
+    const merged = {};
+    classes.forEach(className => {
+        const current = live[className] || null;
+        const snapshot = classSchedulesStaticSnapshot_[grade] &&
+            classSchedulesStaticSnapshot_[grade][className];
+        if (current) {
+            merged[className] = snapshot && String(snapshot.id) === String(current.id)
+                ? { ...current, snapshotUrl: snapshot.url }
+                : current;
+        } else if (!classSchedulesLiveLoaded_[grade] && snapshot) {
+            merged[className] = { ...snapshot, snapshotUrl: snapshot.url };
+        } else {
+            merged[className] = null;
+        }
+    });
+    return merged;
+}
+
 function loadScheduleCachesFromLocal() {
     const firstGradeCache = readScheduleCacheFromLocal('first');
     const secondGradeCache = readScheduleCacheFromLocal('second');
     if (firstGradeCache) driveSchedules = firstGradeCache;
     if (secondGradeCache) secondGradeDriveSchedules = secondGradeCache;
+}
+
+// احتفظ بنسخة قوائم الفصول محليًا لمدة دقيقتين لتجنب طلب Drive عند كل زيارة.
+const SCHEDULE_CACHE_MAX_AGE_MS = 2 * 60 * 1000;
+
+function isScheduleCacheFresh(grade) {
+    try {
+        const raw = localStorage.getItem(SCHEDULE_CACHE_KEYS[grade]);
+        if (!raw) return false;
+        const parsed = JSON.parse(raw);
+        const savedAt = Number(parsed && parsed.savedAt);
+        return !!(
+            parsed &&
+            typeof parsed === 'object' &&
+            parsed.schedules &&
+            typeof parsed.schedules === 'object' &&
+            Number.isFinite(savedAt) &&
+            savedAt > 0 &&
+            Date.now() >= savedAt &&
+            Date.now() - savedAt < SCHEDULE_CACHE_MAX_AGE_MS
+        );
+    } catch (error) {
+        return false;
+    }
+}
+
+function refreshScheduleCachesIfStale() {
+    const jobs = [];
+    if (!isScheduleCacheFresh('first') && typeof loadSchedulesFromDrive === 'function') {
+        jobs.push(loadSchedulesFromDrive());
+    }
+    if (!isScheduleCacheFresh('second') && typeof loadSecondGradeSchedulesFromDrive === 'function') {
+        jobs.push(loadSecondGradeSchedulesFromDrive());
+    }
+    return Promise.allSettled(jobs);
 }
 
 let driveSchedules = {};
@@ -7278,10 +7373,10 @@ function renderSchedules() {
     const grid = document.getElementById('schedulesGrid');
     if (!grid) return;
 
-    const schedules = driveSchedules || {};
+    const schedules = getScheduleItemsWithStaticImages_('first', CLASSES, driveSchedules);
     const scheduleGalleryItems = CLASSES.map(cls => {
         const item = schedules[cls];
-        const url = item && item.url ? getSafeHttpsUrl(item.url) : '';
+        const url = item && (item.snapshotUrl || item.url) ? getSafeHttpsUrl(item.snapshotUrl || item.url) : '';
         return url ? { url, title: 'قائمة فصل ' + cls } : null;
     }).filter(Boolean);
     const activeScheduleIds = new Set(CLASSES
@@ -7296,7 +7391,7 @@ function renderSchedules() {
 
     CLASSES.forEach((cls, index) => {
         const item = schedules[cls];
-        const imgUrl = item && item.url ? getSafeHttpsUrl(item.url) : '';
+        const imgUrl = item && (item.snapshotUrl || item.url) ? getSafeHttpsUrl(item.snapshotUrl || item.url) : '';
         const fileId = item && item.id ? item.id : '';
 
         const card = document.createElement('div');
@@ -7929,10 +8024,10 @@ function renderSecondGradeSchedules() {
     const grid = document.getElementById('secondGradeSchedulesGrid');
     if (!grid) return;
 
-    const schedules = secondGradeDriveSchedules || {};
+    const schedules = getScheduleItemsWithStaticImages_('second', SECOND_GRADE_CLASSES, secondGradeDriveSchedules);
     const secondGradeScheduleGalleryItems = SECOND_GRADE_CLASSES.map(cls => {
         const item = schedules[cls];
-        const url = item && item.url ? getSafeHttpsUrl(item.url) : '';
+        const url = item && (item.snapshotUrl || item.url) ? getSafeHttpsUrl(item.snapshotUrl || item.url) : '';
         return url ? { url, title: 'قائمة فصل ' + cls } : null;
     }).filter(Boolean);
     const activeScheduleIds = new Set(SECOND_GRADE_CLASSES
@@ -7947,7 +8042,7 @@ function renderSecondGradeSchedules() {
 
     SECOND_GRADE_CLASSES.forEach((cls, index) => {
         const item = schedules[cls];
-        const imgUrl = item && item.url ? getSafeHttpsUrl(item.url) : '';
+        const imgUrl = item && (item.snapshotUrl || item.url) ? getSafeHttpsUrl(item.snapshotUrl || item.url) : '';
         const fileId = item && item.id ? item.id : '';
 
         const card = document.createElement('div');
