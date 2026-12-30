@@ -11646,7 +11646,24 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
   #school-chatbot-launcher:focus-visible,#school-chatbot-panel button:focus-visible,#school-chatbot-panel input:focus-visible{outline:3px solid #d9a441;outline-offset:3px}
   #school-chatbot-panel{position:fixed;left:18px;bottom:82px;z-index:10021;width:min(370px,calc(100vw - 28px));height:min(510px,calc(100dvh - 115px));display:none;flex-direction:column;overflow:hidden;border:1px solid #d7dfeb;border-radius:18px;background:#fff;box-shadow:0 18px 55px #0b132b35;color:#172033;font-family:inherit;direction:rtl}
   #school-chatbot-panel[data-open="true"]{display:flex}
-  #school-chatbot-panel .scb-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 15px;background:#10264d;color:#fff}
+  #school-chatbot-panel .scb-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:13px 12px;background:#10264d;color:#fff}
+  #school-chatbot-panel .scb-head-title{flex:1;min-width:0}
+  #school-chatbot-panel .scb-head-actions{flex:0 0 auto;gap:5px}
+  #school-chatbot-panel .scb-home{border:1px solid #f5cf68;border-radius:8px;background:#f5cf68;color:#10264d;padding:5px 7px;font:inherit;font-size:10px;font-weight:800;cursor:pointer;white-space:nowrap}
+  #school-chatbot-panel .scb-home-view{display:block}
+  #school-chatbot-panel .scb-home-welcome{margin:0 0 12px;padding:13px 12px;border:1px solid #dbe5f2;border-radius:12px;background:#fff;text-align:center}
+  #school-chatbot-panel .scb-home-welcome strong{display:block;color:#102b57;font-size:16px;font-weight:900}
+  #school-chatbot-panel .scb-home-welcome p{margin:5px 0 0;color:#52657f;font-size:12px;line-height:1.7}
+  #school-chatbot-panel .scb-home-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  #school-chatbot-panel .scb-home-grid .home-section-card{width:100%;min-height:126px;padding:9px;gap:6px;border-radius:12px}
+  #school-chatbot-panel .scb-home-grid .home-section-icon{width:2.2rem;height:2.2rem;font-size:1rem;border-radius:9px}
+  #school-chatbot-panel .scb-home-grid .home-section-copy strong{font-size:12px;line-height:1.45}
+  #school-chatbot-panel .scb-home-grid .home-section-copy small{font-size:10px;line-height:1.5}
+  #school-chatbot-panel .scb-home-grid .home-section-open{padding-top:4px;font-size:10px}
+  #school-chatbot-panel .scb-home-faqs{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 2px}
+  #school-chatbot-panel .scb-home-faqs .scb-suggestions-label{flex-basis:100%}
+  #school-chatbot-panel .scb-home-faqs button{border:1px solid #cbd7e8;border-radius:999px;background:#fff;color:#17365f;padding:6px 9px;font:inherit;font-size:11px;cursor:pointer}
+  #school-chatbot-panel .scb-conversation[hidden],#school-chatbot-panel .scb-home-view[hidden]{display:none!important}
   #school-chatbot-panel .scb-head strong{font-size:15px}
   #school-chatbot-panel .scb-head small{display:block;margin-top:3px;color:#e5edf8;font-size:11px}
   #school-chatbot-panel .scb-head-actions{display:flex;align-items:center;gap:8px}
@@ -11718,25 +11735,28 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     </svg>
   </button>
   <section id="school-chatbot-panel" role="dialog" aria-label="مساعد زوار المدرسة" aria-modal="false">
-    <div class="scb-head"><div><strong>مساعد مدرسة عمر بن الخطاب ث بنين</strong><small>يجيب من محتوى أقسام الموقع ويحدّث معلوماته تلقائيًا</small></div><div class="scb-head-actions"><button class="scb-clear" type="button">مسح المحادثة</button><button class="scb-close" type="button" aria-label="إغلاق المحادثة">×</button></div></div>
+    <div class="scb-head"><div class="scb-head-title"><strong>مساعد مدرسة عمر بن الخطاب ث بنين</strong></div><div class="scb-head-actions"><button class="scb-home" type="button" aria-label="العودة إلى القائمة الرئيسية">القائمة الرئيسية</button><button class="scb-clear" type="button">مسح المحادثة</button><button class="scb-close" type="button" aria-label="إغلاق المحادثة">×</button></div></div>
     <div class="scb-messages" id="school-chatbot-messages" aria-live="polite">
-      <div class="scb-msg scb-bot" data-welcome="true">أهلًا بك! أستطيع شرح أقسام الموقع وفتح القوائم والاستعلامات ومساعدتك في معرفة ما يتضمنه كل قسم.</div>
-      <div class="scb-suggestions">
-        <span class="scb-suggestions-label">الوصول السريع للأقسام</span>
-        <button type="button" data-question="أين أجد قوائم الفصول؟">قوائم الفصول</button>
-        <button type="button" data-tab="exam-schedules" data-label="جداول الامتحانات">جداول الامتحانات</button>
-        <button type="button" data-question="أين أجد الاستعلامات الطلابية؟">الاستعلامات الطلابية</button>
-        <button type="button" data-question="كيف أستعلم عن نتيجة الطالب؟">نتائج الطلاب</button>
-        <button type="button" data-question="أين أجد أوائل المدرسة؟">أوائل المدرسة</button>
-        <button type="button" data-question="اشرح لي أقسام الموقع">أقسام الموقع</button>
-        <button type="button" data-tab="tablet" data-label="التطوير التكنولوجي والتابلت">التابلت والدعم</button>
-        <button type="button" data-tab="alerts" data-label="معرض الصور والأنشطة">معرض الصور</button>
-        <button type="button" data-tab="home" data-scroll-target="home-contact" data-label="التواصل مع المدرسة">التواصل</button>
-        <span class="scb-suggestions-label">أسئلة شائعة</span>
-        <button type="button" data-question="كيف أحصل على كود الطالب؟">الحصول على كود الطالب</button>
-        <button type="button" data-question="كيف أستعلم عن النتيجة؟">طريقة الاستعلام عن النتيجة</button>
-        <button type="button" data-question="كيف أستخدم دعم التابلت؟">مساعدة التابلت</button>
-      </div>
+      <section class="scb-home-view" id="school-chatbot-home-view" aria-label="القائمة الرئيسية للمساعد">
+        <div class="scb-home-welcome"><strong>مرحبًا بك 👋</strong><p>اختر الخدمة التي تريدها وسأوجّهك مباشرة إلى الصفحة الصحيحة.</p></div>
+        <div class="scb-home-grid">
+          <button type="button" class="home-section-card" data-tab="results" data-label="نتائج الطلاب"><span class="home-section-icon"><i class="fa-solid fa-square-poll-vertical" aria-hidden="true"></i></span><span class="home-section-copy"><strong>نتائج الطلاب</strong><small>استعلم عن النتيجة والدرجات والتقدير.</small></span><span class="home-section-open">الدخول للقسم <i class="fa-solid fa-arrow-left" aria-hidden="true"></i></span></button>
+          <button type="button" class="home-section-card" data-tab="leaders" data-label="أوائل المدرسة"><span class="home-section-icon"><i class="fa-solid fa-award" aria-hidden="true"></i></span><span class="home-section-copy"><strong>أوائل المدرسة</strong><small>تعرف على الطلاب المتفوقين والمتميزين.</small></span><span class="home-section-open">عرض الأوائل <i class="fa-solid fa-arrow-left" aria-hidden="true"></i></span></button>
+          <button type="button" class="home-section-card" data-tab="tablet" data-label="التطوير التكنولوجي والتابلت"><span class="home-section-icon"><i class="fa-solid fa-laptop-code" aria-hidden="true"></i></span><span class="home-section-copy"><strong>التطوير التكنولوجي والتابلت</strong><small>الدعم الفني والإرشادات والخدمات التقنية.</small></span><span class="home-section-open">الدخول للقسم <i class="fa-solid fa-arrow-left" aria-hidden="true"></i></span></button>
+          <button type="button" class="home-section-card" data-tab="schedules" data-label="قوائم الفصول"><span class="home-section-icon"><i class="fa-solid fa-users" aria-hidden="true"></i></span><span class="home-section-copy"><strong>قوائم الفصول</strong><small>الوصول إلى قوائم الصفوف والفصول.</small></span><span class="home-section-open">عرض القوائم <i class="fa-solid fa-arrow-left" aria-hidden="true"></i></span></button>
+          <button type="button" class="home-section-card" data-tab="exam-schedules" data-label="جداول الامتحانات"><span class="home-section-icon"><i class="fa-solid fa-calendar-days" aria-hidden="true"></i></span><span class="home-section-copy"><strong>جداول الامتحانات</strong><small>استعرض جداول الامتحانات ومواعيدها.</small></span><span class="home-section-open">عرض الجداول <i class="fa-solid fa-arrow-left" aria-hidden="true"></i></span></button>
+          <button type="button" class="home-section-card" data-tab="alerts" data-label="الأخبار والصور والأنشطة"><span class="home-section-icon"><i class="fa-solid fa-images" aria-hidden="true"></i></span><span class="home-section-copy"><strong>الأخبار والصور والأنشطة</strong><small>تابع أخبار المدرسة ومعرض الصور.</small></span><span class="home-section-open">فتح المعرض <i class="fa-solid fa-arrow-left" aria-hidden="true"></i></span></button>
+          <button type="button" class="home-section-card" data-tab="student-queries" data-label="استعلامات طلابية"><span class="home-section-icon"><i class="fa-solid fa-headset" aria-hidden="true"></i></span><span class="home-section-copy"><strong>استعلامات طلابية</strong><small>الوصول إلى خدمات واستفسارات الطلاب.</small></span><span class="home-section-open">الدخول للخدمة <i class="fa-solid fa-arrow-left" aria-hidden="true"></i></span></button>
+          <button type="button" class="home-section-card" data-tab="important-services" data-label="الخدمات الإلكترونية الهامة"><span class="home-section-icon"><i class="fa-solid fa-link" aria-hidden="true"></i></span><span class="home-section-copy"><strong>الخدمات الإلكترونية الهامة</strong><small>روابط المنصات والخدمات الرسمية.</small></span><span class="home-section-open">عرض الروابط <i class="fa-solid fa-arrow-left" aria-hidden="true"></i></span></button>
+          <button type="button" class="home-section-card" data-tab="about-school" data-label="عن المدرسة"><span class="home-section-icon"><i class="fa-solid fa-school" aria-hidden="true"></i></span><span class="home-section-copy"><strong>عن المدرسة</strong><small>تعرف على المدرسة ورؤيتها ورسالتها.</small></span><span class="home-section-open">اكتشف المدرسة <i class="fa-solid fa-arrow-left" aria-hidden="true"></i></span></button>
+        </div>
+        <div class="scb-home-faqs"><span class="scb-suggestions-label">أسئلة شائعة</span>
+          <button type="button" data-question="كيف أحصل على كود الطالب؟">الحصول على كود الطالب</button>
+          <button type="button" data-question="كيف أستعلم عن النتيجة؟">طريقة الاستعلام عن النتيجة</button>
+          <button type="button" data-question="كيف أستخدم دعم التابلت؟">مساعدة التابلت</button>
+        </div>
+      </section>
+      <div class="scb-conversation" id="school-chatbot-conversation" hidden></div>
     </div>
     <form class="scb-form" id="school-chatbot-form">
       <input id="school-chatbot-input" type="text" maxlength="240" autocomplete="off" placeholder="اكتب سؤالك هنا..." aria-label="اكتب سؤالك">
@@ -11755,6 +11775,9 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
   const launcher = document.getElementById('school-chatbot-launcher');
   const panel = document.getElementById('school-chatbot-panel');
   const closeButton = panel.querySelector('.scb-close');
+  const homeButton = panel.querySelector('.scb-home');
+  const homeView = document.getElementById('school-chatbot-home-view');
+  const conversationView = document.getElementById('school-chatbot-conversation');
   const clearButton = panel.querySelector('.scb-clear');
   const messages = document.getElementById('school-chatbot-messages');
   const form = document.getElementById('school-chatbot-form');
@@ -12006,7 +12029,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     }
     appendSpeechControl(item, record);
     appendFeedback(item, record);
-    messages.appendChild(item);
+    conversationView.appendChild(item);
     return item;
   }
 
@@ -12017,15 +12040,32 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       record.confidence = evidence.confidence || '';
     }
     conversation.push(record);
+    showChatbotConversation();
     renderRecord(record);
     speakReplyIfEnabled(record);
     persistConversation();
     messages.scrollTop = messages.scrollHeight;
   }
 
+  function showChatbotConversation() {
+    if (homeView) homeView.hidden = true;
+    if (conversationView) conversationView.hidden = false;
+  }
+
+  function showChatbotHome() {
+    if (homeView) homeView.hidden = false;
+    if (conversationView) conversationView.hidden = true;
+    messages.scrollTop = 0;
+  }
+
   function restoreConversation() {
-    conversation.forEach(renderRecord);
-    if (conversation.length) messages.scrollTop = messages.scrollHeight;
+    if (conversation.length) {
+      showChatbotConversation();
+      conversation.forEach(renderRecord);
+      messages.scrollTop = messages.scrollHeight;
+    } else {
+      showChatbotHome();
+    }
   }
 
   function clearConversation() {
@@ -12035,7 +12075,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     messages.querySelectorAll('[data-chat-message="true"]').forEach(item => item.remove());
     try { sessionStorage.removeItem(HISTORY_KEY); sessionStorage.removeItem(LAST_RESULT_KEY); } catch (_) {}
     input.value = '';
-    input.focus();
+    showChatbotHome();
   }
 
   // يبني قاعدة معرفة من محتوى الموقع العام كله، وليس من القسم المفتوح فقط.
@@ -13429,6 +13469,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     setOpen(panel.dataset.open !== 'true');
   });
   closeButton.addEventListener('click', () => { stopListening(); stopSpeech(); setOpen(false); });
+  if (homeButton) homeButton.addEventListener('click', showChatbotHome);
   clearButton.addEventListener('click', () => { stopListening(); clearConversation(); });
   if (micButton) micButton.addEventListener('click', startListening);
   if (autoVoiceButton) autoVoiceButton.addEventListener('click', () => {
