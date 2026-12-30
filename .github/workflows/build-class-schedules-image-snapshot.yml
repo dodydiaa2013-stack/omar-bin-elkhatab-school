@@ -191,9 +191,20 @@ jobs:
             };
             fs.writeFileSync(path.join(staging, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
 
-            // Replace only after every image and the manifest have passed validation.
-            fs.rmSync(target, { recursive: true, force: true });
-            fs.renameSync(staging, target);
+            // Swap only after validation; restore the previous snapshot if the final rename fails.
+            const backup = target + '.previous';
+            fs.rmSync(backup, { recursive: true, force: true });
+            const hadPrevious = fs.existsSync(target);
+            if (hadPrevious) fs.renameSync(target, backup);
+            try {
+              fs.renameSync(staging, target);
+              fs.rmSync(backup, { recursive: true, force: true });
+            } catch (swapError) {
+              if (hadPrevious && fs.existsSync(backup) && !fs.existsSync(target)) {
+                fs.renameSync(backup, target);
+              }
+              throw swapError;
+            }
 
             console.log(JSON.stringify({
               generatedAt: manifest.generatedAt,
