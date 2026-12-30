@@ -125,7 +125,7 @@
             /* يظل شريط التنبيهات متحركًا حتى مع تفعيل تقليل الحركة في النظام أو المتصفح. */
             #tickerText {
                 animation-name: ticker !important;
-                animation-duration: 30s !important;
+                animation-duration: var(--ticker-duration, 30s) !important;
                 animation-timing-function: linear !important;
                 animation-iteration-count: infinite !important;
             }
@@ -235,17 +235,23 @@
         }
         .ticker-text {
             display: inline-block;
-            animation: ticker 30s linear infinite;
+            animation: ticker var(--ticker-duration, 30s) linear infinite;
         }
-        .ticker-message { display: none; }
-        .ticker-message.active { display: inline; }
-        .ticker-text.ticker-editing .ticker-message { display: inline; }
-        .ticker-text.ticker-editing .ticker-message + .ticker-message { margin-right: 1.5rem; }
+        .ticker-message { display: inline-block; vertical-align: middle; }
+        .ticker-message + .ticker-message { margin-inline-start: .85rem; }
+        .ticker-message + .ticker-message::before {
+            content: "•";
+            display: inline-block;
+            margin-inline-end: .85rem;
+            color: #fbbf24;
+        }
+        .ticker-text.ticker-editing .ticker-message { display: inline-block; }
+        .ticker-text.ticker-editing .ticker-message + .ticker-message { margin-inline-start: .85rem; }
         .ticker-paused {
             animation-play-state: paused;
         }
         @keyframes ticker {
-            0% { transform: translateX(-100%); }
+            0% { transform: translateX(0); }
             100% { transform: translateX(100%); }
         }
         /* Printable Result Card */
@@ -3197,6 +3203,21 @@ window.addEventListener('DOMContentLoaded', () => {
             }
         }
 
+        function configureTickerMotion() {
+            const ticker = document.getElementById('tickerText');
+            const container = document.getElementById('tickerContainer');
+            if (!ticker || !container) return;
+            const firstMessage = ticker.querySelector('.ticker-message');
+            const contentWidth = ticker.scrollWidth;
+            const referenceWidth = firstMessage ? firstMessage.getBoundingClientRect().width : 0;
+            if (!contentWidth || !referenceWidth) return;
+
+            // حافظ على سرعة الحركة القديمة بالبكسل/الثانية رغم زيادة طول النص المعروض.
+            const previousSpeed = (referenceWidth * 2) / 30;
+            const duration = Math.max(30, contentWidth / previousSpeed);
+            ticker.style.setProperty('--ticker-duration', duration + 's');
+        }
+
         function toggleTicker() {
             const textEl = document.getElementById('tickerText');
             const iconEl = document.getElementById('tickerControlIcon');
@@ -3211,12 +3232,21 @@ window.addEventListener('DOMContentLoaded', () => {
         }
 
         function changeNews() {
-            const messages = document.querySelectorAll('#tickerText .ticker-message');
-            if (!messages.length) return;
-            messages[currentNewsIndex].classList.remove('active');
-            currentNewsIndex = (currentNewsIndex + 1) % messages.length;
-            messages[currentNewsIndex].classList.add('active');
+            const ticker = document.getElementById('tickerText');
+            if (!ticker) return;
+            const messages = ticker.querySelectorAll('.ticker-message');
+            if (messages.length < 2) return;
+            ticker.appendChild(messages[0]);
+            currentNewsIndex = 0;
+            ticker.querySelectorAll('.ticker-message').forEach((message, index) =>
+                message.classList.toggle('active', index === 0)
+            );
+            configureTickerMotion();
         }
+
+        // شغّل النص من موضع ظاهر فورًا، واضبط المدة مع تغيّر عرض الشاشة.
+        configureTickerMotion();
+        window.addEventListener('resize', configureTickerMotion, { passive: true });
 
         // إدارة موحدة لإتاحة النوافذ المنبثقة بلوحة المفاتيح وقارئات الشاشة.
         let activeAccessibleModal = null;
