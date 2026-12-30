@@ -7239,7 +7239,7 @@ function readScheduleCacheFromLocal(grade) {
         const cached = {};
         allowedClasses.forEach(className => {
             const item = parsed.schedules[className];
-            const url = item && (item.snapshotUrl || item.url) ? getSafeHttpsUrl(item.snapshotUrl || item.url) : '';
+            const url = item && item.url ? getSafeHttpsUrl(item.url) : '';
             if (item && item.id && url) cached[className] = { id: String(item.id), url };
         });
         return cached;
@@ -7341,7 +7341,7 @@ function renderSchedules() {
     const schedules = getScheduleItemsWithStaticImages_('first', CLASSES, driveSchedules);
     const scheduleGalleryItems = CLASSES.map(cls => {
         const item = schedules[cls];
-        const url = item && item.url ? getSafeHttpsUrl(item.url) : '';
+        const url = item && (item.snapshotUrl || item.url) ? getSafeHttpsUrl(item.snapshotUrl || item.url) : '';
         return url ? { url, title: 'قائمة فصل ' + cls } : null;
     }).filter(Boolean);
     const activeScheduleIds = new Set(CLASSES
@@ -7992,7 +7992,7 @@ function renderSecondGradeSchedules() {
     const schedules = getScheduleItemsWithStaticImages_('second', SECOND_GRADE_CLASSES, secondGradeDriveSchedules);
     const secondGradeScheduleGalleryItems = SECOND_GRADE_CLASSES.map(cls => {
         const item = schedules[cls];
-        const url = item && item.url ? getSafeHttpsUrl(item.url) : '';
+        const url = item && (item.snapshotUrl || item.url) ? getSafeHttpsUrl(item.snapshotUrl || item.url) : '';
         return url ? { url, title: 'قائمة فصل ' + cls } : null;
     }).filter(Boolean);
     const activeScheduleIds = new Set(SECOND_GRADE_CLASSES
@@ -8007,7 +8007,7 @@ function renderSecondGradeSchedules() {
 
     SECOND_GRADE_CLASSES.forEach((cls, index) => {
         const item = schedules[cls];
-        const imgUrl = item && item.url ? getSafeHttpsUrl(item.url) : '';
+        const imgUrl = item && (item.snapshotUrl || item.url) ? getSafeHttpsUrl(item.snapshotUrl || item.url) : '';
         const fileId = item && item.id ? item.id : '';
 
         const card = document.createElement('div');
