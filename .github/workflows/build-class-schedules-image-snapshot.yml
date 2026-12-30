@@ -3,10 +3,13 @@ name: Build class schedules image snapshot (prototype)
 on:
   push:
     branches:
+      - main
       - prototype/class-schedules-image-snapshot-20261230
     paths:
       - '.github/workflows/build-class-schedules-image-snapshot.yml'
       - 'index.html'
+  schedule:
+    - cron: '*/5 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -24,7 +27,7 @@ jobs:
       - name: Checkout isolated prototype branch
         uses: actions/checkout@v4
         with:
-          ref: prototype/class-schedules-image-snapshot-20261230
+          ref: ${{ github.ref_name }}
 
       - name: Validate inline JavaScript in the school page
         shell: bash
@@ -216,4 +219,4 @@ jobs:
             exit 0
           fi
           git commit -m "Build actual class schedules image snapshot (prototype)"
-          git push origin "HEAD:prototype/class-schedules-image-snapshot-20261230"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
