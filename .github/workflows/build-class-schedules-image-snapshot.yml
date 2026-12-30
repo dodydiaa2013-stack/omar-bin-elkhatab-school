@@ -1,10 +1,9 @@
-name: Build class schedules image snapshot (prototype)
+name: Build class schedules image snapshot
 
 on:
   push:
     branches:
       - main
-      - prototype/class-schedules-image-snapshot-20261230
     paths:
       - '.github/workflows/build-class-schedules-image-snapshot.yml'
       - 'index.html'
@@ -14,6 +13,7 @@ on:
 
 permissions:
   contents: write
+  pull-requests: write
 
 concurrency:
   group: class-schedules-image-snapshot-prototype
@@ -24,10 +24,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - name: Checkout isolated prototype branch
+      - name: Checkout production base branch
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.ref_name }}
+          ref: main
 
       - name: Validate inline JavaScript in the school page
         shell: bash
@@ -218,16 +218,24 @@ jobs:
           });
           NODE
 
-      - name: Commit validated image snapshot to prototype branch
+      - name: Create or update snapshot pull request
         if: success()
-        shell: bash
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add class-schedules-snapshot/
-          if git diff --cached --quiet; then
-            echo "Snapshot is unchanged; no commit needed."
-            exit 0
-          fi
-          git commit -m "Build actual class schedules image snapshot (prototype)"
-          git push origin "HEAD:${GITHUB_REF_NAME}"
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          base: main
+          branch: automation/class-schedules-image-snapshot
+          delete-branch: true
+          add-paths: |
+            class-schedules-snapshot/
+          commit-message: "Update class schedules image snapshot"
+          title: "Update class schedules image snapshot"
+          body: |
+            Automated refresh of the class schedule image snapshot.
+
+            - Reads the existing Apps Script read-only endpoints for first- and second-grade schedules.
+            - Downloads and validates each image before proposing changes.
+            - Updates only `class-schedules-snapshot/`.
+            - Does not modify `index.html`, Apps Script, or the editable-text synchronization workflow.
+
+            Please merge this PR to publish the refreshed snapshot.
