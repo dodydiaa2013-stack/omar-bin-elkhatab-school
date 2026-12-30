@@ -6,6 +6,7 @@ on:
       - prototype/class-schedules-image-snapshot-20261230
     paths:
       - '.github/workflows/build-class-schedules-image-snapshot.yml'
+      - 'index.html'
   workflow_dispatch:
 
 permissions:
@@ -24,6 +25,27 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: prototype/class-schedules-image-snapshot-20261230
+
+      - name: Validate inline JavaScript in the school page
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const vm = require('node:vm');
+          const html = fs.readFileSync('index.html', 'utf8');
+          const scripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script\\s*>/gi)];
+          let checked = 0;
+          for (const match of scripts) {
+            const attrs = match[1] || '';
+            if (/\\bsrc\\s*=/.test(attrs) || /type\\s*=\\s*["'](?:application\\/(?:ld\\+)?json|importmap|module)["']/i.test(attrs)) continue;
+            new vm.Script(match[2], { filename: 'index.html:inline-script-' + (++checked) });
+          }
+          if (!html.includes('loadClassSchedulesStaticSnapshot_') ||
+              !html.includes('getScheduleItemsWithStaticImages_')) {
+            throw new Error('Static class schedule rendering hooks are missing.');
+          }
+          console.log('Validated ' + checked + ' inline JavaScript blocks and static snapshot hooks.');
+          NODE
 
       - name: Download and validate actual class schedule image files
         env:
