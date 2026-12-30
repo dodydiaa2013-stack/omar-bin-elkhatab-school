@@ -7285,7 +7285,7 @@ async function loadClassSchedulesStaticSnapshot_() {
         manifest.images.forEach(entry => {
             if (!entry || !['first', 'second'].includes(entry.grade) ||
                 !entry.className || !entry.driveFileId || !entry.file) return;
-            const imageUrl = new URL(String(entry.file).replace(/^\\//, ''), document.baseURI).href;
+            const imageUrl = new URL(String(entry.file).replace(/^\//, ''), document.baseURI).href;
             snapshot[entry.grade][String(entry.className)] = {
                 className: String(entry.className),
                 id: String(entry.driveFileId),
