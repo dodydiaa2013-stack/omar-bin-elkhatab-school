@@ -1,0 +1,197 @@
+name: Build class schedules image snapshot (prototype)
+
+on:
+  push:
+    branches:
+      - prototype/class-schedules-image-snapshot-20261230
+    paths:
+      - '.github/workflows/build-class-schedules-image-snapshot.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: class-schedules-image-snapshot-prototype
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout isolated prototype branch
+        uses: actions/checkout@v4
+        with:
+          ref: prototype/class-schedules-image-snapshot-20261230
+
+      - name: Download and validate actual class schedule image files
+        env:
+          APPS_SCRIPT_URL: https://script.google.com/macros/s/AKfycbzrTk0km_VUQvfzsHfZGXm-yHlb8muchjMSbV9450dKThQQIt0nXh0mMWoRqe1DNfIF/exec
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const path = require('node:path');
+
+          const endpoint = process.env.APPS_SCRIPT_URL;
+          if (!endpoint) throw new Error('Missing public Apps Script endpoint');
+
+          async function readAction(action) {
+            const url = new URL(endpoint);
+            url.searchParams.set('action', action);
+            url.searchParams.set('_', String(Date.now()));
+            const response = await fetch(url, {
+              redirect: 'follow',
+              signal: AbortSignal.timeout(30000)
+            });
+            const body = await response.text();
+            if (!response.ok) throw new Error(action + ' endpoint HTTP ' + response.status);
+
+            let payload;
+            try {
+              payload = JSON.parse(body);
+            } catch {
+              throw new Error(action + ' did not return JSON. Response starts: ' + body.slice(0, 250));
+            }
+            if (!payload || payload.success !== true || !payload.schedules ||
+                typeof payload.schedules !== 'object') {
+              throw new Error(action + ' returned an invalid schedules payload: ' + body.slice(0, 500));
+            }
+            return payload.schedules;
+          }
+
+          function extensionFor(type) {
+            const value = String(type || '').split(';')[0].trim().toLowerCase();
+            return ({
+              'image/jpeg': '.jpg',
+              'image/png': '.png',
+              'image/webp': '.webp',
+              'image/gif': '.gif'
+            })[value] || '';
+          }
+
+          function validateImage(bytes, mime) {
+            if (!bytes.length) throw new Error('Downloaded image is empty');
+            if (mime === 'image/jpeg') return bytes.length > 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+            if (mime === 'image/png') return bytes.subarray(0, 8).equals(Buffer.from([137,80,78,71,13,10,26,10]));
+            if (mime === 'image/webp') return bytes.toString('ascii', 0, 4) === 'RIFF' && bytes.toString('ascii', 8, 12) === 'WEBP';
+            if (mime === 'image/gif') return ['GIF87a','GIF89a'].includes(bytes.toString('ascii', 0, 6));
+            return false;
+          }
+
+          function normalizeSchedules(raw, grade, prefix) {
+            const result = [];
+            for (const [key, item] of Object.entries(raw)) {
+              if (!item) continue;
+              const className = String(item.className || key || '').trim();
+              const id = String(item.id || '').trim();
+              const url = String(item.url || '').trim();
+              if (!/^https:\/\/drive\.google\.com\//i.test(url) || !id || !className) {
+                throw new Error('Invalid Drive image metadata for ' + grade + ' ' + className);
+              }
+              result.push({
+                grade,
+                className,
+                id,
+                name: String(item.name || className),
+                url,
+                updatedAt: Number(item.updatedAt || 0),
+                filename: prefix + '/' + className.replace(/[^0-9/]/g, '').replace('/', '-') 
+              });
+            }
+            return result.sort((a, b) => a.className.localeCompare(b.className, 'en'));
+          }
+
+          async function download(item, root) {
+            const response = await fetch(item.url, {
+              redirect: 'follow',
+              signal: AbortSignal.timeout(30000),
+              headers: { 'User-Agent': 'School-Class-Snapshot/1.0' }
+            });
+            if (!response.ok) throw new Error('Image download failed for ' + item.grade + ' ' + item.className + ': HTTP ' + response.status);
+            const mime = String(response.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+            const extension = extensionFor(mime);
+            if (!extension) throw new Error('Drive did not return an image for ' + item.grade + ' ' + item.className + ' (content-type: ' + mime + ')');
+            const bytes = Buffer.from(await response.arrayBuffer());
+            if (!validateImage(bytes, mime)) throw new Error('Downloaded bytes failed image signature validation for ' + item.grade + ' ' + item.className);
+            const filename = item.filename + extension;
+            const target = path.join(root, filename);
+            fs.mkdirSync(path.dirname(target), { recursive: true });
+            fs.writeFileSync(target, bytes);
+            return {
+              grade: item.grade,
+              className: item.className,
+              driveFileId: item.id,
+              originalName: item.name,
+              file: 'class-schedules-snapshot/' + filename,
+              mimeType: mime,
+              bytes: bytes.length,
+              updatedAt: item.updatedAt || null
+            };
+          }
+
+          (async () => {
+            const [firstRaw, secondRaw] = await Promise.all([
+              readAction('schedules'),
+              readAction('secondGradeSchedules')
+            ]);
+            const entries = [
+              ...normalizeSchedules(firstRaw, 'first', 'first'),
+              ...normalizeSchedules(secondRaw, 'second', 'second')
+            ];
+            if (!entries.length) throw new Error('No class schedule images were returned; keeping the previous snapshot untouched.');
+
+            const staging = 'class-schedules-snapshot.tmp';
+            const target = 'class-schedules-snapshot';
+            fs.rmSync(staging, { recursive: true, force: true });
+            fs.mkdirSync(staging, { recursive: true });
+
+            const downloaded = [];
+            for (const entry of entries) downloaded.push(await download(entry, staging));
+            if (downloaded.length !== entries.length || downloaded.some(x => !x.bytes)) {
+              throw new Error('Snapshot image count validation failed; keeping the previous snapshot untouched.');
+            }
+
+            const manifest = {
+              schemaVersion: 1,
+              generatedAt: new Date().toISOString(),
+              source: 'existing Apps Script schedules and secondGradeSchedules read endpoints',
+              totalImages: downloaded.length,
+              grades: {
+                first: downloaded.filter(x => x.grade === 'first').length,
+                second: downloaded.filter(x => x.grade === 'second').length
+              },
+              images: downloaded
+            };
+            fs.writeFileSync(path.join(staging, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
+
+            // Replace only after every image and the manifest have passed validation.
+            fs.rmSync(target, { recursive: true, force: true });
+            fs.renameSync(staging, target);
+
+            console.log(JSON.stringify({
+              generatedAt: manifest.generatedAt,
+              totalImages: manifest.totalImages,
+              grades: manifest.grades,
+              files: downloaded.map(x => x.file)
+            }, null, 2));
+          })().catch(error => {
+            console.error(error && error.stack ? error.stack : error);
+            process.exit(1);
+          });
+          NODE
+
+      - name: Commit validated image snapshot to prototype branch
+        if: success()
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add class-schedules-snapshot/
+          if git diff --cached --quiet; then
+            echo "Snapshot is unchanged; no commit needed."
+            exit 0
+          fi
+          git commit -m "Build actual class schedules image snapshot (prototype)"
+          git push origin "HEAD:prototype/class-schedules-image-snapshot-20261230"
