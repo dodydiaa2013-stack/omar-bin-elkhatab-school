@@ -33,11 +33,11 @@ jobs:
           const fs = require('node:fs');
           const vm = require('node:vm');
           const html = fs.readFileSync('index.html', 'utf8');
-          const scripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script\\s*>/gi)];
+          const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)];
           let checked = 0;
           for (const match of scripts) {
             const attrs = match[1] || '';
-            if (/\\bsrc\\s*=/.test(attrs) || /type\\s*=\\s*["'](?:application\\/(?:ld\\+)?json|importmap|module)["']/i.test(attrs)) continue;
+            if (/\bsrc\s*=/.test(attrs) || /type\s*=\s*["'](?:application\/(?:ld\+)?json|importmap|module)["']/i.test(attrs)) continue;
             new vm.Script(match[2], { filename: 'index.html:inline-script-' + (++checked) });
           }
           if (!html.includes('loadClassSchedulesStaticSnapshot_') ||
