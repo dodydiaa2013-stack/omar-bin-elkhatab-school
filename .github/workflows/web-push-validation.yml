@@ -1,0 +1,38 @@
+name: Web Push validation
+
+on:
+  push:
+    branches:
+      - pwa-push-test-20261231
+  pull_request:
+    paths:
+      - "functions/**"
+      - "pwa-notifications.js"
+      - "sw.js"
+      - "manifest.webmanifest"
+      - "scripts/**"
+      - "apps-script/site-notifications.gs"
+      - "apps-script/الإصدار 166.gs"
+      - ".github/workflows/web-push-validation.yml"
+
+jobs:
+  syntax-and-contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        run: |
+          set -e
+          for file in pwa-notifications.js sw.js functions/_lib/push.js functions/api/push/config.js functions/api/push/subscribe.js functions/api/push/unsubscribe.js functions/api/push/send.js scripts/generate-web-push-vapid.mjs; do
+            node --input-type=module --check < "$file"
+          done
+      - name: Validate manifest
+        run: node -e "const m=JSON.parse(require('fs').readFileSync('manifest.webmanifest','utf8')); if(m.name!=='مدرسة عمر بن الخطاب الثانوية بنين'||m.short_name!=='مدرسة عمر بن الخطاب الثانوية بنين'||m.display!=='standalone') process.exit(1)"
+      - name: Check Apps Script integration is fail-safe
+        run: |
+          grep -q 'WEB_PUSH_API_URL' 'apps-script/site-notifications.gs'
+          grep -q 'WEB_PUSH_ADMIN_TOKEN' 'apps-script/الإصدار 166.gs'
+          grep -q 'result.duplicate' 'apps-script/الإصدار 166.gs'
