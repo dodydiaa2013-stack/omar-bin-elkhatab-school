@@ -27,12 +27,12 @@
     <meta property="og:site_name" content="مدرسة عمر بن الخطاب ث بنين">
     <meta name="theme-color" content="#0B132B">
     <link rel="icon" type="image/svg+xml" href="./assets/school-entrance-favicon.svg">
-    <link rel="manifest" href="https://dodydiaa2013-stack.github.io/omar-bin-elkhatab-school/manifest.webmanifest">
+    <link rel="manifest" href="./manifest.webmanifest">
     <script>
       // تسجيل عامل الخدمة على نطاق مجلد الموقع فقط، دون اعتراض تحميل الصفحات أو الصور.
       if ('serviceWorker' in navigator && location.protocol === 'https:') {
         window.addEventListener('load', () => {
-          navigator.serviceWorker.register('/omar-bin-elkhatab-school/sw.js', { scope: '/omar-bin-elkhatab-school/' })
+          navigator.serviceWorker.register('./sw.js', { scope: './' })
             .catch(error => console.warn('تعذر تسجيل عامل تطبيق المدرسة:', error));
         });
       }
