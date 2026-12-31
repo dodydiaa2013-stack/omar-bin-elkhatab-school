@@ -2,6 +2,8 @@ name: Gallery static snapshot (production)
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '*/15 * * * *'
   push:
     branches:
       - main
@@ -11,11 +13,10 @@ on:
 
 permissions:
   contents: write
-  pull-requests: write
 
 concurrency:
   group: gallery-static-snapshot-production
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build-snapshot:
@@ -26,6 +27,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: main
+          token: ${{ secrets.GALLERY_SNAPSHOT_TOKEN || github.token }}
 
       - name: Validate inline JavaScript in the production page
         shell: bash
@@ -340,7 +342,7 @@ jobs:
             const report = {
               generatedAt: index.generatedAt,
               targetBranch: 'main',
-              publishMethod: 'pull_request',
+              publishMethod: 'direct_commit_to_main',
               categories: { count: categories.length, durationMs: categoryResult.durationMs, responseBytes: categoryResult.responseBytes },
               albums: { count: albums.length, durationMs: albumResult.durationMs, responseBytes: albumResult.responseBytes },
               contents: contentsResults.map(x => ({
@@ -372,7 +374,7 @@ jobs:
                 publicVideoPreviewPagesReachable: videoPreviewChecks.length === new Set(videoIds).size,
                 noAdminFieldsIncluded: true
               },
-              note: 'Validated production snapshot. Files are proposed in a pull request and are published with the GitHub Pages site after the pull request is merged.'
+              note: 'Validated production snapshot. Changed files are committed directly to main using GALLERY_SNAPSHOT_TOKEN so the GitHub Pages branch build is triggered.'
             };
             fs.writeFileSync(path.join(root, 'report.json'), JSON.stringify(report, null, 2) + '\n');
             console.log(JSON.stringify(report, null, 2));
@@ -390,20 +392,27 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      - name: Create or update production snapshot pull request
-        if: success()
-        uses: peter-evans/create-pull-request@v7
-        with:
-          commit-message: "Update validated production gallery snapshot"
-          branch: automation/gallery-static-snapshot
-          delete-branch: true
-          title: "تحديث اللقطة الثابتة لمعرض الصور"
-          body: |
-            تم إنشاء هذه اللقطة آليًا من بيانات الألبومات العامة في Apps Script بعد التحقق من:
-            - اكتمال بيانات جميع الألبومات ومحتوياتها.
-            - سلامة روابط الصور والملفات ومعاينات الفيديو.
-            - عدم وجود حقول إدارية أو بيانات سرية.
+      - name: Publish validated snapshot directly to production
+        if: success() && github.ref == 'refs/heads/main'
+        env:
+          SNAPSHOT_TOKEN: ${{ secrets.GALLERY_SNAPSHOT_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${SNAPSHOT_TOKEN}" ]]; then
+            echo "::error::Missing repository secret GALLERY_SNAPSHOT_TOKEN. Add a fine-grained token with Contents: Read and write so GitHub Pages can rebuild after the snapshot commit."
+            exit 1
+          fi
 
-            راجع الملفات ثم ادمج هذا الطلب لنشر اللقطة على الموقع الإنتاجي GitHub Pages.
-          add-paths: |
-            gallery-snapshot/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- gallery-snapshot/
+
+          if git diff --cached --quiet; then
+            echo "No gallery snapshot changes; production is already up to date."
+            exit 0
+          fi
+
+          git commit -m "chore: refresh validated gallery snapshot"
+          git push origin HEAD:main
+          echo "Validated gallery snapshot committed to main; GitHub Pages rebuild was triggered."
