@@ -12056,19 +12056,21 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       setVoiceStatus('تعذر تشغيل صوت الإجابة (' + reason + '). ' + (hints[reason] || 'تحقق من مستوى صوت الجهاز أو جرّب مرة أخرى.'));
     };
     try {
-      synth.resume();
-      synth.speak(utterance);
       if (nativeAndroidSpeech) {
-        // The installed Android WebView bridge speaks natively but does not emit
-        // browser onstart/onend events. Treat the accepted bridge call as started
-        // so the browser-only startup watchdog does not cancel the native speech.
+        // Call the installed app's native TTS bridge directly. Its injected
+        // SpeechSynthesis shim does not implement resume(), so calling resume()
+        // first can throw before the reply is ever sent to Android.
+        window.AndroidSchoolTTS.speak(String(text || ''));
         if (typeof utterance.onstart === 'function') utterance.onstart({ type: 'start' });
-        const wordCount = String(text || '').trim().split(' ').filter(Boolean).length;
+        const wordCount = String(text || '').trim().split(/\\s+/).filter(Boolean).length;
         const estimatedDuration = Math.min(90000, Math.max(1800, wordCount * 430 + 900));
         nativeCompletionTimer = window.setTimeout(() => {
           if (sequence !== speechSequence) return;
           if (typeof utterance.onend === 'function') utterance.onend({ type: 'end' });
         }, estimatedDuration);
+      } else {
+        synth.resume();
+        synth.speak(utterance);
       }
       if (automatic) setVoiceStatus(cachedArabicVoice ? 'جارٍ تشغيل الرد الصوتي باللغة العربية...' : 'لم أعثر على صوت عربي مثبت؛ سأستخدم الصوت المتاح إن أمكن. لتحسين النطق، فعّل صوتًا عربيًا من إعدادات تحويل النص إلى كلام في الجهاز.');
     } catch (error) {
