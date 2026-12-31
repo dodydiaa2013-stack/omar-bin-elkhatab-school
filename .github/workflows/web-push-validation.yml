@@ -1,0 +1,32 @@
+name: Web Push validation
+
+on:
+  push:
+    branches:
+      - feature/web-push-notifications-20261231
+  pull_request:
+    paths:
+      - "functions/**"
+      - "scripts/generate-web-push-vapid.mjs"
+      - "apps-script/site-notifications.gs"
+      - "apps-script/الإصدار 166.gs"
+      - ".github/workflows/web-push-validation.yml"
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check Cloudflare Pages Function modules
+        run: |
+          set -e
+          for file in functions/_lib/push.js functions/api/push/config.js functions/api/push/subscribe.js functions/api/push/unsubscribe.js functions/api/push/send.js; do
+            node --input-type=module --check < "$file"
+          done
+      - name: Check VAPID key generator
+        run: node --check scripts/generate-web-push-vapid.mjs
+      - name: Validate manifest JSON
+        run: node -e "JSON.parse(require('fs').readFileSync('manifest.webmanifest','utf8'))"
