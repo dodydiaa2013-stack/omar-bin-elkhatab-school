@@ -2276,7 +2276,7 @@
                     </div>
                     <div id="importantServiceImagePasteZone" tabindex="0" onpaste="handleImportantServiceImagePaste_(event)" ondragover="event.preventDefault()" ondrop="handleImportantServiceImageDrop_(event)" class="rounded-lg border border-dashed border-slate-300 bg-white p-3 text-center text-xs text-slate-500">اضغط هنا ثم الصق الصورة بـ Ctrl+V، أو اسحب الصورة وأفلتها هنا.</div>
                     <div id="importantServiceImagePreview" class="hidden overflow-hidden rounded-lg border border-slate-200 bg-white"></div>
-                    <p id="importantServiceImageStatus" class="text-xs text-slate-600" role="status" aria-live="polite">الصورة اليدوية لها الأولوية على صورة المعاينة التلقائية.</p>
+                    <p id="importantServiceImageStatus" class="text-xs text-slate-600" role="status" aria-live="polite">الصورة اليدوية مستقلة عن رابط الخدمة.</p>
                 </div>
                 <label class="block text-xs font-bold text-slate-700">رابط التضمين أو كود iframe من Google Forms / Microsoft Forms<textarea id="importantServiceEmbed" maxlength="3000" rows="3" dir="ltr" placeholder="https://docs.google.com/forms/.../viewform?embedded=true أو الصق كود iframe" class="mt-1 w-full rounded-lg border border-slate-300 p-2.5 text-sm"></textarea></label>
                 <label class="block text-xs font-bold text-slate-700">نص زر الفتح<input id="importantServiceButtonLabel" maxlength="60" value="فتح الخدمة" class="mt-1 w-full rounded-lg border border-slate-300 p-2.5 text-sm"></label>
@@ -4222,11 +4222,11 @@ window.addEventListener('DOMContentLoaded', () => {
                                     ? 'assets/images%20(6).jpeg'
                                     : (isMinistryPortal ? 'assets/images%20(7).jpeg' : ''))));
                     const driveImageId = item.customImage && item.customImage.source === 'drive' ? String(item.customImage.fileId || '') : '';
-                    const cardImage = item.customImage && item.customImage.source === 'external' && item.customImage.url ? item.customImage.url : (!driveImageId && item.preview && item.preview.image ? item.preview.image : '');
+                    const cardImage = item.customImage && item.customImage.source === 'external' && item.customImage.url ? item.customImage.url : '';
                     const imageMarkup = fixedServiceImage
                         ? '<img src="'+fixedServiceImage+'" alt="'+title+'" loading="eager" decoding="async" fetchpriority="high" class="block w-full max-h-52 bg-white object-contain">'
                         : (driveImageId
-                            ? '<img data-important-service-image-id="'+escapeImportantServiceText_(driveImageId)+'" alt="'+title+'" loading="lazy" class="block w-full max-h-52 object-cover" style="min-height:1px">'
+                            ? '<img data-important-service-image-id="'+escapeImportantServiceText_(driveImageId)+'" alt="'+title+'" loading="eager" decoding="async" fetchpriority="high" class="block w-full max-h-52 object-cover" style="min-height:1px">'
                             : (cardImage ? '<img src="'+escapeImportantServiceText_(cardImage)+'" alt="'+title+'" loading="lazy" referrerpolicy="no-referrer" class="block w-full max-h-52 object-cover">' : ''));
                     if (formEmbed) {
                         const embedHost = new URL(embed).hostname.toLowerCase();
@@ -4328,7 +4328,10 @@ window.addEventListener('DOMContentLoaded', () => {
                 document.head.appendChild(script);
             };
 
-            if ('IntersectionObserver' in window) {
+            // ابدأ صور أول بطاقات ظاهرة فورًا، ثم حمّل بقية الصور قبل وصولها للشاشة.
+            images.slice(0, 4).forEach(loadOne);
+            const remaining = images.slice(4);
+            if ('IntersectionObserver' in window && remaining.length) {
                 const observer = new IntersectionObserver(entries => {
                     entries.forEach(entry => {
                         if (entry.isIntersecting) {
@@ -4336,10 +4339,10 @@ window.addEventListener('DOMContentLoaded', () => {
                             loadOne(entry.target);
                         }
                     });
-                }, { rootMargin: '250px' });
-                images.forEach(image => observer.observe(image));
+                }, { rootMargin: '900px 0px' });
+                remaining.forEach(image => observer.observe(image));
             } else {
-                images.forEach(loadOne);
+                remaining.forEach(loadOne);
             }
         }
         function refreshPublicImportantServices_() {
@@ -4624,16 +4627,7 @@ window.addEventListener('DOMContentLoaded', () => {
             if (!box) return;
             box.textContent = '';
             if (metadata && (metadata.title || metadata.description || metadata.image)) {
-                if (metadata.image) {
-                    const image = document.createElement('img');
-                    image.src = metadata.image;
-                    image.alt = metadata.title || 'صورة معاينة الرابط';
-                    image.loading = 'lazy';
-                    image.referrerPolicy = 'no-referrer';
-                    image.className = 'block w-full max-h-56 object-cover';
-                    image.addEventListener('error', () => image.remove(), { once: true });
-                    box.appendChild(image);
-                }
+                // لا نعرض صور Open Graph؛ صور الخدمات تُرفع يدويًا وتُدار بشكل مستقل عن الرابط.
                 const textBox = document.createElement('div');
                 textBox.className = 'space-y-1 p-3';
                 if (metadata.title) {
@@ -4665,7 +4659,7 @@ window.addEventListener('DOMContentLoaded', () => {
                 ? {
                     title: String(result.preview.title || '').trim().slice(0, 240),
                     description: String(result.preview.description || '').trim().slice(0, 500),
-                    image: String(result.preview.image || '').trim().slice(0, 1000)
+                    image: ''
                 }
                 : null;
             importantServiceDraftPreview = preview && (preview.title || preview.description || preview.image) ? preview : null;
@@ -4735,7 +4729,7 @@ window.addEventListener('DOMContentLoaded', () => {
             box.textContent='';
             if(url){const image=document.createElement('img');image.src=url;image.alt='معاينة الصورة التعريفية للخدمة';image.className='block max-h-48 w-full object-contain';image.referrerPolicy='no-referrer';box.appendChild(image);box.classList.remove('hidden');}
             else box.classList.add('hidden');
-            if(status)status.textContent=message||'الصورة اليدوية لها الأولوية على صورة المعاينة التلقائية.';
+            if(status)status.textContent=message||'الصورة اليدوية مستقلة عن رابط الخدمة.';
         }
         function resetImportantServiceImageDraft_() {
             if(importantServiceDraftImageObjectUrl)URL.revokeObjectURL(importantServiceDraftImageObjectUrl);
@@ -4768,7 +4762,7 @@ window.addEventListener('DOMContentLoaded', () => {
         }
         function clearImportantServiceImage_() {
             resetImportantServiceImageDraft_();importantServiceDraftImageAction='clear';
-            const status=document.getElementById('importantServiceImageStatus');if(status)status.textContent='سيتم حفظ الخدمة دون صورة يدوية، وستظهر صورة Open Graph إن توفرت.';
+            const status=document.getElementById('importantServiceImageStatus');if(status)status.textContent='سيتم حفظ الخدمة دون صورة؛ لن تظهر مساحة صورة مكسورة.';
         }
         async function prepareImportantServiceCustomImage_(existing) {
             if(importantServiceDraftImageAction==='clear')return null;
@@ -4829,25 +4823,11 @@ window.addEventListener('DOMContentLoaded', () => {
             const id=importantServiceEditingId||('service-'+(window.crypto&&crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2)));
             const existing=importantServicesState.items.find(x=>x.id===id);
             const isLinkService = document.getElementById('importantServiceCategory').value !== 'forms';
-            let preview = isLinkService && importantServiceDraftPreviewUrl === url
-                ? (importantServiceDraftPreview || null)
-                : (isLinkService && existing && existing.url === url ? (existing.preview || null) : null);
-            let previewNotice = category === 'forms' && !embedUrl
+            // حفظ الرابط لا ينتظر معاينة Open Graph ولا يعتمد على وجود صورة في الموقع الخارجي.
+            const preview = null;
+            const previewNotice = category === 'forms' && !embedUrl
                 ? ' لم يتوفر تضمين آمن لهذا الرابط؛ سيظل زر الفتح الخارجي متاحًا.'
                 : '';
-            if (isLinkService && (!preview || importantServiceDraftPreviewUrl !== url)) {
-                try {
-                    document.getElementById('importantServiceEditorStatus').textContent='جارٍ جلب معاينة الرابط...';
-                    preview = await requestImportantServicePreview_(url);
-                    if (!preview) previewNotice = ' لم تتوفر بيانات معاينة Open Graph؛ سيظهر الرابط كرابط عادي.';
-                } catch (error) {
-                    preview = null;
-                    previewNotice = ' تعذر جلب المعاينة: ' + (error.message || 'خطأ غير معروف') + '؛ تم حفظ الرابط كرابط عادي.';
-                }
-            } else if (isLinkService && preview) {
-                importantServiceDraftPreview = preview;
-                importantServiceDraftPreviewUrl = url;
-            }
             let customImage;
             try { customImage=await prepareImportantServiceCustomImage_(importantServiceDraftCustomImage); }
             catch(imageError) { document.getElementById('importantServiceEditorStatus').textContent=imageError.message||'تعذر تجهيز الصورة.'; return; }
