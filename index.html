@@ -12936,7 +12936,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
 
     // استخدم صيغ الكلمات بعد التطبيع العربي، بما فيها اختلافات الهمزة والتاء المربوطة.
     // طابق طلب فتح القسم مع فهرس التبويبات المنشور، بما فيها الأقسام التي ستُضاف مستقبلًا.
-    const ignoredTerms = new Set(['افتح','افتحلي','اذهب','روح','وديني','وصلني','انتقل','اعرض','وريني','خليني','عايز','عاوزه','اشوف','فين','الاقي','اجد','القسم','قسم','الى','الي','من','فضلك','لي','على','ممكن','عاوز']);
+    const ignoredTerms = new Set(['افتح','افتحلي','اذهب','روح','روحي','خدني','خديني','روح بيا','وديني','وصلني','انتقل','اعرض','وريني','ورينيلي','خليني','عايز','عاوزه','عاوز','نفسي','محتاج','عايزه','اشوف','اشوفه','فين','الاقي','اجد','القسم','قسم','الى','الي','من','فضلك','لي','على','ممكن','لو','سمحت','بقى','كده']);
     const queryTerms = [...new Set(words(question).filter(term => term.length >= 3 && !ignoredTerms.has(term)))];
     const dynamicMatches = getPublicTabCatalog().map(section => {
       let score = 0;
@@ -13028,21 +13028,34 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     const previous = String(previousQuestion || '').trim();
     if (getDirectNavigationTarget(question) || isFirstResultCommand(question)) return question;
     if (!previous) return question;
-    const followUpStart = /^(طب|طيب|كمان|وكمان|وفيه|وفيها|وكم|وده|دي|ده|ماذا عن|وماذا عن|هل فيها|هل فيه|وال|و?التاني|و?الثاني|و?التانيه|و?الثانيه|افتحه|افتحها|اعرضه|اعرضها|شوفه|شوفها|فينه|فينها)/;
+
+    // لا نربط سؤالًا جديدًا بالسياق السابق إلا إذا بدأ بصيغة متابعة واضحة.
+    const followUpStart = /^(?:طب|طيب|كمان|وكمان|وفيه|وفيها|وكم|وده|دي|ده|ماذا عن|وماذا عن|هل فيها|هل فيه|وال|و?التاني|و?الثاني|و?التانيه|و?الثانيه|و?التالته|و?الثالثه|افتحه|افتحها|اعرضه|اعرضها|شوفه|شوفها|فينه|فينها|بالنسبه|وبالنسبه)/;
     if (!followUpStart.test(current)) return question;
+
     const previousNormalized = normalize(previous);
     const previousTab = previousResult && previousResult.tab || '';
+    const previousLabel = normalize(previousResult && previousResult.label || '');
     const examContext = /(جدول|امتحان)/.test(previousNormalized) || previousTab === 'exam-schedules' ||
-      /جداول الامتحانات/.test(normalize(previousResult && previousResult.label || ''));
-    const classListContext = /(قوائم|فصول|كشف)/.test(previousNormalized) || previousTab === 'schedules';
-    // بعد التطبيع تصبح «والتانية؟» = «والتانيه»؛ عالج الواو و«الـ» والتاء المربوطة صراحة.
-    const ordinalFollowUp = current.replace(/^(?:(?:طب|طيب|كمان|وكمان|وبالنسبه|بالنسبه|و)?\s*)/, '').trim();
-    const asksSecond = /^(?:و)?(?:ال)?(?:صف\s+)?(?:ال)?(?:تاني|ثاني)(?:ه)?(?:\s|$)/.test(ordinalFollowUp);
-    const asksFirst = /^(?:و)?(?:ال)?(?:صف\s+)?(?:ال)?(?:اول|اولي)(?:ه)?(?:\s|$)/.test(ordinalFollowUp);
-    if (asksSecond && examContext) return 'جدول امتحانات الصف الثاني الثانوي متاح؟';
-    if (asksSecond && classListContext) return 'قوائم فصول الصف الثاني الثانوي متاحة؟';
-    if (asksFirst && examContext) return 'جدول امتحانات الصف الأول الثانوي متاح؟';
-    if (asksFirst && classListContext) return 'قوائم فصول الصف الأول الثانوي متاحة؟';
+      /جداول الامتحانات/.test(previousLabel);
+    const classListContext = /(قوائم|فصول|كشف)/.test(previousNormalized) || previousTab === 'schedules' ||
+      /قوائم الفصول/.test(previousLabel);
+
+    // فهم الإشارات الترتيبية بعد التطبيع، بما فيها «والتانية» و«والتالت».
+    const ordinalFollowUp = current.replace(/^(?:(?:طب|طيب|كمان|وكمان|وبالنسبه|بالنسبه|و)?\\s*)/, '').trim();
+    const ordinal = ordinalFollowUp.match(/^(?:و)?(?:ال)?(?:صف\\s+)?(?:ال)?(اول|اولي|تاني|ثاني|تانيه|ثانيه|تالته|ثالثه)(?:\\s|$|؟)/);
+    if (ordinal) {
+      const word = ordinal[1];
+      const grade = /^(?:اول|اولي)$/.test(word) ? 'الأول' :
+        /^(?:تاني|ثاني|تانيه|ثانيه)$/.test(word) ? 'الثاني' : 'الثالث';
+      if (examContext) return 'جدول امتحانات الصف ' + grade + ' الثانوي متاح؟';
+      if (classListContext) return 'قوائم فصول الصف ' + grade + ' الثانوي متاحة؟';
+    }
+
+    // «طب مواعيدها؟» و«طيب شروطها؟» تظل مرتبطة بالموضوع السابق،
+    // مع الحفاظ على نص المتابعة بدل إسقاطه.
+    const continuation = current.replace(/^(?:طب|طيب|كمان|وكمان|بالنسبه|وبالنسبه)\\s*/, '').trim();
+    if (!continuation) return question;
     return previous + '، ' + question;
   }
 
@@ -13089,7 +13102,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
 
   function getDirectNavigationTarget(question) {
     const q = normalize(question);
-    if (!/^(?:روح|روحي|اذهب|اذهبي|افتح|افتحلي|افتح لي|وديني|وصلني|انتقل|اعرض|وريني|هات)/.test(q)) return null;
+    if (!/^(?:روح|روحي|روح بيا|اذهب|اذهبي|افتح|افتحلي|افتح لي|عايز افتح|عاوز افتح|عايز اروح|عاوز اروح|ممكن افتح|ممكن تفتح|خدني|خديني|وديني|وصلني|انتقل|اعرض|وريني|هات|هاتلي)/.test(q)) return null;
     if (/(خريطه|الخريطه|موقع المدرسه|الموقع الجغرافي)/.test(q)) {
       return { tab: 'home', label: 'موقع المدرسة والخريطة', scrollTarget: 'home-school-map' };
     }
@@ -13343,7 +13356,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
 
     // طلب فتح القسم له الأولوية على البحث في بيانات الوسائط.
     const normalizedResolvedQuestion = normalize(resolvedQuestion);
-    const asksToOpen = /(افتح|افتحلي|افتح لي|اذهب|روح|وديني|وديني على|وصلني|انتقل|اعرض لي القسم|اعرض القسم|دخول القسم|وريني|وريني فين|خليني في|عايز اشوف|عاوزه اشوف|فين الاقي|فين اجد)/.test(normalizedResolvedQuestion);
+    const asksToOpen = /(افتح|افتحلي|افتح لي|عايز افتح|عاوز افتح|ممكن تفتح|اذهب|روح|روح بيا|خدني|خديني|وديني|وصلني|انتقل|اعرض لي القسم|اعرض القسم|دخول القسم|وريني|هاتلي|وريني فين|خليني في|عايز اشوف|عاوزه اشوف|نفسي اشوف|محتاج اشوف|فين الاقي|فين اجد)/.test(normalizedResolvedQuestion);
     const asksExamAndPhotos = /(جدول|جداول|امتحان|امتحانات)/.test(normalizedResolvedQuestion) && /(صور|صوره)/.test(normalizedResolvedQuestion);
     if (!asksToOpen && asksExamAndPhotos) {
       // افصل كلمات الجداول عن استعلام الصور حتى لا تُستخدم كمرشحات لأسماء الصور.
