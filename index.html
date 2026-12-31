@@ -27,6 +27,16 @@
     <meta property="og:site_name" content="مدرسة عمر بن الخطاب ث بنين">
     <meta name="theme-color" content="#0B132B">
     <link rel="icon" type="image/svg+xml" href="./assets/school-entrance-favicon.svg">
+    <link rel="manifest" href="./manifest.webmanifest">
+    <script>
+      // تسجيل عامل الخدمة على نطاق مجلد الموقع فقط، دون اعتراض تحميل الصفحات أو الصور.
+      if ('serviceWorker' in navigator && location.protocol === 'https:') {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js', { scope: './' })
+            .catch(error => console.warn('تعذر تسجيل عامل تطبيق المدرسة:', error));
+        });
+      }
+    </script>
     <meta name="robots" content="index, follow, max-image-preview:large">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="مدرسة عمر بن الخطاب ث بنين">
