@@ -12611,8 +12611,9 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
 
   async function answerMediaQuestion(question) {
     const q = normalize(question);
+    const asksPdf = /(pdf|بي\s*دي\s*اف|بى\s*دى\s*اف|ملفات?\s*(?:pdf|بي\s*دي\s*اف)|مستندات?\s*(?:pdf|بي\s*دي\s*اف))/.test(q);
     const asksMedia = /(البوم|البومات|صور|صوره|فيديو|فيديوهات|مقاطع|معرض|انشطه)/.test(q);
-    if (!asksMedia) return null;
+    if (!asksMedia && !asksPdf) return null;
 
     const asksVideo = /(فيديو|فيديوهات|مقطع|مقاطع)/.test(q);
     const asksCount = /(عدد|كام|كم|احصاء|احصائيه)/.test(q);
@@ -12640,6 +12641,71 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       : Math.max(0, Number(album.videoCount) || 0);
     const imageTotal = albums.reduce((sum, album) => sum + getImages(album), 0);
     const videoTotal = albums.reduce((sum, album) => sum + getVideoCount(album), 0);
+
+    // أسئلة PDF تُجاب من ملفات المستندات الفعلية داخل الألبومات، لا من نصوص الخدمات أو روابط APK.
+    if (asksPdf) {
+      const pdfAlbums = albums.filter(album =>
+        Number(album.pdfCount) > 0 ||
+        (album._contentsLoaded && Array.isArray(album.documents) && album.documents.length)
+      );
+      const countsKnown = albums.every(album => album.pdfCount !== undefined && album.pdfCount !== null);
+      const albumsToInspect = countsKnown
+        ? pdfAlbums
+        : albums.filter(album => pdfAlbums.includes(album) || !(album._contentsLoaded && Array.isArray(album.documents)));
+
+      const pdfFiles = [];
+      for (const album of albumsToInspect) {
+        try {
+          let contents = album._contentsLoaded && Array.isArray(album.documents)
+            ? album
+            : await fetchPhotoAlbumStaticContents_(album).catch(() => fetchPhotoAlbumContents(album.id));
+          const documents = Array.isArray(contents && contents.documents) ? contents.documents : [];
+          documents.forEach((document, index) => {
+            if (!document) return;
+            const fileName = String(document.name || document.title || ('ملف PDF ' + (index + 1)));
+            const fileType = normalize(String(document.type || ''));
+            const isPdf = fileType === 'pdf' || /\.pdf(?:$|[?#])/i.test(fileName) ||
+              /\.pdf(?:$|[?#])/i.test(String(document.downloadUrl || document.url || ''));
+            if (!isPdf) return;
+            const url = getSafeHttpsUrl(document.downloadUrl || document.url || document.previewUrl);
+            pdfFiles.push({
+              name: fileName,
+              albumTitle: String(album.title || 'ألبوم بدون عنوان'),
+              url,
+              size: Number(document.size) || 0
+            });
+          });
+        } catch (error) {
+          console.warn('[SchoolChatbot] تعذر قراءة مستندات الألبوم أثناء البحث عن PDF:', album.id, error);
+        }
+      }
+
+      if (!pdfFiles.length) {
+        const couldNotVerify = albumsToInspect.length > 0 && !countsKnown;
+        return {
+          text: couldNotVerify
+            ? 'تعذر التحقق من ملفات PDF المنشورة الآن؛ لم تكتمل قراءة مستندات بعض الألبومات. حاول مرة أخرى بعد قليل.'
+            : 'لم أعثر على ملفات PDF منشورة في مستندات ألبومات الموقع وفق أحدث بيانات المعرض المتاحة.',
+          tab: 'alerts',
+          label: 'ملفات PDF في الموقع',
+          sourceLabel: 'بيانات مستندات ألبومات معرض المدرسة',
+          confidence: couldNotVerify ? 'غير متاح' : 'مرتفع'
+        };
+      }
+
+      const details = pdfFiles.map((file, index) =>
+        (index + 1) + '. ' + file.name + ' — ألبوم: ' + file.albumTitle +
+        (file.size ? ' — ' + (file.size / (1024 * 1024)).toFixed(2) + ' ميجابايت' : '') +
+        (file.url ? '\nرابط فتح/تحميل الملف: ' + file.url : '\nلم يتوفر رابط مباشر للملف في البيانات الحالية.')
+      );
+      return {
+        text: 'نعم، عثرت على ' + pdfFiles.length + ' ملف PDF منشور في الموقع:\n' + details.join('\n\n'),
+        tab: 'alerts',
+        label: 'ملفات PDF في الموقع',
+        sourceLabel: 'ملفات المستندات الفعلية داخل ألبومات المعرض',
+        confidence: 'مرتفع'
+      };
+    }
 
     if (asksCount) {
       if (asksVideo && !asksImage) {
