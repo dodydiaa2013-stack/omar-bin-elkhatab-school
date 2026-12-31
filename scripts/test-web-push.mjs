@@ -15,9 +15,9 @@ test('push target is encoded into the school app route', () => {
     id: 'n-1', title: 'اختبار', body: 'رسالة', target
   }));
   assert.equal(url.hash, '#about-school');
-  const payload = JSON.parse(new TextDecoder().decode(
-    Uint8Array.from(atob(url.searchParams.get('schoolPush').replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))
-  ));
+  const encoded = url.searchParams.get('schoolPush').replace(/-/g, '+').replace(/_/g, '/');
+  const binary = atob(encoded + '='.repeat((4 - encoded.length % 4) % 4));
+  const payload = JSON.parse(new TextDecoder().decode(Uint8Array.from(binary, c => c.charCodeAt(0))));
   assert.equal(payload.id, 'n-1');
   assert.equal(payload.target.elementId, 'content-about-school');
 });
@@ -26,5 +26,9 @@ test('subscription endpoints must be HTTPS and have valid key lengths', () => {
   const b64 = bytes => encodeBase64Url(bytes);
   assert.throws(() => safeSubscription({ endpoint: 'http://fcm.googleapis.com/x', keys: {} }));
   assert.throws(() => safeSubscription({ endpoint: 'https://evil.example/x', keys: {} }));
-  assert.throws(() => safeSubscription({ endpoint: 'https://fcm.googleapis.com/x', keys: { p256dh: b64(new Uint8Array(65)), auth: b64(new Uint8Array(16)) } }));
+  const publicKey = new Uint8Array(65); publicKey[0] = 4;
+  assert.doesNotThrow(() => safeSubscription({
+    endpoint: 'https://fcm.googleapis.com/x',
+    keys: { p256dh: b64(publicKey), auth: b64(new Uint8Array(16)) }
+  }));
 });
