@@ -178,7 +178,7 @@ jobs:
               throw new Error('Snapshot image count validation failed; keeping the previous snapshot untouched.');
             }
 
-            const manifest = {
+            const manifestCore = {
               schemaVersion: 1,
               source: 'existing Apps Script schedules and secondGradeSchedules read endpoints',
               totalImages: downloaded.length,
@@ -187,6 +187,29 @@ jobs:
                 second: downloaded.filter(x => x.grade === 'second').length
               },
               images: downloaded
+            };
+
+            // Keep the previous timestamp when the actual snapshot content is unchanged.
+            // This prevents timestamp-only PRs while still updating the timestamp for real changes.
+            let previousGeneratedAt = null;
+            try {
+              const previousManifest = JSON.parse(fs.readFileSync(path.join(target, 'manifest.json'), 'utf8'));
+              const comparablePrevious = { ...previousManifest };
+              delete comparablePrevious.generatedAt;
+              if (JSON.stringify(comparablePrevious) === JSON.stringify(manifestCore)) {
+                previousGeneratedAt = previousManifest.generatedAt || null;
+              }
+            } catch {
+              // No valid previous manifest: this is the first snapshot or a recovery build.
+            }
+
+            const manifest = {
+              schemaVersion: 1,
+              generatedAt: previousGeneratedAt || new Date().toISOString(),
+              source: manifestCore.source,
+              totalImages: manifestCore.totalImages,
+              grades: manifestCore.grades,
+              images: manifestCore.images
             };
             fs.writeFileSync(path.join(staging, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
 
