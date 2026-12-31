@@ -2,6 +2,8 @@ name: Gallery static snapshot (production)
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '*/15 * * * *'
   push:
     branches:
       - main
