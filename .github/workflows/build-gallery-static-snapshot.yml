@@ -158,11 +158,18 @@ jobs:
           }
 
           function cleanContents(albumId, raw) {
-            const images = raw.images.map((item, index) => ({
-              id: requireString(item.id, 'image id #' + index),
-              name: String(item.name || ''),
-              url: safeHttps(item.url, 'image URL #' + index)
-            }));
+            const images = raw.images.map((item, index) => {
+              const createdAt = String(item.createdAt || '');
+              if (createdAt && !Number.isFinite(Date.parse(createdAt))) {
+                throw new Error('Invalid image creation date #' + index + ' in album ' + albumId);
+              }
+              return {
+                id: requireString(item.id, 'image id #' + index),
+                name: String(item.name || ''),
+                url: safeHttps(item.url, 'image URL #' + index),
+                createdAt
+              };
+            });
             if (images.some(item => !item.url)) throw new Error('An image has no usable HTTPS URL in album ' + albumId);
 
             const media = raw.media.map((item, index) => {
@@ -172,7 +179,8 @@ jobs:
                   type,
                   id: requireString(item.id, 'media image id #' + index),
                   name: String(item.name || ''),
-                  url: safeHttps(item.url, 'media image URL #' + index)
+                  url: safeHttps(item.url, 'media image URL #' + index),
+                  createdAt: String(item.createdAt || '')
                 };
               }
               if (type === 'video') {
