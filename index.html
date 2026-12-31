@@ -12770,12 +12770,12 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
   }
 
   function answerQuestion(question) {
-    const normalizedQuestion = normalize(question);
+    const broadOverviewQuestion = normalize(question);
 
     // أسئلة الدليل العام للموقع يجب أن تعرض الأقسام كلها، لا عنوان المدرسة ولا قائمة الخدمات الإلكترونية وحدها.
     const asksWholeSiteOverview =
-      /(خدمات.*(موقع|مدرسه)|(موقع|مدرسه).*(خدمات)|اقسام.*(موقع|مدرسه)|موقع.*(اقسام|محتوي)|عرفني.*(اقسام|خدمات))/.test(normalizedQuestion) &&
-      !/(الكتروني|الكترونيه|الكترونيات)/.test(normalizedQuestion);
+      /(خدمات.*(موقع|مدرسه)|(موقع|مدرسه).*(خدمات)|اقسام.*(موقع|مدرسه)|موقع.*(اقسام|محتوي)|عرفني.*(اقسام|خدمات))/.test(broadOverviewQuestion) &&
+      !/(الكتروني|الكترونيه|الكترونيات)/.test(broadOverviewQuestion);
     if (asksWholeSiteOverview) {
       const catalog = getPublicTabCatalog();
       const overview = catalog.map(section => {
