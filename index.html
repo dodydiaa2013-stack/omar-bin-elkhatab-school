@@ -13167,6 +13167,79 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     return false;
   }
 
+  function syncAutoVoiceButton() {
+    if (!autoVoiceButton) return;
+    autoVoiceButton.setAttribute('aria-pressed', String(autoSpeakReplies));
+    autoVoiceButton.textContent = autoSpeakReplies ? '🔊 الرد الصوتي مفعّل' : '🔈 تفعيل الرد الصوتي';
+  }
+
+  function setAutoVoiceEnabled(enabled) {
+    autoSpeakReplies = Boolean(enabled);
+    try { localStorage.setItem(AUTO_VOICE_KEY, String(autoSpeakReplies)); } catch (_) {}
+    syncAutoVoiceButton();
+    setVoiceStatus(autoSpeakReplies
+      ? 'تم تفعيل الرد الصوتي وحفظ اختيارك لهذا المتصفح.'
+      : 'تم إيقاف الرد الصوتي التلقائي.');
+    if (!autoSpeakReplies) stopSpeech();
+  }
+
+  // أوامر تحكم مباشرة للمساعد: تُنفّذ محليًا دون إرسالها لمحرك البحث النصي.
+  function runChatbotUiCommand(question) {
+    const q = normalize(question);
+
+    // إغلاق نافذة المساعد فقط؛ لا نحاول إغلاق تبويب المتصفح لأن المتصفح يمنع ذلك عادةً.
+    if (/^(?:اقفل|اغلق|سكر)\s*(?:الشات\s*بوت|الشات|المساعد(?:\s+الذكي)?|المحادثه)(?:\s*(?:لو سمحت|من فضلك))?$/.test(q)) {
+      setOpen(false);
+      return true;
+    }
+
+    // العودة إلى قائمة بطاقات المساعد دون تغيير تبويب الموقع أو مسح سجل المحادثة.
+    if (/^(?:ارجع|عود|روح)\s+(?:(?:الي|ل|لل)\s*)?(?:القايمه|قايمه)\s*(?:الرييسيه|الرييسيه للمساعد)?$/.test(q) ||
+        /^(?:القايمه|قايمه)\s*(?:الرييسيه|الرييسيه للمساعد)$/.test(q)) {
+      showChatbotHome();
+      setVoiceStatus('عدت إلى القائمة الرئيسية للمساعد.');
+      return true;
+    }
+
+    // إيقاف الاستماع أو الميكروفون.
+    if (/^(?:اوقف|وقف|الغ)\s*(?:الاستماع|الميكروفون)$/.test(q)) {
+      stopListening();
+      setVoiceStatus('تم إيقاف الاستماع.');
+      return true;
+    }
+
+    // تشغيل الرد الصوتي أو إيقافه بأمر مباشر.
+    if (/^(?:شغل|فعل|ابدأ)\s*(?:الرد الصوتي|الصوت التلقائي|قراءه الردود)$/.test(q)) {
+      setAutoVoiceEnabled(true);
+      return true;
+    }
+    if (/^(?:اقفل|اغلق|اوقف|وقف)\s*(?:الرد الصوتي|الصوت التلقائي|قراءه الردود)$/.test(q)) {
+      setAutoVoiceEnabled(false);
+      return true;
+    }
+
+    // إيقاف قراءة الرد الحالي.
+    if (/^(?:اوقف|وقف|اسكت)\s*(?:القراءه|قراءه الاجابه|الصوت)?$/.test(q)) {
+      stopSpeech();
+      setVoiceStatus('تم إيقاف قراءة الإجابة.');
+      return true;
+    }
+
+    // توضيح حدود المتصفح بدل الادعاء بإغلاق الصفحة.
+    if (/^(?:اقفل|اغلق|سكر)\s*(?:الموقع|صفحه الموقع|التبويب)$/.test(q)) {
+      addMessage('لا يستطيع الموقع إغلاق تبويب المتصفح بأمر من الصفحة. أستطيع إغلاق المساعد أو إعادتك إلى الرئيسية.', 'bot');
+      return true;
+    }
+
+    // لا نحذف سجل المحادثة بأمر صوتي قد يُفهم خطأً؛ نوجّه المستخدم إلى زر المسح.
+    if (/^(?:امسح|احذف)\s*(?:المحادثه|الشات|سجل المحادثه)$/.test(q)) {
+      addMessage('لم أمسح المحادثة. استخدم زر «مسح المحادثة» عندما تريد حذف السجل.', 'bot');
+      return true;
+    }
+
+    return false;
+  }
+
   async function submitQuestion(question) {
     const clean = String(question || '').trim().slice(0, 240);
     if (!clean) return;
@@ -13182,6 +13255,8 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     messages.querySelectorAll('.scb-suggestions').forEach(node => node.remove());
     addMessage(clean, 'user');
     input.value = '';
+
+    if (runChatbotUiCommand(clean)) return;
 
     // الأوامر الترتيبية تُنفّذ على عناصر آخر نتيجة، لا على أقسام الموقع العامة.
     if (firstResultCommand) {
@@ -13682,18 +13757,8 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
   clearButton.addEventListener('click', () => { stopListening(); clearConversation(); });
   if (micButton) micButton.addEventListener('click', startListening);
   if (autoVoiceButton) {
-    const syncAutoVoiceButton = () => {
-      autoVoiceButton.setAttribute('aria-pressed', String(autoSpeakReplies));
-      autoVoiceButton.textContent = autoSpeakReplies ? '🔊 الرد الصوتي مفعّل' : '🔈 تفعيل الرد الصوتي';
-    };
     syncAutoVoiceButton();
-    autoVoiceButton.addEventListener('click', () => {
-      autoSpeakReplies = !autoSpeakReplies;
-      try { localStorage.setItem(AUTO_VOICE_KEY, String(autoSpeakReplies)); } catch (_) {}
-      syncAutoVoiceButton();
-      setVoiceStatus(autoSpeakReplies ? 'تم تفعيل الرد الصوتي وحفظ اختيارك لهذا المتصفح.' : 'تم إيقاف الرد الصوتي التلقائي.');
-      if (!autoSpeakReplies) stopSpeech();
-    });
+    autoVoiceButton.addEventListener('click', () => setAutoVoiceEnabled(!autoSpeakReplies));
   }
   restoreConversation();
   form.addEventListener('submit', event => {
