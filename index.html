@@ -12062,7 +12062,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
         // first can throw before the reply is ever sent to Android.
         window.AndroidSchoolTTS.speak(String(text || ''));
         if (typeof utterance.onstart === 'function') utterance.onstart({ type: 'start' });
-        const wordCount = String(text || '').trim().split(/\\s+/).filter(Boolean).length;
+        const wordCount = String(text || '').trim().split(/\s+/).filter(Boolean).length;
         const estimatedDuration = Math.min(90000, Math.max(1800, wordCount * 430 + 900));
         nativeCompletionTimer = window.setTimeout(() => {
           if (sequence !== speechSequence) return;
