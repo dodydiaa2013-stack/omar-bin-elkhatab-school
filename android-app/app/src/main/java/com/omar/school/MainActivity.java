@@ -10,6 +10,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
 import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
 import android.webkit.JavascriptInterface;
 import java.util.Locale;
 import android.view.View;
@@ -47,6 +48,9 @@ public class MainActivity extends Activity {
     private WebChromeClient.CustomViewCallback fullscreenCallback;
     private int previousSystemUiVisibility;
     private boolean textToSpeechReady;
+    private boolean textToSpeechInitialized;
+    private String pendingSpeechText;
+    private String pendingSpeechId;
 
     @Override public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -104,13 +108,39 @@ public class MainActivity extends Activity {
         setContentView(root);
 
         textToSpeech = new TextToSpeech(this, status -> {
+            textToSpeechInitialized = true;
             if (status == TextToSpeech.SUCCESS) {
                 int languageStatus = textToSpeech.setLanguage(new Locale("ar", "EG"));
                 if (languageStatus == TextToSpeech.LANG_MISSING_DATA || languageStatus == TextToSpeech.LANG_NOT_SUPPORTED) {
                     languageStatus = textToSpeech.setLanguage(new Locale("ar"));
                 }
-                textToSpeechReady = languageStatus != TextToSpeech.LANG_MISSING_DATA
-                        && languageStatus != TextToSpeech.LANG_NOT_SUPPORTED;
+                textToSpeechReady = languageStatus >= TextToSpeech.LANG_AVAILABLE;
+                textToSpeech.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                    @Override public void onStart(String utteranceId) { }
+
+                    @Override public void onDone(String utteranceId) {
+                        notifySpeechFinished(utteranceId, false);
+                    }
+
+                    @Override public void onError(String utteranceId) {
+                        notifySpeechFinished(utteranceId, true);
+                    }
+
+                    @Override public void onError(String utteranceId, int errorCode) {
+                        notifySpeechFinished(utteranceId, true);
+                    }
+                });
+            } else {
+                textToSpeechReady = false;
+            }
+
+            if (pendingSpeechText != null) {
+                String queuedText = pendingSpeechText;
+                String queuedId = pendingSpeechId;
+                pendingSpeechText = null;
+                pendingSpeechId = null;
+                if (textToSpeechReady) speakNative(queuedText, queuedId);
+                else notifySpeechFinished(queuedId, true);
             }
         });
 
@@ -141,10 +171,12 @@ public class MainActivity extends Activity {
                         "window.__schoolNativeTtsInstalled=true;" +
                         "if(!window.SpeechSynthesisUtterance){window.SpeechSynthesisUtterance=function(text){this.text=String(text||'');this.lang='ar-EG';this.rate=1;this.pitch=1;};}" +
                         "var synth=window.speechSynthesis||{};" +
-                        "synth.speak=function(u){if(window.AndroidSchoolTTS)AndroidSchoolTTS.speak(String(u&&u.text||''));};" +
-                        "synth.cancel=function(){if(window.AndroidSchoolTTS)AndroidSchoolTTS.stop();};" +
-                        "synth.getVoices=function(){return [{name:'Arabic (Egypt) - Android',lang:'ar-EG',default:true}];};" +
-                        "window.speechSynthesis=synth;" +
+                        "var activeUtterance=null;var speechId=0;" +
+                        "synth.speak=function(u){var id='school-native-'+(++speechId);activeUtterance=u;u.__schoolNativeId=id;if(window.AndroidSchoolTTS)AndroidSchoolTTS.speak(String(u&&u.text||''),id);else window.__schoolNativeTtsFinish(id,true);};" +
+                        "synth.cancel=function(){var u=activeUtterance;activeUtterance=null;if(window.AndroidSchoolTTS)AndroidSchoolTTS.stop();if(u&&typeof u.onend==='function')u.onend({type:'end'});};" +
+                        "synth.getVoices=function(){return [];};" +
+                        "window.__schoolNativeTtsFinish=function(id,failed){var u=activeUtterance;if(!u||u.__schoolNativeId!==id)return;activeUtterance=null;var event={type:failed?'error':'end',error:failed?'synthesis-failed':undefined};var handler=failed?u.onerror:u.onend;if(typeof handler==='function')handler(event);};" +
+                        "if(!window.speechSynthesis)Object.defineProperty(window,'speechSynthesis',{value:synth,configurable:true});" +
                         "}catch(e){}})();", null);
                 }
             }
@@ -258,22 +290,56 @@ public class MainActivity extends Activity {
     }
 
     private final class SchoolSpeechBridge {
-        @JavascriptInterface public void speak(String text) {
+        @JavascriptInterface public void speak(String text, String utteranceId) {
             runOnUiThread(() -> {
-                if (textToSpeech == null || !textToSpeechReady || text == null || text.trim().isEmpty()) {
-                    Toast.makeText(MainActivity.this, "تعذر تشغيل الصوت العربي. تحقق من تثبيت بيانات تحويل النص إلى كلام في أندرويد.", Toast.LENGTH_LONG).show();
+                if (text == null || text.trim().isEmpty() || utteranceId == null) {
+                    notifySpeechFinished(utteranceId, true);
                     return;
                 }
-                textToSpeech.setSpeechRate(0.95f);
-                textToSpeech.speak(text, TextToSpeech.QUEUE_FLUSH, null, "school-assistant-reply");
+                if (textToSpeech == null || !textToSpeechInitialized) {
+                    pendingSpeechText = text;
+                    pendingSpeechId = utteranceId;
+                    return;
+                }
+                if (!textToSpeechReady) {
+                    Toast.makeText(MainActivity.this, "تعذر تشغيل الصوت العربي. تحقق من تثبيت بيانات تحويل النص إلى كلام في أندرويد.", Toast.LENGTH_LONG).show();
+                    notifySpeechFinished(utteranceId, true);
+                    return;
+                }
+                speakNative(text, utteranceId);
             });
         }
 
         @JavascriptInterface public void stop() {
             runOnUiThread(() -> {
+                pendingSpeechText = null;
+                pendingSpeechId = null;
                 if (textToSpeech != null) textToSpeech.stop();
             });
         }
+    }
+
+    private void speakNative(String text, String utteranceId) {
+        if (textToSpeech == null || !textToSpeechReady || utteranceId == null) {
+            notifySpeechFinished(utteranceId, true);
+            return;
+        }
+        textToSpeech.setSpeechRate(0.95f);
+        int result = textToSpeech.speak(text, TextToSpeech.QUEUE_FLUSH, null, utteranceId);
+        if (result == TextToSpeech.ERROR) notifySpeechFinished(utteranceId, true);
+    }
+
+    private void notifySpeechFinished(String utteranceId, boolean failed) {
+        if (webView == null || utteranceId == null) return;
+        final String safeId = utteranceId.replace("\\", "\\\\").replace("'", "\\'");
+        runOnUiThread(() -> {
+            if (webView != null) {
+                webView.evaluateJavascript(
+                    "if(window.__schoolNativeTtsFinish)window.__schoolNativeTtsFinish('" + safeId + "'," + failed + ");",
+                    null
+                );
+            }
+        });
     }
 
     private boolean handleUrl(String value) {
