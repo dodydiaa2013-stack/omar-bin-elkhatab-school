@@ -1,12 +1,12 @@
 {
-  "id": "https://dodydiaa2013-stack.github.io/omar-bin-elkhatab-school/",
+  "id": "./",
   "name": "مدرسة عمر بن الخطاب الثانوية بنين",
   "short_name": "مدرسة عمر بن الخطاب",
   "description": "الموقع الرسمي لمدرسة عمر بن الخطاب الثانوية بنين",
   "lang": "ar",
   "dir": "rtl",
-  "start_url": "https://dodydiaa2013-stack.github.io/omar-bin-elkhatab-school/?source=pwa",
-  "scope": "https://dodydiaa2013-stack.github.io/omar-bin-elkhatab-school/",
+  "start_url": "./?source=pwa",
+  "scope": "./",
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],
   "orientation": "any",
@@ -14,7 +14,7 @@
   "theme_color": "#0B132B",
   "icons": [
     {
-      "src": "https://dodydiaa2013-stack.github.io/omar-bin-elkhatab-school/assets/school-entrance-favicon.svg",
+      "src": "./assets/school-entrance-favicon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
