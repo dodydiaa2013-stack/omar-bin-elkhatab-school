@@ -11669,6 +11669,15 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
   #school-chatbot-panel .scb-head-actions{display:flex;align-items:center;gap:8px}
   #school-chatbot-panel .scb-clear{border:1px solid #ffffff66;border-radius:8px;background:transparent;color:#fff;padding:5px 8px;font:inherit;font-size:11px;cursor:pointer}
   #school-chatbot-panel .scb-close{border:0;background:transparent;color:#fff;font-size:23px;line-height:1;cursor:pointer}
+  #school-chatbot-panel .scb-head-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%}
+  #school-chatbot-panel .scb-head-brand,#school-chatbot-panel .scb-head-controls{display:flex;align-items:center;gap:8px;min-width:0}
+  #school-chatbot-panel .scb-head-brand img{display:block;width:30px;height:30px;object-fit:contain;border-radius:50%;background:#fff;padding:2px;flex:0 0 auto}
+  #school-chatbot-panel .scb-head-controls{gap:12px}
+  #school-chatbot-panel .scb-clear{white-space:nowrap}
+  #school-chatbot-panel .scb-close{display:inline-flex;align-items:center;justify-content:center;width:29px;height:29px;flex:0 0 29px;margin-inline-start:3px;border:1px solid #ffffff88;border-radius:7px;background:#ffffff18;color:#fff;font-size:17px;line-height:1;padding:0}
+  #school-chatbot-panel .scb-presence{display:flex;align-items:center;justify-content:center;gap:7px;color:#d9fbe5;font-size:10px;font-weight:700;line-height:1.4}
+  #school-chatbot-panel .scb-presence-dot{width:8px;height:8px;flex:0 0 8px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 3px #22c55e25}
+  @media(max-width:380px){#school-chatbot-panel .scb-head-brand,#school-chatbot-panel .scb-head-controls{gap:6px}#school-chatbot-panel .scb-head-controls{gap:9px}#school-chatbot-panel .scb-home{padding:5px 6px;font-size:9px}#school-chatbot-panel .scb-clear{padding:5px 6px;font-size:10px}}
   #school-chatbot-panel .scb-messages{flex:1;overflow:auto;padding:13px;background:#f5f7fb}
   #school-chatbot-panel .scb-msg{max-width:94%;margin:0 0 10px;padding:10px 12px;border-radius:13px;font-size:13px;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere}
   #school-chatbot-panel .scb-bot{margin-left:auto;background:#fff;border:1px solid #e1e7f0}
@@ -11735,7 +11744,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     </svg>
   </button>
   <section id="school-chatbot-panel" role="dialog" aria-label="مساعد زوار المدرسة" aria-modal="false">
-    <div class="scb-head"><div class="scb-head-title"><strong>مساعد مدرسة عمر بن الخطاب ث بنين</strong></div><div class="scb-head-actions"><button class="scb-home" type="button" aria-label="العودة إلى القائمة الرئيسية">القائمة الرئيسية</button><button class="scb-clear" type="button">مسح المحادثة</button><button class="scb-close" type="button" aria-label="إغلاق المحادثة">×</button></div></div>
+    <div class="scb-head"><div class="scb-head-title"><strong>مساعد مدرسة عمر بن الخطاب ث بنين</strong></div><div class="scb-presence" role="status" aria-label="المساعد متاح الآن"><span class="scb-presence-dot" aria-hidden="true"></span><span>موجود لمساعدتك الآن</span></div><div class="scb-head-actions"><div class="scb-head-brand"><img src="./assets/school-emblem-header.avif" alt="شعار المدرسة" width="32" height="32" loading="eager" decoding="async"><button class="scb-home" type="button" aria-label="العودة إلى القائمة الرئيسية">القائمة الرئيسية</button></div><div class="scb-head-controls"><button class="scb-clear" type="button">مسح المحادثة</button><button class="scb-close" type="button" aria-label="إغلاق المحادثة" title="إغلاق المساعد">×</button></div></div></div>
     <div class="scb-messages" id="school-chatbot-messages" aria-live="polite">
       <section class="scb-home-view" id="school-chatbot-home-view" aria-label="القائمة الرئيسية للمساعد">
         <div class="scb-home-welcome"><strong>مرحبًا بك 👋</strong><p>اختر القسم الذي تبحث عنه، أو اسألني عن خدمات المدرسة ومحتوى الموقع المنشور؛ أساعدك في الوصول إلى النتائج والجداول والقوائم والأخبار والخدمات الإلكترونية.</p></div>
