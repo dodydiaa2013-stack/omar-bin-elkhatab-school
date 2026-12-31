@@ -8751,9 +8751,50 @@ function createNotification(data) {
   } finally { lock.releaseLock(); }
 }
 
+function sendWebPushNotification_(notification) {
+  const props = PropertiesService.getScriptProperties();
+  const endpoint = String(props.getProperty("WEB_PUSH_API_URL") || "").trim();
+  const token = String(props.getProperty("WEB_PUSH_ADMIN_TOKEN") || "").trim();
+  // لا يؤثر غياب إعداد Push على حفظ إشعار الموقع أو الجرس الحالي.
+  if (!endpoint || !token) return {success:false, skipped:true, reason:"not_configured"};
+  if (!/^https:\/\/[a-z0-9.-]+\.pages\.dev\/api\/push\/send\/?$/i.test(endpoint)) {
+    throw new Error("عنوان خدمة Web Push يجب أن يكون endpoint آمنًا على Cloudflare Pages.");
+  }
+  const payload = {
+    id: String(notification.id || ""),
+    title: String(notification.title || "مدرسة عمر بن الخطاب الثانوية بنين").slice(0,120),
+    body: String(notification.description || notification.message || "").slice(0,240),
+    contentType: String(notification.contentType || "announcement").slice(0,40),
+    target: getNotificationTarget(notification.target)
+  };
+  const response = UrlFetchApp.fetch(endpoint, {
+    method: "post",
+    contentType: "application/json",
+    headers: { Authorization: "Bearer " + token },
+    payload: JSON.stringify(payload),
+    muteHttpExceptions: true
+  });
+  const code = response.getResponseCode();
+  const raw = String(response.getContentText() || "");
+  if (code < 200 || code >= 300) throw new Error("تعذر إرسال إشعارات التطبيق عبر Cloudflare (HTTP " + code + ").");
+  let result;
+  try { result = JSON.parse(raw); }
+  catch (_) { throw new Error("استجابة خدمة إشعارات التطبيق غير مفهومة."); }
+  return result;
+}
+
 function publishNotification(data) {
-  // تستدعى داخليًا بعد نجاح نشر المحتوى وتأكيد حفظه فقط.
-  return createNotification(data);
+  // يُرسل Push بعد نجاح حفظ إشعار الجرس؛ فشل Push لا يلغي الإشعار الأصلي.
+  const result = createNotification(data);
+  if (result && result.success && !result.duplicate && result.notification) {
+    try {
+      result.push = sendWebPushNotification_(result.notification);
+    } catch (error) {
+      console.warn("تعذر إرسال إشعار التطبيق؛ ظل إشعار الموقع محفوظًا: " + (error && error.message ? error.message : error));
+      result.push = {success:false, skipped:true};
+    }
+  }
+  return result;
 }
 
 function getNotifications(visitorId) {
