@@ -8757,9 +8757,7 @@ function sendWebPushNotification_(notification) {
   const token = String(props.getProperty("WEB_PUSH_ADMIN_TOKEN") || "").trim();
   // لا نرسل شيئًا حتى يكتمل إعداد Cloudflare؛ يظل جرس الموقع مستقلًا ويعمل كالمعتاد.
   if (!endpoint || !token) return {success:false, skipped:true, reason:"not_configured"};
-  let url;
-  try { url = new URL(endpoint); } catch (_) { throw new Error("عنوان خدمة Web Push غير صالح."); }
-  if (url.protocol !== "https:" || !/\.pages\.dev$/i.test(url.hostname) || !/\/api\/push\/send\/?$/i.test(url.pathname)) {
+  if (!/^https:\/\/[a-z0-9.-]+\.pages\.dev\/api\/push\/send\/?$/i.test(endpoint)) {
     throw new Error("عنوان خدمة Web Push يجب أن يكون endpoint آمنًا على Cloudflare Pages.");
   }
   const payload = {
