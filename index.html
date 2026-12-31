@@ -11941,12 +11941,14 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
         recognitionError = true;
         stopListening();
         const messages = {
-          'not-allowed': 'إذن الميكروفون مرفوض. راجع إذن الموقع من إعدادات المتصفح.',
-          'service-not-allowed': 'المتصفح منع خدمة التعرف على الكلام.',
-          'no-speech': 'لم ألتقط صوتًا. قرّب الميكروفون وحاول مرة أخرى.',
-          'audio-capture': 'لم أتمكن من الوصول إلى ميكروفون يعمل على هذا الجهاز.',
-          'network': 'تعذر الاتصال بخدمة التعرف على الكلام. تحقق من الإنترنت.',
-          'aborted': 'تم إيقاف الاستماع.'
+          'not-allowed': 'إذن الميكروفون مرفوض. اسمح للموقع باستخدام الميكروفون من إعدادات المتصفح، ثم اضغط زر الميكروفون للمحاولة مرة أخرى.',
+          'service-not-allowed': 'المتصفح أو إعداداته تمنع خدمة التعرف على الكلام. جرّب متصفحًا آخر أو اكتب سؤالك.',
+          'no-speech': 'لم ألتقط صوتًا. تأكد أن الميكروفون غير مكتوم، وتحدث بوضوح ثم اضغط زر الميكروفون للمحاولة مجددًا.',
+          'audio-capture': 'لم أتمكن من الوصول إلى ميكروفون يعمل. تحقق من توصيل الميكروفون ومنح المتصفح الإذن.',
+          'network': 'تعذر الاتصال بخدمة التعرف على الكلام. تحقق من الإنترنت ثم أعد المحاولة.',
+          'aborted': 'تم إيقاف الاستماع. يمكنك الضغط على زر الميكروفون للبدء من جديد.',
+          'language-not-supported': 'التعرف على الكلام باللغة العربية غير مدعوم في هذا المتصفح. يمكنك كتابة سؤالك.',
+          'bad-grammar': 'لم أتمكن من فهم الكلام هذه المرة. أعد المحاولة بعبارة أقصر أو اكتب سؤالك.'
         };
         setVoiceStatus(messages[event.error] || 'تعذر التعرف على الصوت (' + String(event.error || 'unknown') + '). يمكنك الكتابة بدلًا من ذلك.');
       };
@@ -11965,7 +11967,10 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
   function refreshArabicVoice() {
     if (!window.speechSynthesis) return;
     const voices = window.speechSynthesis.getVoices();
-    cachedArabicVoice = voices.find(item => /^ar(?:-|$)/i.test(item.lang || '')) || null;
+    const arabicVoices = voices.filter(item => /^ar(?:-|$)/i.test(item.lang || ''));
+    cachedArabicVoice = arabicVoices.find(item => /^ar-EG(?:-|$)/i.test(item.lang || '')) ||
+      arabicVoices.find(item => /egypt|egyptian|مصر/i.test(item.name || '')) ||
+      arabicVoices[0] || null;
   }
   if (window.speechSynthesis) {
     refreshArabicVoice();
@@ -11988,7 +11993,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
   function playSpeech(text, button, automatic) {
     const synth = window.speechSynthesis;
     if (!synth || typeof window.SpeechSynthesisUtterance !== 'function') {
-      setVoiceStatus('تشغيل الصوت غير مدعوم في هذا المتصفح. يمكنك قراءة الإجابة المكتوبة.');
+      setVoiceStatus('ميزة قراءة الإجابة بصوت مسموع غير مدعومة في هذا المتصفح أو الجهاز. يمكنك قراءة النص، أو تجربة متصفح آخر يدعم القراءة الصوتية.');
       return;
     }
     stopSpeech();
@@ -12039,12 +12044,19 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
         activeSpeechButton = null;
       }
       const reason = event && event.error ? String(event.error) : 'تعذر التشغيل';
-      setVoiceStatus('تعذر تشغيل صوت الإجابة (' + reason + '). جرّب زر «استمع للإجابة» أو تحقق من صوت المتصفح.');
+      const hints = {
+        'not-allowed': 'قد يحتاج المتصفح إلى تفاعل مباشر؛ اضغط زر الاستماع بنفسك.',
+        'voice-unavailable': 'لا يوجد صوت مناسب متاح حاليًا. تحقق من تثبيت صوت عربي في إعدادات الجهاز.',
+        'language-unavailable': 'لا يتوفر صوت باللغة العربية على هذا الجهاز.',
+        'canceled': 'تم إلغاء القراءة.',
+        'interrupted': 'تم إيقاف القراءة بسبب تشغيل صوت آخر.'
+      };
+      setVoiceStatus('تعذر تشغيل صوت الإجابة (' + reason + '). ' + (hints[reason] || 'تحقق من مستوى صوت الجهاز أو جرّب مرة أخرى.'));
     };
     try {
       synth.resume();
       synth.speak(utterance);
-      if (automatic) setVoiceStatus(cachedArabicVoice ? 'جارٍ تشغيل الرد الصوتي...' : 'جارٍ تشغيل الرد الصوتي بالصوت المتاح في المتصفح...');
+      if (automatic) setVoiceStatus(cachedArabicVoice ? 'جارٍ تشغيل الرد الصوتي باللغة العربية...' : 'لم أعثر على صوت عربي مثبت؛ سأستخدم الصوت المتاح إن أمكن. لتحسين النطق، فعّل صوتًا عربيًا من إعدادات تحويل النص إلى كلام في الجهاز.');
     } catch (error) {
       window.clearTimeout(startupTimer);
       if (button && activeSpeechButton === button) {
@@ -12110,7 +12122,13 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       button.addEventListener('click', () => {
         record.feedback = value;
         saveLocalFeedback(value);
-        label.textContent = 'شكرًا لتقييمك';
+        const localTotals = (() => {
+          try {
+            const saved = JSON.parse(localStorage.getItem(FEEDBACK_SUMMARY_KEY) || '{"yes":0,"no":0}');
+            return { yes: Math.max(0, Number(saved.yes) || 0), no: Math.max(0, Number(saved.no) || 0) };
+          } catch (_) { return { yes: 0, no: 0 }; }
+        })();
+        label.textContent = 'شكرًا لتقييمك. على هذا المتصفح فقط: مفيدة ' + localTotals.yes + '، غير مفيدة ' + localTotals.no + '.';
         feedback.querySelectorAll('button').forEach(control => {
           control.disabled = true;
           control.setAttribute('aria-pressed', String(control === button));
@@ -12423,7 +12441,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     const principalMessage = readPageText('principal-message');
     const principalSignature = readPageText('principal-signature') || 'مدير المدرسة';
     if (/(اوائل|الاوائل|متفوقين|المتفوقين|الطلاب الاوائل)/.test(q)) {
-      return { text: 'قسم أوائل المدرسة موجود داخل صفحة Apps Script مستقلة. الصفحة المضمّنة لا تسمح للمساعد بقراءة بياناتها مباشرة، لذلك لن أخمّن أسماء الطلاب أو أرقامهم. يلزم توفير واجهة قراءة عامة وآمنة من Apps Script حتى أستطيع جلب الأوائل الحاليين وعرضهم عند كل سؤال.', tab: 'leaders', label: 'أوائل المدرسة', sourceLabel: 'مصدر أوائل المدرسة المضمّن', confidence: 'غير متاح' };
+      return { text: 'أقدر أفتح لك قسم أوائل المدرسة، لكن لا أستطيع حاليًا قراءة أسماء الطلاب أو درجاتهم من داخله؛ لأنه يعرض بياناته في صفحة مستقلة مضمّنة. لذلك لن أذكر أسماء أو أرقامًا من غير مصدر موثوق. للوصول إلى القائمة الحالية اضغط «فتح قسم أوائل المدرسة». ولكي أجيبك عن أسماء الأوائل أو أبحث داخل القائمة مباشرة، يلزم توفير واجهة قراءة عامة وآمنة من مصدر البيانات. أما معلومات الأقسام والنصوص المنشورة التي أستطيع قراءتها داخل الموقع فسأجيبك منها مباشرة.', tab: 'leaders', label: 'أوائل المدرسة', sourceLabel: 'القسم متاح للفتح؛ بياناته غير متاحة للقراءة المباشرة', confidence: 'غير متاح' };
     }
     if (/(رؤيه|رؤية|رويه|رساله|رسالة)/.test(q)) {
       // normalize() يحوّل ؤ إلى و وة إلى ه؛ لذلك تظهر «الرؤية» بصيغة «الرويه» بعد التطبيع.
@@ -12936,7 +12954,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
 
     // استخدم صيغ الكلمات بعد التطبيع العربي، بما فيها اختلافات الهمزة والتاء المربوطة.
     // طابق طلب فتح القسم مع فهرس التبويبات المنشور، بما فيها الأقسام التي ستُضاف مستقبلًا.
-    const ignoredTerms = new Set(['افتح','افتحلي','اذهب','روح','وديني','وصلني','انتقل','اعرض','وريني','خليني','عايز','عاوزه','اشوف','فين','الاقي','اجد','القسم','قسم','الى','الي','من','فضلك','لي','على','ممكن','عاوز']);
+    const ignoredTerms = new Set(['افتح','افتحلي','اذهب','روح','روحي','خدني','خديني','روح بيا','وديني','وصلني','انتقل','اعرض','وريني','ورينيلي','خليني','عايز','عاوزه','عاوز','نفسي','محتاج','عايزه','اشوف','اشوفه','فين','الاقي','اجد','القسم','قسم','الى','الي','من','فضلك','لي','على','ممكن','لو','سمحت','بقى','كده']);
     const queryTerms = [...new Set(words(question).filter(term => term.length >= 3 && !ignoredTerms.has(term)))];
     const dynamicMatches = getPublicTabCatalog().map(section => {
       let score = 0;
@@ -13028,21 +13046,34 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     const previous = String(previousQuestion || '').trim();
     if (getDirectNavigationTarget(question) || isFirstResultCommand(question)) return question;
     if (!previous) return question;
-    const followUpStart = /^(طب|طيب|كمان|وكمان|وفيه|وفيها|وكم|وده|دي|ده|ماذا عن|وماذا عن|هل فيها|هل فيه|وال|و?التاني|و?الثاني|و?التانيه|و?الثانيه|افتحه|افتحها|اعرضه|اعرضها|شوفه|شوفها|فينه|فينها)/;
+
+    // لا نربط سؤالًا جديدًا بالسياق السابق إلا إذا بدأ بصيغة متابعة واضحة.
+    const followUpStart = /^(?:طب|طيب|كمان|وكمان|وفيه|وفيها|وكم|وده|دي|ده|ماذا عن|وماذا عن|هل فيها|هل فيه|وال|و?التاني|و?الثاني|و?التانيه|و?الثانيه|و?التالته|و?الثالثه|افتحه|افتحها|اعرضه|اعرضها|شوفه|شوفها|فينه|فينها|بالنسبه|وبالنسبه)/;
     if (!followUpStart.test(current)) return question;
+
     const previousNormalized = normalize(previous);
     const previousTab = previousResult && previousResult.tab || '';
+    const previousLabel = normalize(previousResult && previousResult.label || '');
     const examContext = /(جدول|امتحان)/.test(previousNormalized) || previousTab === 'exam-schedules' ||
-      /جداول الامتحانات/.test(normalize(previousResult && previousResult.label || ''));
-    const classListContext = /(قوائم|فصول|كشف)/.test(previousNormalized) || previousTab === 'schedules';
-    // بعد التطبيع تصبح «والتانية؟» = «والتانيه»؛ عالج الواو و«الـ» والتاء المربوطة صراحة.
-    const ordinalFollowUp = current.replace(/^(?:(?:طب|طيب|كمان|وكمان|وبالنسبه|بالنسبه|و)?\s*)/, '').trim();
-    const asksSecond = /^(?:و)?(?:ال)?(?:صف\s+)?(?:ال)?(?:تاني|ثاني)(?:ه)?(?:\s|$)/.test(ordinalFollowUp);
-    const asksFirst = /^(?:و)?(?:ال)?(?:صف\s+)?(?:ال)?(?:اول|اولي)(?:ه)?(?:\s|$)/.test(ordinalFollowUp);
-    if (asksSecond && examContext) return 'جدول امتحانات الصف الثاني الثانوي متاح؟';
-    if (asksSecond && classListContext) return 'قوائم فصول الصف الثاني الثانوي متاحة؟';
-    if (asksFirst && examContext) return 'جدول امتحانات الصف الأول الثانوي متاح؟';
-    if (asksFirst && classListContext) return 'قوائم فصول الصف الأول الثانوي متاحة؟';
+      /جداول الامتحانات/.test(previousLabel);
+    const classListContext = /(قوائم|فصول|كشف)/.test(previousNormalized) || previousTab === 'schedules' ||
+      /قوائم الفصول/.test(previousLabel);
+
+    // فهم الإشارات الترتيبية بعد التطبيع، بما فيها «والتانية» و«والتالت».
+    const ordinalFollowUp = current.replace(/^(?:(?:طب|طيب|كمان|وكمان|وبالنسبه|بالنسبه|و)?\\s*)/, '').trim();
+    const ordinal = ordinalFollowUp.match(/^(?:و)?(?:ال)?(?:صف\\s+)?(?:ال)?(اول|اولي|تاني|ثاني|تانيه|ثانيه|تالته|تالت|تالتة|ثالث|ثالثه)(?:\\s|$|؟)/);
+    if (ordinal) {
+      const word = ordinal[1];
+      const grade = /^(?:اول|اولي)$/.test(word) ? 'الأول' :
+        /^(?:تاني|ثاني|تانيه|ثانيه)$/.test(word) ? 'الثاني' : 'الثالث';
+      if (examContext) return 'جدول امتحانات الصف ' + grade + ' الثانوي متاح؟';
+      if (classListContext) return 'قوائم فصول الصف ' + grade + ' الثانوي متاحة؟';
+    }
+
+    // «طب مواعيدها؟» و«طيب شروطها؟» تظل مرتبطة بالموضوع السابق،
+    // مع الحفاظ على نص المتابعة بدل إسقاطه.
+    const continuation = current.replace(/^(?:طب|طيب|كمان|وكمان|بالنسبه|وبالنسبه)\\s*/, '').trim();
+    if (!continuation) return question;
     return previous + '، ' + question;
   }
 
@@ -13089,7 +13120,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
 
   function getDirectNavigationTarget(question) {
     const q = normalize(question);
-    if (!/^(?:روح|روحي|اذهب|اذهبي|افتح|افتحلي|افتح لي|وديني|وصلني|انتقل|اعرض|وريني|هات)/.test(q)) return null;
+    if (!/^(?:روح|روحي|روح بيا|اذهب|اذهبي|افتح|افتحلي|افتح لي|عايز افتح|عاوز افتح|عايز اروح|عاوز اروح|ممكن افتح|ممكن تفتح|خدني|خديني|وديني|وصلني|انتقل|اعرض|وريني|هات|هاتلي)/.test(q)) return null;
     if (/(خريطه|الخريطه|موقع المدرسه|الموقع الجغرافي)/.test(q)) {
       return { tab: 'home', label: 'موقع المدرسة والخريطة', scrollTarget: 'home-school-map' };
     }
@@ -13343,7 +13374,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
 
     // طلب فتح القسم له الأولوية على البحث في بيانات الوسائط.
     const normalizedResolvedQuestion = normalize(resolvedQuestion);
-    const asksToOpen = /(افتح|افتحلي|افتح لي|اذهب|روح|وديني|وديني على|وصلني|انتقل|اعرض لي القسم|اعرض القسم|دخول القسم|وريني|وريني فين|خليني في|عايز اشوف|عاوزه اشوف|فين الاقي|فين اجد)/.test(normalizedResolvedQuestion);
+    const asksToOpen = /(افتح|افتحلي|افتح لي|عايز افتح|عاوز افتح|ممكن تفتح|اذهب|روح|روح بيا|خدني|خديني|وديني|وصلني|انتقل|اعرض لي القسم|اعرض القسم|دخول القسم|وريني|هاتلي|وريني فين|خليني في|عايز اشوف|عاوزه اشوف|نفسي اشوف|محتاج اشوف|فين الاقي|فين اجد)/.test(normalizedResolvedQuestion);
     const asksExamAndPhotos = /(جدول|جداول|امتحان|امتحانات)/.test(normalizedResolvedQuestion) && /(صور|صوره)/.test(normalizedResolvedQuestion);
     if (!asksToOpen && asksExamAndPhotos) {
       // افصل كلمات الجداول عن استعلام الصور حتى لا تُستخدم كمرشحات لأسماء الصور.
