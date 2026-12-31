@@ -14,15 +14,15 @@
   "theme_color": "#0B132B",
   "icons": [
     {
-      "src": "./assets/school-logo.webp",
-      "sizes": "128x128",
-      "type": "image/webp",
-      "purpose": "any"
-    },
-    {
       "src": "./assets/school-entrance-favicon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/school-logo.webp",
+      "sizes": "128x128",
+      "type": "image/webp",
       "purpose": "any"
     }
   ]
