@@ -9,6 +9,8 @@ export function onRequestGet({ request, env }) {
   const origin = request.headers.get("origin") || "";
   if (!allowedOrigin(origin)) return json({ success: false, message: "مصدر الطلب غير مسموح." }, 403);
   const key = String(env.PUSH_VAPID_PUBLIC_KEY || "");
-  if (!key) return json({ success: false, configured: false, message: "لم يتم إعداد مفاتيح الإشعارات بعد." }, 503, corsHeaders(origin));
+  if (!key || !env.PUSH_VAPID_PRIVATE_KEY || !env.PUSH_VAPID_SUBJECT || !env.PUSH_ADMIN_TOKEN || !env.PUSH_SUBSCRIPTIONS) {
+    return json({ success: false, configured: false, message: "خدمة الإشعارات لم تكتمل تهيئتها على الخادم بعد." }, 503, corsHeaders(origin));
+  }
   return json({ success: true, publicKey: key }, 200, corsHeaders(origin));
 }
