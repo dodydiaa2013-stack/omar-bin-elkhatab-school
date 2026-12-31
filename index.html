@@ -11776,7 +11776,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       <button type="submit">إرسال</button>
     </form>
     <div class="scb-voice-controls">
-      <button id="school-chatbot-mic" type="button" aria-pressed="false" title="ابدأ التحدث للمساعد">🎙️ تحدث</button>
+      <button id="school-chatbot-mic" type="button" aria-pressed="false" title="ابدأ التحدث للمساعد">🎙️ اسألني بصوتك</button>
       <button id="school-chatbot-auto-voice" type="button" aria-pressed="false" title="تشغيل الردود الصوتية تلقائيًا">🔈 تفعيل الرد الصوتي</button>
       <span id="school-chatbot-voice-status" class="scb-voice-status" role="status" aria-live="polite">يمكنك الكتابة أو التحدث.</span>
     </div>
@@ -11884,7 +11884,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     }
     isListening = false;
     if (micButton) {
-      micButton.textContent = '🎙️ تحدث';
+      micButton.textContent = '🎙️ اسألني بصوتك';
       micButton.setAttribute('aria-pressed', 'false');
     }
   }
@@ -11944,7 +11944,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       };
       recognition.onend = () => {
         isListening = false;
-        if (micButton) { micButton.textContent = '🎙️ تحدث'; micButton.setAttribute('aria-pressed', 'false'); }
+        if (micButton) { micButton.textContent = '🎙️ اسألني بصوتك'; micButton.setAttribute('aria-pressed', 'false'); }
         if (!recognitionError && !finalTranscript.trim()) setVoiceStatus('انتهى الاستماع دون التقاط كلام. اضغط «تحدث» وحاول مجددًا.');
       };
       recognition.start();
@@ -11961,7 +11961,8 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
   }
   if (window.speechSynthesis) {
     refreshArabicVoice();
-    window.speechSynthesis.addEventListener('voiceschanged', refreshArabicVoice);
+    if (typeof window.speechSynthesis.addEventListener === 'function') window.speechSynthesis.addEventListener('voiceschanged', refreshArabicVoice);
+    else window.speechSynthesis.onvoiceschanged = refreshArabicVoice;
   }
 
   function stopSpeech() {
@@ -11994,10 +11995,23 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       button.textContent = 'إيقاف القراءة';
       button.setAttribute('aria-pressed', 'true');
     }
+    let speechStarted = false;
+    let startupTimer = window.setTimeout(() => {
+      if (sequence !== speechSequence || speechStarted) return;
+      if (button && activeSpeechButton === button) {
+        button.textContent = '🔊 استمع للإجابة';
+        button.setAttribute('aria-pressed', 'false');
+        activeSpeechButton = null;
+      }
+      setVoiceStatus('المتصفح لم يبدأ إخراج الصوت. افحص صوت الجهاز أو جرّب زر «استمع للإجابة» مرة أخرى.');
+    }, 3500);
     utterance.onstart = () => {
+      speechStarted = true;
+      window.clearTimeout(startupTimer);
       if (sequence === speechSequence) setVoiceStatus('المساعد يتحدث الآن...');
     };
     utterance.onend = () => {
+      window.clearTimeout(startupTimer);
       if (sequence !== speechSequence) return;
       if (button && activeSpeechButton === button) {
         button.textContent = '🔊 استمع للإجابة';
@@ -12007,6 +12021,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       setVoiceStatus('انتهت قراءة الإجابة.');
     };
     utterance.onerror = event => {
+      window.clearTimeout(startupTimer);
       if (sequence !== speechSequence) return;
       if (button && activeSpeechButton === button) {
         button.textContent = '🔊 استمع للإجابة';
@@ -12021,6 +12036,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       synth.speak(utterance);
       if (automatic) setVoiceStatus(cachedArabicVoice ? 'جارٍ تشغيل الرد الصوتي...' : 'جارٍ تشغيل الرد الصوتي بالصوت المتاح في المتصفح...');
     } catch (error) {
+      window.clearTimeout(startupTimer);
       if (button && activeSpeechButton === button) {
         button.textContent = '🔊 استمع للإجابة';
         button.setAttribute('aria-pressed', 'false');
