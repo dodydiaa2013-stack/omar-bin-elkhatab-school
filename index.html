@@ -11646,9 +11646,9 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
   #school-chatbot-launcher:focus-visible,#school-chatbot-panel button:focus-visible,#school-chatbot-panel input:focus-visible{outline:3px solid #d9a441;outline-offset:3px}
   #school-chatbot-panel{position:fixed;left:18px;bottom:82px;z-index:10021;width:min(370px,calc(100vw - 28px));height:min(510px,calc(100dvh - 115px));display:none;flex-direction:column;overflow:hidden;border:1px solid #d7dfeb;border-radius:18px;background:#fff;box-shadow:0 18px 55px #0b132b35;color:#172033;font-family:inherit;direction:rtl}
   #school-chatbot-panel[data-open="true"]{display:flex}
-  #school-chatbot-panel .scb-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:13px 12px;background:#10264d;color:#fff}
-  #school-chatbot-panel .scb-head-title{flex:1;min-width:0}
-  #school-chatbot-panel .scb-head-actions{flex:0 0 auto;gap:5px}
+  #school-chatbot-panel .scb-head{display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:9px;padding:11px 12px;background:#10264d;color:#fff}
+  #school-chatbot-panel .scb-head-title{flex:0 0 auto;width:100%;min-width:0;text-align:center}
+  #school-chatbot-panel .scb-head-actions{flex:0 0 auto;width:100%;justify-content:center;gap:7px}
   #school-chatbot-panel .scb-home{border:1px solid #f5cf68;border-radius:8px;background:#f5cf68;color:#10264d;padding:5px 7px;font:inherit;font-size:10px;font-weight:800;cursor:pointer;white-space:nowrap}
   #school-chatbot-panel .scb-home-view{display:block}
   #school-chatbot-panel .scb-home-welcome{margin:0 0 12px;padding:13px 12px;border:1px solid #dbe5f2;border-radius:12px;background:#fff;text-align:center}
@@ -11664,7 +11664,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
   #school-chatbot-panel .scb-home-faqs .scb-suggestions-label{flex-basis:100%}
   #school-chatbot-panel .scb-home-faqs button{border:1px solid #cbd7e8;border-radius:999px;background:#fff;color:#17365f;padding:6px 9px;font:inherit;font-size:11px;cursor:pointer}
   #school-chatbot-panel .scb-conversation[hidden],#school-chatbot-panel .scb-home-view[hidden]{display:none!important}
-  #school-chatbot-panel .scb-head strong{font-size:15px}
+  #school-chatbot-panel .scb-head strong{display:block;width:100%;font-size:16px;font-weight:900;line-height:1.45;text-align:center;letter-spacing:.1px}
   #school-chatbot-panel .scb-head small{display:block;margin-top:3px;color:#e5edf8;font-size:11px}
   #school-chatbot-panel .scb-head-actions{display:flex;align-items:center;gap:8px}
   #school-chatbot-panel .scb-clear{border:1px solid #ffffff66;border-radius:8px;background:transparent;color:#fff;padding:5px 8px;font:inherit;font-size:11px;cursor:pointer}
