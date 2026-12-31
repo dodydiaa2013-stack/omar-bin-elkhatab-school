@@ -3957,6 +3957,8 @@ window.addEventListener('DOMContentLoaded', () => {
         let importantServicesCategory = 'links';
         let importantServicesLoaded = false;
         let importantServicesAdminReady = false;
+        let importantServicesAdminRequest = null;
+        let importantServicesAdminRequestKey = '';
         let importantServicesBusy = false;
         let importantServicesFreshFetched = false;
         let importantServicesCacheHydrated = false;
@@ -4464,9 +4466,9 @@ window.addEventListener('DOMContentLoaded', () => {
             const finish = (ok, data) => {
                 if (settled) return; settled = true; importantServicesBusy = false; clearTimeout(timer); delete window[callback]; script.remove();
                 if (ok && data && data.success && data.settings) {
-                    importantServicesAdminReady = false;
                     const hadCachedPublicContent = importantServicesLoaded;
-                    importantServicesState = data.settings;
+                    // لا تستبدل بيانات الإدارة الكاملة إذا وصل رد الإدارة بالتوازي أولًا.
+                    if (!importantServicesAdminReady) importantServicesState = data.settings;
                     importantServicesLoaded = true;
                     importantServicesFreshFetched = true;
                     importantServicesCacheHydrated = true;
@@ -4561,17 +4563,46 @@ window.addEventListener('DOMContentLoaded', () => {
                 window.addEventListener('message',onMessage);document.body.appendChild(form);form.submit();
             });
         }
-        async function loadImportantServicesAdmin_() {
-            if (!hasDualAdminAuthorization()) return;
-            try {
-                const result=await postImportantServices_('getImportantServicesAdmin');
-                if(result&&result.settings){importantServicesState=result.settings;importantServicesAdminReady=true;renderImportantServices_();}
-            } catch(error) {
-                importantServicesAdminReady=false;
-                renderImportantServices_();
-                const status=document.getElementById('importantServicesAdminStatus');
-                if(status)status.textContent=error.message||'تعذر تحميل عناصر الإدارة.';
+        function loadImportantServicesAdmin_() {
+            if (!hasDualAdminAuthorization()) return Promise.resolve(false);
+            const requestKey = String(googleUploadToken || '') + '|' + String(window.adminSessionToken || '');
+            if (importantServicesAdminReady) return Promise.resolve(true);
+            if (importantServicesAdminRequest && importantServicesAdminRequestKey === requestKey) {
+                return importantServicesAdminRequest;
             }
+
+            importantServicesAdminRequestKey = requestKey;
+            const request = (async () => {
+                try {
+                    const result = await postImportantServices_('getImportantServicesAdmin');
+                    // تجاهل أي رد وصل بعد تسجيل الخروج أو تبدل جلسة التحقق المزدوج.
+                    const stillSameSession = hasDualAdminAuthorization() &&
+                        requestKey === String(googleUploadToken || '') + '|' + String(window.adminSessionToken || '');
+                    if (!stillSameSession) return false;
+                    if (!result || !result.settings) throw new Error('لم تصل بيانات الإدارة بصورة صحيحة.');
+                    importantServicesState = result.settings;
+                    importantServicesAdminReady = true;
+                    renderImportantServices_();
+                    return true;
+                } catch (error) {
+                    const stillSameSession = hasDualAdminAuthorization() &&
+                        requestKey === String(googleUploadToken || '') + '|' + String(window.adminSessionToken || '');
+                    if (stillSameSession) {
+                        importantServicesAdminReady = false;
+                        renderImportantServices_();
+                        const status = document.getElementById('importantServicesAdminStatus');
+                        if (status) status.textContent = error.message || 'تعذر تحميل عناصر الإدارة.';
+                    }
+                    return false;
+                } finally {
+                    if (importantServicesAdminRequestKey === requestKey) {
+                        importantServicesAdminRequest = null;
+                        importantServicesAdminRequestKey = '';
+                    }
+                }
+            })();
+            importantServicesAdminRequest = request;
+            return request;
         }
         async function saveImportantServicesSettings() {
             if (!hasDualAdminAuthorization()) return alert('يلزم تسجيل الدخول المزدوج أولًا.');
@@ -4853,6 +4884,8 @@ window.addEventListener('DOMContentLoaded', () => {
             }
             if (typeof renderImportantServices_ === 'function') renderImportantServices_();
             if (googleVerified && document.documentElement.getAttribute('data-current-tab') === 'important-services') {
+                // ابدأ تحميل بيانات الإدارة فور اكتمال التحقق، بالتوازي مع تحديث الخدمات العامة.
+                loadImportantServicesAdmin_();
                 loadImportantServices(true);
             }
         }
