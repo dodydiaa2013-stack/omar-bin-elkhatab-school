@@ -31,6 +31,8 @@ jobs:
           done
       - name: Validate manifest
         run: node -e "const m=JSON.parse(require('fs').readFileSync('manifest.webmanifest','utf8')); if(m.name!=='مدرسة عمر بن الخطاب الثانوية بنين'||m.short_name!=='مدرسة عمر بن الخطاب الثانوية بنين'||m.display!=='standalone') process.exit(1)"
+      - name: Run Web Push contract tests
+        run: node --experimental-default-type=module --test scripts/test-web-push.mjs
       - name: Check Apps Script integration is fail-safe
         run: |
           grep -q 'WEB_PUSH_API_URL' 'apps-script/site-notifications.gs'
