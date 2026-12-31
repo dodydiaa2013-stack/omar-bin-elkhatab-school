@@ -1158,11 +1158,11 @@
                                 status.textContent='تم إيقاف إشعارات الموبايل على هذا الجهاز.';
                             }else{
                                 if(Notification.permission==='denied')throw new Error('إذن الإشعارات محظور. افتح إعدادات الموقع في Chrome واسمح بالإشعارات ثم حاول مرة أخرى.');
-                                const permission=await Notification.requestPermission();
-                                if(permission!=='granted')throw new Error('لم يتم منح إذن الإشعارات. يمكنك تفعيله لاحقًا من إعدادات المتصفح.');
                                 const configResponse=await fetch(pushApi('config',registration.scope),{cache:'no-store'});
                                 const config=await configResponse.json();
                                 if(!configResponse.ok||!config.success||!config.publicKey)throw new Error(config.message||'خدمة الإشعارات لم تكتمل تهيئتها بعد.');
+                                const permission=await Notification.requestPermission();
+                                if(permission!=='granted')throw new Error('لم يتم منح إذن الإشعارات. يمكنك تفعيله لاحقًا من إعدادات المتصفح.');
                                 subscription=await registration.pushManager.subscribe({
                                     userVisibleOnly:true,
                                     applicationServerKey:decodePushKey(config.publicKey)
