@@ -11941,12 +11941,14 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
         recognitionError = true;
         stopListening();
         const messages = {
-          'not-allowed': 'إذن الميكروفون مرفوض. راجع إذن الموقع من إعدادات المتصفح.',
-          'service-not-allowed': 'المتصفح منع خدمة التعرف على الكلام.',
-          'no-speech': 'لم ألتقط صوتًا. قرّب الميكروفون وحاول مرة أخرى.',
-          'audio-capture': 'لم أتمكن من الوصول إلى ميكروفون يعمل على هذا الجهاز.',
-          'network': 'تعذر الاتصال بخدمة التعرف على الكلام. تحقق من الإنترنت.',
-          'aborted': 'تم إيقاف الاستماع.'
+          'not-allowed': 'إذن الميكروفون مرفوض. اسمح للموقع باستخدام الميكروفون من إعدادات المتصفح، ثم اضغط زر الميكروفون للمحاولة مرة أخرى.',
+          'service-not-allowed': 'المتصفح أو إعداداته تمنع خدمة التعرف على الكلام. جرّب متصفحًا آخر أو اكتب سؤالك.',
+          'no-speech': 'لم ألتقط صوتًا. تأكد أن الميكروفون غير مكتوم، وتحدث بوضوح ثم اضغط زر الميكروفون للمحاولة مجددًا.',
+          'audio-capture': 'لم أتمكن من الوصول إلى ميكروفون يعمل. تحقق من توصيل الميكروفون ومنح المتصفح الإذن.',
+          'network': 'تعذر الاتصال بخدمة التعرف على الكلام. تحقق من الإنترنت ثم أعد المحاولة.',
+          'aborted': 'تم إيقاف الاستماع. يمكنك الضغط على زر الميكروفون للبدء من جديد.',
+          'language-not-supported': 'التعرف على الكلام باللغة العربية غير مدعوم في هذا المتصفح. يمكنك كتابة سؤالك.',
+          'bad-grammar': 'لم أتمكن من فهم الكلام هذه المرة. أعد المحاولة بعبارة أقصر أو اكتب سؤالك.'
         };
         setVoiceStatus(messages[event.error] || 'تعذر التعرف على الصوت (' + String(event.error || 'unknown') + '). يمكنك الكتابة بدلًا من ذلك.');
       };
@@ -11965,7 +11967,10 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
   function refreshArabicVoice() {
     if (!window.speechSynthesis) return;
     const voices = window.speechSynthesis.getVoices();
-    cachedArabicVoice = voices.find(item => /^ar(?:-|$)/i.test(item.lang || '')) || null;
+    const arabicVoices = voices.filter(item => /^ar(?:-|$)/i.test(item.lang || ''));
+    cachedArabicVoice = arabicVoices.find(item => /^ar-EG(?:-|$)/i.test(item.lang || '')) ||
+      arabicVoices.find(item => /egypt|egyptian|مصر/i.test(item.name || '')) ||
+      arabicVoices[0] || null;
   }
   if (window.speechSynthesis) {
     refreshArabicVoice();
@@ -11988,7 +11993,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
   function playSpeech(text, button, automatic) {
     const synth = window.speechSynthesis;
     if (!synth || typeof window.SpeechSynthesisUtterance !== 'function') {
-      setVoiceStatus('تشغيل الصوت غير مدعوم في هذا المتصفح. يمكنك قراءة الإجابة المكتوبة.');
+      setVoiceStatus('ميزة قراءة الإجابة بصوت مسموع غير مدعومة في هذا المتصفح أو الجهاز. يمكنك قراءة النص، أو تجربة متصفح آخر يدعم القراءة الصوتية.');
       return;
     }
     stopSpeech();
@@ -12039,12 +12044,19 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
         activeSpeechButton = null;
       }
       const reason = event && event.error ? String(event.error) : 'تعذر التشغيل';
-      setVoiceStatus('تعذر تشغيل صوت الإجابة (' + reason + '). جرّب زر «استمع للإجابة» أو تحقق من صوت المتصفح.');
+      const hints = {
+        'not-allowed': 'قد يحتاج المتصفح إلى تفاعل مباشر؛ اضغط زر الاستماع بنفسك.',
+        'voice-unavailable': 'لا يوجد صوت مناسب متاح حاليًا. تحقق من تثبيت صوت عربي في إعدادات الجهاز.',
+        'language-unavailable': 'لا يتوفر صوت باللغة العربية على هذا الجهاز.',
+        'canceled': 'تم إلغاء القراءة.',
+        'interrupted': 'تم إيقاف القراءة بسبب تشغيل صوت آخر.'
+      };
+      setVoiceStatus('تعذر تشغيل صوت الإجابة (' + reason + '). ' + (hints[reason] || 'تحقق من مستوى صوت الجهاز أو جرّب مرة أخرى.'));
     };
     try {
       synth.resume();
       synth.speak(utterance);
-      if (automatic) setVoiceStatus(cachedArabicVoice ? 'جارٍ تشغيل الرد الصوتي...' : 'جارٍ تشغيل الرد الصوتي بالصوت المتاح في المتصفح...');
+      if (automatic) setVoiceStatus(cachedArabicVoice ? 'جارٍ تشغيل الرد الصوتي باللغة العربية...' : 'لم أعثر على صوت عربي مثبت؛ سأستخدم الصوت المتاح إن أمكن. لتحسين النطق، فعّل صوتًا عربيًا من إعدادات تحويل النص إلى كلام في الجهاز.');
     } catch (error) {
       window.clearTimeout(startupTimer);
       if (button && activeSpeechButton === button) {
@@ -12110,7 +12122,13 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       button.addEventListener('click', () => {
         record.feedback = value;
         saveLocalFeedback(value);
-        label.textContent = 'شكرًا لتقييمك';
+        const localTotals = (() => {
+          try {
+            const saved = JSON.parse(localStorage.getItem(FEEDBACK_SUMMARY_KEY) || '{"yes":0,"no":0}');
+            return { yes: Math.max(0, Number(saved.yes) || 0), no: Math.max(0, Number(saved.no) || 0) };
+          } catch (_) { return { yes: 0, no: 0 }; }
+        })();
+        label.textContent = 'شكرًا لتقييمك. على هذا المتصفح فقط: مفيدة ' + localTotals.yes + '، غير مفيدة ' + localTotals.no + '.';
         feedback.querySelectorAll('button').forEach(control => {
           control.disabled = true;
           control.setAttribute('aria-pressed', String(control === button));
