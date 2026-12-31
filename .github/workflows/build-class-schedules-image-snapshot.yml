@@ -197,7 +197,7 @@ jobs:
               const comparablePrevious = { ...previousManifest };
               delete comparablePrevious.generatedAt;
               const previousImagesMatch = downloaded.every(item => {
-                const relativePath = item.file.replace(/^class-schedules-snapshot\\//, '');
+                const relativePath = item.file.startsWith('class-schedules-snapshot/') ? item.file.slice('class-schedules-snapshot/'.length) : item.file;
                 const previousImagePath = path.join(target, relativePath);
                 const nextImagePath = path.join(staging, relativePath);
                 return fs.existsSync(previousImagePath) &&
