@@ -11992,13 +11992,17 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
 
   function playSpeech(text, button, automatic) {
     const synth = window.speechSynthesis;
-    if (!synth || typeof window.SpeechSynthesisUtterance !== 'function') {
+    const nativeAndroidSpeech = !!(window.AndroidSchoolTTS && typeof window.AndroidSchoolTTS.speak === 'function');
+    const SpeechUtterance = window.SpeechSynthesisUtterance;
+    if (!nativeAndroidSpeech && (!synth || typeof SpeechUtterance !== 'function')) {
       setVoiceStatus('ميزة قراءة الإجابة بصوت مسموع غير مدعومة في هذا المتصفح أو الجهاز. يمكنك قراءة النص، أو تجربة متصفح آخر يدعم القراءة الصوتية.');
       return;
     }
     stopSpeech();
     const sequence = ++speechSequence;
-    const utterance = new window.SpeechSynthesisUtterance(String(text || ''));
+    const utterance = typeof SpeechUtterance === 'function'
+      ? new SpeechUtterance(String(text || ''))
+      : {};
     utterance.lang = 'ar-EG';
     utterance.rate = 0.92;
     utterance.pitch = 1;
@@ -12009,7 +12013,6 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       button.setAttribute('aria-pressed', 'true');
     }
     let speechStarted = false;
-    const nativeAndroidSpeech = !!(window.AndroidSchoolTTS && typeof window.AndroidSchoolTTS.speak === 'function');
     let nativeCompletionTimer = null;
     let startupTimer = window.setTimeout(() => {
       if (sequence !== speechSequence || speechStarted) return;
