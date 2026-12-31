@@ -11804,6 +11804,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
   const LAST_RESULT_KEY = 'schoolChatbotLastResultV1';
   let conversation = [];
   let lastChatbotResult = null;
+  let lastUserQuestion = '';
   try {
     const savedResult = JSON.parse(sessionStorage.getItem(LAST_RESULT_KEY) || 'null');
     if (savedResult && typeof savedResult === 'object') {
@@ -13129,6 +13130,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
   async function submitQuestion(question) {
     const clean = String(question || '').trim().slice(0, 240);
     if (!clean) return;
+    lastUserQuestion = clean;
     const previousUserQuestion = [...conversation].reverse().find(record => record.type === 'user')?.text || '';
     const previousResult = lastChatbotResult;
     const firstResultCommand = isFirstResultCommand(clean);
