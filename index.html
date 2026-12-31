@@ -4216,13 +4216,14 @@ window.addEventListener('DOMContentLoaded', () => {
                             : (isKnowledgeBank
                                 ? 'assets/images%20(6).jpeg'
                                 : (isMinistryPortal ? 'assets/images%20(7).jpeg' : '')));
+                    const isAppDownloadService = serviceTitle.includes('رابط تحميل ملف تطبيق الموقع');
                     const driveImageId = item.customImage && item.customImage.source === 'drive' ? String(item.customImage.fileId || '') : '';
                     const cardImage = item.customImage && item.customImage.source === 'external' && item.customImage.url ? item.customImage.url : (!driveImageId && item.preview && item.preview.image ? item.preview.image : '');
                     const imageMarkup = fixedServiceImage
                         ? '<img src="'+fixedServiceImage+'" alt="'+title+'" loading="eager" decoding="async" fetchpriority="high" class="block w-full max-h-52 bg-white object-contain">'
                         : (driveImageId
-                            ? '<img data-important-service-image-id="'+escapeImportantServiceText_(driveImageId)+'" alt="'+title+'" loading="lazy" class="block w-full max-h-52 object-cover" style="min-height:1px">'
-                            : (cardImage ? '<img src="'+escapeImportantServiceText_(cardImage)+'" alt="'+title+'" loading="lazy" referrerpolicy="no-referrer" class="block w-full max-h-52 object-cover">' : ''));
+                            ? '<img data-important-service-image-id="'+escapeImportantServiceText_(driveImageId)+'" alt="'+title+'" loading="'+(isAppDownloadService ? 'eager' : 'lazy')+'" decoding="async" '+(isAppDownloadService ? 'fetchpriority="high" data-important-service-image-eager="1" ' : '')+'class="block w-full max-h-52 object-cover" style="min-height:1px">'
+                            : (cardImage ? '<img src="'+escapeImportantServiceText_(cardImage)+'" alt="'+title+'" loading="'+(isAppDownloadService ? 'eager' : 'lazy')+'" decoding="async" '+(isAppDownloadService ? 'fetchpriority="high" ' : '')+'referrerpolicy="no-referrer" class="block w-full max-h-52 object-cover">' : ''));
                     if (formEmbed) {
                         const embedHost = new URL(embed).hostname.toLowerCase();
                         const iframeSandbox = embedHost === 'forms.cloud.microsoft'
@@ -4323,6 +4324,10 @@ window.addEventListener('DOMContentLoaded', () => {
                 document.head.appendChild(script);
             };
 
+            // صورة تطبيق الموقع تُحمّل فور رسم البطاقة بدل انتظار اقترابها من الشاشة.
+            const eagerImages = images.filter(image => image.dataset.importantServiceImageEager === '1');
+            eagerImages.forEach(loadOne);
+            const deferredImages = images.filter(image => image.dataset.importantServiceImageEager !== '1');
             if ('IntersectionObserver' in window) {
                 const observer = new IntersectionObserver(entries => {
                     entries.forEach(entry => {
@@ -4332,9 +4337,9 @@ window.addEventListener('DOMContentLoaded', () => {
                         }
                     });
                 }, { rootMargin: '250px' });
-                images.forEach(image => observer.observe(image));
+                deferredImages.forEach(image => observer.observe(image));
             } else {
-                images.forEach(loadOne);
+                deferredImages.forEach(loadOne);
             }
         }
         function refreshPublicImportantServices_() {
