@@ -1,0 +1,23 @@
+{
+  "id": "./",
+  "name": "مدرسة عمر بن الخطاب الثانوية بنين",
+  "short_name": "مدرسة عمر بن الخطاب الثانوية بنين",
+  "description": "الموقع الرسمي لمدرسة عمر بن الخطاب الثانوية بنين",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./?source=pwa",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#ffffff",
+  "theme_color": "#0B132B",
+  "icons": [
+    {
+      "src": "./assets/school-entrance-favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
