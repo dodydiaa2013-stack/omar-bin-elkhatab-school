@@ -12286,7 +12286,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     }
     // عناصر القائمة الجديدة مصدر إضافي لاكتشاف أسماء الأقسام وطرق الوصول إليها.
     document.querySelectorAll('#site-menu-sections [data-site-tab]').forEach(link=>{
-      const label=String(link.textContent||'').replace(/\s+/g,' ').trim();
+      const label=String(link.textContent||'').replace(/\\s+/g,' ').trim();
       if(label)results.push({text:label,heading:'قائمة أقسام الموقع',tab:String(link.dataset.siteTab||'home')});
     });
     pageKnowledgeCache = results;
