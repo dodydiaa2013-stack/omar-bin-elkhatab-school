@@ -870,13 +870,15 @@
                         const result=await jsonp('getNotifications');
                         if(!result||result.success===false)throw new Error(result&&result.message||'تعذر تحديث إشعارات الموقع.');
                         const source=Array.isArray(result.notifications)?result.notifications:(Array.isArray(result.items)?result.items:[]);
-                        const snapshot=[{
-                            title:'تحديث جديد في قسم عن المدرسة',
-                            message:'أضفنا بطاقات أقسام الموقع لتسهيل الوصول إلى الخدمات والأقسام.',
-                            createdAt:'2026-12-27T20:00:00.000Z',
-                            contentType:'announcement',
-                            tab:'about-school'
-                        },...source.slice(0,29).map(item=>{
+                        const notificationTime=value=>{
+                            const raw=String(value||'').trim();
+                            if(!raw)return 0;
+                            const numeric=Number(raw);
+                            if(Number.isFinite(numeric)&&numeric>0)return numeric<1e12?numeric*1000:numeric;
+                            const parsed=Date.parse(raw);
+                            return Number.isFinite(parsed)?parsed:0;
+                        };
+                        const normalizedSource=source.map(item=>{
                             let target=item&&item.target;
                             if(typeof target==='string'){try{target=JSON.parse(target);}catch(_){target={};}}
                             return {
@@ -886,7 +888,14 @@
                                 contentType:String(item&&(item.contentType||item.type)||''),
                                 tab:String(target&&(target.tabId||target.sectionId)||'')
                             };
-                        })];
+                        }).sort((a,b)=>notificationTime(b.createdAt)-notificationTime(a.createdAt)).slice(0,29);
+                        const snapshot=[{
+                            title:'تحديث جديد في قسم عن المدرسة',
+                            message:'أضفنا بطاقات أقسام الموقع لتسهيل الوصول إلى الخدمات والأقسام.',
+                            createdAt:'2026-12-27T20:00:00.000Z',
+                            contentType:'announcement',
+                            tab:'about-school'
+                        },...normalizedSource].sort((a,b)=>notificationTime(b.createdAt)-notificationTime(a.createdAt)).slice(0,30);
                         window.__schoolChatbotPublicNotifications=snapshot;
                         window.__schoolChatbotNotificationsLoadedAt=Date.now();
                         window.__schoolChatbotNotificationsLoadState='loaded';
@@ -11894,12 +11903,19 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
   try { autoSpeakReplies = localStorage.getItem(AUTO_VOICE_KEY) === 'true'; } catch (_) {}
   let cachedArabicVoice = null;
   let speechSequence = 0;
+  let nativeSpeechCompletionTimer = null;
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   let recognition = null;
   let isListening = false;
 
   function setVoiceStatus(message) {
     if (voiceStatus) voiceStatus.textContent = message;
+  }
+
+  // توحيد اكتشاف أسئلة آخر المستجدات حتى تُحدّث الإشعارات وتُستخدم في الإجابة بنفس القاعدة.
+  function isRecentUpdatesQuestion(value) {
+    const q = normalize(value);
+    return /(اشعار|اشعارات|تنبيه|تنبيهات|اعلان|اعلانات|مستجدات|الجديد|اخر(?:\s+\S+){0,3}\s+(?:جديده?|تحديث(?:ات)?|اضافه|اضافات|اتضاف(?:ت)?|انضاف(?:ت)?)|(?:ايه|ما)\s+(?:اخر\s+)?(?:حاجه|شيء)?\s*(?:جديده?|تحديث)|جديده?\s+(?:في|ب)\s*(?:الموقع|المدرسه)|اخر الاخبار|اخبار|جديد الموقع|التحديثات الاخيره)/.test(q);
   }
 
   function stopListening() {
@@ -11996,7 +12012,15 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
 
   function stopSpeech() {
     speechSequence++;
-    if (window.speechSynthesis) {
+    if (nativeSpeechCompletionTimer) {
+      window.clearTimeout(nativeSpeechCompletionTimer);
+      nativeSpeechCompletionTimer = null;
+    }
+    const nativeBridge = window.AndroidSchoolTTS;
+    if (nativeBridge && typeof nativeBridge.stop === 'function') {
+      try { nativeBridge.stop(); } catch (_) {}
+    }
+    if (window.speechSynthesis && typeof window.speechSynthesis.cancel === 'function') {
       try { window.speechSynthesis.cancel(); } catch (_) {}
     }
     if (activeSpeechButton) {
@@ -12010,8 +12034,9 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     const synth = window.speechSynthesis;
     const nativeAndroidSpeech = !!(window.AndroidSchoolTTS && typeof window.AndroidSchoolTTS.speak === 'function');
     const SpeechUtterance = window.SpeechSynthesisUtterance;
-    if (!nativeAndroidSpeech && (!synth || typeof SpeechUtterance !== 'function')) {
-      setVoiceStatus('ميزة قراءة الإجابة بصوت مسموع غير مدعومة في هذا المتصفح أو الجهاز. يمكنك قراءة النص، أو تجربة متصفح آخر يدعم القراءة الصوتية.');
+    const browserSpeechAvailable = !!(synth && typeof synth.speak === 'function' && typeof SpeechUtterance === 'function');
+    if (!nativeAndroidSpeech && !browserSpeechAvailable) {
+      setVoiceStatus('ميزة قراءة الإجابة بصوت مسموع غير متاحة في بيئة التشغيل الحالية. يمكنك قراءة النص، أو استخدام متصفح يدعم إخراج الكلام.');
       return;
     }
     stopSpeech();
@@ -12029,11 +12054,12 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       button.setAttribute('aria-pressed', 'true');
     }
     let speechStarted = false;
-    let nativeCompletionTimer = null;
     let startupTimer = window.setTimeout(() => {
       if (sequence !== speechSequence || speechStarted) return;
       speechSequence++;
-      try { synth.cancel(); } catch (_) {}
+      if (synth && typeof synth.cancel === 'function') {
+        try { synth.cancel(); } catch (_) {}
+      }
       if (button && activeSpeechButton === button) {
         button.textContent = '🔊 استمع للإجابة';
         button.setAttribute('aria-pressed', 'false');
@@ -12048,6 +12074,10 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     };
     utterance.onend = () => {
       window.clearTimeout(startupTimer);
+      if (nativeSpeechCompletionTimer) {
+        window.clearTimeout(nativeSpeechCompletionTimer);
+        nativeSpeechCompletionTimer = null;
+      }
       if (sequence !== speechSequence) return;
       if (button && activeSpeechButton === button) {
         button.textContent = '🔊 استمع للإجابة';
@@ -12058,6 +12088,10 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     };
     utterance.onerror = event => {
       window.clearTimeout(startupTimer);
+      if (nativeSpeechCompletionTimer) {
+        window.clearTimeout(nativeSpeechCompletionTimer);
+        nativeSpeechCompletionTimer = null;
+      }
       if (sequence !== speechSequence) return;
       if (button && activeSpeechButton === button) {
         button.textContent = '🔊 استمع للإجابة';
@@ -12083,17 +12117,23 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
         if (typeof utterance.onstart === 'function') utterance.onstart({ type: 'start' });
         const wordCount = String(text || '').trim().split(/\s+/).filter(Boolean).length;
         const estimatedDuration = Math.min(90000, Math.max(1800, wordCount * 430 + 900));
-        nativeCompletionTimer = window.setTimeout(() => {
+        nativeSpeechCompletionTimer = window.setTimeout(() => {
           if (sequence !== speechSequence) return;
+          nativeSpeechCompletionTimer = null;
           if (typeof utterance.onend === 'function') utterance.onend({ type: 'end' });
         }, estimatedDuration);
       } else {
-        synth.resume();
+        // لا نستدعِ resume() إلا إذا كان متاحًا فعلًا؛ بعض WebViews لا تنفّذ هذه الدالة.
+        if (synth.paused === true && typeof synth.resume === 'function') synth.resume();
         synth.speak(utterance);
       }
       if (automatic) setVoiceStatus('جارٍ تشغيل الرد الصوتي...');
     } catch (error) {
       window.clearTimeout(startupTimer);
+      if (nativeSpeechCompletionTimer) {
+        window.clearTimeout(nativeSpeechCompletionTimer);
+        nativeSpeechCompletionTimer = null;
+      }
       if (button && activeSpeechButton === button) {
         button.textContent = '🔊 استمع للإجابة';
         button.setAttribute('aria-pressed', 'false');
@@ -12433,20 +12473,21 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     const q = normalize(question);
 
     // الإشعارات المنشورة مصدر حي مستقل عن نصوص الصفحة الثابتة.
-    if (/(اشعار|اشعارات|تنبيه|تنبيهات|اعلان|اعلانات|مستجدات|الجديد|اخر الاخبار|اخبار|ايه الجديد|جديد الموقع)/.test(q)) {
+    if (isRecentUpdatesQuestion(q)) {
       const notes=Array.isArray(window.__schoolChatbotPublicNotifications)?window.__schoolChatbotPublicNotifications:[];
       if(window.__schoolChatbotNotificationsLoadState!=='loaded'||!Array.isArray(window.__schoolChatbotPublicNotifications)){
         return {text:'تعذر التأكد من حالة الإشعارات المنشورة الآن؛ لم يصل تأكيد حديث من مصدر الإشعارات. حاول مرة أخرى بعد قليل.',tab:'home',label:'إشعارات الموقع',sourceLabel:'مصدر إشعارات الموقع',confidence:'غير متاح'};
       }
       if(!notes.length)return {text:'لا توجد إشعارات منشورة حاليًا وفق آخر قراءة ناجحة من مصدر الإشعارات.',tab:'home',label:'إشعارات الموقع',sourceLabel:'مصدر إشعارات الموقع',confidence:'مرتفع'};
-      const latest=notes.slice(0,5);
+      const asksSingleLatest=/(اخر حاجه|اخر شيء|اخر تحديث|احدث تحديث|اخر اضافه)/.test(q);
+      const latest=notes.slice(0,asksSingleLatest?1:5);
       const details=latest.map((note,index)=>{
         const date=note.createdAt?new Date(note.createdAt):null;
         const dateText=date&&!Number.isNaN(date.getTime())?' — '+new Intl.DateTimeFormat('ar-EG',{dateStyle:'short'}).format(date):'';
         return (index+1)+'. '+note.title+(note.message?'\n'+note.message:'')+dateText;
       });
       const tab=latest.find(note=>note.tab)?.tab||'home';
-      return {text:'أحدث إشعارات المدرسة المنشورة:\n'+details.join('\n\n'),tab,label:'الإشعارات',sourceLabel:'الإشعارات المنشورة مباشرة من الخادم',confidence:'مرتفع'};
+      return {text:(asksSingleLatest?'آخر تحديث مسجل في إشعارات الموقع:\n':'أحدث الإشعارات والتحديثات المسجلة في الموقع:\n')+details.join('\n\n'),tab,label:'آخر تحديثات الموقع',sourceLabel:'سجل الإشعارات المنشورة مباشرة من الخادم، مرتبًا من الأحدث إلى الأقدم',confidence:'مرتفع'};
     }
 
     // أسئلة النماذج تُجاب من قائمة الخدمات المنشورة التي جرى تحديثها من الخادم قبل الإجابة.
@@ -13144,7 +13185,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       catch (error) { console.warn('[SchoolChatbot] تعذر تحديث الخدمات المنشورة قبل الإجابة:', error); }
     }
     // حدّث الإشعارات العامة عند السؤال عن الجديد أو التنبيهات أو الأخبار.
-    if (/(اشعار|اشعارات|تنبيه|تنبيهات|اعلان|اعلانات|مستجدات|الجديد|اخر الاخبار|اخبار|ايه الجديد|جديد الموقع)/.test(q) &&
+    if (isRecentUpdatesQuestion(q) &&
         typeof window.refreshSiteNotificationsForChatbot === 'function') {
       try { await window.refreshSiteNotificationsForChatbot(true); window.__schoolChatbotNotificationsLoadState='loaded'; }
       catch (error) { window.__schoolChatbotNotificationsLoadState='error'; console.warn('[SchoolChatbot] تعذر تحديث الإشعارات قبل الإجابة:', error); }
