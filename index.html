@@ -26,6 +26,10 @@
     <meta name="description" content="الموقع الرسمي لمدرسة عمر بن الخطاب ث بنين، المعروفة أيضًا باسم مدرسة عمر بن الخطاب الثانوية بنين، بإدارة المستقبل التعليمية بمحافظة القاهرة. تابعوا أخبار المدرسة ونتائج الطلاب وأوائل المدرسة وقوائم الفصول ومعرض الصور والأنشطة.">
     <meta property="og:site_name" content="مدرسة عمر بن الخطاب ث بنين">
     <meta name="theme-color" content="#0B132B">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="مدرسة عمر بن الخطاب الثانوية بنين">
+    <link rel="manifest" href="./manifest.webmanifest">
     <link rel="icon" type="image/svg+xml" href="./assets/school-entrance-favicon.svg">
     <meta name="robots" content="index, follow, max-image-preview:large">
     <meta name="twitter:card" content="summary_large_image">
@@ -1036,6 +1040,12 @@
                         dot.style.display=badge.style.display=unread?'block':'none';
                         badge.textContent=unread>99?'99+':String(unread);
                         header.textContent=unread?unread+' إشعار غير مقروء':'لا توجد إشعارات جديدة';
+                        if (typeof navigator !== 'undefined') {
+                            try {
+                                if (unread > 0 && typeof navigator.setAppBadge === 'function') navigator.setAppBadge(unread).catch(()=>{});
+                                else if (!unread && typeof navigator.clearAppBadge === 'function') navigator.clearAppBadge().catch(()=>{});
+                            } catch (_) {}
+                        }
                         markAll.disabled=!unread;markAll.style.opacity=unread? '1':'.45';
                     }
                     function rowFor(item){
@@ -1090,6 +1100,14 @@
                     }
                     // يتيح لمسار حفظ النصوص تحديث الجرس فور تأكيد الحفظ.
                     window.refreshSiteNotifications = () => refresh(true);
+                    // واجهة داخلية آمنة ليستعملها إشعار Push عند فتح المحتوى المستهدف.
+                    window.openSiteNotificationTarget = item => openTarget(item || {});
+                    window.markSiteNotificationReadFromPush = async notificationId => {
+                        const id=String(notificationId || '').trim();
+                        if(!id)return;
+                        try{await post('markNotificationRead',{notificationId:id});await refresh(false);}
+                        catch(error){console.warn('[Notifications] تعذر تحديث حالة إشعار Push كمقروء:',error);}
+                    };
                     markAll.addEventListener('click',async()=>{if(!unread)return;markAll.disabled=true;setDeploymentNoticeRead(true);setBannerImageNoticeRead(true);try{if(serverUnread>0)await post('markAllNotificationsRead',{});await refresh(false);}catch(e){status.textContent=e.message;markAll.disabled=false;await refresh(false);}});
                     deleteAll.addEventListener('click',()=>{
                         const visibleRows=Array.from(list.children).filter(el=>el.querySelector('button[title^="إخفاء هذا الإشعار"]'));
@@ -14640,5 +14658,6 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 
+    <script src="./pwa-notifications.js" defer></script>
 </body>
 </html>
