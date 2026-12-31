@@ -59,7 +59,9 @@ export function safeSubscription(input) {
   if (url.protocol !== "https:" || !hostAllowed || endpoint.length > 3000) throw new Error("عنوان خدمة الإشعارات غير مسموح.");
   const p256dh = String(input.keys?.p256dh || "");
   const auth = String(input.keys?.auth || "");
-  if (decodeBase64Url(p256dh).length !== 65 || decodeBase64Url(auth).length !== 16) throw new Error("مفاتيح اشتراك الإشعارات غير مكتملة.");
+  const publicBytes = decodeBase64Url(p256dh);
+  const authBytes = decodeBase64Url(auth);
+  if (publicBytes.length !== 65 || publicBytes[0] !== 4 || authBytes.length !== 16) throw new Error("مفاتيح اشتراك الإشعارات غير مكتملة.");
   return { endpoint, keys: { p256dh, auth } };
 }
 
