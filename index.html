@@ -13167,6 +13167,22 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     return false;
   }
 
+  function syncAutoVoiceButton() {
+    if (!autoVoiceButton) return;
+    autoVoiceButton.setAttribute('aria-pressed', String(autoSpeakReplies));
+    autoVoiceButton.textContent = autoSpeakReplies ? '🔊 الرد الصوتي مفعّل' : '🔈 تفعيل الرد الصوتي';
+  }
+
+  function setAutoVoiceEnabled(enabled) {
+    autoSpeakReplies = Boolean(enabled);
+    try { localStorage.setItem(AUTO_VOICE_KEY, String(autoSpeakReplies)); } catch (_) {}
+    syncAutoVoiceButton();
+    setVoiceStatus(autoSpeakReplies
+      ? 'تم تفعيل الرد الصوتي وحفظ اختيارك لهذا المتصفح.'
+      : 'تم إيقاف الرد الصوتي التلقائي.');
+    if (!autoSpeakReplies) stopSpeech();
+  }
+
   // أوامر تحكم مباشرة للمساعد: تُنفّذ محليًا دون إرسالها لمحرك البحث النصي.
   function runChatbotUiCommand(question) {
     const q = normalize(question);
@@ -13178,10 +13194,27 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     }
 
     // العودة إلى قائمة بطاقات المساعد دون تغيير تبويب الموقع أو مسح سجل المحادثة.
-    if (/^(?:ارجع|عود|روح)\s*(?:الى|ل)?\s*(?:القائمه الرئيسيه|قائمه المساعد)(?:\s*للمساعد)?$/.test(q) ||
-        /^(?:القائمه الرئيسيه|قائمه المساعد)$/.test(q)) {
+    if (/^(?:ارجع|عود|روح)\s+(?:(?:الى|ل|لل)\s*)?(?:القائمه|قائمه)\s*(?:الرئيسيه|الرئيسيه للمساعد)?$/.test(q) ||
+        /^(?:القائمه|قائمه)\s*(?:الرئيسيه|الرئيسيه للمساعد)$/.test(q)) {
       showChatbotHome();
       setVoiceStatus('عدت إلى القائمة الرئيسية للمساعد.');
+      return true;
+    }
+
+    // إيقاف الاستماع أو الميكروفون.
+    if (/^(?:اوقف|وقف|الغ)\s*(?:الاستماع|الميكروفون)$/.test(q)) {
+      stopListening();
+      setVoiceStatus('تم إيقاف الاستماع.');
+      return true;
+    }
+
+    // تشغيل الرد الصوتي أو إيقافه بأمر مباشر.
+    if (/^(?:شغل|فعل|ابدأ)\s*(?:الرد الصوتي|الصوت التلقائي|قراءه الردود)$/.test(q)) {
+      setAutoVoiceEnabled(true);
+      return true;
+    }
+    if (/^(?:اقفل|اغلق|اوقف|وقف)\s*(?:الرد الصوتي|الصوت التلقائي|قراءه الردود)$/.test(q)) {
+      setAutoVoiceEnabled(false);
       return true;
     }
 
@@ -13724,18 +13757,8 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
   clearButton.addEventListener('click', () => { stopListening(); clearConversation(); });
   if (micButton) micButton.addEventListener('click', startListening);
   if (autoVoiceButton) {
-    const syncAutoVoiceButton = () => {
-      autoVoiceButton.setAttribute('aria-pressed', String(autoSpeakReplies));
-      autoVoiceButton.textContent = autoSpeakReplies ? '🔊 الرد الصوتي مفعّل' : '🔈 تفعيل الرد الصوتي';
-    };
     syncAutoVoiceButton();
-    autoVoiceButton.addEventListener('click', () => {
-      autoSpeakReplies = !autoSpeakReplies;
-      try { localStorage.setItem(AUTO_VOICE_KEY, String(autoSpeakReplies)); } catch (_) {}
-      syncAutoVoiceButton();
-      setVoiceStatus(autoSpeakReplies ? 'تم تفعيل الرد الصوتي وحفظ اختيارك لهذا المتصفح.' : 'تم إيقاف الرد الصوتي التلقائي.');
-      if (!autoSpeakReplies) stopSpeech();
-    });
+    autoVoiceButton.addEventListener('click', () => setAutoVoiceEnabled(!autoSpeakReplies));
   }
   restoreConversation();
   form.addEventListener('submit', event => {
