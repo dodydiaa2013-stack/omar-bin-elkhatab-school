@@ -12075,7 +12075,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
         synth.resume();
         synth.speak(utterance);
       }
-      if (automatic) setVoiceStatus((nativeAndroidSpeech || cachedArabicVoice) ? 'جارٍ تشغيل الرد الصوتي باللغة العربية...' : 'لم أعثر على صوت عربي مثبت؛ سأستخدم الصوت المتاح إن أمكن. لتحسين النطق، فعّل صوتًا عربيًا من إعدادات تحويل النص إلى كلام في الجهاز.');
+      if (automatic) setVoiceStatus('جارٍ تشغيل الرد الصوتي...');
     } catch (error) {
       window.clearTimeout(startupTimer);
       if (button && activeSpeechButton === button) {
