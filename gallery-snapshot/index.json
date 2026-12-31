@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-27T18:41:42.380Z",
+  "generatedAt": "2026-12-31T10:29:09.031Z",
   "source": "existing public Google Apps Script read endpoints",
   "categoryCount": 9,
   "albumCount": 9,
@@ -106,15 +106,15 @@
     },
     {
       "id": "1Sb2AxDzwkY2e5xUgtQbcUsZUwRhdIXBw",
-      "title": "شكل المدرسة",
-      "description": "اسوار المدرسة",
+      "title": "عن المدرسة",
+      "description": "تعليمات ومعلومات مصورة ونشرات إرشادية",
       "categoryId": "1f8PdEIWR6SAfihL4ttZUirPPsp543v8u",
       "categoryTitle": "المدرسة",
       "coverUrl": "https://drive.google.com/thumbnail?id=1YqB2FhSsOQkbgo5UO9ydq41UVikF6Za5&sz=w1200",
-      "imageCount": 1,
+      "imageCount": 3,
       "videoCount": 1,
       "pdfCount": 0,
-      "updatedAt": "2026-12-17T15:07:35.711Z",
+      "updatedAt": "2026-12-31T10:15:59.546Z",
       "contentsPath": "albums/1Sb2AxDzwkY2e5xUgtQbcUsZUwRhdIXBw.json"
     },
     {

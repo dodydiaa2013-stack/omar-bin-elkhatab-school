@@ -1,22 +1,22 @@
 {
-  "generatedAt": "2026-12-27T18:41:42.380Z",
+  "generatedAt": "2026-12-31T10:29:09.031Z",
   "targetBranch": "main",
   "publishMethod": "pull_request",
   "categories": {
     "count": 9,
-    "durationMs": 1319,
+    "durationMs": 1412,
     "responseBytes": 2009
   },
   "albums": {
     "count": 9,
-    "durationMs": 1359,
-    "responseBytes": 20303
+    "durationMs": 1442,
+    "responseBytes": 20347
   },
   "contents": [
     {
       "albumTitle": "مسارات البكالوريا المصرية والمواد المقررة لكل مرحلة",
       "albumId": "1zIV_jESLugy6JUhS1WpFVFm84hSnJHK7",
-      "durationMs": 1802,
+      "durationMs": 2490,
       "responseBytes": 2021,
       "imageCount": 4,
       "videoCount": 0,
@@ -25,7 +25,7 @@
     {
       "albumTitle": "ورشة عمل فنية",
       "albumId": "1gq4e80rITAL8-OKW5VOa5tITgKrf-3e2",
-      "durationMs": 1536,
+      "durationMs": 1607,
       "responseBytes": 676,
       "imageCount": 1,
       "videoCount": 1,
@@ -34,7 +34,7 @@
     {
       "albumTitle": "ورشة عمل لإعلاء القيم الأخلاقية",
       "albumId": "1K-bGgrZictJhm6PxJip3dGtYSTwe4Ax8",
-      "durationMs": 1852,
+      "durationMs": 2945,
       "responseBytes": 804,
       "imageCount": 1,
       "videoCount": 2,
@@ -43,25 +43,25 @@
     {
       "albumTitle": "جزء من أعمال المشاريع البحثية",
       "albumId": "1QjQXzSdEiNpVCyKSKYlsd17iWxybqOS8",
-      "durationMs": 2079,
+      "durationMs": 2131,
       "responseBytes": 2142,
       "imageCount": 6,
       "videoCount": 0,
       "pdfCount": 0
     },
     {
-      "albumTitle": "شكل المدرسة",
+      "albumTitle": "عن المدرسة",
       "albumId": "1Sb2AxDzwkY2e5xUgtQbcUsZUwRhdIXBw",
-      "durationMs": 2194,
-      "responseBytes": 677,
-      "imageCount": 1,
+      "durationMs": 2022,
+      "responseBytes": 1316,
+      "imageCount": 3,
       "videoCount": 1,
       "pdfCount": 0
     },
     {
       "albumTitle": "إرشادات وتحذيرات هامة للمحافظة على جهاز التابلت التعليمي",
       "albumId": "1jBXrzQuyryeRX6sxMspSDanSGsGtlgmn",
-      "durationMs": 1549,
+      "durationMs": 1620,
       "responseBytes": 894,
       "imageCount": 2,
       "videoCount": 0,
@@ -70,7 +70,7 @@
     {
       "albumTitle": "ندوة عن الذكاء الاصطناعي",
       "albumId": "1-9WMq0oOWQb1YOaGmpvJOMVOWn23U90v",
-      "durationMs": 1637,
+      "durationMs": 1535,
       "responseBytes": 3228,
       "imageCount": 9,
       "videoCount": 1,
@@ -79,7 +79,7 @@
     {
       "albumTitle": "ندوة عن انجازات الدولة",
       "albumId": "1mEYKx-KXBKL2YXkrsq9wmkpNIiqGDxbA",
-      "durationMs": 1602,
+      "durationMs": 1309,
       "responseBytes": 3820,
       "imageCount": 10,
       "videoCount": 1,
@@ -88,17 +88,17 @@
     {
       "albumTitle": "تفعيل الايميل الموحد",
       "albumId": "1l9T9sRg3JstvWpZ1bSKpqfQCpDMMlvBA",
-      "durationMs": 2019,
-      "responseBytes": 1442,
+      "durationMs": 1610,
+      "responseBytes": 1441,
       "imageCount": 3,
       "videoCount": 2,
       "pdfCount": 0
     }
   ],
-  "totalImages": 37,
+  "totalImages": 39,
   "totalVideos": 8,
   "totalPdfs": 1,
-  "publicImageUrlsChecked": 46,
+  "publicImageUrlsChecked": 48,
   "publicPdfUrlsChecked": 1,
   "publicMediaUrlsReachable": true,
   "publicVideoPreviewPagesChecked": 8,
