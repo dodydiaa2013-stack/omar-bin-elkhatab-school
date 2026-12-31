@@ -723,6 +723,7 @@
                             <span id="siteNotificationsStatus" role="status" aria-live="polite" style="font-size:11px;color:#64748b">آخر الإشعارات المنشورة</span>
                             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
                                 <button id="siteNotificationsMarkAll" type="button" style="border:0;background:transparent;color:#1d4ed8;font:700 12px Arial,sans-serif;cursor:pointer;padding:5px" disabled>تحديد الكل كمقروء</button>
+                                <button id="sitePushToggle" type="button" style="border:1px solid #bfdbfe;border-radius:7px;background:#eff6ff;color:#1d4ed8;font:700 11px Arial,sans-serif;cursor:pointer;padding:6px 8px">تفعيل إشعارات الموبايل</button>
                                 <button id="siteNotificationsDeleteAll" type="button" style="border:1px solid #fecaca;border-radius:7px;background:#fff;color:#b91c1c;font:700 12px Arial,sans-serif;cursor:pointer;padding:6px 8px">حذف جميع الإشعارات</button>
                             </div>
                         </div>
@@ -1116,6 +1117,75 @@
                         refresh(false);
                         status.textContent='تم إخفاء جميع الإشعارات من قائمتك فقط.';
                     });
+                    const pushToggle=document.getElementById('sitePushToggle');
+                    const pushStatusText='فعّل الإشعارات ليصلك الجديد من المدرسة حتى عند إغلاق التطبيق.';
+                    function pushApi(path,scope){return new URL('api/push/'+path,scope).href;}
+                    function decodePushKey(value){
+                        const normalized=String(value||'').replace(/-/g,'+').replace(/_/g,'/');
+                        const padded=normalized+'='.repeat((4-normalized.length%4)%4);
+                        const raw=atob(padded);return Uint8Array.from(raw,c=>c.charCodeAt(0));
+                    }
+                    async function updatePushToggle(){
+                        if(!pushToggle)return;
+                        if(!('serviceWorker'in navigator)||!('PushManager'in window)||!('Notification'in window)){
+                            pushToggle.disabled=true;pushToggle.textContent='الإشعارات غير مدعومة';pushToggle.title='استخدم Chrome محدّثًا على Android أو متصفحًا يدعم Web Push.';return;
+                        }
+                        try{
+                            const registration=await navigator.serviceWorker.ready;
+                            const subscription=await registration.pushManager.getSubscription();
+                            pushToggle.textContent=subscription?'إيقاف إشعارات الموبايل':'تفعيل إشعارات الموبايل';
+                            pushToggle.title=Notification.permission==='denied'?'تم حظر الإشعارات من إعدادات المتصفح.':pushStatusText;
+                            pushToggle.style.background=subscription?'#fef2f2':'#eff6ff';
+                            pushToggle.style.color=subscription?'#b91c1c':'#1d4ed8';
+                            pushToggle.style.borderColor=subscription?'#fecaca':'#bfdbfe';
+                        }catch(error){pushToggle.disabled=true;pushToggle.textContent='تعذر فحص الإشعارات';}
+                    }
+                    async function togglePushSubscription(){
+                        if(!pushToggle)return;
+                        pushToggle.disabled=true;
+                        const originalText=pushToggle.textContent;
+                        try{
+                            const registration=await navigator.serviceWorker.ready;
+                            let subscription=await registration.pushManager.getSubscription();
+                            if(subscription){
+                                const response=await fetch(pushApi('unsubscribe',registration.scope),{
+                                    method:'POST',headers:{'content-type':'application/json'},
+                                    body:JSON.stringify({subscription:subscription.toJSON()})
+                                });
+                                const result=await response.json();
+                                if(!response.ok||!result.success)throw new Error(result.message||'تعذر إيقاف إشعارات الموبايل.');
+                                await subscription.unsubscribe();
+                                status.textContent='تم إيقاف إشعارات الموبايل على هذا الجهاز.';
+                            }else{
+                                if(Notification.permission==='denied')throw new Error('إذن الإشعارات محظور. افتح إعدادات الموقع في Chrome واسمح بالإشعارات ثم حاول مرة أخرى.');
+                                const permission=await Notification.requestPermission();
+                                if(permission!=='granted')throw new Error('لم يتم منح إذن الإشعارات. يمكنك تفعيله لاحقًا من إعدادات المتصفح.');
+                                const configResponse=await fetch(pushApi('config',registration.scope),{cache:'no-store'});
+                                const config=await configResponse.json();
+                                if(!configResponse.ok||!config.success||!config.publicKey)throw new Error(config.message||'خدمة الإشعارات لم تكتمل تهيئتها بعد.');
+                                subscription=await registration.pushManager.subscribe({
+                                    userVisibleOnly:true,
+                                    applicationServerKey:decodePushKey(config.publicKey)
+                                });
+                                const saveResponse=await fetch(pushApi('subscribe',registration.scope),{
+                                    method:'POST',headers:{'content-type':'application/json'},
+                                    body:JSON.stringify({subscription:subscription.toJSON(),scope:registration.scope})
+                                });
+                                const saved=await saveResponse.json();
+                                if(!saveResponse.ok||!saved.success){
+                                    await subscription.unsubscribe();
+                                    throw new Error(saved.message||'تعذر حفظ اشتراك هذا الجهاز.');
+                                }
+                                status.textContent='تم تفعيل إشعارات المدرسة على هذا الجهاز بنجاح.';
+                            }
+                            await updatePushToggle();
+                        }catch(error){
+                            status.textContent=error&&error.message?error.message:'تعذر تغيير إعداد الإشعارات.';
+                            pushToggle.textContent=originalText;
+                        }finally{pushToggle.disabled=false;}
+                    }
+                    if(pushToggle)pushToggle.addEventListener('click',togglePushSubscription);
+                    updatePushToggle();
                     root.addEventListener('toggle',()=>{if(root.open)refresh(true);});
                     document.addEventListener('click',e=>{if(root.open&&!root.contains(e.target))root.removeAttribute('open');});
                     document.addEventListener('keydown',e=>{if(e.key==='Escape'&&root.open)root.removeAttribute('open');});
