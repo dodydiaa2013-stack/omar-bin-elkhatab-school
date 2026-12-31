@@ -11764,6 +11764,9 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
           <button type="button" data-question="كيف أحصل على كود الطالب؟">الحصول على كود الطالب</button>
           <button type="button" data-question="كيف أستعلم عن النتيجة؟">طريقة الاستعلام عن النتيجة</button>
           <button type="button" data-question="كيف أستخدم دعم التابلت؟">مساعدة التابلت</button>
+          <button type="button" data-question="ما عنوان المدرسة ومواعيد العمل؟">العنوان ومواعيد العمل</button>
+          <button type="button" data-question="ما رؤية المدرسة ورسالتها؟">رؤية المدرسة ورسالتها</button>
+          <button type="button" data-question="ما الخدمات الإلكترونية المتاحة؟">الخدمات الإلكترونية</button>
         </div>
       </section>
       <div class="scb-conversation" id="school-chatbot-conversation" hidden></div>
@@ -11773,7 +11776,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       <button type="submit">إرسال</button>
     </form>
     <div class="scb-voice-controls">
-      <button id="school-chatbot-mic" type="button" aria-pressed="false" title="ابدأ التحدث للمساعد">🎙️ تحدث</button>
+      <button id="school-chatbot-mic" type="button" aria-pressed="false" title="ابدأ التحدث للمساعد">🎙️ اسألني بصوتك</button>
       <button id="school-chatbot-auto-voice" type="button" aria-pressed="false" title="تشغيل الردود الصوتية تلقائيًا">🔈 تفعيل الرد الصوتي</button>
       <span id="school-chatbot-voice-status" class="scb-voice-status" role="status" aria-live="polite">يمكنك الكتابة أو التحدث.</span>
     </div>
@@ -11801,6 +11804,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
   const LAST_RESULT_KEY = 'schoolChatbotLastResultV1';
   let conversation = [];
   let lastChatbotResult = null;
+  let lastUserQuestion = '';
   try {
     const savedResult = JSON.parse(sessionStorage.getItem(LAST_RESULT_KEY) || 'null');
     if (savedResult && typeof savedResult === 'object') {
@@ -11862,7 +11866,11 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
   }
 
   let activeSpeechButton = null;
+  const AUTO_VOICE_KEY = 'schoolChatbotAutoVoiceV1';
   let autoSpeakReplies = false;
+  try { autoSpeakReplies = localStorage.getItem(AUTO_VOICE_KEY) === 'true'; } catch (_) {}
+  let cachedArabicVoice = null;
+  let speechSequence = 0;
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   let recognition = null;
   let isListening = false;
@@ -11877,14 +11885,18 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     }
     isListening = false;
     if (micButton) {
-      micButton.textContent = '🎙️ تحدث';
+      micButton.textContent = '🎙️ اسألني بصوتك';
       micButton.setAttribute('aria-pressed', 'false');
     }
   }
 
   function startListening() {
+    if (!window.isSecureContext) {
+      setVoiceStatus('يلزم فتح الموقع عبر اتصال HTTPS لاستخدام الميكروفون.');
+      return;
+    }
     if (!SpeechRecognition) {
-      setVoiceStatus('التحدث غير مدعوم في هذا المتصفح؛ يمكنك استخدام الكتابة.');
+      setVoiceStatus('ميزة تحويل الكلام إلى نص غير مدعومة في هذا المتصفح؛ يمكنك الكتابة.');
       return;
     }
     if (isListening) { stopListening(); setVoiceStatus('تم إيقاف الاستماع.'); return; }
@@ -11895,6 +11907,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       recognition.continuous = false;
       recognition.maxAlternatives = 1;
       let finalTranscript = '';
+      let recognitionError = false;
       recognition.onstart = () => {
         isListening = true;
         micButton.textContent = '⏹ إيقاف الاستماع';
@@ -11918,33 +11931,46 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
         }
       };
       recognition.onerror = event => {
+        recognitionError = true;
         stopListening();
-        setVoiceStatus(event.error === 'not-allowed' ? 'لم تسمح باستخدام الميكروفون.' : 'تعذر التعرف على الصوت. حاول مرة أخرى أو اكتب سؤالك.');
+        const messages = {
+          'not-allowed': 'إذن الميكروفون مرفوض. راجع إذن الموقع من إعدادات المتصفح.',
+          'service-not-allowed': 'المتصفح منع خدمة التعرف على الكلام.',
+          'no-speech': 'لم ألتقط صوتًا. قرّب الميكروفون وحاول مرة أخرى.',
+          'audio-capture': 'لم أتمكن من الوصول إلى ميكروفون يعمل على هذا الجهاز.',
+          'network': 'تعذر الاتصال بخدمة التعرف على الكلام. تحقق من الإنترنت.',
+          'aborted': 'تم إيقاف الاستماع.'
+        };
+        setVoiceStatus(messages[event.error] || 'تعذر التعرف على الصوت (' + String(event.error || 'unknown') + '). يمكنك الكتابة بدلًا من ذلك.');
       };
       recognition.onend = () => {
         isListening = false;
-        if (micButton) { micButton.textContent = '🎙️ تحدث'; micButton.setAttribute('aria-pressed', 'false'); }
+        if (micButton) { micButton.textContent = '🎙️ اسألني بصوتك'; micButton.setAttribute('aria-pressed', 'false'); }
+        if (!recognitionError && !finalTranscript.trim()) setVoiceStatus('انتهى الاستماع دون التقاط كلام. اضغط «تحدث» وحاول مجددًا.');
       };
       recognition.start();
-    } catch (_) {
+    } catch (error) {
       stopListening();
-      setVoiceStatus('تعذر تشغيل الميكروفون. تحقق من إذن المتصفح.');
+      setVoiceStatus('تعذر بدء الميكروفون. تحقق من إذن المتصفح وإعدادات الصوت.');
     }
   }
 
-  function speakReplyIfEnabled(record) {
-    if (!autoSpeakReplies || !record || record.type !== 'bot' || !window.speechSynthesis || typeof window.SpeechSynthesisUtterance !== 'function') return;
-    stopSpeech();
-    const utterance = new window.SpeechSynthesisUtterance(String(record.text || ''));
-    utterance.lang = 'ar-EG';
-    utterance.rate = 0.95;
-    const voice = window.speechSynthesis.getVoices().find(item => /^ar(?:-|$)/i.test(item.lang || ''));
-    if (voice) utterance.voice = voice;
-    window.speechSynthesis.speak(utterance);
+  function refreshArabicVoice() {
+    if (!window.speechSynthesis) return;
+    const voices = window.speechSynthesis.getVoices();
+    cachedArabicVoice = voices.find(item => /^ar(?:-|$)/i.test(item.lang || '')) || null;
+  }
+  if (window.speechSynthesis) {
+    refreshArabicVoice();
+    if (typeof window.speechSynthesis.addEventListener === 'function') window.speechSynthesis.addEventListener('voiceschanged', refreshArabicVoice);
+    else window.speechSynthesis.onvoiceschanged = refreshArabicVoice;
   }
 
   function stopSpeech() {
-    if (window.speechSynthesis) window.speechSynthesis.cancel();
+    speechSequence++;
+    if (window.speechSynthesis) {
+      try { window.speechSynthesis.cancel(); } catch (_) {}
+    }
     if (activeSpeechButton) {
       activeSpeechButton.textContent = '🔊 استمع للإجابة';
       activeSpeechButton.setAttribute('aria-pressed', 'false');
@@ -11952,8 +11978,84 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     activeSpeechButton = null;
   }
 
+  function playSpeech(text, button, automatic) {
+    const synth = window.speechSynthesis;
+    if (!synth || typeof window.SpeechSynthesisUtterance !== 'function') {
+      setVoiceStatus('تشغيل الصوت غير مدعوم في هذا المتصفح. يمكنك قراءة الإجابة المكتوبة.');
+      return;
+    }
+    stopSpeech();
+    const sequence = ++speechSequence;
+    const utterance = new window.SpeechSynthesisUtterance(String(text || ''));
+    utterance.lang = 'ar-EG';
+    utterance.rate = 0.92;
+    utterance.pitch = 1;
+    if (cachedArabicVoice) utterance.voice = cachedArabicVoice;
+    if (button) {
+      activeSpeechButton = button;
+      button.textContent = 'إيقاف القراءة';
+      button.setAttribute('aria-pressed', 'true');
+    }
+    let speechStarted = false;
+    let startupTimer = window.setTimeout(() => {
+      if (sequence !== speechSequence || speechStarted) return;
+      speechSequence++;
+      try { synth.cancel(); } catch (_) {}
+      if (button && activeSpeechButton === button) {
+        button.textContent = '🔊 استمع للإجابة';
+        button.setAttribute('aria-pressed', 'false');
+        activeSpeechButton = null;
+      }
+      setVoiceStatus('المتصفح لم يبدأ إخراج الصوت. افحص صوت الجهاز أو جرّب زر «استمع للإجابة» مرة أخرى.');
+    }, 3500);
+    utterance.onstart = () => {
+      speechStarted = true;
+      window.clearTimeout(startupTimer);
+      if (sequence === speechSequence) setVoiceStatus('المساعد يتحدث الآن...');
+    };
+    utterance.onend = () => {
+      window.clearTimeout(startupTimer);
+      if (sequence !== speechSequence) return;
+      if (button && activeSpeechButton === button) {
+        button.textContent = '🔊 استمع للإجابة';
+        button.setAttribute('aria-pressed', 'false');
+        activeSpeechButton = null;
+      }
+      setVoiceStatus('انتهت قراءة الإجابة.');
+    };
+    utterance.onerror = event => {
+      window.clearTimeout(startupTimer);
+      if (sequence !== speechSequence) return;
+      if (button && activeSpeechButton === button) {
+        button.textContent = '🔊 استمع للإجابة';
+        button.setAttribute('aria-pressed', 'false');
+        activeSpeechButton = null;
+      }
+      const reason = event && event.error ? String(event.error) : 'تعذر التشغيل';
+      setVoiceStatus('تعذر تشغيل صوت الإجابة (' + reason + '). جرّب زر «استمع للإجابة» أو تحقق من صوت المتصفح.');
+    };
+    try {
+      synth.resume();
+      synth.speak(utterance);
+      if (automatic) setVoiceStatus(cachedArabicVoice ? 'جارٍ تشغيل الرد الصوتي...' : 'جارٍ تشغيل الرد الصوتي بالصوت المتاح في المتصفح...');
+    } catch (error) {
+      window.clearTimeout(startupTimer);
+      if (button && activeSpeechButton === button) {
+        button.textContent = '🔊 استمع للإجابة';
+        button.setAttribute('aria-pressed', 'false');
+        activeSpeechButton = null;
+      }
+      setVoiceStatus('لم يتمكن المتصفح من تشغيل صوت الإجابة. تحقق من مستوى صوت الجهاز.');
+    }
+  }
+
+  function speakReplyIfEnabled(record) {
+    if (!autoSpeakReplies || !record || record.type !== 'bot') return;
+    playSpeech(record.text, null, true);
+  }
+
   function appendSpeechControl(item, record) {
-    if (record.type !== 'bot' || !window.speechSynthesis || typeof window.SpeechSynthesisUtterance !== 'function') return;
+    if (record.type !== 'bot') return;
     const wrapper = document.createElement('div');
     wrapper.className = 'scb-speech';
     const button = document.createElement('button');
@@ -11963,30 +12065,26 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     button.addEventListener('click', () => {
       if (activeSpeechButton === button) {
         stopSpeech();
+        setVoiceStatus('تم إيقاف قراءة الإجابة.');
         return;
       }
-      stopSpeech();
-      const utterance = new window.SpeechSynthesisUtterance(String(record.text || ''));
-      utterance.lang = 'ar-EG';
-      utterance.rate = 0.95;
-      utterance.pitch = 1;
-      const arabicVoice = window.speechSynthesis.getVoices().find(voice => /^ar(?:-|$)/i.test(voice.lang || ''));
-      if (arabicVoice) utterance.voice = arabicVoice;
-      activeSpeechButton = button;
-      button.textContent = 'إيقاف القراءة';
-      button.setAttribute('aria-pressed', 'true');
-      const reset = () => {
-        if (activeSpeechButton !== button) return;
-        button.textContent = '🔊 استمع للإجابة';
-        button.setAttribute('aria-pressed', 'false');
-        activeSpeechButton = null;
-      };
-      utterance.onend = reset;
-      utterance.onerror = reset;
-      window.speechSynthesis.speak(utterance);
+      playSpeech(record.text, button, false);
     });
     wrapper.appendChild(button);
     item.appendChild(wrapper);
+  }
+
+  const FEEDBACK_SUMMARY_KEY = 'schoolChatbotFeedbackSummaryV1';
+  function saveLocalFeedback(value) {
+    try {
+      const summary = JSON.parse(localStorage.getItem(FEEDBACK_SUMMARY_KEY) || '{"yes":0,"no":0}');
+      const safeSummary = {
+        yes: Math.max(0, Number(summary.yes) || 0),
+        no: Math.max(0, Number(summary.no) || 0)
+      };
+      safeSummary[value] = Math.min(1000000, safeSummary[value] + 1);
+      localStorage.setItem(FEEDBACK_SUMMARY_KEY, JSON.stringify(safeSummary));
+    } catch (_) {}
   }
 
   function appendFeedback(item, record) {
@@ -12004,6 +12102,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       button.disabled = Boolean(record.feedback);
       button.addEventListener('click', () => {
         record.feedback = value;
+        saveLocalFeedback(value);
         label.textContent = 'شكرًا لتقييمك';
         feedback.querySelectorAll('button').forEach(control => {
           control.disabled = true;
@@ -12051,10 +12150,11 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     }
     conversation.push(record);
     showChatbotConversation();
-    renderRecord(record);
+    const item = renderRecord(record);
     speakReplyIfEnabled(record);
     persistConversation();
     messages.scrollTop = messages.scrollHeight;
+    return item;
   }
 
   function showChatbotConversation() {
@@ -13032,6 +13132,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
   async function submitQuestion(question) {
     const clean = String(question || '').trim().slice(0, 240);
     if (!clean) return;
+    lastUserQuestion = clean;
     const previousUserQuestion = [...conversation].reverse().find(record => record.type === 'user')?.text || '';
     const previousResult = lastChatbotResult;
     const firstResultCommand = isFirstResultCommand(clean);
@@ -13204,10 +13305,11 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     } else {
       const answerText = String(answer || '');
       const noSource = /لم أجد|لم يكتمل تحميل|اكتب سؤالك|حاول مرة أخرى/.test(answerText);
-      addMessage(answerText, 'bot', {
+      const item = addMessage(answerText, 'bot', {
         sourceLabel: noSource ? 'لم يتم العثور على مصدر مناسب' : 'غير محدد',
         confidence: noSource ? 'غير متاح' : 'محدود'
       });
+      if (noSource) appendRecoverySuggestions(item, resolvedQuestion);
     }
   }
 
@@ -13337,8 +13439,59 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       item.insertBefore(gallery, item.querySelector('.scb-feedback'));
     }
     renderSuggestedQuestions(item, result);
+    if (/لم أجد|لم أتمكن|لم يكتمل تحميل/.test(record.text)) appendRecoverySuggestions(item, lastUserQuestion || '');
     persistConversation();
     messages.scrollTop = messages.scrollHeight;
+  }
+
+  function appendRecoverySuggestions(item, question) {
+    if (!item || item.querySelector('.scb-recovery')) return;
+    const normalizedQuestion = normalize(question || '');
+    const suggestions = [];
+    const add = value => { if (value && !suggestions.includes(value) && suggestions.length < 3) suggestions.push(value); };
+    if (/(نتيجه|درجات|طلاب)/.test(normalizedQuestion)) {
+      add('كيف أستعلم عن نتيجة الطالب؟');
+      add('أين أجد نتائج الطلاب؟');
+    } else if (/(جدول|امتحان)/.test(normalizedQuestion)) {
+      add('أين أجد جداول الامتحانات؟');
+      add('اعرض جداول الصف الأول الثانوي');
+      add('اعرض جداول الصف الثاني الثانوي');
+    } else if (/(فصل|فصول|قائمه|قوائم)/.test(normalizedQuestion)) {
+      add('أين أجد قوائم الفصول؟');
+      add('كيف أصل إلى قوائم الطلاب؟');
+    } else if (/(صوره|صور|فيديو|البوم|معرض)/.test(normalizedQuestion)) {
+      add('ما الألبومات المتاحة في معرض المدرسة؟');
+      add('اعرض صور الأنشطة المدرسية');
+    } else if (/(خدمه|خدمات|رابط|روابط|الكتروني)/.test(normalizedQuestion)) {
+      add('ما الخدمات الإلكترونية المتاحة؟');
+      add('اعرض الروابط والخدمات المهمة');
+    } else if (/(مدير|تواصل|عنوان|مواعيد)/.test(normalizedQuestion)) {
+      add('ما عنوان المدرسة ومواعيد العمل؟');
+      add('كيف أتواصل مع المدرسة؟');
+    } else if (/(تابلت|استعلام|دعم)/.test(normalizedQuestion)) {
+      add('ما خدمات دعم التابلت المتاحة؟');
+      add('أين أجد الاستعلامات الطلابية؟');
+    }
+    if (!suggestions.length) {
+      add('ما الخدمات التي يقدمها موقع المدرسة؟');
+      add('اعرض قائمة أقسام الموقع');
+    }
+    add('عرّفني بأقسام وخدمات الموقع');
+    const wrap = document.createElement('div');
+    wrap.className = 'scb-suggestions scb-recovery';
+    const label = document.createElement('span');
+    label.className = 'scb-suggestions-label';
+    label.textContent = 'ممكن تسألني بطريقة تانية:';
+    wrap.appendChild(label);
+    suggestions.forEach(value => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = value;
+      button.addEventListener('click', () => submitQuestion(value));
+      wrap.appendChild(button);
+    });
+    const feedback = item.querySelector('.scb-feedback');
+    item.insertBefore(wrap, feedback || null);
   }
 
   function renderSuggestedQuestions(item, result) {
@@ -13374,6 +13527,14 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     } else if (tab === 'tablet' || tab === 'student-queries') {
       add('ما الخدمات المتاحة في هذا القسم؟');
       add('اعرض القسم المرتبط بالسؤال');
+    } else if (tab === 'important-services') {
+      add('ما الخدمات الإلكترونية المتاحة؟');
+      add('كيف أفتح خدمة أو نموذجًا؟');
+      add('اعرض قسم الخدمات الإلكترونية');
+    } else if (tab === 'about-school') {
+      add('ما رؤية المدرسة ورسالتها؟');
+      add('من مدير المدرسة؟');
+      add('ما تاريخ تأسيس المدرسة؟');
     }
     if (!suggestions.length) return;
     const wrap = document.createElement('div');
@@ -13482,13 +13643,20 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
   if (homeButton) homeButton.addEventListener('click', showChatbotHome);
   clearButton.addEventListener('click', () => { stopListening(); clearConversation(); });
   if (micButton) micButton.addEventListener('click', startListening);
-  if (autoVoiceButton) autoVoiceButton.addEventListener('click', () => {
-    autoSpeakReplies = !autoSpeakReplies;
-    autoVoiceButton.setAttribute('aria-pressed', String(autoSpeakReplies));
-    autoVoiceButton.textContent = autoSpeakReplies ? '🔊 إيقاف الرد الصوتي' : '🔈 تفعيل الرد الصوتي';
-    setVoiceStatus(autoSpeakReplies ? 'سأقرأ إجاباتي بصوت مسموع.' : 'تم إيقاف الرد الصوتي التلقائي.');
-    if (!autoSpeakReplies) stopSpeech();
-  });
+  if (autoVoiceButton) {
+    const syncAutoVoiceButton = () => {
+      autoVoiceButton.setAttribute('aria-pressed', String(autoSpeakReplies));
+      autoVoiceButton.textContent = autoSpeakReplies ? '🔊 الرد الصوتي مفعّل' : '🔈 تفعيل الرد الصوتي';
+    };
+    syncAutoVoiceButton();
+    autoVoiceButton.addEventListener('click', () => {
+      autoSpeakReplies = !autoSpeakReplies;
+      try { localStorage.setItem(AUTO_VOICE_KEY, String(autoSpeakReplies)); } catch (_) {}
+      syncAutoVoiceButton();
+      setVoiceStatus(autoSpeakReplies ? 'تم تفعيل الرد الصوتي وحفظ اختيارك لهذا المتصفح.' : 'تم إيقاف الرد الصوتي التلقائي.');
+      if (!autoSpeakReplies) stopSpeech();
+    });
+  }
   restoreConversation();
   form.addEventListener('submit', event => {
     event.preventDefault();
