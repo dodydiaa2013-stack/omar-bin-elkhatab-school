@@ -13043,7 +13043,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
 
     // فهم الإشارات الترتيبية بعد التطبيع، بما فيها «والتانية» و«والتالت».
     const ordinalFollowUp = current.replace(/^(?:(?:طب|طيب|كمان|وكمان|وبالنسبه|بالنسبه|و)?\\s*)/, '').trim();
-    const ordinal = ordinalFollowUp.match(/^(?:و)?(?:ال)?(?:صف\\s+)?(?:ال)?(اول|اولي|تاني|ثاني|تانيه|ثانيه|تالته|ثالثه)(?:\\s|$|؟)/);
+    const ordinal = ordinalFollowUp.match(/^(?:و)?(?:ال)?(?:صف\\s+)?(?:ال)?(اول|اولي|تاني|ثاني|تانيه|ثانيه|تالته|تالت|تالتة|ثالث|ثالثه)(?:\\s|$|؟)/);
     if (ordinal) {
       const word = ordinal[1];
       const grade = /^(?:اول|اولي)$/.test(word) ? 'الأول' :
