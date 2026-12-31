@@ -180,7 +180,6 @@ jobs:
 
             const manifest = {
               schemaVersion: 1,
-              generatedAt: new Date().toISOString(),
               source: 'existing Apps Script schedules and secondGradeSchedules read endpoints',
               totalImages: downloaded.length,
               grades: {
@@ -207,7 +206,6 @@ jobs:
             }
 
             console.log(JSON.stringify({
-              generatedAt: manifest.generatedAt,
               totalImages: manifest.totalImages,
               grades: manifest.grades,
               files: downloaded.map(x => x.file)
