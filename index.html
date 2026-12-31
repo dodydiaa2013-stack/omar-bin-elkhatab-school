@@ -12063,7 +12063,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
         // browser onstart/onend events. Treat the accepted bridge call as started
         // so the browser-only startup watchdog does not cancel the native speech.
         if (typeof utterance.onstart === 'function') utterance.onstart({ type: 'start' });
-        const wordCount = String(text || '').trim().split(/\\s+/).filter(Boolean).length;
+        const wordCount = String(text || '').trim().split(' ').filter(Boolean).length;
         const estimatedDuration = Math.min(90000, Math.max(1800, wordCount * 430 + 900));
         nativeCompletionTimer = window.setTimeout(() => {
           if (sequence !== speechSequence) return;
