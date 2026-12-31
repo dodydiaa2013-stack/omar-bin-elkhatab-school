@@ -158,6 +158,14 @@
     }, 200);
   }
 
+  async function isPushServiceReady() {
+    try {
+      const response = await fetch(API('config'), { method: 'GET', cache: 'no-store' });
+      const config = await response.json().catch(() => ({}));
+      return response.ok && config.success === true && Boolean(config.publicKey);
+    } catch (_) { return false; }
+  }
+
   async function init() {
     try { await registerWorker(); } catch (error) { console.warn('[School PWA] Service worker registration failed:', error); }
     if (navigator.serviceWorker) {
@@ -171,7 +179,8 @@
     }
     const fromPush = decodePushParam();
     if (fromPush) waitForNotificationClient(fromPush);
-    if (isInstalledApp()) {
+    // لا نطلب إذن الهاتف قبل اكتمال إعداد الخادم حتى لا نطلب موافقة المستخدم ثم نفشل.
+    if (isInstalledApp() && await isPushServiceReady()) {
       const show = () => createPrompt();
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', show, { once: true });
       else window.setTimeout(show, 900);
