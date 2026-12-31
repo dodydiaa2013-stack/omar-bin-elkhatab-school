@@ -12619,6 +12619,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     const asksCount = /(عدد|كام|كم|احصاء|احصائيه)/.test(q);
     const asksAlbum = /(البوم|البومات|معرض)/.test(q);
     const asksImage = /(صور|صوره)/.test(q);
+    const asksLatestImage = /(اخر|احدث).{0,24}(صوره|صور)|(?:صوره|صور).{0,24}(اخر|احدث)/.test(q);
 
     let albums;
     try {
@@ -12758,6 +12759,77 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
         videos: matches,
         sourceLabel: 'بيانات الألبومات المنشورة مباشرة',
         confidence: terms.length ? 'متوسط' : 'مرتفع'
+      };
+    }
+
+    if (asksLatestImage) {
+      const datedPhotos = [];
+      let missingDates = 0;
+      let loadedImages = 0;
+      try {
+        for (const album of albums) {
+          let contents;
+          try {
+            contents = await fetchPhotoAlbumStaticContents_(album);
+          } catch (staticError) {
+            contents = await fetchPhotoAlbumContents(album.id);
+          }
+          const albumImages = Array.isArray(contents && contents.images) ? contents.images : [];
+          loadedImages += albumImages.length;
+          albumImages.forEach(photo => {
+            const createdAt = String(photo && photo.createdAt || '');
+            const timestamp = Date.parse(createdAt);
+            if (!createdAt || !Number.isFinite(timestamp)) {
+              missingDates++;
+              return;
+            }
+            const url = getSafeHttpsUrl(photo && photo.url);
+            if (!url) return;
+            datedPhotos.push({
+              url,
+              name: String(photo.name || 'صورة بدون اسم'),
+              albumTitle: String(album.title || 'ألبوم بدون عنوان'),
+              createdAt,
+              timestamp
+            });
+          });
+        }
+      } catch (error) {
+        return {
+          text: 'تعذر قراءة تواريخ الصور من بيانات المعرض الآن؛ لذلك لن أخمّن أي صورة باعتبارها الأحدث. حاول مرة أخرى بعد تحديث بيانات المعرض.',
+          tab: 'alerts',
+          label: 'أحدث صورة في الموقع',
+          sourceLabel: 'تواريخ إنشاء الصور في Google Drive',
+          confidence: 'غير متاح'
+        };
+      }
+
+      if (missingDates || loadedImages !== imageTotal || !datedPhotos.length) {
+        return {
+          text: 'قرأت صور الألبومات، لكن بيانات تاريخ الإنشاء غير مكتملة لكل الصور حتى أؤكد أيها الأحدث بدقة. يلزم تحديث بيانات المعرض بعد تفعيل حفظ تاريخ إنشاء الصور.',
+          tab: 'alerts',
+          label: 'أحدث صورة في الموقع',
+          sourceLabel: 'تواريخ إنشاء الصور في Google Drive',
+          confidence: 'غير متاح'
+        };
+      }
+
+      datedPhotos.sort((a, b) => b.timestamp - a.timestamp);
+      const latest = datedPhotos[0];
+      const dateText = new Intl.DateTimeFormat('ar-EG', {
+        dateStyle: 'long',
+        timeStyle: 'short'
+      }).format(new Date(latest.timestamp));
+      return {
+        text: 'أحدث صورة مرفوعة في الموقع وفق تاريخ إنشائها على Google Drive:\n' +
+          'اسم الصورة: ' + latest.name + '\n' +
+          'الألبوم: ' + latest.albumTitle + '\n' +
+          'تاريخ الرفع: ' + dateText,
+        tab: 'alerts',
+        label: 'أحدث صورة في الموقع',
+        images: [{ url: latest.url, name: latest.name, albumTitle: latest.albumTitle, createdAt: latest.createdAt }],
+        sourceLabel: 'تاريخ إنشاء الملف الأصلي في Google Drive، بعد فحص صور جميع الألبومات',
+        confidence: 'مرتفع'
       };
     }
 
