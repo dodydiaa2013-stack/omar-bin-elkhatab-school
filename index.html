@@ -11860,10 +11860,11 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     'رؤيه':['رساله'], 'رساله':['رؤيه'],
     'خدمه':['خدمات'], 'خدمات':['خدمه']
   };
+  const coreWords = value => [...new Set(normalize(value).split(' ')
+    .map(word => word.startsWith('ال') && word.length > 4 ? word.slice(2) : word)
+    .filter(word => word.length > 1 && !stopWords.has(word)))];
   const words = value => {
-    const base = normalize(value).split(' ')
-      .map(word => word.startsWith('ال') && word.length > 4 ? word.slice(2) : word)
-      .filter(word => word.length > 1 && !stopWords.has(word));
+    const base = coreWords(value);
     return [...new Set(base.flatMap(word => [word, ...(wordSynonyms[word] || [])]))];
   };
 
@@ -12807,8 +12808,10 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     if (serviceAnswer) return serviceAnswer;
 
     const normalizedQuestion = normalize(question);
+    // افصل الكلمات الأصلية عن المرادفات: المرادفات توسّع البحث، لكنها لا تُحسب كأنها كلمات مستقلة من السؤال.
+    const coreQueryWords = coreWords(question);
     const queryWords = [...new Set(words(question))];
-    if (!queryWords.length) return 'اكتب سؤالك بتفاصيل أكثر حتى أبحث لك في محتوى الموقع.';
+    if (!coreQueryWords.length || !queryWords.length) return 'اكتب سؤالك بتفاصيل أكثر حتى أبحث لك في محتوى الموقع.';
 
     const entries = collectPageText();
     if (!entries.length) {
@@ -12844,27 +12847,31 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       const normalizedText = normalize(entry.text);
       const normalizedHeading = normalize(entry.heading || '');
       let score = 0;
-      let matched = 0;
       for (const word of queryWords) {
         const inText = normalizedText.includes(word);
         const inHeading = normalizedHeading.includes(word);
         if (inText || inHeading) {
-          matched++;
-          score += word.length >= 5 ? 4 : word.length >= 3 ? 2 : 1;
-          if (inHeading) score += 3;
+          // المرادفات تساعد في العثور على النص، لكن وزنها أقل من ألفاظ السؤال الأصلية.
+          const isCoreWord = coreQueryWords.includes(word);
+          score += (isCoreWord ? 1 : 0.45) * (word.length >= 5 ? 4 : word.length >= 3 ? 2 : 1);
+          if (inHeading) score += isCoreWord ? 3 : 1;
         }
       }
+      const matched = coreQueryWords.filter(word =>
+        normalizedText.includes(word) || normalizedHeading.includes(word)
+      ).length;
       if (phrase.length >= 7 && normalizedText.includes(phrase)) score += 12;
       if (phrase.length >= 5 && normalizedHeading.includes(phrase)) score += 8;
-      // فضّل الإجابة التي تغطي معظم كلمات السؤال بدل التطابق العرضي مع كلمة واحدة.
-      score += matched / Math.max(1, queryWords.length) * 4;
+      // قياس التغطية على كلمات السؤال الأصلية فقط، لا على قائمة المرادفات الموسعة.
+      score += matched / Math.max(1, coreQueryWords.length) * 6;
       if (entry.tab && /(نتيجه|درجات)/.test(normalizedQuestion) && entry.tab === 'results') score += 2;
       return { ...entry, score, matched, index };
     }).filter(entry => entry.score > 0)
       .sort((a, b) => b.score - a.score || b.matched - a.matched || a.index - b.index);
 
+    const minimumCoreMatches = coreQueryWords.length <= 1 ? 1 : Math.ceil(coreQueryWords.length * 0.6);
     if (!ranked.length || ranked[0].score < 4 ||
-        (ranked[0].matched < 2 && queryWords.length > 2 &&
+        (ranked[0].matched < minimumCoreMatches &&
           !(phrase.length >= 7 && normalize(ranked[0].text).includes(phrase)))) {
       return 'لم أجد معلومة مؤكدة تجيب عن سؤالك في محتوى الموقع الحالي. جرّب صياغة السؤال بكلمات مختلفة، أو افتح القسم المرتبط بالسؤال.';
     }
