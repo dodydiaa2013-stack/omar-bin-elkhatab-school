@@ -42,7 +42,8 @@ node scripts/generate-web-push-vapid.mjs
 
 في خصائص مشروع Apps Script التجريبي فقط:
 
-- `WEB_PUSH_API_URL` = `https://pwa-push-test-20261231.omar-bin-elkhatab-school-preview.pages.dev/api/push/send`
+- أثناء اختبار فرع المعاينة: `WEB_PUSH_API_URL` = `https://pwa-push-test-20261231.omar-bin-elkhatab-school-preview.pages.dev/api/push/send`.
+- بعد الدمج والنشر النهائي فقط: غيّر عنوان الإرسال إلى `https://omar-bin-elkhatab-school-preview.pages.dev/api/push/send`، وهو عنوان API ثابت لا يعتمد على بقاء فرع الاختبار.
 - `WEB_PUSH_ADMIN_TOKEN` = نفس قيمة `PUSH_ADMIN_TOKEN`.
 
 ملفا المصدر المعدلان هما `apps-script/site-notifications.gs` و`apps-script/الإصدار 166.gs`. لم يتم نشر Apps Script من هذا الفرع. لا تضف الخصائص إلى مشروع الإنتاج قبل الموافقة على اختبار متحكم فيه.
