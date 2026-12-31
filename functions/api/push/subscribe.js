@@ -1,11 +1,11 @@
 import { json, allowedOrigin, corsHeaders, safeSubscription, sha256Base64Url } from "../../_lib/push.js";
 
 export function onRequestOptions({ request }) {
-  return new Response(null, { status: 204, headers: corsHeaders(request.headers.get("origin") || "") });
+  return new Response(null, { status: 204, headers: corsHeaders(request.headers.get("origin") || new URL(request.url).origin) });
 }
 
 export async function onRequestPost({ request, env }) {
-  const origin = request.headers.get("origin") || "";
+  const origin = request.headers.get("origin") || new URL(request.url).origin;
   if (!allowedOrigin(origin)) return json({ success: false, message: "مصدر الطلب غير مسموح." }, 403);
   if (!env.PUSH_SUBSCRIPTIONS) return json({ success: false, message: "مخزن اشتراكات الإشعارات غير مربوط." }, 503, corsHeaders(origin));
   try {
