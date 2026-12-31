@@ -12664,8 +12664,8 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
             if (!document) return;
             const fileName = String(document.name || document.title || ('ملف PDF ' + (index + 1)));
             const fileType = normalize(String(document.type || ''));
-            const isPdf = fileType === 'pdf' || /\\.pdf(?:$|[?#])/i.test(fileName) ||
-              /\\.pdf(?:$|[?#])/i.test(String(document.downloadUrl || document.url || ''));
+            const isPdf = fileType === 'pdf' || /\.pdf(?:$|[?#])/i.test(fileName) ||
+              /\.pdf(?:$|[?#])/i.test(String(document.downloadUrl || document.url || ''));
             if (!isPdf) return;
             const url = getSafeHttpsUrl(document.downloadUrl || document.url || document.previewUrl);
             pdfFiles.push({
@@ -12696,10 +12696,10 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       const details = pdfFiles.map((file, index) =>
         (index + 1) + '. ' + file.name + ' — ألبوم: ' + file.albumTitle +
         (file.size ? ' — ' + (file.size / (1024 * 1024)).toFixed(2) + ' ميجابايت' : '') +
-        (file.url ? '\\nرابط فتح/تحميل الملف: ' + file.url : '\\nلم يتوفر رابط مباشر للملف في البيانات الحالية.')
+        (file.url ? '\nرابط فتح/تحميل الملف: ' + file.url : '\nلم يتوفر رابط مباشر للملف في البيانات الحالية.')
       );
       return {
-        text: 'نعم، عثرت على ' + pdfFiles.length + ' ملف PDF منشور في الموقع:\\n' + details.join('\\n\\n'),
+        text: 'نعم، عثرت على ' + pdfFiles.length + ' ملف PDF منشور في الموقع:\n' + details.join('\n\n'),
         tab: 'alerts',
         label: 'ملفات PDF في الموقع',
         sourceLabel: 'ملفات المستندات الفعلية داخل ألبومات المعرض',
