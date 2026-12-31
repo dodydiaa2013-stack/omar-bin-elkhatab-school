@@ -11999,6 +11999,8 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     let speechStarted = false;
     let startupTimer = window.setTimeout(() => {
       if (sequence !== speechSequence || speechStarted) return;
+      speechSequence++;
+      try { synth.cancel(); } catch (_) {}
       if (button && activeSpeechButton === button) {
         button.textContent = '🔊 استمع للإجابة';
         button.setAttribute('aria-pressed', 'false');
@@ -13470,11 +13472,11 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       add('ما خدمات دعم التابلت المتاحة؟');
       add('أين أجد الاستعلامات الطلابية؟');
     }
-    add('عرّفني بأقسام وخدمات الموقع');
     if (!suggestions.length) {
       add('ما الخدمات التي يقدمها موقع المدرسة؟');
       add('اعرض قائمة أقسام الموقع');
     }
+    add('عرّفني بأقسام وخدمات الموقع');
     const wrap = document.createElement('div');
     wrap.className = 'scb-suggestions scb-recovery';
     const label = document.createElement('span');
