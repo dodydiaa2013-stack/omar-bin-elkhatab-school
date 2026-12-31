@@ -196,7 +196,15 @@ jobs:
               const previousManifest = JSON.parse(fs.readFileSync(path.join(target, 'manifest.json'), 'utf8'));
               const comparablePrevious = { ...previousManifest };
               delete comparablePrevious.generatedAt;
-              if (JSON.stringify(comparablePrevious) === JSON.stringify(manifestCore)) {
+              const previousImagesMatch = downloaded.every(item => {
+                const relativePath = item.file.replace(/^class-schedules-snapshot\\//, '');
+                const previousImagePath = path.join(target, relativePath);
+                const nextImagePath = path.join(staging, relativePath);
+                return fs.existsSync(previousImagePath) &&
+                  fs.readFileSync(previousImagePath).equals(fs.readFileSync(nextImagePath));
+              });
+              if (previousImagesMatch &&
+                  JSON.stringify(comparablePrevious) === JSON.stringify(manifestCore)) {
                 previousGeneratedAt = previousManifest.generatedAt || null;
               }
             } catch {
