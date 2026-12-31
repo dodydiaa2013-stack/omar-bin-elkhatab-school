@@ -12071,6 +12071,19 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     item.appendChild(wrapper);
   }
 
+  const FEEDBACK_SUMMARY_KEY = 'schoolChatbotFeedbackSummaryV1';
+  function saveLocalFeedback(value) {
+    try {
+      const summary = JSON.parse(localStorage.getItem(FEEDBACK_SUMMARY_KEY) || '{"yes":0,"no":0}');
+      const safeSummary = {
+        yes: Math.max(0, Number(summary.yes) || 0),
+        no: Math.max(0, Number(summary.no) || 0)
+      };
+      safeSummary[value] = Math.min(1000000, safeSummary[value] + 1);
+      localStorage.setItem(FEEDBACK_SUMMARY_KEY, JSON.stringify(safeSummary));
+    } catch (_) {}
+  }
+
   function appendFeedback(item, record) {
     if (record.type !== 'bot') return;
     const feedback = document.createElement('div');
@@ -12086,6 +12099,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       button.disabled = Boolean(record.feedback);
       button.addEventListener('click', () => {
         record.feedback = value;
+        saveLocalFeedback(value);
         label.textContent = 'شكرًا لتقييمك';
         feedback.querySelectorAll('button').forEach(control => {
           control.disabled = true;
@@ -12133,10 +12147,11 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     }
     conversation.push(record);
     showChatbotConversation();
-    renderRecord(record);
+    const item = renderRecord(record);
     speakReplyIfEnabled(record);
     persistConversation();
     messages.scrollTop = messages.scrollHeight;
+    return item;
   }
 
   function showChatbotConversation() {
@@ -13286,10 +13301,11 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     } else {
       const answerText = String(answer || '');
       const noSource = /لم أجد|لم يكتمل تحميل|اكتب سؤالك|حاول مرة أخرى/.test(answerText);
-      addMessage(answerText, 'bot', {
+      const item = addMessage(answerText, 'bot', {
         sourceLabel: noSource ? 'لم يتم العثور على مصدر مناسب' : 'غير محدد',
         confidence: noSource ? 'غير متاح' : 'محدود'
       });
+      if (noSource) appendRecoverySuggestions(item, resolvedQuestion);
     }
   }
 
@@ -13419,8 +13435,59 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       item.insertBefore(gallery, item.querySelector('.scb-feedback'));
     }
     renderSuggestedQuestions(item, result);
+    if (/لم أجد|لم أتمكن|لم يكتمل تحميل/.test(record.text)) appendRecoverySuggestions(item, lastUserQuestion || '');
     persistConversation();
     messages.scrollTop = messages.scrollHeight;
+  }
+
+  function appendRecoverySuggestions(item, question) {
+    if (!item || item.querySelector('.scb-recovery')) return;
+    const normalizedQuestion = normalize(question || '');
+    const suggestions = [];
+    const add = value => { if (value && !suggestions.includes(value) && suggestions.length < 3) suggestions.push(value); };
+    if (/(نتيجه|درجات|طلاب)/.test(normalizedQuestion)) {
+      add('كيف أستعلم عن نتيجة الطالب؟');
+      add('أين أجد نتائج الطلاب؟');
+    } else if (/(جدول|امتحان)/.test(normalizedQuestion)) {
+      add('أين أجد جداول الامتحانات؟');
+      add('اعرض جداول الصف الأول الثانوي');
+      add('اعرض جداول الصف الثاني الثانوي');
+    } else if (/(فصل|فصول|قائمه|قوائم)/.test(normalizedQuestion)) {
+      add('أين أجد قوائم الفصول؟');
+      add('كيف أصل إلى قوائم الطلاب؟');
+    } else if (/(صوره|صور|فيديو|البوم|معرض)/.test(normalizedQuestion)) {
+      add('ما الألبومات المتاحة في معرض المدرسة؟');
+      add('اعرض صور الأنشطة المدرسية');
+    } else if (/(خدمه|خدمات|رابط|روابط|الكتروني)/.test(normalizedQuestion)) {
+      add('ما الخدمات الإلكترونية المتاحة؟');
+      add('اعرض الروابط والخدمات المهمة');
+    } else if (/(مدير|تواصل|عنوان|مواعيد)/.test(normalizedQuestion)) {
+      add('ما عنوان المدرسة ومواعيد العمل؟');
+      add('كيف أتواصل مع المدرسة؟');
+    } else if (/(تابلت|استعلام|دعم)/.test(normalizedQuestion)) {
+      add('ما خدمات دعم التابلت المتاحة؟');
+      add('أين أجد الاستعلامات الطلابية؟');
+    }
+    add('عرّفني بأقسام وخدمات الموقع');
+    if (!suggestions.length) {
+      add('ما الخدمات التي يقدمها موقع المدرسة؟');
+      add('اعرض قائمة أقسام الموقع');
+    }
+    const wrap = document.createElement('div');
+    wrap.className = 'scb-suggestions scb-recovery';
+    const label = document.createElement('span');
+    label.className = 'scb-suggestions-label';
+    label.textContent = 'ممكن تسألني بطريقة تانية:';
+    wrap.appendChild(label);
+    suggestions.forEach(value => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = value;
+      button.addEventListener('click', () => submitQuestion(value));
+      wrap.appendChild(button);
+    });
+    const feedback = item.querySelector('.scb-feedback');
+    item.insertBefore(wrap, feedback || null);
   }
 
   function renderSuggestedQuestions(item, result) {
