@@ -29,6 +29,8 @@ jobs:
           for file in pwa-notifications.js sw.js functions/_lib/push.js functions/api/push/config.js functions/api/push/subscribe.js functions/api/push/unsubscribe.js functions/api/push/send.js scripts/generate-web-push-vapid.mjs; do
             node --input-type=module --check < "$file"
           done
+          node --check < 'apps-script/site-notifications.gs'
+          node --check < 'apps-script/الإصدار 166.gs'
       - name: Validate manifest
         run: node -e "const m=JSON.parse(require('fs').readFileSync('manifest.webmanifest','utf8')); if(m.name!=='مدرسة عمر بن الخطاب الثانوية بنين'||m.short_name!=='مدرسة عمر بن الخطاب الثانوية بنين'||m.display!=='standalone') process.exit(1)"
       - name: Run Web Push contract tests
