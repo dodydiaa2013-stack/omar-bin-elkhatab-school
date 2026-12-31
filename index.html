@@ -12009,6 +12009,8 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       button.setAttribute('aria-pressed', 'true');
     }
     let speechStarted = false;
+    const nativeAndroidSpeech = !!(window.AndroidSchoolTTS && typeof window.AndroidSchoolTTS.speak === 'function');
+    let nativeCompletionTimer = null;
     let startupTimer = window.setTimeout(() => {
       if (sequence !== speechSequence || speechStarted) return;
       speechSequence++;
@@ -12056,6 +12058,18 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     try {
       synth.resume();
       synth.speak(utterance);
+      if (nativeAndroidSpeech) {
+        // The installed Android WebView bridge speaks natively but does not emit
+        // browser onstart/onend events. Treat the accepted bridge call as started
+        // so the browser-only startup watchdog does not cancel the native speech.
+        if (typeof utterance.onstart === 'function') utterance.onstart({ type: 'start' });
+        const wordCount = String(text || '').trim().split(/\\s+/).filter(Boolean).length;
+        const estimatedDuration = Math.min(90000, Math.max(1800, wordCount * 430 + 900));
+        nativeCompletionTimer = window.setTimeout(() => {
+          if (sequence !== speechSequence) return;
+          if (typeof utterance.onend === 'function') utterance.onend({ type: 'end' });
+        }, estimatedDuration);
+      }
       if (automatic) setVoiceStatus(cachedArabicVoice ? 'جارٍ تشغيل الرد الصوتي باللغة العربية...' : 'لم أعثر على صوت عربي مثبت؛ سأستخدم الصوت المتاح إن أمكن. لتحسين النطق، فعّل صوتًا عربيًا من إعدادات تحويل النص إلى كلام في الجهاز.');
     } catch (error) {
       window.clearTimeout(startupTimer);
