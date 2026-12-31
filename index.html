@@ -13705,8 +13705,12 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
   });
   panel.querySelectorAll('[data-tab]').forEach(button => {
     button.addEventListener('click', () => {
-      addMessage(button.textContent.trim(), 'user');
-      openChatbotSection(button.dataset.tab, button.dataset.label || button.textContent.trim(), button.dataset.scrollTarget || '');
+      const sectionLabel = button.dataset.label || button.querySelector('.home-section-copy strong')?.textContent.trim() || button.textContent.trim();
+      const sectionDescription = button.querySelector('.home-section-copy small')?.textContent.trim() || '';
+      const sectionAction = button.querySelector('.home-section-open')?.textContent.trim() || '';
+      const selectionMessage = [sectionLabel, sectionDescription, sectionAction].filter(Boolean).join('\n');
+      addMessage(selectionMessage, 'user');
+      openChatbotSection(button.dataset.tab, sectionLabel, button.dataset.scrollTarget || '');
     });
   });
 })();
