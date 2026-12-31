@@ -12447,7 +12447,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       return { text: educationSpecialist ? (educationSpecialistRole ? educationSpecialistRole + ': ' : '') + educationSpecialist + '.' : 'بيانات أخصائي تكنولوجيا التعليم غير ظاهرة حاليًا في الموقع.', tab: 'home', label: 'التطوير التكنولوجي' };
     }
 
-    if (/(عنوان المدرسه|مكان المدرسه|فين المدرسه|موقع المدرسه|عنوانكم)/.test(q)) {
+    if (/(عنوان المدرسه|مكان المدرسه|فين المدرسه|موقع المدرسه الجغرافي|الخريطه|عنوانكم)/.test(q)) {
       return { text: address ? 'عنوان المدرسة: ' + address : 'عنوان المدرسة غير ظاهر حاليًا في الصفحة.', tab: 'home', label: 'معلومات المدرسة' };
     }
     if (/(مواعيد العمل|مواعيد المدرسه|المدرسه بتفتح|ساعات العمل|ميعاد العمل)/.test(q)) {
@@ -12770,6 +12770,30 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
   }
 
   function answerQuestion(question) {
+    const normalizedQuestion = normalize(question);
+
+    // أسئلة الدليل العام للموقع يجب أن تعرض الأقسام كلها، لا عنوان المدرسة ولا قائمة الخدمات الإلكترونية وحدها.
+    const asksWholeSiteOverview =
+      /(خدمات.*(موقع|مدرسه)|(موقع|مدرسه).*(خدمات)|اقسام.*(موقع|مدرسه)|موقع.*(اقسام|محتوي)|عرفني.*(اقسام|خدمات))/.test(normalizedQuestion) &&
+      !/(الكتروني|الكترونيه|الكترونيات)/.test(normalizedQuestion);
+    if (asksWholeSiteOverview) {
+      const catalog = getPublicTabCatalog();
+      const overview = catalog.map(section => {
+        const detail = section.summary || section.heading || 'يضم محتوى وخدمات منشورة للزوار.';
+        return '• ' + section.label + ': ' + detail;
+      });
+      if (overview.length) {
+        return {
+          text: 'موقع المدرسة يضم الأقسام والخدمات التالية:\n' + overview.join('\\n') +
+            '\n\nيمكنك أن تطلب مني فتح أي قسم باسمه.',
+          tab: '',
+          label: 'دليل أقسام وخدمات الموقع',
+          sourceLabel: 'الأقسام المنشورة حاليًا في الموقع',
+          confidence: 'مرتفع'
+        };
+      }
+    }
+
     const liveAnswer = answerLiveQuestion(question);
     if (liveAnswer) return liveAnswer;
 
