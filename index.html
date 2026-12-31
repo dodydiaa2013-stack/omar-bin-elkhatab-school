@@ -13031,7 +13031,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     // بعد التطبيع تصبح «والتانية؟» = «والتانيه»؛ عالج الواو و«الـ» والتاء المربوطة صراحة.
     const ordinalFollowUp = current.replace(/^(?:(?:طب|طيب|كمان|وكمان|وبالنسبه|بالنسبه|و)?\s*)/, '').trim();
     const asksSecond = /^(?:و)?(?:ال)?(?:صف\s+)?(?:ال)?(?:تاني|ثاني)(?:ه)?(?:\s|$)/.test(ordinalFollowUp);
-    const asksFirst = /^(?:و)?(?:ال)?(?:صف\s+)?(?:ال)?(?:اول|اولى)(?:ه)?(?:\s|$)/.test(ordinalFollowUp);
+    const asksFirst = /^(?:و)?(?:ال)?(?:صف\s+)?(?:ال)?(?:اول|اولي)(?:ه)?(?:\s|$)/.test(ordinalFollowUp);
     if (asksSecond && examContext) return 'جدول امتحانات الصف الثاني الثانوي متاح؟';
     if (asksSecond && classListContext) return 'قوائم فصول الصف الثاني الثانوي متاحة؟';
     if (asksFirst && examContext) return 'جدول امتحانات الصف الأول الثانوي متاح؟';
