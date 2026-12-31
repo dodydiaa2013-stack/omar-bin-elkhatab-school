@@ -4,7 +4,8 @@
     const host = location.hostname;
     if (host === 'omar-bin-elkhatab-school-preview.pages.dev' ||
         host.endsWith('.omar-bin-elkhatab-school-preview.pages.dev')) return location.origin;
-    return 'https://pwa-push-test-20261231.omar-bin-elkhatab-school-preview.pages.dev';
+    // Stable API host for the eventual GitHub Pages app after this PR is merged.
+    return 'https://omar-bin-elkhatab-school-preview.pages.dev';
   })();
   const API = path => API_BASE + '/api/push/' + path;
   const SNOOZE_KEY = 'school_pwa_push_prompt_snooze_until_v1';
