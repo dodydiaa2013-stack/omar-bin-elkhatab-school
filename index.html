@@ -4198,6 +4198,38 @@ window.addEventListener('DOMContentLoaded', () => {
             if (forms) forms.className = importantServicesCategory === 'forms' ? 'rounded-full bg-navy text-white px-4 py-2 text-sm font-bold' : 'rounded-full bg-slate-100 text-slate-700 px-4 py-2 text-sm font-bold';
             renderImportantServices_();
         }
+        function reconcileImportantServicesList_(container, markup) {
+            if (!container) return;
+            const template = document.createElement('template');
+            template.innerHTML = markup;
+            const desired = Array.from(template.content.children);
+            const existing = new Map();
+            Array.from(container.children).forEach((node, index) => {
+                const key = node.id || '__item_' + index;
+                existing.set(key, node);
+            });
+            desired.forEach((node, index) => {
+                const key = node.id || '__item_' + index;
+                const signature = node.outerHTML;
+                const current = existing.get(key);
+                if (current && current.dataset.renderSignature === signature) {
+                    desired[index] = current;
+                    existing.delete(key);
+                } else {
+                    node.dataset.renderSignature = signature;
+                    if (current) {
+                        current.replaceWith(node);
+                        existing.delete(key);
+                    }
+                }
+            });
+            desired.forEach((node, index) => {
+                const atPosition = container.children[index];
+                if (atPosition !== node) container.insertBefore(node, atPosition || null);
+            });
+            Array.from(container.children).slice(desired.length).forEach(node => node.remove());
+        }
+
         function renderImportantServices_() {
             const state = importantServicesState;
             const heading = document.getElementById('importantServicesHeading');
@@ -4218,7 +4250,7 @@ window.addEventListener('DOMContentLoaded', () => {
             if (adminPanel) adminPanel.classList.toggle('hidden', !canManage);
             const visible = (Array.isArray(state.items) ? state.items : []).filter(item => item && item.visible === true && item.category === importantServicesCategory).sort((a,b)=>(Number(a.order)||0)-(Number(b.order)||0));
             if (publicList) {
-                publicList.innerHTML = visible.length ? visible.map(item => {
+                const publicMarkup = visible.length ? visible.map(item => {
                     const title = escapeImportantServiceText_(item.title);
                     const description = escapeImportantServiceText_(item.description);
                     const button = escapeImportantServiceText_(item.buttonLabel || 'فتح الخدمة');
@@ -4259,6 +4291,7 @@ window.addEventListener('DOMContentLoaded', () => {
                     }
                     return '';
                 }).join('') : '<div class="md:col-span-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center text-sm text-slate-500">لا توجد خدمات منشورة في هذا التبويب حاليًا.</div>';
+                reconcileImportantServicesList_(publicList, publicMarkup);
                 scheduleImportantServiceOgPreviews_(publicList);
                 loadImportantServiceDriveImages_(publicList);
             }
