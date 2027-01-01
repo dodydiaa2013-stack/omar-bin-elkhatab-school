@@ -4496,10 +4496,9 @@ window.addEventListener('DOMContentLoaded', () => {
                     importantServicesCacheHydrated = true;
                     saveImportantServicesPublicCache_(data.settings);
                     if (status) status.textContent = 'تم تحميل الخدمات المنشورة.';
-                    // إذا ظهرت نسخة محلية بالفعل، لا نستبدل عناصرها أثناء التحديث بالخلفية؛
-                    // نحفظ أحدث بيانات للخدمة لتظهر في الزيارة التالية دون اختفاء/وميض.
-                    // عند أول زيارة بلا نسخة محلية نرسم بيانات الخادم كالمعتاد.
-                    if (!hadCachedPublicContent || hasDualAdminAuthorization()) renderImportantServices_();
+                    // حدّث القائمة فور وصول النسخة الحية حتى تظهر الإضافات الجديدة في نفس الزيارة.
+                    // يتم التحديث داخل نفس مهمة JavaScript دون إخفاء القائمة أو عرض شاشة تحميل بديلة.
+                    if (!importantServicesAdminReady || hasDualAdminAuthorization()) renderImportantServices_();
                     window.dispatchEvent(new CustomEvent('school:services-updated'));
                     if (hasDualAdminAuthorization()) loadImportantServicesAdmin_();
                 } else {
