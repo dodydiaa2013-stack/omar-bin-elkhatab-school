@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>اختبار تحديث روابط الخدمات - معاينة</title>
+<style>
+body{font-family:system-ui,Tahoma,Arial,sans-serif;margin:0;padding:20px;background:#f4f7fb;color:#172033}
+main{max-width:900px;margin:auto;background:#fff;border:1px solid #dbe3ee;border-radius:16px;padding:20px}
+h1{font-size:22px;margin:0 0 10px}
+p{line-height:1.8}
+button{border:0;border-radius:10px;background:#12345a;color:#fff;padding:12px 18px;font-weight:700;font-size:16px;cursor:pointer}
+#status{margin:16px 0;padding:12px;border-radius:10px;background:#eef3f8;line-height:1.8}
+#frame{width:100%;height:70vh;border:1px solid #ccd6e2;border-radius:12px;background:#fff}
+small{color:#526176}
+</style>
+</head>
+<body>
+<main>
+<h1>اختبار ظهور رابط تحميل التطبيق عند أول زيارة</h1>
+<p>الاختبار ده بيجهّز نسخة محلية قديمة من روابط الخدمات (من غير رابط تحميل التطبيق)، وبعدها يفتح الموقع مرة واحدة. المطلوب إن الموقع يضيف الرابط الجديد تلقائيًا عند وصول البيانات الحية، من غير ما نضغط تحديث.</p>
+<div style="display:flex;gap:10px;flex-wrap:wrap"><button id="start">ابدأ الاختبار</button><button id="refreshFrame" type="button" disabled>تحديث الموقع داخل الإطار</button></div>
+<div id="status" role="status" aria-live="polite">اضغط «ابدأ الاختبار». الاختبار يعمل على نطاق المعاينة فقط ولا يغيّر بيانات الموقع أو الإنتاج.</div>
+<small>سيظهر الموقع داخل الإطار بالأسفل أثناء الاختبار.</small>
+<div style="height:12px"></div>
+<iframe id="frame" title="معاينة الموقع أثناء اختبار تحديث الخدمات"></iframe>
+</main>
+<script>
+(() => {
+  const KEY = 'obk_important_services_public_cache_v1';
+  const APP_TITLE = 'رابط تحميل ملف تطبيق الموقع';
+  const status = document.getElementById('status');
+  const frame = document.getElementById('frame');
+  const button = document.getElementById('start');
+  const refreshFrameButton = document.getElementById('refreshFrame');
+  frame.addEventListener('load', () => { refreshFrameButton.disabled = !frame.src; });
+  refreshFrameButton.addEventListener('click', () => {
+    try {
+      if (!frame.contentWindow || !frame.src) return;
+      frame.contentWindow.location.reload();
+      say('تم طلب تحديث الموقع داخل الإطار فقط. صفحة الاختبار نفسها لم يتم تحديثها.');
+    } catch (_) {
+      say('تعذر تحديث الإطار مباشرة. جرّب إعادة الاختبار لفتح الموقع داخله من جديد.');
+    }
+  });
+  const say = value => { status.textContent = value; };
+  const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+  const getCache = () => {
+    try { return JSON.parse(localStorage.getItem(KEY) || 'null'); }
+    catch (_) { return null; }
+  };
+  const hasApp = settings => Array.isArray(settings && settings.items) &&
+    settings.items.some(item => String(item && item.title || '').includes(APP_TITLE));
+  const waitFor = async (predicate, timeoutMs) => {
+    const until = Date.now() + timeoutMs;
+    while (Date.now() < until) {
+      try { if (predicate()) return true; } catch (_) {}
+      await wait(250);
+    }
+    return false;
+  };
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    button.textContent = 'جارٍ تنفيذ الاختبار...';
+    say('1/3 — بنفتح الموقع مرة أولى علشان نجهّز نسخة حديثة من بيانات الخدمات.');
+    frame.src = '/';
+    const gotFresh = await waitFor(() => hasApp(getCache() && getCache().settings), 35000);
+    if (!gotFresh) {
+      say('لم نتمكن من تجهيز البيانات الحية خلال المهلة. لم يتم تغيير أي بيانات.');
+      button.disabled = false; button.textContent = 'إعادة المحاولة'; return;
+    }
+    const fresh = getCache();
+    const oldTitles = fresh.settings.items
+      .filter(item => item && item.visible === true && item.category !== 'forms')
+      .slice(0, 4).map(item => String(item.title || '')).filter(Boolean);
+    const stale = JSON.parse(JSON.stringify(fresh));
+    stale.savedAt = Date.now() - 86400000;
+    stale.settings.items = stale.settings.items.filter(item => !String(item && item.title || '').includes(APP_TITLE));
+    localStorage.setItem(KEY, JSON.stringify(stale));
+    say('2/3 — جهّزنا نسخة قديمة من الروابط بدون رابط تحميل التطبيق. دلوقتي الموقع هيفتح من النسخة القديمة ويحدّث نفسه من الخادم.');
+    frame.src = '/?services-cache-repro=' + Date.now();
+    const foundInPage = await waitFor(() => {
+      const doc = frame.contentDocument;
+      if (!doc) return false;
+      const list = doc.getElementById('importantServicesList');
+      return !!list && Array.from(list.querySelectorAll('article')).some(node => node.textContent.includes(APP_TITLE));
+    }, 25000);
+    if (!foundInPage) {
+      say('لم يظهر رابط التطبيق تلقائيًا خلال 25 ثانية. النتيجة: الاختبار لم ينجح. لم يتم الضغط على Refresh، ولم تتغير بيانات الخادم.');
+      button.disabled = false; button.textContent = 'إعادة الاختبار'; return;
+    }
+    const doc = frame.contentDocument;
+    const list = doc.getElementById('importantServicesList');
+    const remainingOld = oldTitles.filter(title => Array.from(list.querySelectorAll('article')).some(node => node.textContent.includes(title)));
+    const liveCacheHasApp = hasApp(getCache() && getCache().settings);
+    if (remainingOld.length === oldTitles.length && liveCacheHasApp) {
+      say('3/3 — نجح الاختبار: رابط تحميل التطبيق ظهر تلقائيًا من غير Refresh، والروابط القديمة المختارة ما زالت ظاهرة. الاختبار لا يثبت وحده انعدام أي وميض بصري، لكنه يثبت معالجة سيناريو النسخة القديمة.');
+    } else {
+      say('ظهر رابط التطبيق، لكن فحص بقاء بعض الروابط القديمة لم يكتمل. راجع قائمة الخدمات داخل الإطار. لم يتم تغيير بيانات الخادم.');
+    }
+    button.disabled = false; button.textContent = 'إعادة الاختبار';
+  });
+})();
+</script>
+</body>
+</html>
