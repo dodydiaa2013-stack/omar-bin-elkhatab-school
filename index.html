@@ -12530,10 +12530,21 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       const details=latest.map((note,index)=>{
         const date=note.createdAt?new Date(note.createdAt):null;
         const dateText=date&&!Number.isNaN(date.getTime())?' — '+new Intl.DateTimeFormat('ar-EG',{dateStyle:'short'}).format(date):'';
-        return (index+1)+'. '+note.title+(note.message?'\n'+note.message:'')+dateText;
+        return (index+1)+'. '+note.title+(note.message?'\\n'+note.message:'')+dateText;
       });
-      const tab=latest.find(note=>note.tab)?.tab||'home';
-      return {text:(asksSingleLatest?'آخر تحديث مسجل في إشعارات الموقع:\n':'أحدث الإشعارات والتحديثات المسجلة في الموقع:\n')+details.join('\n\n'),tab,label:'آخر تحديثات الموقع',sourceLabel:'سجل الإشعارات المنشورة مباشرة من الخادم، مرتبًا من الأحدث إلى الأقدم',confidence:'مرتفع'};
+      const sectionForNote=note=>{
+        const title=normalize(String(note.title||'')+' '+String(note.message||''));
+        const explicit=String(note.tab||'');
+        if(explicit&&document.getElementById('content-'+explicit)?.classList.contains('tab-content'))return explicit;
+        if(/عن المدرسه/.test(title))return 'about-school';
+        if(/خدمه|رابط|تطبيق/.test(title))return 'important-services';
+        if(/البوم|صور|فيديو|معرض/.test(title))return 'alerts';
+        if(/جدول|امتحان/.test(title))return 'exam-schedules';
+        return 'home';
+      };
+      const notificationLinks=latest.map((note,index)=>({label:'فتح القسم المرتبط بالتحديث '+(index+1),tab:sectionForNote(note)}));
+      const tab=latest.length?sectionForNote(latest[0]):'home';
+      return {text:(asksSingleLatest?'آخر تحديث مسجل في إشعارات الموقع:\\n':'أحدث الإشعارات والتحديثات المسجلة في الموقع:\\n')+details.join('\\n\\n'),tab,label:'آخر تحديثات الموقع',notificationLinks,sourceLabel:'سجل الإشعارات المنشورة مباشرة من الخادم، مرتبًا من الأحدث إلى الأقدم',confidence:'مرتفع'};
     }
 
     // أسئلة النماذج تُجاب من قائمة الخدمات المنشورة التي جرى تحديثها من الخادم قبل الإجابة.
@@ -13715,6 +13726,18 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       serviceButton.addEventListener('click', () => openChatbotService(service.id));
       item.insertBefore(serviceButton, item.querySelector('.scb-feedback'));
     });
+    if (Array.isArray(result.notificationLinks)) {
+      result.notificationLinks.forEach((link, index) => {
+        if (!link || !link.tab || !document.getElementById('content-' + link.tab)?.classList.contains('tab-content')) return;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'scb-open-result';
+        button.textContent = 'فتح القسم المرتبط بالتحديث ' + (index + 1);
+        const labels = {'about-school':'عن المدرسة','important-services':'الروابط والخدمات الإلكترونية','alerts':'الأخبار والصور والأنشطة','exam-schedules':'جداول الامتحانات','home':'الرئيسية'};
+        button.addEventListener('click', () => openChatbotSection(link.tab, labels[link.tab] || 'القسم المرتبط بالتحديث'));
+        item.insertBefore(button, item.querySelector('.scb-feedback'));
+      });
+    }
     if (result.tab && document.getElementById('content-' + result.tab)?.classList.contains('tab-content')) {
       const button = document.createElement('button');
       button.type = 'button';
