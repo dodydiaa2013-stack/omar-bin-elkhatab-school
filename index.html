@@ -12530,7 +12530,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       const details=latest.map((note,index)=>{
         const date=note.createdAt?new Date(note.createdAt):null;
         const dateText=date&&!Number.isNaN(date.getTime())?' — '+new Intl.DateTimeFormat('ar-EG',{dateStyle:'short'}).format(date):'';
-        return (index+1)+'. '+note.title+(note.message?'\\n'+note.message:'')+dateText;
+        return (index+1)+'. '+note.title+(note.message?'\n'+note.message:'')+dateText;
       });
       const sectionForNote=note=>{
         const title=normalize(String(note.title||'')+' '+String(note.message||''));
@@ -12544,7 +12544,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       };
       const notificationLinks=latest.map((note,index)=>({label:'فتح القسم المرتبط بالتحديث '+(index+1),tab:sectionForNote(note)}));
       const tab=latest.length?sectionForNote(latest[0]):'home';
-      return {text:(asksSingleLatest?'آخر تحديث مسجل في إشعارات الموقع:\\n':'أحدث الإشعارات والتحديثات المسجلة في الموقع:\\n')+details.join('\\n\\n'),tab,label:'آخر تحديثات الموقع',notificationLinks,sourceLabel:'سجل الإشعارات المنشورة مباشرة من الخادم، مرتبًا من الأحدث إلى الأقدم',confidence:'مرتفع'};
+      return {text:(asksSingleLatest?'آخر تحديث مسجل في إشعارات الموقع:\n':'أحدث الإشعارات والتحديثات المسجلة في الموقع:\n')+details.join('\n\n'),tab,label:'آخر تحديثات الموقع',notificationLinks,sourceLabel:'سجل الإشعارات المنشورة مباشرة من الخادم، مرتبًا من الأحدث إلى الأقدم',confidence:'مرتفع'};
     }
 
     // أسئلة النماذج تُجاب من قائمة الخدمات المنشورة التي جرى تحديثها من الخادم قبل الإجابة.
