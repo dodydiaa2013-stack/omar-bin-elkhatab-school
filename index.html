@@ -13738,7 +13738,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
         button.addEventListener('click', async () => {
           const target = link.target && typeof link.target === 'object' ? link.target : {};
           const albumId = String(target.albumId || '');
-          openChatbotSection(link.tab, labels[link.tab] || 'القسم المرتبط بالتحديث'));
+          openChatbotSection(link.tab, labels[link.tab] || 'القسم المرتبط بالتحديث');
           if (link.tab === 'alerts' && albumId) {
             try {
               await loadPhotoAlbums(true);
