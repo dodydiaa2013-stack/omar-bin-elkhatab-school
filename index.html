@@ -896,7 +896,8 @@
                                 message:String(item&&(item.message||item.description)||''),
                                 createdAt:String(item&&(item.createdAt||item.timestamp||item.date)||''),
                                 contentType:String(item&&(item.contentType||item.type)||''),
-                                tab:String(target&&(target.tabId||target.sectionId)||'')
+                                tab:String(target&&(target.tabId||target.sectionId)||''),
+                                target:target&&typeof target==='object'?target:null
                             };
                         }).sort((a,b)=>notificationTime(b.createdAt)-notificationTime(a.createdAt)).slice(0,29);
                         const snapshot=[{
@@ -12542,7 +12543,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
         if(/جدول|امتحان/.test(title))return 'exam-schedules';
         return 'home';
       };
-      const notificationLinks=latest.map((note,index)=>({label:'فتح القسم المرتبط بالتحديث '+(index+1),tab:sectionForNote(note)}));
+      const notificationLinks=latest.map((note,index)=>({label:'فتح المحتوى المرتبط بالتحديث '+(index+1),tab:sectionForNote(note),target:note.target||null}));
       const tab=latest.length?sectionForNote(latest[0]):'home';
       return {text:(asksSingleLatest?'آخر تحديث مسجل في إشعارات الموقع:\n':'أحدث الإشعارات والتحديثات المسجلة في الموقع:\n')+details.join('\n\n'),tab,label:'آخر تحديثات الموقع',notificationLinks,sourceLabel:'سجل الإشعارات المنشورة مباشرة من الخادم، مرتبًا من الأحدث إلى الأقدم',confidence:'مرتفع'};
     }
@@ -13732,9 +13733,43 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'scb-open-result';
-        button.textContent = 'فتح القسم المرتبط بالتحديث ' + (index + 1);
+        button.textContent = 'فتح المحتوى المرتبط بالتحديث ' + (index + 1);
         const labels = {'about-school':'عن المدرسة','important-services':'الروابط والخدمات الإلكترونية','alerts':'الأخبار والصور والأنشطة','exam-schedules':'جداول الامتحانات','home':'الرئيسية'};
-        button.addEventListener('click', () => openChatbotSection(link.tab, labels[link.tab] || 'القسم المرتبط بالتحديث'));
+        button.addEventListener('click', async () => {
+          const target = link.target && typeof link.target === 'object' ? link.target : {};
+          const albumId = String(target.albumId || '');
+          openChatbotSection(link.tab, labels[link.tab] || 'القسم المرتبط بالتحديث'));
+          if (link.tab === 'alerts' && albumId) {
+            try {
+              await loadPhotoAlbums(true);
+              const album = photoAlbumsCache.find(entry => String(entry.id) === albumId);
+              if (!album) { addMessage('الألبوم المرتبط بهذا التحديث لم يعد متاحًا.', 'bot'); return; }
+              await openPhotoAlbum(albumId);
+              const requestedMediaId = String(target.mediaId || '');
+              let imageCard = null;
+              for (let attempt = 0; attempt < 80; attempt++) {
+                if (String(currentPhotoAlbumId) !== albumId) break;
+                const cards = Array.from(document.querySelectorAll('#photoAlbumImagesGrid [data-notification-media-id]'));
+                imageCard = requestedMediaId
+                  ? cards.find(card => card.dataset.notificationMediaId === requestedMediaId)
+                  : cards.find(card => card.querySelector('.photo-album-image-preview'));
+                if (imageCard) break;
+                await new Promise(resolve => setTimeout(resolve, 100));
+              }
+              if (imageCard) {
+                imageCard.scrollIntoView({behavior:'smooth',block:'center'});
+                const opener = requestedMediaId
+                  ? imageCard.querySelector('.photo-album-image-preview,.photo-album-video-open')
+                  : imageCard.querySelector('.photo-album-image-preview');
+                if (opener) opener.click();
+              } else if (requestedMediaId) {
+                addMessage('لم أجد الصورة المحددة داخل الألبوم؛ ربما تم حذفها أو نقلها.', 'bot');
+              }
+            } catch (error) {
+              addMessage(error.message || 'تعذر فتح الصورة المرتبطة بالتحديث.', 'bot');
+            }
+          }
+        });
         item.insertBefore(button, item.querySelector('.scb-feedback'));
       });
     }
