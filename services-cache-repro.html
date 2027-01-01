@@ -19,7 +19,7 @@ small{color:#526176}
 <main>
 <h1>اختبار ظهور رابط تحميل التطبيق عند أول زيارة</h1>
 <p>الاختبار ده بيجهّز نسخة محلية قديمة من روابط الخدمات (من غير رابط تحميل التطبيق)، وبعدها يفتح الموقع مرة واحدة. المطلوب إن الموقع يضيف الرابط الجديد تلقائيًا عند وصول البيانات الحية، من غير ما نضغط تحديث.</p>
-<button id="start">ابدأ الاختبار</button>
+<div style="display:flex;gap:10px;flex-wrap:wrap"><button id="start">ابدأ الاختبار</button><button id="refreshFrame" type="button" disabled>تحديث الموقع داخل الإطار</button></div>
 <div id="status" role="status" aria-live="polite">اضغط «ابدأ الاختبار». الاختبار يعمل على نطاق المعاينة فقط ولا يغيّر بيانات الموقع أو الإنتاج.</div>
 <small>سيظهر الموقع داخل الإطار بالأسفل أثناء الاختبار.</small>
 <div style="height:12px"></div>
@@ -32,6 +32,17 @@ small{color:#526176}
   const status = document.getElementById('status');
   const frame = document.getElementById('frame');
   const button = document.getElementById('start');
+  const refreshFrameButton = document.getElementById('refreshFrame');
+  frame.addEventListener('load', () => { refreshFrameButton.disabled = !frame.src; });
+  refreshFrameButton.addEventListener('click', () => {
+    try {
+      if (!frame.contentWindow || !frame.src) return;
+      frame.contentWindow.location.reload();
+      say('تم طلب تحديث الموقع داخل الإطار فقط. صفحة الاختبار نفسها لم يتم تحديثها.');
+    } catch (_) {
+      say('تعذر تحديث الإطار مباشرة. جرّب إعادة الاختبار لفتح الموقع داخله من جديد.');
+    }
+  });
   const say = value => { status.textContent = value; };
   const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   const getCache = () => {
