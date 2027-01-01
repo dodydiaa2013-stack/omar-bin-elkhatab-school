@@ -4488,7 +4488,6 @@ window.addEventListener('DOMContentLoaded', () => {
             const finish = (ok, data) => {
                 if (settled) return; settled = true; importantServicesBusy = false; clearTimeout(timer); delete window[callback]; script.remove();
                 if (ok && data && data.success && data.settings) {
-                    const hadCachedPublicContent = importantServicesLoaded;
                     // لا تستبدل بيانات الإدارة الكاملة إذا وصل رد الإدارة بالتوازي أولًا.
                     if (!importantServicesAdminReady) importantServicesState = data.settings;
                     importantServicesLoaded = true;
