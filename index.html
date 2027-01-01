@@ -11717,6 +11717,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
   #school-chatbot-panel .scb-head-actions{flex:0 0 auto;width:100%;justify-content:center;gap:7px}
   #school-chatbot-panel .scb-home{border:1px solid #f5cf68;border-radius:8px;background:#f5cf68;color:#10264d;padding:5px 7px;font:inherit;font-size:10px;font-weight:800;cursor:pointer;white-space:nowrap}
   #school-chatbot-panel .scb-home-view{display:block}
+  #school-chatbot-panel .scb-resume{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;margin:0 0 12px;padding:13px 12px;border:1px solid #78b3ff;border-radius:12px;background:linear-gradient(135deg,#e8f2ff,#d7e9ff);color:#12386c;font:inherit;font-size:14px;font-weight:900;cursor:pointer;box-shadow:0 3px 10px #164b8512}#school-chatbot-panel .scb-resume:active{transform:scale(.99)}#school-chatbot-panel .scb-resume[hidden]{display:none}
   #school-chatbot-panel .scb-home-welcome{margin:0 0 12px;padding:13px 12px;border:1px solid #dbe5f2;border-radius:12px;background:#fff;text-align:center}
   #school-chatbot-panel .scb-home-welcome strong{display:block;color:#102b57;font-size:16px;font-weight:900}
   #school-chatbot-panel .scb-home-welcome p{margin:5px 0 0;color:#52657f;font-size:12px;line-height:1.7}
@@ -11814,6 +11815,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     <div class="scb-messages" id="school-chatbot-messages" aria-live="polite">
       <section class="scb-home-view" id="school-chatbot-home-view" aria-label="القائمة الرئيسية للمساعد">
         <div class="scb-home-welcome"><strong>مرحبًا بك 👋</strong><p>اختر القسم الذي تبحث عنه، أو اسألني عن خدمات المدرسة ومحتوى الموقع المنشور؛ أساعدك في الوصول إلى النتائج والجداول والقوائم والأخبار والخدمات الإلكترونية.</p></div>
+        <button class="scb-resume" id="school-chatbot-resume" type="button" hidden><span aria-hidden="true">↩</span><span>متابعة المحادثة السابقة</span></button>
         <div class="scb-home-grid">
           <button type="button" class="home-section-card" data-tab="results" data-label="نتائج الطلاب"><span class="home-section-icon"><i class="fa-solid fa-square-poll-vertical" aria-hidden="true"></i></span><span class="home-section-copy"><strong>نتائج الطلاب</strong><small>استعلم عن النتيجة والدرجات والتقدير.</small></span><span class="home-section-open">الدخول للقسم <i class="fa-solid fa-arrow-left" aria-hidden="true"></i></span></button>
           <button type="button" class="home-section-card" data-tab="leaders" data-label="أوائل المدرسة"><span class="home-section-icon"><i class="fa-solid fa-award" aria-hidden="true"></i></span><span class="home-section-copy"><strong>أوائل المدرسة</strong><small>تعرف على الطلاب المتفوقين والمتميزين.</small></span><span class="home-section-open">عرض الأوائل <i class="fa-solid fa-arrow-left" aria-hidden="true"></i></span></button>
@@ -11856,6 +11858,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
   const closeButton = panel.querySelector('.scb-close');
   const homeButton = panel.querySelector('.scb-home');
   const homeView = document.getElementById('school-chatbot-home-view');
+  const resumeButton = document.getElementById('school-chatbot-resume');
   const conversationView = document.getElementById('school-chatbot-conversation');
   const clearButton = panel.querySelector('.scb-clear');
   const messages = document.getElementById('school-chatbot-messages');
@@ -12306,6 +12309,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
   function showChatbotHome() {
     if (homeView) homeView.hidden = false;
     if (conversationView) conversationView.hidden = true;
+    if (resumeButton) resumeButton.hidden = !conversation.length;
     messages.scrollTop = 0;
   }
 
@@ -14006,6 +14010,12 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
   });
   closeButton.addEventListener('click', () => { stopListening(); stopSpeech(); setOpen(false); });
   if (homeButton) homeButton.addEventListener('click', showChatbotHome);
+  if (resumeButton) resumeButton.addEventListener('click', () => {
+    if (!conversation.length) return;
+    showChatbotConversation();
+    messages.scrollTop = messages.scrollHeight;
+    input.focus();
+  });
   clearButton.addEventListener('click', () => { stopListening(); clearConversation(); });
   if (micButton) micButton.addEventListener('click', startListening);
   if (autoVoiceButton) {
