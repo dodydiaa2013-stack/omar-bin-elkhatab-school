@@ -397,11 +397,31 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      - name: Prepare clean website directory for GitHub Pages
+        if: success() && github.ref == 'refs/heads/main'
+        shell: bash
+        run: |
+          set -euo pipefail
+          site_dir="_site"
+          mkdir -p "$site_dir"
+
+          # Only copy files and folders that are part of the public website.
+          cp -a index.html 404.html manifest.webmanifest robots.txt sitemap.xml sw.js "$site_dir/"
+          cp -a assets class-schedules-snapshot exam-schedules-snapshot gallery-snapshot share-preview "جداول الامتحانات" "$site_dir/"
+
+          # Fail closed if any required public entry point is missing.
+          for required in index.html 404.html manifest.webmanifest robots.txt sitemap.xml sw.js assets class-schedules-snapshot exam-schedules-snapshot gallery-snapshot share-preview "جداول الامتحانات"; do
+            test -e "$site_dir/$required" || { echo "Missing public site path: $required" >&2; exit 1; }
+          done
+
+          echo "Prepared public website files:"
+          find "$site_dir" -maxdepth 2 -type f | sort | head -200
+
       - name: Upload complete validated site for GitHub Pages
         if: success() && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: _site
 
       - name: Deploy validated site to GitHub Pages
         if: success() && github.ref == 'refs/heads/main'
