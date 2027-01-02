@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2027-01-02T13:24:55.641Z",
+  "generatedAt": "2027-01-02T14:13:31.210Z",
   "source": "existing public Google Apps Script read endpoints",
   "categoryCount": 9,
   "albumCount": 9,
@@ -111,7 +111,7 @@
       "categoryId": "1f8PdEIWR6SAfihL4ttZUirPPsp543v8u",
       "categoryTitle": "المدرسة",
       "coverUrl": "https://drive.google.com/thumbnail?id=1YqB2FhSsOQkbgo5UO9ydq41UVikF6Za5&sz=w1200",
-      "imageCount": 4,
+      "imageCount": 5,
       "videoCount": 1,
       "pdfCount": 0,
       "updatedAt": "2026-12-31T10:15:59.546Z",
