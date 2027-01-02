@@ -12,7 +12,9 @@ on:
       - '.github/workflows/build-gallery-static-snapshot.yml'
 
 permissions:
-  contents: write
+  contents: read
+  pages: write
+  id-token: write
 
 concurrency:
   group: gallery-static-snapshot-production
@@ -22,12 +24,15 @@ jobs:
   build-snapshot:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Checkout production branch
         uses: actions/checkout@v4
         with:
           ref: main
-          token: ${{ secrets.GALLERY_SNAPSHOT_TOKEN || github.token }}
+          persist-credentials: false
 
       - name: Validate inline JavaScript in the production page
         shell: bash
@@ -341,8 +346,8 @@ jobs:
 
             const report = {
               generatedAt: index.generatedAt,
-              targetBranch: 'main',
-              publishMethod: 'direct_commit_to_main',
+              target: 'GitHub Pages',
+              publishMethod: 'deploy_pages_action',
               categories: { count: categories.length, durationMs: categoryResult.durationMs, responseBytes: categoryResult.responseBytes },
               albums: { count: albums.length, durationMs: albumResult.durationMs, responseBytes: albumResult.responseBytes },
               contents: contentsResults.map(x => ({
@@ -374,7 +379,7 @@ jobs:
                 publicVideoPreviewPagesReachable: videoPreviewChecks.length === new Set(videoIds).size,
                 noAdminFieldsIncluded: true
               },
-              note: 'Validated production snapshot. Changed files are committed directly to main using GALLERY_SNAPSHOT_TOKEN so the GitHub Pages branch build is triggered.'
+              note: 'Validated production snapshot. The complete site, including this snapshot, is published as a GitHub Pages artifact without writing to the protected main branch.'
             };
             fs.writeFileSync(path.join(root, 'report.json'), JSON.stringify(report, null, 2) + '\n');
             console.log(JSON.stringify(report, null, 2));
@@ -392,27 +397,33 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      - name: Publish validated snapshot directly to production
+      - name: Prepare clean website directory for GitHub Pages
         if: success() && github.ref == 'refs/heads/main'
-        env:
-          SNAPSHOT_TOKEN: ${{ secrets.GALLERY_SNAPSHOT_TOKEN }}
         shell: bash
         run: |
           set -euo pipefail
-          if [[ -z "${SNAPSHOT_TOKEN}" ]]; then
-            echo "::error::Missing repository secret GALLERY_SNAPSHOT_TOKEN. Add a fine-grained token with Contents: Read and write so GitHub Pages can rebuild after the snapshot commit."
-            exit 1
-          fi
+          site_dir="_site"
+          mkdir -p "$site_dir"
 
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- gallery-snapshot/
+          # Only copy files and folders that are part of the public website.
+          cp -a index.html 404.html manifest.webmanifest robots.txt sitemap.xml sw.js "$site_dir/"
+          cp -a assets class-schedules-snapshot exam-schedules-snapshot gallery-snapshot share-preview "جداول الامتحانات" "$site_dir/"
 
-          if git diff --cached --quiet; then
-            echo "No gallery snapshot changes; production is already up to date."
-            exit 0
-          fi
+          # Fail closed if any required public entry point is missing.
+          for required in index.html 404.html manifest.webmanifest robots.txt sitemap.xml sw.js assets class-schedules-snapshot exam-schedules-snapshot gallery-snapshot share-preview "جداول الامتحانات"; do
+            test -e "$site_dir/$required" || { echo "Missing public site path: $required" >&2; exit 1; }
+          done
 
-          git commit -m "chore: refresh validated gallery snapshot"
-          git push origin HEAD:main
-          echo "Validated gallery snapshot committed to main; GitHub Pages rebuild was triggered."
+          echo "Prepared public website files:"
+          find "$site_dir" -maxdepth 2 -type f | sort | head -200
+
+      - name: Upload complete validated site for GitHub Pages
+        if: success() && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy validated site to GitHub Pages
+        if: success() && github.ref == 'refs/heads/main'
+        id: deployment
+        uses: actions/deploy-pages@v4
