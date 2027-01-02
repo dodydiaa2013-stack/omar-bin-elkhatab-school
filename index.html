@@ -4288,8 +4288,8 @@ window.addEventListener('DOMContentLoaded', () => {
                     const driveImageId = item.customImage && item.customImage.source === 'drive' ? String(item.customImage.fileId || '') : '';
                     const cardImage = item.customImage && item.customImage.source === 'external' && item.customImage.url ? item.customImage.url : '';
                     const isAcademyProfessional = serviceTitle
-                        .replace(/[\\u064B-\\u065F\\u0670\\u0640]/g, '')
-                        .replace(/\\s+/g, ' ').trim()
+                        .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+                        .replace(/\s+/g, ' ').trim()
                         .includes('الأكاديمية المهنية للمعلمين');
                     const imageMarkup = fixedServiceImage
                         ? '<img src="'+fixedServiceImage+'" alt="'+title+'" loading="eager" decoding="async" fetchpriority="high" class="block w-full max-h-52 bg-white object-contain">'
@@ -4407,8 +4407,8 @@ window.addEventListener('DOMContentLoaded', () => {
                 if (applyCachedImage(image, fileId)) return;
 
                 const imageTitle = String(image.alt || '')
-                    .replace(/[\\u064B-\\u065F\\u0670\\u0640]/g, '')
-                    .replace(/\\s+/g, ' ').trim();
+                    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+                    .replace(/\s+/g, ' ').trim();
                 if (!imageTitle.includes('الأكاديمية المهنية للمعلمين')) {
                     loadFromDrive(image, fileId);
                     return;
@@ -12485,7 +12485,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
     }
     // عناصر القائمة الجديدة مصدر إضافي لاكتشاف أسماء الأقسام وطرق الوصول إليها.
     document.querySelectorAll('#site-menu-sections [data-site-tab]').forEach(link=>{
-      const label=String(link.textContent||'').replace(/\\s+/g,' ').trim();
+      const label=String(link.textContent||'').replace(/\s+/g,' ').trim();
       if(label)results.push({text:label,heading:'قائمة أقسام الموقع',tab:String(link.dataset.siteTab||'home')});
     });
     pageKnowledgeCache = results;
@@ -13357,8 +13357,8 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
       /قوائم الفصول/.test(previousLabel);
 
     // فهم الإشارات الترتيبية بعد التطبيع، بما فيها «والتانية» و«والتالت».
-    const ordinalFollowUp = current.replace(/^(?:(?:طب|طيب|كمان|وكمان|وبالنسبه|بالنسبه|و)?\\s*)/, '').trim();
-    const ordinal = ordinalFollowUp.match(/^(?:و)?(?:ال)?(?:صف\\s+)?(?:ال)?(اول|اولي|تاني|ثاني|تانيه|ثانيه|تالته|تالت|تالتة|ثالث|ثالثه)(?:\\s|$|؟)/);
+    const ordinalFollowUp = current.replace(/^(?:(?:طب|طيب|كمان|وكمان|وبالنسبه|بالنسبه|و)?\s*)/, '').trim();
+    const ordinal = ordinalFollowUp.match(/^(?:و)?(?:ال)?(?:صف\s+)?(?:ال)?(اول|اولي|تاني|ثاني|تانيه|ثانيه|تالته|تالت|تالتة|ثالث|ثالثه)(?:\s|$|؟)/);
     if (ordinal) {
       const word = ordinal[1];
       const grade = /^(?:اول|اولي)$/.test(word) ? 'الأول' :
@@ -13369,7 +13369,7 @@ if (schoolMapMount && 'IntersectionObserver' in window) {
 
     // «طب مواعيدها؟» و«طيب شروطها؟» تظل مرتبطة بالموضوع السابق،
     // مع الحفاظ على نص المتابعة بدل إسقاطه.
-    const continuation = current.replace(/^(?:طب|طيب|كمان|وكمان|بالنسبه|وبالنسبه)\\s*/, '').trim();
+    const continuation = current.replace(/^(?:طب|طيب|كمان|وكمان|بالنسبه|وبالنسبه)\s*/, '').trim();
     if (!continuation) return question;
     return previous + '، ' + question;
   }
