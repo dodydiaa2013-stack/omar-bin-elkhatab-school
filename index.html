@@ -4287,10 +4287,14 @@ window.addEventListener('DOMContentLoaded', () => {
                                     : (isMinistryPortal ? 'assets/images%20(7).jpeg' : ''))));
                     const driveImageId = item.customImage && item.customImage.source === 'drive' ? String(item.customImage.fileId || '') : '';
                     const cardImage = item.customImage && item.customImage.source === 'external' && item.customImage.url ? item.customImage.url : '';
+                    const isAcademyProfessional = serviceTitle
+                        .replace(/[\\u064B-\\u065F\\u0670\\u0640]/g, '')
+                        .replace(/\\s+/g, ' ').trim()
+                        .includes('الأكاديمية المهنية للمعلمين');
                     const imageMarkup = fixedServiceImage
                         ? '<img src="'+fixedServiceImage+'" alt="'+title+'" loading="eager" decoding="async" fetchpriority="high" class="block w-full max-h-52 bg-white object-contain">'
                         : (driveImageId
-                            ? '<img data-important-service-image-id="'+escapeImportantServiceText_(driveImageId)+'" alt="'+title+'" loading="eager" decoding="async" fetchpriority="high" class="hidden block w-full max-h-52 object-cover" style="min-height:1px">'
+                            ? '<img data-important-service-image-id="'+escapeImportantServiceText_(driveImageId)+'" alt="'+title+'" loading="eager" decoding="async" fetchpriority="high" class="'+(isAcademyProfessional ? 'hidden ' : '')+'block w-full max-h-52 object-cover" style="min-height:1px">'
                             : (cardImage ? '<img src="'+escapeImportantServiceText_(cardImage)+'" alt="'+title+'" loading="lazy" referrerpolicy="no-referrer" class="block w-full max-h-52 object-cover">' : ''));
                     if (formEmbed) {
                         const embedHost = new URL(embed).hostname.toLowerCase();
@@ -4401,6 +4405,14 @@ window.addEventListener('DOMContentLoaded', () => {
                     return;
                 }
                 if (applyCachedImage(image, fileId)) return;
+
+                const imageTitle = String(image.alt || '')
+                    .replace(/[\\u064B-\\u065F\\u0670\\u0640]/g, '')
+                    .replace(/\\s+/g, ' ').trim();
+                if (!imageTitle.includes('الأكاديمية المهنية للمعلمين')) {
+                    loadFromDrive(image, fileId);
+                    return;
+                }
 
                 getImportantServicesStaticImageManifest_().then(manifest => {
                     if (!image.isConnected) return;
