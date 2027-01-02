@@ -417,7 +417,7 @@ jobs:
 
           git commit -m "chore: refresh validated gallery snapshot"
           PR_BRANCH="automation/gallery-static-snapshot"
-          git push --force-with-lease origin "HEAD:${PR_BRANCH}"
+          git push --force origin "HEAD:${PR_BRANCH}"
 
           PR_NUMBER="$(gh pr list --state open --head "${PR_BRANCH}" --base main --json number --jq '.[0].number')"
           if [[ -z "${PR_NUMBER}" ]]; then
