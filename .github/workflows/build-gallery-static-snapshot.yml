@@ -411,4 +411,3 @@ jobs:
             - Updates only `gallery-snapshot/`.
 
             Please review and merge to publish the refreshed snapshot to GitHub Pages.
-          labels: automated,gallery-snapshot
