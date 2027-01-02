@@ -28,6 +28,8 @@
     <meta name="theme-color" content="#0B132B">
     <link rel="icon" type="image/svg+xml" href="./assets/school-entrance-favicon.svg">
     <link rel="manifest" href="./manifest.webmanifest">
+    <!-- ابدأ جلب فهرس صور الخدمات مبكرًا بالتوازي مع تحميل الصفحة. -->
+    <link rel="preload" href="./service-image-snapshot/index.json" as="fetch" crossorigin="anonymous">
     <script>
       // تسجيل عامل الخدمة على نطاق مجلد الموقع فقط، دون اعتراض تحميل الصفحات أو الصور.
       if ('serviceWorker' in navigator && location.protocol === 'https:') {
