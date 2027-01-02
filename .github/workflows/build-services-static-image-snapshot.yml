@@ -37,7 +37,7 @@ jobs:
           const fs = require('node:fs');
           const path = require('node:path');
           const html = fs.readFileSync('index.html', 'utf8');
-          const match = html.match(/const GOOGLE_SCRIPT_URL\\s*=\\s*"([^"]+)"/);
+          const match = html.match(/const GOOGLE_SCRIPT_URL\s*=\s*"([^"]+)"/);
           if (!match) throw new Error('Could not locate the existing public Apps Script URL in index.html');
           const base = match[1];
 
@@ -147,7 +147,7 @@ jobs:
               };
             }
 
-            fs.writeFileSync(path.join(temp, 'index.json'), JSON.stringify(manifest, null, 2) + '\\n');
+            fs.writeFileSync(path.join(temp, 'index.json'), JSON.stringify(manifest, null, 2) + '\n');
             fs.rmSync(root, { recursive: true, force: true });
             fs.renameSync(temp, root);
 
@@ -158,7 +158,7 @@ jobs:
               totalBytes: images.reduce((sum, item) => sum + item.bytes.length, 0),
               validation: { everyVisibleDriveImageDownloaded: images.length === ids.length, mimeTypesAndFileSignaturesValidated: true }
             };
-            fs.writeFileSync('service-image-snapshot-report.json', JSON.stringify(report, null, 2) + '\\n');
+            fs.writeFileSync('service-image-snapshot-report.json', JSON.stringify(report, null, 2) + '\n');
             console.log(JSON.stringify(report, null, 2));
           })().catch(error => {
             console.error(error && error.stack ? error.stack : error);
