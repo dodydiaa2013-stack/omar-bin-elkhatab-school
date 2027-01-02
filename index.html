@@ -4278,7 +4278,7 @@ window.addEventListener('DOMContentLoaded', () => {
                     const imageMarkup = fixedServiceImage
                         ? '<img src="'+fixedServiceImage+'" alt="'+title+'" loading="eager" decoding="async" fetchpriority="high" class="block w-full max-h-52 bg-white object-contain">'
                         : (driveImageId
-                            ? '<img data-important-service-image-id="'+escapeImportantServiceText_(driveImageId)+'" alt="'+title+'" loading="eager" decoding="async" fetchpriority="high" class="block w-full max-h-52 object-cover" style="min-height:1px">'
+                            ? '<img data-important-service-image-id="'+escapeImportantServiceText_(driveImageId)+'" alt="'+title+'" loading="eager" decoding="async" fetchpriority="high" class="hidden block w-full max-h-52 object-cover" style="min-height:1px">'
                             : (cardImage ? '<img src="'+escapeImportantServiceText_(cardImage)+'" alt="'+title+'" loading="lazy" referrerpolicy="no-referrer" class="block w-full max-h-52 object-cover">' : ''));
                     if (formEmbed) {
                         const embedHost = new URL(embed).hostname.toLowerCase();
@@ -4313,6 +4313,8 @@ window.addEventListener('DOMContentLoaded', () => {
             const applyCachedImage = (image, fileId) => {
                 const memoryValue = cache[fileId];
                 if (memoryValue) {
+                    image.onload = () => image.classList.remove('hidden');
+                    image.onerror = () => image.classList.add('hidden');
                     image.src = memoryValue;
                     image.removeAttribute('data-important-service-image-id');
                     return true;
@@ -4321,6 +4323,8 @@ window.addEventListener('DOMContentLoaded', () => {
                     const storedValue = sessionStorage.getItem('important-service-image-v1:' + fileId);
                     if (storedValue && /^data:image\/(png|jpeg|webp|gif);base64,/i.test(storedValue)) {
                         cache[fileId] = storedValue;
+                        image.onload = () => image.classList.remove('hidden');
+                        image.onerror = () => image.classList.add('hidden');
                         image.src = storedValue;
                         image.removeAttribute('data-important-service-image-id');
                         return true;
@@ -4365,6 +4369,8 @@ window.addEventListener('DOMContentLoaded', () => {
                             try { sessionStorage.setItem('important-service-image-v1:' + fileId, dataUrl); }
                             catch (storageError) { /* استمر بالذاكرة المؤقتة فقط. */ }
                         }
+                        image.onload = () => image.classList.remove('hidden');
+                        image.onerror = () => image.classList.add('hidden');
                         image.src = dataUrl;
                         image.removeAttribute('data-important-service-image-id');
                     } else {
