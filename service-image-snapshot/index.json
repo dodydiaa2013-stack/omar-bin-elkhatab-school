@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2027-01-02T15:22:00.250Z",
+  "source": "public importantServices and importantServiceImage Apps Script read endpoints",
+  "imageCount": 6,
+  "images": {
+    "1o2Bat4iXPfd54jQd8Asnm2YEis_ex1gk": {
+      "path": "service-image-snapshot/images/1o2Bat4iXPfd54jQd8Asnm2YEis_ex1gk.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 11422
+    },
+    "1xlxIiA1DwLpdUXhijK_uaiLIMVp9GXdP": {
+      "path": "service-image-snapshot/images/1xlxIiA1DwLpdUXhijK_uaiLIMVp9GXdP.webp",
+      "mimeType": "image/webp",
+      "bytes": 22992
+    },
+    "1-2x7LwWiec4Pk4__0e5xAM1zq001Zv0I": {
+      "path": "service-image-snapshot/images/1-2x7LwWiec4Pk4__0e5xAM1zq001Zv0I.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 51036
+    },
+    "1L8bdaG77wq5KbTDaFLKdgyggkE6C-bxp": {
+      "path": "service-image-snapshot/images/1L8bdaG77wq5KbTDaFLKdgyggkE6C-bxp.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 27232
+    },
+    "1-bXa5sK8xB0o8mxsjG2lUg209ykpw10k": {
+      "path": "service-image-snapshot/images/1-bXa5sK8xB0o8mxsjG2lUg209ykpw10k.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 39265
+    },
+    "1xoD2hYjtWrE3-DFljNT_6lM1uc4FvJUr": {
+      "path": "service-image-snapshot/images/1xoD2hYjtWrE3-DFljNT_6lM1uc4FvJUr.png",
+      "mimeType": "image/png",
+      "bytes": 1067010
+    }
+  }
+}
