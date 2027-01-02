@@ -204,9 +204,7 @@ jobs:
 
           PR_NUMBER="$(gh pr list --state open --head "${PR_BRANCH}" --base main --json number --jq '.[0].number')"
           if [[ -z "${PR_NUMBER}" ]]; then
-            PR_URL="$(gh pr create --base main --head "${PR_BRANCH}" \\
-              --title "chore: refresh important services image snapshot" \\
-              --body "Automated, validated public image snapshot for important services. The workflow downloads only images referenced by currently visible public service cards, verifies their MIME types and file signatures, then publishes through a pull request.")"
+            PR_URL="$(gh pr create --base main --head "${PR_BRANCH}" --title "chore: refresh important services image snapshot" --body "Automated, validated public image snapshot for important services. The workflow downloads only images referenced by currently visible public service cards, verifies their MIME types and file signatures, then publishes through a pull request.")"
             PR_NUMBER="$(gh pr view "${PR_URL}" --json number --jq '.number')"
           fi
 
