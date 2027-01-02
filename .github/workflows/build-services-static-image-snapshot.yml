@@ -1,0 +1,215 @@
+name: Important services static image snapshot (production)
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '11,26,41,56 * * * *'
+  push:
+    branches:
+      - main
+    paths:
+      - 'index.html'
+      - '.github/workflows/build-services-static-image-snapshot.yml'
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: services-static-image-snapshot-production
+  cancel-in-progress: false
+
+jobs:
+  build-snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout production branch
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          token: ${{ secrets.GALLERY_SNAPSHOT_TOKEN || github.token }}
+
+      - name: Read public service settings and download their Drive images
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const html = fs.readFileSync('index.html', 'utf8');
+          const match = html.match(/const GOOGLE_SCRIPT_URL\s*=\s*"([^"]+)"/);
+          if (!match) throw new Error('Could not locate the existing public Apps Script URL in index.html');
+          const base = match[1];
+
+          async function jsonp(action, extra = {}) {
+            const callback = 'serviceImageSnapshot_' + action + '_' + Date.now() + '_' +
+              Math.random().toString(36).slice(2).replace(/[^a-zA-Z0-9_]/g, '');
+            const url = new URL(base);
+            url.searchParams.set('action', action);
+            url.searchParams.set('callback', callback);
+            url.searchParams.set('_', String(Date.now()));
+            for (const [key, value] of Object.entries(extra)) url.searchParams.set(key, String(value));
+            const response = await fetch(url, { redirect: 'follow', signal: AbortSignal.timeout(30000) });
+            const body = await response.text();
+            if (!response.ok) throw new Error(action + ' HTTP ' + response.status);
+            const prefix = callback + '(';
+            const start = body.indexOf(prefix);
+            const end = body.lastIndexOf(');');
+            if (start < 0 || end <= start) {
+              throw new Error(action + ' returned an unexpected JSONP response: ' + body.slice(0, 250));
+            }
+            const payload = JSON.parse(body.slice(start + prefix.length, end));
+            if (!payload || payload.success !== true) {
+              throw new Error(action + ' failed: ' + JSON.stringify(payload).slice(0, 500));
+            }
+            return payload;
+          }
+
+          function imageExtension(mime) {
+            return ({ 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif' })[String(mime || '').toLowerCase()] || '';
+          }
+
+          function verifyImageBytes(buffer, mime, fileId) {
+            const type = String(mime || '').toLowerCase();
+            const valid =
+              (type === 'image/png' && buffer.subarray(0, 8).equals(Buffer.from([137,80,78,71,13,10,26,10]))) ||
+              (type === 'image/jpeg' && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) ||
+              (type === 'image/gif' && ['GIF87a', 'GIF89a'].includes(buffer.subarray(0, 6).toString('ascii'))) ||
+              (type === 'image/webp' && buffer.subarray(0, 4).toString('ascii') === 'RIFF' && buffer.subarray(8, 12).toString('ascii') === 'WEBP');
+            if (!valid) throw new Error('Image bytes do not match the declared MIME type for Drive file ' + fileId);
+          }
+
+          async function mapLimit(items, limit, worker) {
+            const output = new Array(items.length);
+            let cursor = 0;
+            async function run() {
+              while (true) {
+                const index = cursor++;
+                if (index >= items.length) return;
+                output[index] = await worker(items[index], index);
+              }
+            }
+            await Promise.all(Array.from({ length: Math.min(limit, items.length) }, run));
+            return output;
+          }
+
+          (async () => {
+            const response = await jsonp('importantServices');
+            const settings = response.settings;
+            if (!settings || !Array.isArray(settings.items)) {
+              throw new Error('Public importantServices response has no settings.items array');
+            }
+
+            const ids = [...new Set(settings.items
+              .filter(item => item && item.visible === true && item.customImage &&
+                item.customImage.source === 'drive' && item.customImage.fileId)
+              .map(item => String(item.customImage.fileId).trim()))];
+
+            for (const id of ids) {
+              if (!/^[A-Za-z0-9_-]{20,}$/.test(id)) throw new Error('Invalid public Drive image ID');
+            }
+
+            const images = await mapLimit(ids, 2, async fileId => {
+              const payload = await jsonp('importantServiceImage', { fileId });
+              const mimeType = String(payload.mimeType || '').toLowerCase();
+              const extension = imageExtension(mimeType);
+              const base64 = String(payload.data || '');
+              if (!extension || !base64 || base64.length > 2800000 ||
+                  !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(base64)) {
+                throw new Error('Invalid or unsupported image response for Drive file ' + fileId);
+              }
+              const bytes = Buffer.from(base64, 'base64');
+              if (!bytes.length) throw new Error('Empty image for Drive file ' + fileId);
+              verifyImageBytes(bytes, mimeType, fileId);
+              return { fileId, mimeType, extension, bytes };
+            });
+
+            const root = 'service-image-snapshot';
+            const temp = root + '-tmp';
+            fs.rmSync(temp, { recursive: true, force: true });
+            fs.mkdirSync(path.join(temp, 'images'), { recursive: true });
+            const manifest = {
+              schemaVersion: 1,
+              generatedAt: new Date().toISOString(),
+              source: 'public importantServices and importantServiceImage Apps Script read endpoints',
+              imageCount: images.length,
+              images: {}
+            };
+
+            for (const image of images) {
+              const filename = image.fileId + '.' + image.extension;
+              const relativePath = 'service-image-snapshot/images/' + filename;
+              fs.writeFileSync(path.join(temp, 'images', filename), image.bytes);
+              manifest.images[image.fileId] = {
+                path: relativePath,
+                mimeType: image.mimeType,
+                bytes: image.bytes.length
+              };
+            }
+
+            fs.writeFileSync(path.join(temp, 'index.json'), JSON.stringify(manifest, null, 2) + '\n');
+            fs.rmSync(root, { recursive: true, force: true });
+            fs.renameSync(temp, root);
+
+            const report = {
+              generatedAt: manifest.generatedAt,
+              visibleDriveImages: ids.length,
+              downloadedAndValidated: images.length,
+              totalBytes: images.reduce((sum, item) => sum + item.bytes.length, 0),
+              validation: { everyVisibleDriveImageDownloaded: images.length === ids.length, mimeTypesAndFileSignaturesValidated: true }
+            };
+            fs.writeFileSync('service-image-snapshot-report.json', JSON.stringify(report, null, 2) + '\n');
+            console.log(JSON.stringify(report, null, 2));
+          })().catch(error => {
+            console.error(error && error.stack ? error.stack : error);
+            process.exit(1);
+          });
+          NODE
+
+      - name: Upload validated snapshot artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: important-services-static-image-snapshot
+          path: |
+            service-image-snapshot/
+            service-image-snapshot-report.json
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Publish validated snapshot through a pull request
+        if: success() && github.ref == 'refs/heads/main'
+        env:
+          SNAPSHOT_TOKEN: ${{ secrets.GALLERY_SNAPSHOT_TOKEN }}
+          GH_TOKEN: ${{ secrets.GALLERY_SNAPSHOT_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${SNAPSHOT_TOKEN}" ]]; then
+            echo "::error::Missing repository secret GALLERY_SNAPSHOT_TOKEN."
+            exit 1
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- service-image-snapshot/
+
+          if git diff --cached --quiet; then
+            echo "No service image snapshot changes; production is already up to date."
+            exit 0
+          fi
+
+          git commit -m "chore: refresh validated important service image snapshot"
+          PR_BRANCH="automation/services-static-image-snapshot"
+          git push --force origin "HEAD:${PR_BRANCH}"
+
+          PR_NUMBER="$(gh pr list --state open --head "${PR_BRANCH}" --base main --json number --jq '.[0].number')"
+          if [[ -z "${PR_NUMBER}" ]]; then
+            PR_URL="$(gh pr create --base main --head "${PR_BRANCH}" \\
+              --title "chore: refresh important services image snapshot" \\
+              --body "Automated, validated public image snapshot for important services. The workflow downloads only images referenced by currently visible public service cards, verifies their MIME types and file signatures, then publishes through a pull request.")"
+            PR_NUMBER="$(gh pr view "${PR_URL}" --json number --jq '.number')"
+          fi
+
+          echo "Merging validated service image snapshot PR #${PR_NUMBER} after GitHub confirms branch protection requirements."
+          gh pr merge "${PR_NUMBER}" --squash --delete-branch
+          echo "Validated important services image snapshot merged through PR #${PR_NUMBER}."
