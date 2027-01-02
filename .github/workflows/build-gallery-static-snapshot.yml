@@ -12,8 +12,9 @@ on:
       - '.github/workflows/build-gallery-static-snapshot.yml'
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
+  pages: write
+  id-token: write
 
 concurrency:
   group: gallery-static-snapshot-production
@@ -28,7 +29,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: main
-          token: ${{ secrets.GALLERY_SNAPSHOT_TOKEN || github.token }}
+          persist-credentials: false
 
       - name: Validate inline JavaScript in the production page
         shell: bash
@@ -342,8 +343,8 @@ jobs:
 
             const report = {
               generatedAt: index.generatedAt,
-              targetBranch: 'main',
-              publishMethod: 'direct_commit_to_main',
+              target: 'GitHub Pages',
+              publishMethod: 'deploy_pages_action',
               categories: { count: categories.length, durationMs: categoryResult.durationMs, responseBytes: categoryResult.responseBytes },
               albums: { count: albums.length, durationMs: albumResult.durationMs, responseBytes: albumResult.responseBytes },
               contents: contentsResults.map(x => ({
@@ -375,7 +376,7 @@ jobs:
                 publicVideoPreviewPagesReachable: videoPreviewChecks.length === new Set(videoIds).size,
                 noAdminFieldsIncluded: true
               },
-              note: 'Validated production snapshot. Changed files are committed directly to main using GALLERY_SNAPSHOT_TOKEN so the GitHub Pages branch build is triggered.'
+              note: 'Validated production snapshot. The complete site, including this snapshot, is published as a GitHub Pages artifact without writing to the protected main branch.'
             };
             fs.writeFileSync(path.join(root, 'report.json'), JSON.stringify(report, null, 2) + '\n');
             console.log(JSON.stringify(report, null, 2));
@@ -393,21 +394,13 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      - name: Create or update gallery snapshot pull request
+      - name: Upload complete validated site for GitHub Pages
         if: success() && github.ref == 'refs/heads/main'
-        uses: peter-evans/create-pull-request@v7
+        uses: actions/upload-pages-artifact@v3
         with:
-          token: ${{ secrets.GALLERY_SNAPSHOT_TOKEN || github.token }}
-          branch: automation/gallery-static-snapshot
-          delete-branch: false
-          add-paths: gallery-snapshot/
-          commit-message: 'chore: refresh validated gallery snapshot'
-          title: 'chore: refresh validated gallery snapshot'
-          body: |
-            Automated, validated refresh of the production gallery snapshot.
+          path: .
 
-            - Reads the existing public Apps Script gallery endpoints.
-            - Validates album contents and public media URLs.
-            - Updates only `gallery-snapshot/`.
-
-            Please review and merge to publish the refreshed snapshot to GitHub Pages.
+      - name: Deploy validated site to GitHub Pages
+        if: success() && github.ref == 'refs/heads/main'
+        id: deployment
+        uses: actions/deploy-pages@v4
