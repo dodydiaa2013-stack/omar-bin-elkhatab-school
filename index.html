@@ -4264,6 +4264,7 @@ window.addEventListener('DOMContentLoaded', () => {
                     const isKnowledgeBank = serviceTitle.includes('بنك المعرفة');
                     const isMinistryPortal = serviceTitle.includes('وزارة التربية والتعليم');
                     const isAppDownloadService = serviceTitle.includes('رابط تحميل ملف تطبيق الموقع');
+                    const isProfessionalTeachersAcademy = serviceTitle.includes('الأكاديمية المهنية للمعلمين');
                     const fixedServiceImage = isAppDownloadService
                         ? 'assets/تصميم%20بانر%20مدرسة%20عمر%20بن%20الخطاب.png'
                         : (isTeacherPortal
@@ -4278,7 +4279,7 @@ window.addEventListener('DOMContentLoaded', () => {
                     const imageMarkup = fixedServiceImage
                         ? '<img src="'+fixedServiceImage+'" alt="'+title+'" loading="eager" decoding="async" fetchpriority="high" class="block w-full max-h-52 bg-white object-contain">'
                         : (driveImageId
-                            ? '<img data-important-service-image-id="'+escapeImportantServiceText_(driveImageId)+'" alt="'+title+'" loading="eager" decoding="async" fetchpriority="high" class="block w-full max-h-52 object-cover" style="min-height:1px">'
+                            ? '<img data-important-service-image-id="'+escapeImportantServiceText_(driveImageId)+'" alt="'+title+'" loading="eager" decoding="async" fetchpriority="high" class="block w-full max-h-52 object-cover" style="min-height:1px;'+(isProfessionalTeachersAcademy?'visibility:hidden;':'')+'"'+(isProfessionalTeachersAcademy?' data-hide-until-loaded="1"':'')+'>'
                             : (cardImage ? '<img src="'+escapeImportantServiceText_(cardImage)+'" alt="'+title+'" loading="lazy" referrerpolicy="no-referrer" class="block w-full max-h-52 object-cover">' : ''));
                     if (formEmbed) {
                         const embedHost = new URL(embed).hostname.toLowerCase();
@@ -4338,6 +4339,11 @@ window.addEventListener('DOMContentLoaded', () => {
                 if (!/^[A-Za-z0-9_-]{20,}$/.test(fileId)) {
                     image.removeAttribute('data-important-service-image-id');
                     return;
+                }
+                // لا تعرض علامة الصورة المكسورة للأكاديمية أثناء جلب صورتها من Drive.
+                if (image.dataset.hideUntilLoaded === '1') {
+                    image.addEventListener('load', () => { image.style.visibility = 'visible'; }, { once: true });
+                    image.addEventListener('error', () => { image.style.visibility = 'hidden'; }, { once: true });
                 }
                 if (applyCachedImage(image, fileId)) return;
 
